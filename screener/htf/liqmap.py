@@ -385,7 +385,7 @@ def squeeze_delta(liq_long: np.ndarray, liq_short: np.ndarray, grid: np.ndarray,
     """Déséquilibre du carburant autour du prix (pur).
 
     Analogue de son « delta liquidations » : liquidations de shorts au-dessus du prix
-    (carburant haussier, car un short liquidé rachète) contre liquidations de longs en
+    (carburant haussier : la liquidation d'un short se fait par un achat forcé) contre liquidations de longs en
     dessous (carburant baissier), dans une bande de `within_pct`. Nos montants sont en
     **coin**, pas en dollars : ses seuils (18, 25, 30 Md$) tiennent à son réglage « max
     liquidity » et ne se transposent pas — on lit le **ratio**, à recalibrer en centiles

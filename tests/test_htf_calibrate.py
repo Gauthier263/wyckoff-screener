@@ -48,3 +48,12 @@ def test_fit_separe_les_deux_cotes(monkeypatch):
     res = C.fit_leverage_tiers(pd.DataFrame(), None, None, obs)
     assert max(res["tiers"]["long"], key=res["tiers"]["long"].get) == 5
     assert max(res["tiers"]["short"], key=res["tiers"]["short"].get) == 10
+
+
+def test_replay_accepte_un_asof_avec_fuseau():
+    """`report --liqmap` passe un asof muni d'un fuseau : la carte plantait en silence."""
+    import pandas as pd
+    from screener.htf.replay import _utc
+    a = _utc(pd.Timestamp("2026-11-29 08:00", tz="Europe/Paris"))
+    assert a == pd.Timestamp("2026-11-29 07:00", tz="UTC")
+    assert _utc("2026-11-29 07:00") == a

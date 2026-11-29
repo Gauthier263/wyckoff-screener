@@ -68,6 +68,12 @@ def fetch_ohlcv_range(ex, symbol: str, timeframe: str, start, end) -> pd.DataFra
 VENUES = {"binance": "A", "bybit": "6", "okx": "3"}
 
 
+def _utc(ts) -> pd.Timestamp:
+    """Timestamp UTC, que `ts` soit naïf (lu comme UTC) ou déjà muni d'un fuseau."""
+    t = pd.Timestamp(ts)
+    return t.tz_localize("UTC") if t.tzinfo is None else t.tz_convert("UTC")
+
+
 def load_frozen(asof, lookback_days: int = 30, timeframe: str = "1h",
                 symbol: str = "BTC/USDT", venues=("binance",)):
     """OHLCV, OI coin et delta perp figés à `asof` (rien après n'est chargé).
@@ -75,7 +81,7 @@ def load_frozen(asof, lookback_days: int = 30, timeframe: str = "1h",
     `venues` somme l'OI et le delta agressif de plusieurs bourses, pour se comparer à une
     carte multi-exchange. Une bourse qui ne répond pas est simplement ignorée.
     """
-    end = pd.Timestamp(asof, tz="UTC")
+    end = _utc(asof)
     start = end - pd.Timedelta(days=lookback_days)
     ex = D.get_exchange("binance")
     df = fetch_ohlcv_range(ex, symbol, timeframe, start, end)
@@ -107,7 +113,7 @@ def replay(asof, lookback_days: int = 30, timeframe: str = "1h",
     if df.empty or oi is None or len(oi) == 0:
         raise RuntimeError(f"données indisponibles pour {asof}")
     if calibrated and "leverage_tiers" not in kw:
-        end = pd.Timestamp(asof, tz="UTC")
+        end = _utc(asof)
         obs = C.observed_liquidations("BTC/USDT", timeframe,
                                       end - pd.Timedelta(days=lookback_days), end,
                                       df.index, venues=venues)
