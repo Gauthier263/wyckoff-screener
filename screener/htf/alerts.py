@@ -111,13 +111,23 @@ def snapshot(r: B.Report, wicks: "list | None" = None,
     """
     frames = {}
     for f in r.frames:
-        dv, rejet = f["déviation"], False
+        dv, rejet, opp = f["déviation"], False, None
         if dv and h4 is not None and len(h4):
             other = "below" if dv["côté"] == "sous le plancher" else "above"
             rejet = S.acceptance(h4.tail(12), dv["seuil_acceptance"], other,
                                  min_closes=2)["accepted"]
+            # Déclencheur opposé : 2 clôtures 4h repassées au-delà du bord extérieur de la
+            # zone (59 000 sous le plancher). Rempli, il ne casse pas encore la déviation
+            # (il faut la clôture 1D) : c'est le moment de trancher flush ou cassure.
+            b = f["bornes"]
+            edge = b.floor_zone[0] if dv["côté"] == "sous le plancher" else b.ceiling_zone[1]
+            back = "above" if other == "below" else "below"
+            if S.acceptance(h4.tail(12), edge, other, min_closes=2)["accepted"]:
+                opp = "rempli"
+            elif S.acceptance(h4.tail(12), edge, back, min_closes=2)["accepted"]:
+                opp = "levé"
         frames[f["cadre"]] = {"zone": f["zone"], "bornes": _bkey(f["bornes"]),
-                              "b": f["bornes"], "déviation": dv, "rejet": rejet,
+                              "b": f["bornes"], "déviation": dv, "rejet": rejet, "opp": opp,
                               "cassure": f["cassure"],
                               "accomplie": f.get("déviation_accomplie")}
     wk = {}
@@ -222,7 +232,34 @@ def transitions(prev: dict, cur: dict, memory: "dict | None" = None) -> list:
         st = _acc_status(c)
         if cd and (not pd_ or pd_["côté"] != cd["côté"]):
             accm[f"{cadre}|{cd['côté']}"] = st       # annoncé avec la déviation
+            accm[f"opp|{cadre}|{cd['côté']}"] = c.get("opp")
         elif cd:
+            key = f"opp|{cadre}|{cd['côté']}"
+            ost = c.get("opp")
+            known = accm.setdefault(key, p.get("opp"))
+            changed = ost is not None and ost != known
+            accm[key] = ost if ost is not None else known
+            if changed and (ost == "rempli" or known == "rempli"):
+                bas = cd["côté"] == "sous le plancher"
+                edge = b.floor_zone[0] if bas else b.ceiling_zone[1]
+                lv = f"{_k(edge)} ({reasons.get(round(edge), '')})"
+                if ost == "rempli":
+                    txt = (f"{cadre} : déclencheur {'BAISSIER' if bas else 'HAUSSIER'} rempli — 2 "
+                           f"clôtures 4h {'sous' if bas else 'au-dessus de'} {lv}. Pas encore "
+                           f"une cassure : la déviation n'est annulée qu'à une clôture 1D "
+                           f"{'sous' if bas else 'au-dessus de'} ce niveau, la cassure acceptée "
+                           f"qu'après deux. D'ici là, ce passage peut être un flush (shakeout) "
+                           f"qui purge des {'longs' if bas else 'shorts'} avant la reprise : "
+                           f"surveiller la clôture 1D et les liquidations de "
+                           f"{'longs' if bas else 'shorts'}.")
+                else:
+                    txt = (f"{cadre} : retour {'au-dessus de' if bas else 'sous'} {lv} — 2 "
+                           f"clôtures 4h : le déclencheur {'baissier' if bas else 'haussier'} "
+                           f"n'est plus rempli. Si la déviation tient en 1D, le passage "
+                           f"{'sous' if bas else 'au-dessus de'} ce niveau a été un flush.")
+                out.append({"type": "déclencheur opposé", "cadre": cadre,
+                            "clé": f"opp|{cadre}|{cd['côté']}|{ost}|{cur['asof']}", "texte": txt})
+        if cd and pd_ and pd_["côté"] == cd["côté"]:
             key = f"{cadre}|{cd['côté']}"
             known = accm.setdefault(key, _acc_status(p))
             changed = st is not None and st != known
@@ -246,6 +283,7 @@ def transitions(prev: dict, cur: dict, memory: "dict | None" = None) -> list:
                             "texte": txt})
         if pd_ and not cd:
             accm.pop(f"{cadre}|{pd_['côté']}", None)
+            accm.pop(f"opp|{cadre}|{pd_['côté']}", None)
         if pd_ and not cd and not c["cassure"]:
             if c["accomplie"]:
                 txt = (f"{cadre} : déviation {pd_['côté']} ACCOMPLIE — le milieu {_k(b.mid)} "

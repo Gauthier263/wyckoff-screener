@@ -597,13 +597,34 @@ def _auto_text(bias: str, levels: list[dict], events: list[dict]) -> str:
 def build_interactive_html(symbol: str, timeframe: str, df: pd.DataFrame, out_path: str,
                            struct: WindowStructure | None = None, notes: dict | None = None,
                            oi_ohlc: pd.DataFrame | None = None, tz_hours: int | None = None,
-                           tz_label: str | None = None) -> str:
-    """Écrit la page interactive autonome (librairie inlinée) et renvoie son chemin."""
+                           tz_label: str | None = None, alt: dict | None = None) -> str:
+    """Écrit la page interactive autonome (librairie inlinée) et renvoie son chemin.
+
+    `alt` : autres unités de temps à embarquer dans la même page, `{tf: (df, notes, oi)}`.
+    Des boutons d'en-tête basculent de l'une à l'autre (la page se recharge sur `#tf-<tf>`,
+    seul format de hash que le lecteur d'Artifact transmet).
+    """
     model = build_model(symbol, timeframe, df, struct, notes, oi_ohlc, tz_hours, tz_label)
-    payload = json.dumps(model, ensure_ascii=False).replace("</", "<\\/")
     lib = _VENDOR.read_text(encoding="utf-8")
+    if alt:
+        models = {timeframe: model}
+        for tf, (adf, anotes, aoi) in alt.items():
+            models[tf] = build_model(symbol, tf, adf, None, anotes, aoi, tz_hours, tz_label)
+        blob = json.dumps(models, ensure_ascii=False).replace("</", "<\\/")
+        payload = ("(function(){const A=" + blob + ";const k=(location.hash||'').replace('#tf-','');"
+                   "return A[k]||A[" + json.dumps(timeframe) + "];})()")
+        btns = "".join(f'<button class="tfbtn" data-tf="{html.escape(tf)}" '
+                       f'title="Afficher en {tf.upper()}">{tf.upper()}</button>' for tf in models)
+        btns += ("<script>(function(){const k=(location.hash||'').replace('#tf-','')||"
+                 + json.dumps(timeframe) + ";document.querySelectorAll('.tfbtn').forEach(function(b){"
+                 "b.setAttribute('aria-pressed',String(b.dataset.tf===k));"
+                 "b.addEventListener('click',function(){if(b.dataset.tf===k)return;"
+                 "location.hash='tf-'+b.dataset.tf;location.reload();});});})();</script>")
+    else:
+        payload = json.dumps(model, ensure_ascii=False).replace("</", "<\\/")
+        btns = ""
     page = (_TEMPLATE.replace("__TITLE__", html.escape(model.get("page_title") or model["title"]))
-            .replace("__LIB__", lib).replace("__DATA__", payload))
+            .replace("__TFBTNS__", btns).replace("__LIB__", lib).replace("__DATA__", payload))
     Path(out_path).write_text(page, encoding="utf-8")
     return out_path
 
@@ -637,6 +658,7 @@ header .meta{color:var(--muted);font-size:12px}
 header .tools{margin-left:auto;display:flex;gap:6px}
 header button{background:var(--panel);color:var(--text);border:1px solid var(--border);
   border-radius:6px;padding:3px 9px;font-size:12px;cursor:pointer}
+header button.tfbtn[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
 header button:focus-visible,#nav button:focus-visible,.ref:focus-visible{outline:2px solid var(--muted);outline-offset:1px}
 #chartwrap{position:relative;flex:1;min-height:420px}
 #chart{position:absolute;inset:0}
@@ -738,7 +760,7 @@ svg.phase .mprice{fill:var(--muted);font-size:9.5px;font-variant-numeric:tabular
     <header>
       <span class="meta" id="meta"></span>
       <div class="tools">
-        <button id="zonesbtn" title="Afficher / masquer les rectangles des mouvements M1, M2…" aria-pressed="true">Zones M</button>
+        __TFBTNS__<button id="zonesbtn" title="Afficher / masquer les rectangles des mouvements M1, M2…" aria-pressed="true">Zones M</button>
         <button id="fit" title="Revenir à la vue initiale">Vue initiale</button>
         <button id="all" title="Tout l'historique chargé">Tout</button>
         <button id="theme" title="Thème clair / sombre">◐</button>

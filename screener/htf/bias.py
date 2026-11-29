@@ -34,6 +34,7 @@ DEV_MEASURE = ("après une déviation reprise, le milieu du range est atteint da
 ACC_MEASURE = ("après une acceptance (2 clôtures), le prix est encore du bon côté 7 à 8,5 "
                "fois sur 10, contre 1,4 à 5 après une simple mèche ; filtre de validité, "
                "pas signal de direction")
+AUTO_4H_MAX_ZONE = 0.25   # zone de borne ≤ 25 % de la hauteur du sous-range 4h automatique
 EDGE_MEASURE = ("un extrême de range est une zone de réaction mesurée (rebond plus fréquent "
                 "qu'ailleurs), pas un signal d'entrée")
 
@@ -68,7 +69,9 @@ class Bounds:
 
 def auto_bounds(df: pd.DataFrame, exclude: int = 7,
                 windows=(60, 90, 120, 150, 180, 240, 300, 365), q: float = 0.25,
-                tol: float = 0.025, max_slope: float = 0.35) -> "Bounds | None":
+                tol: float = 0.025, max_slope: float = 0.35,
+                max_zone_frac: "float | None" = None,
+                require_inside: bool = False) -> "Bounds | None":
     """Bornes du range **courant**, détectées automatiquement (pur).
 
     Cherche la plus longue fenêtre récente (hors `exclude` dernières bougies, pour ne pas
@@ -76,6 +79,13 @@ def auto_bounds(df: pd.DataFrame, exclude: int = 7,
     horizontales (pente cumulée ≤ `max_slope` × largeur) et qui compte au moins trois
     touches de chaque côté. Plancher = zone allant du creux extrême au niveau le plus
     retouché du quart bas des clôtures ; plafond, symétrique.
+
+    `max_zone_frac` : rejette une fenêtre dont la zone du plancher ou du plafond dépasse
+    cette fraction de la hauteur du range (une zone de 8 000 $ sur un range de 21 000 $
+    n'est plus une borne). `require_inside` : le dernier prix doit être entre le bas de la
+    zone du plancher et le haut de la zone du plafond, sinon le range n'est pas *courant*.
+    Les deux servent au cadre 4h : le 29/11, la fenêtre de 720 bougies donnait un
+    « sous-range » 63 310 – 84 260 vieux de quatre mois, prix sous son plancher.
     """
     best = None
     for lb in windows:
@@ -96,9 +106,14 @@ def auto_bounds(df: pd.DataFrame, exclude: int = 7,
         slope = np.polyfit(np.arange(len(win)), c.to_numpy(), 1)[0] * len(win)
         if abs(slope) > max_slope * width:
             continue
-        best = Bounds(floor=bl["price"], ceiling=bh["price"],
-                      floor_zone=(float(lows.min()), max(bl["price"], float(lows.min()))),
-                      ceiling_zone=(min(bh["price"], float(highs.max())), float(highs.max())),
+        fz = (float(lows.min()), max(bl["price"], float(lows.min())))
+        cz = (min(bh["price"], float(highs.max())), float(highs.max()))
+        if max_zone_frac is not None and max(fz[1] - fz[0], cz[1] - cz[0]) > max_zone_frac * width:
+            continue
+        last = float(df["close"].iloc[-1])
+        if require_inside and not (fz[0] <= last <= cz[1]):
+            continue
+        best = Bounds(floor=bl["price"], ceiling=bh["price"], floor_zone=fz, ceiling_zone=cz,
                       source="automatique", note=f"fenêtre {lb} bougies")
     return best
 
@@ -260,7 +275,8 @@ def assess(d1: pd.DataFrame, h4: pd.DataFrame, h1: "pd.DataFrame | None" = None,
     """Biais HTF à partir de données déjà figées à `asof` (pur)."""
     price = float(h4["close"].iloc[-1]) if h4 is not None and len(h4) else float(d1["close"].iloc[-1])
     b1 = bounds_1d or auto_bounds(d1)
-    b4 = bounds_4h or auto_bounds(h4, exclude=12, windows=(120, 180, 240, 360, 480, 720))
+    b4 = bounds_4h or auto_bounds(h4, exclude=12, windows=(120, 180, 240, 360, 480, 720),
+                                  max_zone_frac=AUTO_4H_MAX_ZONE, require_inside=True)
     frames = []
     if b1:
         frames.append(read_frame(d1, b1, "1D", lookback=30))
@@ -272,6 +288,13 @@ def assess(d1: pd.DataFrame, h4: pd.DataFrame, h1: "pd.DataFrame | None" = None,
     if not b4:
         missing.append("4h : aucun sous-range horizontal détecté (marché en tendance sur la "
                        "fenêtre) — seul le cadre 1D porte le biais")
+    # Un cadre 4h aux bornes automatiques est affiché, pas compté : la détection ne
+    # retrouve les bornes tracées que 2 fois sur 7 (décision du 29/11, rejeu à l'appui).
+    for f in frames:
+        if f["cadre"] == "4h" and f["bornes"].source == "automatique" and f["score"]:
+            f["score_brut"], f["score"] = f["score"], 0
+            f["raisons"] = [x + " (non compté dans le score : bornes 4h automatiques)"
+                            for x in f["raisons"]]
     score = int(sum(f["score"] for f in frames))
     bias = "haussier" if score >= 2 else "baissier" if score <= -2 else "neutre"
 

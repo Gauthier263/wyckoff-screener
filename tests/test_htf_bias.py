@@ -133,3 +133,45 @@ def test_format_francais_des_nombres():
     from screener.htf.report import _fr
     assert _fr("au-dessus de 60,600 puis 81,341") == "au-dessus de 60 600 puis 81 341"
     assert _fr("score +2, conviction") == "score +2, conviction"     # virgule de phrase intacte
+
+
+def test_cadre_4h_automatique_affiche_mais_non_compte():
+    """29/11 : le +1 d'un sous-range 4h automatique gonflait la conviction."""
+    d1 = _d([70000] * 46)
+    h4 = _d([79000] * 60, freq="4h")
+    r = B.assess(d1, h4, bounds_1d=RANGE,
+                 bounds_4h=B.Bounds(60000, 80000, source="automatique"))
+    f4 = next(f for f in r.frames if f["cadre"] == "4h")
+    assert f4["score"] == 0 and f4["score_brut"] == -1
+    assert "non compté" in f4["raisons"][0]
+
+
+def test_sous_range_automatique_a_zone_trop_large_est_rejete():
+    """Une zone de plancher de 8 000 $ sur un range de 21 000 $ n'est pas une borne."""
+    rng = np.random.default_rng(0)
+    base = np.tile(np.r_[np.linspace(64000, 84000, 20), np.linspace(84000, 64000, 20)], 6)
+    c = base + rng.normal(0, 200, len(base))
+    lo = c * 0.995
+    lo[100] = 55130                                # un creux isolé élargit la zone du plancher
+    df = _d(c, lows=lo, freq="4h")
+    assert B.auto_bounds(df, exclude=5, windows=(200,)) is not None
+    assert B.auto_bounds(df, exclude=5, windows=(200,), max_zone_frac=0.25) is None
+
+
+def test_page_embarque_1d_et_4h_avec_bouton(tmp_path):
+    """Le graphe du biais bascule en 4h par un bouton (demande du 29/11)."""
+    from screener.htf import report as RPT
+    from screener.interactive import build_interactive_html
+    c = [70000] * 40 + [62000, 58000, 56000, 59500, 60800, 61000]
+    lo = list(np.array(c) * 0.995)
+    lo[-4] = 55130
+    d1 = _d(c, lows=lo)
+    h4 = _d(np.linspace(62000, 61000, 120), freq="4h")
+    r = B.assess(d1, h4, bounds_1d=RANGE)
+    alt = {"4h": (h4, RPT.notes_from_report(r, h4, view_days=100, tf_label="4h"), None)}
+    out = build_interactive_html("BTC/USDT", "1d", d1, str(tmp_path / "p.html"),
+                                 notes=RPT.notes_from_report(r, d1, view_days=30), alt=alt)
+    page = open(out, encoding="utf-8").read()
+    assert 'class="tfbtn" data-tf="1d"' in page and 'class="tfbtn" data-tf="4h"' in page
+    assert "BTC 4h — biais" in page and "BTC 1D — biais" in page
+    assert "location.hash='tf-'" in page

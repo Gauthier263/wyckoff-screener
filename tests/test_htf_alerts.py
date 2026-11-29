@@ -130,3 +130,20 @@ def test_acceptance_perdue_seulement_apres_deux_clotures_dessous():
     items = _acc_items([60300, 60300, 60400])
     assert len(items) == 1 and "PERDUE" in items[0]["texte"]
     assert "2 clôtures 4h repassées dessous" in items[0]["texte"]
+
+
+def _items(extra, typ):
+    data = _path(extra)
+    t0 = pd.Timestamp("2026-02-14 12:00", tz="UTC")
+    closes = list(pd.date_range(t0, data["4h"].index[-1] + A.BAR, freq="4h"))
+    return [it for _, items, _, _ in A.scan(data, closes, RANGE) for it in items
+            if it["type"] == typ]
+
+
+def test_flush_sous_la_zone_du_plancher_puis_reprise():
+    """2 clôtures 4h sous 59 000 dans la journée puis retour : déclencheur baissier rempli
+    puis levé, sans que la déviation 1D soit annulée (flush, pas cassure)."""
+    items = _items([58500, 58400, 61000, 61200, 61300], "déclencheur opposé")
+    assert [("rempli" if "BAISSIER rempli" in i["texte"] else "levé") for i in items] == ["rempli", "levé"]
+    assert "flush" in items[0]["texte"] and "59 000 (bas de la zone du plancher" in items[0]["texte"]
+    assert _items([58500, 58400, 61000, 61200, 61300], "déviation close") == []

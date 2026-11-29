@@ -41,16 +41,18 @@ def _fr(s: str) -> str:
     return re.sub(r"(?<=\d),(?=\d{3}\b)", " ", s)
 
 
-def notes_from_report(r: B.Report, d1: pd.DataFrame, view_days: int = 160) -> dict:
-    """Annotations de la page interactive, construites depuis le rapport (pur)."""
-    out = _notes(r, d1, view_days)
+def notes_from_report(r: B.Report, d1: pd.DataFrame, view_days: int = 160,
+                      tf_label: str = "1D") -> dict:
+    """Annotations de la page interactive, construites depuis le rapport (pur).
+    `view_days` : nombre de bougies de la vue initiale (jours en 1D, bougies en 4h)."""
+    out = _notes(r, d1, view_days, tf_label)
     out["text"] = _fr(out["text"])
     for lv in out["levels"]:
         lv["reason"], lv["label"] = _fr(lv["reason"]), _fr(lv["label"])
     return out
 
 
-def _notes(r: B.Report, d1: pd.DataFrame, view_days: int) -> dict:
+def _notes(r: B.Report, d1: pd.DataFrame, view_days: int, tf_label: str = "1D") -> dict:
     levels = []
     for i, z in enumerate(r.zones, start=1):
         raison = z["raison"]
@@ -114,7 +116,7 @@ def _notes(r: B.Report, d1: pd.DataFrame, view_days: int) -> dict:
         t += ["", "### Alertes"] + [f"- {a}" for a in r.alerts]
     return {
         "page_title": "Biais HTF BTC",
-        "title": f"BTC 1D — biais {r.bias} ({fmt(r.asof)} {label(r.asof)})",
+        "title": f"BTC {tf_label} — biais {r.bias} ({fmt(r.asof)} {label(r.asof)})",
         "subtitle": ("Moteur de biais HTF : règles mesurées seulement (déviation, acceptance, "
                      "extrêmes de range, mèches de liquidation). Bougies et volume Binance spot, "
                      "OI coin Binance via Coinalyze. Heure de Paris."),
@@ -145,20 +147,28 @@ def run(asof=None, bounds: "B.Bounds | None" = None, symbol: str = "BTC/USDT",
 
 
 def write_page(r: B.Report, d1: pd.DataFrame, out: str, symbol: str = "BTC/USDT",
-               with_oi: bool = True) -> str:
+               with_oi: bool = True, h4: "pd.DataFrame | None" = None) -> str:
+    """Page 1D ; avec `h4`, un bouton d'en-tête bascule sur les bougies 4h (mêmes niveaux)."""
     from .. import data as D
     from ..interactive import build_interactive_html
 
-    df = d1.tail(400)
-    oi = None
-    if with_oi:
+    def oi_for(df, tf):
+        if not with_oi:
+            return None
         try:
-            oi = D.fetch_open_interest_ohlc(symbol, "1d", len(df), start=df.index[0],
-                                            end=df.index[-1])
+            return D.fetch_open_interest_ohlc(symbol, tf, len(df), start=df.index[0],
+                                              end=df.index[-1])
         except Exception:
-            oi = None
+            return None
+
+    df = d1.tail(400)
+    alt = None
+    if h4 is not None and len(h4):
+        d4 = h4.tail(540)                                  # 90 jours de bougies 4h
+        alt = {"4h": (d4, notes_from_report(r, d4, view_days=150, tf_label="4h"),
+                      oi_for(d4, "4h"))}
     return build_interactive_html(symbol, "1d", df, out, notes=notes_from_report(r, df),
-                                  oi_ohlc=oi)
+                                  oi_ohlc=oi_for(df, "1d"), alt=alt)
 
 
 def _pair(s: "str | None"):
@@ -194,7 +204,7 @@ def main(argv=None):
                                  for z in r.zones], "alertes": r.alerts},
                       f, ensure_ascii=False, indent=1, default=str)
     if a.html:
-        print(f"→ page : {write_page(r, d['1d'], a.html, a.symbol)}", file=sys.stderr)
+        print(f"→ page : {write_page(r, d['1d'], a.html, a.symbol, h4=d['4h'])}", file=sys.stderr)
 
 
 if __name__ == "__main__":

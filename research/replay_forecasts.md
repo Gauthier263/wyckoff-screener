@@ -28,7 +28,7 @@ vendre la cassure »**. C'est sa lecture, et celle qui aurait évité le short. 
 | Qui | Bonne direction | IC 95 % |
 |---|---|---|
 | CrypNuevo, toutes prévisions | 18 / 33 = **55 %** | 38–70 % |
-| Outil (ses bornes), quand il se prononce | 8 / 12 = **67 %** | 39–86 % |
+| Outil (ses bornes), quand il se prononce | 8 / 12 = **67 %** (9 / 13 depuis le 29/11, voir plus bas) | 39–86 % |
 | CrypNuevo, sur ces mêmes 12 dates | 7 / 12 = 58 % | 32–81 % |
 | CrypNuevo, quand l'outil reste neutre | 11 / 21 = **52 %** | 32–72 % |
 | Outil (bornes automatiques) | 5 / 9 = 56 % | 27–81 % |
@@ -67,6 +67,28 @@ serait tentant ; sur douze cas, ce serait du sur-ajustement. C'est noté, pas ap
 - **Déviation accomplie** : une déviation dont la cible (le milieu) a déjà été atteinte ne
   compte plus. Au 15/11, la sortie au-dessus du plafond de fin octobre restait « active »
   alors que le prix avait traversé le milieu de 82k à 62k.
+
+## 29/11 : le cadre 4h automatique ne compte plus dans le score
+
+Le 29/11, le moteur affichait un sous-range 4h automatique 63 310 – 84 260 : une fenêtre de
+720 bougies (120 jours), une zone de plancher de 8 000 $ sur un range de 21 000 $, prix sous
+le plancher. Il ajoutait +1 au score et faisait passer la conviction de faible à moyenne.
+Deux corrections, décidées avec Gauthier :
+
+- **Un cadre 4h aux bornes automatiques est affiché, pas compté.** La détection ne retrouve
+  les bornes tracées que 2 fois sur 7 ; une borne qu'on ne sait pas détecter ne peut pas voter.
+- **Un sous-range automatique doit être valide** : zone de chaque borne ≤ 25 % de la hauteur
+  du range, prix entre le bas de la zone du plancher et le haut de la zone du plafond.
+
+| Rejeu | Outil (ses bornes) | Outil (bornes automatiques) |
+|---|---|---|
+| Avant | 8 / 12 = 67 % [39–86 %] | 5 / 9 = 56 % |
+| Après | 9 / 13 = 69 % [42–87 %] | 4 / 5 = 80 % |
+
+Cinq dates sur 33 changent : trois nouveaux appels justes (31/05, 19/07, 11/10), deux appels
+justes perdus (28/06, 16/08). Les quatre erreurs restent les mêmes. **Le résultat est
+statistiquement identique** : le changement se justifie par le principe, pas par la
+performance.
 
 ## Limites
 

@@ -45,6 +45,16 @@ mèche comme cible, ni un décompte de touches comme un signal.
    du scénario principal avec son état (acquis / à obtenir), l'invalidation, et les alertes.
    Niveaux toujours justifiés entre parenthèses, heure de Paris avec son fuseau.
 
+## Flush ou cassure
+
+Une foule longue au plancher (ou courte au plafond) ne contredit pas le scénario de reprise :
+elle en rend plausible un chemin par un **flush** (shakeout, second test) qui purge ces
+positions avant le mouvement. Ne jamais écrire qu'elle « fragilise le scénario » sans
+préciser : elle fragilise le chemin **direct**. Ce qui tranche flush contre cassure, c'est
+l'acceptance en **clôture 1D** au-delà du bord extérieur de la zone ; en attendant, lire
+liquidations du côté purgé et OI coin (en baisse = flush, en hausse = cassure). Le chemin
+entier n'est pas mesuré : le dire.
+
 ## Lecture du résultat
 
 - **Neutre** = milieu du range, aucun avantage mesuré. C'est une réponse, pas un échec :
@@ -61,8 +71,11 @@ mèche comme cible, ni un décompte de touches comme un signal.
 
 ## Limites à rappeler quand elles comptent
 
-- Rejeu sur 33 prévisions : l'outil se prononce 12 fois, juste 8 (67 %, IC 39–86 %) — une
+- Rejeu sur 33 prévisions : l'outil se prononce 13 fois, juste 9 (69 %, IC 42–87 %) — une
   tendance, pas une performance établie (`research/replay_forecasts.md`).
+- Un cadre 4h aux bornes automatiques est affiché mais **ne compte pas** dans le score
+  (depuis le 29/11) ; il n'est retenu que si ses zones font ≤ 25 % de sa hauteur et que le
+  prix est entre elles.
 - Trois de ses quatre erreurs viennent des extrêmes de range (zone de réaction, pas signal).
 - Liquidations quotidiennes : elles qualifient la journée de la mèche, pas la mèche.
 
@@ -70,13 +83,17 @@ mèche comme cible, ni un décompte de touches comme un signal.
 
 `python -m screener.htf.alerts` (un passage, après chaque clôture 4h) compare l'état du moteur
 à la clôture qui tombe et à la précédente, et ne signale que les **changements** : déviation
-reprise (ou qui s'étend), acceptance du déclencheur acquise / perdue, déviation accomplie ou
+reprise (ou qui s'étend), acceptance du déclencheur acquise / perdue, **déclencheur opposé**
+rempli / levé (2 clôtures 4h au-delà du bord extérieur de la zone : flush ou cassure, la
+clôture 1D tranchera), déviation accomplie ou
 annulée, cassure acceptée, mèche de liquidation 1h/4h qualifiée et non retestée, biais qui
 change. Bornes lues dans `config/htf_bounds.json` : **les mettre à jour quand Gauthier trace
 un nouveau range**. Garde-fous anti-bruit : pas d'alerte de structure sur un cadre aux bornes
 automatiques ; acceptance perdue = 2 clôtures 4h repassées ; biais = tenu 2 clôtures 4h sauf
 événement 1D. Rejeu : `--replay "2026-10-01 00:00" "2026-11-24 17:00"` (13 passages avec
-alerte en 8 semaines, dont le 22/11 à 01h CET : « ne pas vendre la cassure »).
+alerte en 8 semaines avant l'alerte du déclencheur opposé, 22 en 8,5 semaines après ; dont le
+22/11 à 01h CET « ne pas vendre la cassure », et le flush du 25/11 à 57 300 signalé puis
+levé à la reprise de 59 000).
 Telegram si `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID`, sinon sortie écran ; déduplication et
 mémoire des états confirmés dans `.cache/htf_alerts_state.json`.
 
