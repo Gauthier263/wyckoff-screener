@@ -336,6 +336,12 @@ def _binance_oi_series(symbol: str, timeframe: str, limit: int,
 # ou le fichier `.cache/coinalyze_key` (gitignoré, jamais commité) ; en session cloud, secret
 # injecté par le proxy HTTPS (cf. `_coinalyze_key`).
 _COINALYZE_BASE = "https://api.coinalyze.net/v1"
+# Intervalles **réellement acceptés** par Coinalyze (vérifié : `8hour` et `8h` renvoient 400).
+# Il n'y a volontairement pas de valeur par défaut : un `.get(tf, "15min")` renvoyait des
+# barres de 15 min étiquetées 8 h, silencieusement — exactement le genre de panne muette qui
+# fausse une lecture sans jamais lever d'erreur. Un TF non servi renvoie None, et les appelants
+# traitent déjà None (repli OKX / analyse sans OI). Pour un TF non servi (8h), passer par un
+# intervalle fin puis resampler (cf. `screener.oi_scan.live_frame`).
 _COINALYZE_INTERVAL = {"1m": "1min", "5m": "5min", "15m": "15min", "30m": "30min",
                        "1h": "1hour", "2h": "2hour", "4h": "4hour", "6h": "6hour",
                        "12h": "12hour", "1d": "daily"}
@@ -394,7 +400,9 @@ def fetch_coinalyze_oi(symbol: str = "BTC/USDT", timeframe: str = "5m", limit: i
     key = _coinalyze_key()
     if key is None:
         return None
-    interval = _COINALYZE_INTERVAL.get(timeframe, "5min")
+    interval = _COINALYZE_INTERVAL.get(timeframe)
+    if interval is None:
+        return None                      # TF non servi : jamais de repli silencieux
     if end is None:
         to_ts = int(time.time())
     else:
@@ -440,7 +448,9 @@ def _coinalyze_history(path: str, symbol: str, timeframe: str = "15m", limit: in
     key = _coinalyze_key()
     if key is None:
         return None
-    interval = _COINALYZE_INTERVAL.get(timeframe, "15min")
+    interval = _COINALYZE_INTERVAL.get(timeframe)
+    if interval is None:
+        return None                      # TF non servi : jamais de repli silencieux
     to_ts = int(time.time()) if end is None else int(pd.Timestamp(end).timestamp())
     from_ts = (int(pd.Timestamp(start).timestamp()) if start is not None
                else to_ts - int(limit * _TF_MIN.get(timeframe, 15) * 60))
@@ -467,7 +477,13 @@ def fetch_funding_rate(symbol: str = "BTC/USDT", timeframe: str = "15m", limit: 
                        start=None, end=None, exch: str = "A") -> "pd.Series | None":
     """Funding rate (Binance perp via Coinalyze), Series indexée ts UTC, ou None.
     **Positif** = longs paient (longs majoritaires/crowded) ; **négatif** = shorts paient.
-    Sert à départager longs/shorts quand le prix cale et que l'OI seul est ambigu."""
+    Sert à départager longs/shorts quand le prix cale et que l'OI seul est ambigu.
+
+    **UNITÉ : le POURCENT** (0.0089 = 0.0089 % par période de funding), vérifié contre
+    l'archive Binance `fundingRate` qui, elle, renvoie une **fraction** (0.000089) : le
+    rapport mesuré est exactement 0.01. Les analyses n'en lisent que le signe, mais tout
+    code qui mélange les deux sources doit diviser Coinalyze par 100
+    (cf. `screener.oi_scan`, qui le fait)."""
     h = _coinalyze_history("funding-rate-history", symbol, timeframe, limit, start, end, exch)
     if not h:
         return None

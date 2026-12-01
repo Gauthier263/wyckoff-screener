@@ -97,9 +97,24 @@ screener/
   mtf.py       # confluence multi-timeframe
   backtest.py  # backtest walk-forward + stats par événement
   optimize.py  # grid-search des seuils + validation IS/OOS + walk-forward
+  oi_history.py  # dataset profond (archive Binance : OI en coin 5 min depuis 2020-09)
+  oi_build.py    # détection des séquences de build d'OI (features causales)
+  oi_backtest.py # backtest du protocole « cassure chargée » (IS/OOS, walk-forward)
+  oi_scan.py     # lecture calibrée de l'état de l'OI (CLI)
   cli.py       # orchestration (screen + --mtf)
 tests/         # tests sur données synthétiques (pytest -q)
 ```
+
+## Lecture de l'Open Interest
+```bash
+python -m screener.oi_scan --timeframe 1h              # état actuel + fréquences historiques
+python -m screener.oi_scan --timeframe 1h --calibrate  # tables de référence
+```
+Donne, pour la dernière bougie **close** : la zone de build et son étroitesse, l'état de la
+séquence d'OI (build / neutre / repli), qui contrôle le prix, et les fréquences historiques
+du bucket correspondant **avec leur n indépendant et leur intervalle de Wilson**.
+Ce n'est **pas** un signal de trading : aucun protocole mécanique testé n'a d'espérance
+positive (cf. `research/oi_build.md`).
 
 ## Pistes d'extension (idéales pour Claude Code)
 - Alertes (webhook Telegram/Discord) sur nouveau setup

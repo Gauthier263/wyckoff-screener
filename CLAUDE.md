@@ -127,6 +127,38 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   clôture 4h : déviation, acceptance acquise/perdue, cassure, mèche de liquidation, biais ;
   bornes analyste dans `config/htf_bounds.json`). Résultats et limites : `research/*.md`.
 
+- `screener/oi_history.py` — **dataset historique profond** depuis l'archive publique
+  `data.binance.vision` (non géo-bloquée, sans clé) : `load_metrics` (pas 5 min depuis
+  **2020-09-01** : `sum_open_interest` = **OI en COIN**, OI USD, L/S des comptes et des
+  positions du **top 20 %**, L/S de tous les comptes, ratio taker), `load_perp_klines`
+  (prix **perp** + `taker_buy_volume` → delta perp), `load_funding`, et `build_dataset`
+  qui aligne tout sur la TF (OI en **bougies**). Raison d'être : la clé Coinalyze gratuite
+  ne remonte qu'à ~10 jours, donc aucun backtest n'est possible avec `data.py` seul.
+- `screener/oi_build.py` — détection des **séquences de build d'OI** (pur, hors-ligne) :
+  `add_oi_features` (zone des `n` dernières barres et son **étroitesse** = hauteur / ATR
+  lent, `build`/`build_z`/`up_frac`/`giveback` pour la séquence d'OI, `pos`, `rvol`, `agg`,
+  `fund_p`), `armed_mask`, `bias_of` (direction = camp qui contrôle le prix), `detect_builds`,
+  `wilson`. Toutes les features sont **causales** (testé : lookahead nul).
+- `screener/oi_backtest.py` — protocole « cassure chargée » : armement → entrée (à
+  l'armement / à la cassure / au retest) → stop en largeurs de zone → objectif, stop suiveur
+  ou sortie « carburant brûlé » (OI qui retombe), frais inclus ; `stats`, `by_year`,
+  `bootstrap_ci`, `split_is_oos`, `walk_forward`.
+- `screener/oi_scan.py` — **lecture calibrée** de l'état de l'OI (`python -m screener.oi_scan`) :
+  `live_frame` (archive + queue live Coinalyze), `calibrate` (tables de fréquences observées
+  avec **n indépendant** et IC de Wilson), `read_state`, `format_state`. Lecture sur barres
+  **closes** (`last_closed`).
+  **Ce que la mesure dit** (6 ans, observations indépendantes — détail dans
+  `research/oi_build.md`) : la séquence d'OI brute ne prédit **rien** (×1.02) ; c'est
+  l'**étroitesse de la zone** qui porte l'effet (61 % [51-70] → 8 % [5-12] d'échappée ≥ 1
+  largeur de zone, du quintile le plus serré au plus large) ; l'**état de l'OI qualifie**
+  (build − repli = +5.8 pts ± 5.3 à 1 h, +9.3 ± 8.6 à 4 h, bon signe 5 buckets / 5) et son
+  usage le plus fiable est **négatif** (OI en repli = pas de carburant) ; la **direction** se
+  lit à la position de la clôture dans la zone (67.7 % [62.2-72.7] en haut, 54.0 %
+  [49.0-58.9] au milieu = rien). **Écartés faute de preuve** : le positionnement des top
+  traders (53/52/53 %) et le funding contrarien (disparaît en observations indépendantes).
+  **Aucun protocole de trading mécanique n'a d'espérance positive** : test pré-spécifié,
+  10 plis positifs sur 20 = le hasard. L'outil est donc une aide à la lecture, pas un signal.
+
 ## Conventions
 - Gauthier préfère une sortie tabulaire stricte, sans prose superflue.
 - Heuristiques transparentes et ajustables, jamais de boîte noire.
@@ -554,6 +586,10 @@ python -m screener.cli --timeframe 4h --bias both
 python -m screener.cli --timeframe 1h --symbols BTC/USDT --window --chart   # séquence + PNG (fenêtre défaut 60)
 python -m screener.interactive --symbol BTC/USDT --timeframe 2h --no-detect --notes examples/notes_btc_2h_canonique.json --out page.html  # analyse interactive (défaut)
 python -m screener.optimize --timeframe 1h --metric robust   # ou --walk 4
+python -m screener.oi_scan --timeframe 1h                   # lecture calibrée de l'OI (barres closes)
+python -m screener.oi_scan --timeframe 8h --history 10       # + les 10 dernières barres closes
+python -m screener.oi_scan --timeframe 1h --calibrate         # tables de référence (n indép. + IC Wilson)
+python -m screener.oi_history --timeframe 4h                  # (re)construire le dataset d'archive
 pytest -q
 ```
 
