@@ -115,6 +115,18 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   Données via `theory_rows(bias, th)` (seuils lus depuis `Thresholds`, jamais en dur).
   `run_window` le régénère à chaque analyse (`memo_theorie.html`).
 
+- `screener/regime.py` — **régime : la jambe court-elle encore ?** Deux outils séparés.
+  `add_regime` **identifie l'état** (efficacité directionnelle ER × rang d'ATR → `markup` /
+  `markdown` / `chop_volatil` / `compression`) — c'est un **constat** : l'ER n'a aucune
+  autocorrélation à 12 barres (−0.01), un indicateur de chop ne **prédit** rien.
+  `detect_stall` **prévoit l'arrêt** par la structure : climax (vol ≥ ×2, spread ≥ 1.3 ATR,
+  clôture récupérée, jambe ≥ 2 ATR) + **AR** qui reprend ≥ 40 % de la jambe en ≤ 4 barres →
+  les deux bornes de la plage sont connues dès l'AR. Mesuré (BTC 15m/1h/4h/1d) : la
+  continuation passe de **58 % à 24 %**, *à extension de jambe égale* — alors qu'une jambe
+  étendue **sans** climax continue à **76 %** (« c'est allé trop loin » est un mauvais
+  signal). **Filtre de non-trade et de sortie, jamais une entrée à contre-sens** (E[R] −0.21).
+  `screener/regime_study.py` rejoue l'étude (`--check` revérifie l'absence de lookahead,
+  `--sensitivity` balaie 243 jeux de seuils) ; résultats et limites : `research/regime_arret_markup.md`.
 - `screener/htf/` — **biais HTF 1D/4h** (skill `.claude/skills/biais-htf`). `bias.py` (moteur :
   n'assemble que des règles mesurées — déviation reprise, acceptance, extrême de range, mèche de
   liquidation, murs d'OI ; EMA/sentiment en contexte, poids nul ; bornes fournies par l'analyste
@@ -553,6 +565,8 @@ pip install -r requirements.txt
 python -m screener.cli --timeframe 4h --bias both
 python -m screener.cli --timeframe 1h --symbols BTC/USDT --window --chart   # séquence + PNG (fenêtre défaut 60)
 python -m screener.interactive --symbol BTC/USDT --timeframe 2h --no-detect --notes examples/notes_btc_2h_canonique.json --out page.html  # analyse interactive (défaut)
+python -m screener.regime --timeframe 15m                    # état + arrêt de jambe annoncé
+python -m screener.regime_study --timeframe 15m --limit 20000 --check   # rejouer l'étude
 python -m screener.optimize --timeframe 1h --metric robust   # ou --walk 4
 pytest -q
 ```
