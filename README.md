@@ -107,8 +107,9 @@ tests/         # tests sur données synthétiques (pytest -q)
 
 ## Lecture de l'Open Interest
 ```bash
-python -m screener.oi_scan --timeframe 1h              # état actuel + fréquences historiques
-python -m screener.oi_scan --timeframe 1h --calibrate  # tables de référence
+python -m screener.oi_scan                 # état actuel + fréquences historiques (H8 par défaut)
+python -m screener.oi_scan --calibrate     # tables de référence
+python -m screener.oi_scan --timeframe 1h  # autre TF (1h/2h/4h/8h/12h/1d)
 ```
 Donne, pour la dernière bougie **close** : la zone de build et son étroitesse, l'état de la
 séquence d'OI (build / neutre / repli), qui contrôle le prix, et les fréquences historiques

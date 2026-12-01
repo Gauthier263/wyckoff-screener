@@ -143,7 +143,9 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   l'armement / à la cassure / au retest) → stop en largeurs de zone → objectif, stop suiveur
   ou sortie « carburant brûlé » (OI qui retombe), frais inclus ; `stats`, `by_year`,
   `bootstrap_ci`, `split_is_oos`, `walk_forward`.
-- `screener/oi_scan.py` — **lecture calibrée** de l'état de l'OI (`python -m screener.oi_scan`) :
+- `screener/oi_scan.py` — **lecture calibrée** de l'état de l'OI (`python -m screener.oi_scan`,
+  **H8 par défaut** : l'échelle où l'effet de l'OI est le plus fort et où les frais pèsent le
+  moins ; zone de 9 barres = 3 jours, alignée sur les périodes de funding) :
   `live_frame` (archive + queue live Coinalyze), `calibrate` (tables de fréquences observées
   avec **n indépendant** et IC de Wilson), `read_state`, `format_state`. Lecture sur barres
   **closes** (`last_closed`).
@@ -586,9 +588,10 @@ python -m screener.cli --timeframe 4h --bias both
 python -m screener.cli --timeframe 1h --symbols BTC/USDT --window --chart   # séquence + PNG (fenêtre défaut 60)
 python -m screener.interactive --symbol BTC/USDT --timeframe 2h --no-detect --notes examples/notes_btc_2h_canonique.json --out page.html  # analyse interactive (défaut)
 python -m screener.optimize --timeframe 1h --metric robust   # ou --walk 4
-python -m screener.oi_scan --timeframe 1h                   # lecture calibrée de l'OI (barres closes)
-python -m screener.oi_scan --timeframe 8h --history 10       # + les 10 dernières barres closes
-python -m screener.oi_scan --timeframe 1h --calibrate         # tables de référence (n indép. + IC Wilson)
+python -m screener.oi_scan                                  # lecture calibrée de l'OI (H8 par défaut, barres closes)
+python -m screener.oi_scan --history 10                      # + les 10 dernières barres closes
+python -m screener.oi_scan --calibrate                       # tables de référence (n indép. + IC Wilson)
+python -m screener.oi_scan --timeframe 1h                    # autre TF (1h/2h/4h/8h/12h/1d)
 python -m screener.oi_history --timeframe 4h                  # (re)construire le dataset d'archive
 pytest -q
 ```

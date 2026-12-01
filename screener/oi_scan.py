@@ -406,7 +406,11 @@ def main() -> None:
     ap = argparse.ArgumentParser(
         description="Lecture calibrée des séquences de build d'Open Interest (BTC perp).")
     ap.add_argument("--symbol", default="BTC/USDT")
-    ap.add_argument("--timeframe", default="1h", choices=list(PRESETS))
+    # H8 par défaut (choix de Gauthier) : c'est l'échelle où l'effet de l'état de l'OI est le
+    # plus fort (+9.3 pts ± 8.6 à 4-8 h contre +5.8 ± 5.3 à 1 h), où les frais deviennent
+    # négligeables devant la hauteur de zone, et qui correspond à l'échelle d'un markup
+    # (zone de 9 barres = 3 jours). Les barres s'alignent sur les périodes de funding.
+    ap.add_argument("--timeframe", default="8h", choices=list(PRESETS))
     ap.add_argument("--history", type=int, default=0,
                     help="affiche aussi l'état des N dernières barres")
     ap.add_argument("--calibrate", action="store_true",
