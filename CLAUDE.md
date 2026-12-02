@@ -298,7 +298,21 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   (`df[df.index.dayofweek < 5]`) **AVANT** `add_features` pour que vol_ratio/ATR se calculent sur
   les seules bougies de trading ; (3) sur le graphe, **tracer en x entier** (index de barre) pour
   **écraser les gaps** week-end (rendu continu comme une plateforme or), ticks sur le 1ᵉʳ barre de
-  chaque jour. Pas d'OI ni de CVD sur l'or (VSA pur).
+  chaque jour.
+  - **L'or N'EST PLUS du VSA pur : OI et tierces sont disponibles** (vérifié le 02/12/2026 ;
+    l'ancienne note « pas d'OI ni de CVD sur l'or » était une limite du code, pas de la donnée).
+    Coinalyze couvre les perps XAU : **`XAUUSDT_PERP.A` (Binance)**, que `_coinalyze_symbol`
+    construit déjà → `fetch_open_interest_ohlc`, `fetch_perp_taker_delta`, `fetch_funding_rate`,
+    `fetch_long_short_ratio` et `fetch_liquidations` marchent tels quels avec `"XAU/USDT"`.
+    **OI en onces** (107 k oz sur Binance contre 50 k sur Gate, 67 k sur `GOLD.X`, 37 k sur OKX).
+    **Pas de CVD spot** (aucun marché spot XAU chez Binance) : `fetch_taker_delta` renvoie None,
+    `add_absorption` se calcule donc sur le delta **perp** — le dire, et ne pas prétendre croiser
+    spot et perp. Rétention Coinalyze en 30m ≈ 6 jours : au-delà, lire l'OI en 4h.
+  - **Prix : on reste sur `gate`** (règle ci-dessus), mais le perp Binance est ~1,4× plus gros en
+    volume (10 600 oz contre 7 400 par bougie 30m) et ses clôtures collent à 0,5 point près :
+    croiser le Rvol des deux venues sur les barres décisives est un contrôle gratuit.
+  - **Rvol de séance obligatoire en intra-journalier** (cf. `doctrine_nuances.md` §2) : le profil
+    horaire de l'or déforme le Rvol(20) d'un facteur 2 dans les deux sens.
 - **Analyse = VERSION INTERACTIVE D'ABORD (défaut, tous actifs)** — but : zéro aller-retour avec
   TradingView. Toute analyse Wyckoff (séquence, format canonique) se livre en **page claude.ai
   interactive** selon la procédure « Format interactif (défaut) » plus bas, **sans que Gauthier ait

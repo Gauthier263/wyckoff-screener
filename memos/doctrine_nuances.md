@@ -40,6 +40,25 @@ dans la conversation.
   prix ne repart pas), même si la clôture n'est pas au plancher. Ex. BTC 14/07 (64 744, vol ×3.1) :
   climax validé par l'échec à suivre, pas par le CLV.
 
+### Rvol de séance : normaliser par CRÉNEAU HORAIRE en intra-journalier (02/12/2026, or 30m)
+- **Le Rvol(20) est faux sur une TF intra-journalière d'un actif à profil horaire marqué.** Il
+  divise le volume d'une barre par la médiane des vingt barres PRÉCÉDENTES, donc il compare une
+  barre de 02h00 à des barres de 11h00. Sur l'or en 30m, la médiane du créneau 02h00 CET vaut
+  **1,92×** celle de la journée et celle du créneau 20h30 CET **0,44×** : le Rvol(20) exagère d'un
+  facteur 2 dans un sens le matin et dans l'autre le soir.
+- **Parade** : citer aussi le **Rvol de séance** = volume ÷ médiane du **même créneau 30 min** les
+  jours de semaine (même idée que `session.session_rvol` pour le week-end BTC, appliquée à l'heure
+  de la journée). Quinze séances donnent 14-15 observations par créneau : assez pour corriger le
+  biais, pas pour une statistique fine — le dire.
+- **Ça change les verdicts.** XAU 30m du 02/12 : le sommet 3 715,70 du 30/11 02h00 passait pour un
+  climax à ×2,57 en Rvol(20) — il tombe à **×0,99** en Rvol de séance, donc pas de climax, le
+  rallye s'est juste éteint. Inversement la poussée du 02/12 14h30 (3 686,80) reste à **×2,32** :
+  c'est la seule barre vraiment climactique de la fenêtre, et c'est une barre HAUSSIÈRE rendue en
+  une demi-heure (squeeze de 154 oz de shorts, OI −0,68 %) — un upthrust, pas un SOS. Et le retour
+  au plafond en fin de séance passait pour un vide à ×0,48 : il vaut ×0,70, faible mais pas nul.
+- Contrôle gratuit : recalculer le même Rvol de séance sur une **autre venue** (ici le perp Binance
+  via `ohlcv-history`). Les deux ont donné les mêmes verdicts (×0,86 et ×2,55).
+
 ### Séance : week-end et reprise du lundi (étude 16/11/2026, `memos/weekend_btc.md`)
 - **Quand utile uniquement** : dernière bougie, position ou événement clé entre samedi 01h et
   lundi 07h CET (02h → 08h CEST l'été). Sinon, ne rien écrire.
@@ -119,9 +138,15 @@ dans la conversation.
   (BTC 03/10) ; **70-73 % long = encombré** → risque baissier latent même quand l'absorption est
   constructive (VELVET 73 % le 23/08 ; BTC 71 % le 03/11). Un book très long au-dessus d'un support
   = carburant d'un flush si le support casse. À relater comme fragilité, jamais à gommer.
-- **CVD indisponible hors Binance (delta taker = klines Binance).** Pour un alt pris sur gate/mexc
-  (VELVET) ou pour l'or : pas de CVD → VSA pur côté flux, même si l'OI Coinalyze, lui, existe pour
-  certains alts. Ne pas confondre « OI dispo » et « CVD dispo ».
+- **CVD SPOT indisponible hors Binance (delta taker = klines Binance spot).** Pour un alt pris sur
+  gate/mexc (VELVET) ou pour l'or : `fetch_taker_delta` renvoie None. Ne pas confondre « OI dispo »
+  et « CVD dispo ». **Mais le CVD PERP, lui, peut exister** : `fetch_perp_taker_delta` passe par
+  Coinalyze (`ohlcv-history`, champ `bv`), qui couvre bien plus d'instruments que le spot Binance —
+  l'or compris (`XAUUSDT_PERP.A`, vérifié le 02/12/2026, avec OI, funding, ratio L/S et
+  liquidations). **Vérifier avant de déclarer « VSA pur » :** l'appel coûte une seconde, et
+  l'ancienne note « pas d'OI ni de CVD sur l'or » était fausse depuis que `fetch_perp_taker_delta`
+  existe. Quand seul le perp répond, `add_absorption` se calcule sur ce delta perp (et non sur le
+  proxy spot habituel) : le dire, et ne pas prétendre croiser spot et perp.
 - **Quand une tierce ne revient pas (funding vide, OI partiel), le dire, ne pas inventer.** Observé
   (funding vide sur un fetch BTC) : on note l'indisponibilité et on s'appuie sur le reste.
 

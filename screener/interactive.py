@@ -346,8 +346,18 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
     if oi_ohlc is not None and len(oi_ohlc):
         med = float(oi_ohlc["close"].median())
         scale, oi_unit = (1e9, "Md$") if med > 1e6 else (1e3, "k coin")
+        # `oi_unit` des notes : pour un actif non-crypto, « k coin » est impropre
+        # (ex. l'or se compte en onces → "k oz"). N'affecte que l'étiquette.
+        oi_unit = notes.get("oi_unit") or oi_unit
         lo_ts, hi_ts = df.index[0], df.index[-1]
         for ts, r in oi_ohlc.loc[lo_ts:hi_ts].iterrows():
+            # L'OI peut couvrir des horodatages absents de la série prix (actif non-24/7
+            # dont les samedis/dimanches sont filtrés, trou de cotation…). Les laisser
+            # passer ajouterait ces points à l'échelle de temps PARTAGÉE du graphe : les
+            # index logiques ne correspondraient plus aux bougies et la vue initiale,
+            # posée en index de bougie, tomberait à côté. On ne garde que les barres prix.
+            if ts not in tmap:
+                continue
             oi.append(dict(time=T(ts),
                            **{k: float(r[k]) / scale for k in ("open", "high", "low", "close")}))
 
@@ -454,7 +464,10 @@ def macro_svg(macro: dict | None) -> str:
     lo, hi = lo - pad, hi + pad
     X = lambda i: L + i * (W - L - R) / (len(pts) - 1)
     Y = lambda v: T + (hi - v) * (H - T - B) / (hi - lo)
-    k = lambda v: f"{v / 1000:.1f}k".replace(".0k", "k")
+    # Notation « k » seulement si l'amplitude du schéma la laisse lisible : sur un actif
+    # resserré (l'or entre 3 435 et 3 716), « 3.7k » confond deux niveaux distincts.
+    k = ((lambda v: _fmt_price(v)) if (hi - lo) < 1000
+         else (lambda v: f"{v / 1000:.1f}k".replace(".0k", "k")))
     out = [f'<svg class="macro" viewBox="0 0 {W} {H}" role="img" '
            f'aria-label="{html.escape(macro.get("caption", "Tendance macro"))}">']
     for ln in macro.get("lines", []):
@@ -508,7 +521,10 @@ def phase_svg(phase: dict | None) -> str:
     lo, hi = lo - pad, hi + pad
     X = lambda i: L + i * (W - L - R) / (len(pts) - 1)
     Y = lambda v: T + (hi - v) * (H - T - B) / (hi - lo)
-    k = lambda v: f"{v / 1000:.1f}k".replace(".0k", "k")
+    # Notation « k » seulement si l'amplitude du schéma la laisse lisible : sur un actif
+    # resserré (l'or entre 3 435 et 3 716), « 3.7k » confond deux niveaux distincts.
+    k = ((lambda v: _fmt_price(v)) if (hi - lo) < 1000
+         else (lambda v: f"{v / 1000:.1f}k".replace(".0k", "k")))
     out = [f'<svg class="phase" viewBox="0 0 {W} {H}" role="img" '
            f'aria-label="{html.escape(phase.get("caption", "Phase Wyckoff"))}">']
     for j, ph in enumerate(phase.get("phases", [])):
@@ -883,7 +899,15 @@ function drawOverlay() {
   ctx.restore();
 }
 chart.timeScale().subscribeVisibleLogicalRangeChange(() => requestAnimationFrame(drawOverlay));
-new ResizeObserver(() => requestAnimationFrame(drawOverlay)).observe(el);
+// `autoSize` mesure le conteneur de façon asynchrone : la vue initiale posée avant la
+// première mesure s'applique à une largeur provisoire, et le graphe garde ensuite son
+// espacement de bougies — d'où du vide à gauche sur un jeu de données long. On repose
+// la vue une seule fois, dès que le conteneur a une largeur réelle.
+let viewSettled = false;
+new ResizeObserver(() => {
+  if (!viewSettled && el.clientWidth > 0) { viewSettled = true; initialView(); }
+  requestAnimationFrame(drawOverlay);
+}).observe(el);
 
 // ---------------- Navigation ----------------
 const N = D.candles.length;

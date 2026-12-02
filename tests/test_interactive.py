@@ -213,3 +213,35 @@ def test_followup_view_min_bars_override():
                         notes={"view": {"from": fr, "to": to, "min_bars": 6}}, min_bars=20)
     assert wide["last_i"] - wide["first"] + 1 >= 20
     assert tight["last_i"] - tight["first"] + 1 == 6
+
+
+def test_oi_restricted_to_price_bars_and_unit_override():
+    """OI d'un actif non-24/7 : les horodatages absents de la série prix (samedis et
+    dimanches filtrés) sont écartés, sinon ils s'ajoutent à l'échelle de temps partagée
+    et les index logiques ne désignent plus les bougies (vue initiale décalée).
+    `notes["oi_unit"]` remplace l'étiquette « k coin », impropre hors crypto."""
+    df = _df()
+    # OI sur un pas deux fois plus fin : une barre sur deux n'existe pas dans le prix.
+    idx = pd.date_range(df.index[0], df.index[-1], freq="30min", tz="UTC")
+    oi = pd.DataFrame({"open": 1e5, "high": 1.01e5, "low": 0.99e5, "close": 1e5}, index=idx)
+    m = build_model("XAU/USD", "1h", df, notes={"oi_unit": "k oz"}, oi_ohlc=oi, min_bars=10)
+    times = {c["time"] for c in m["candles"]}
+    assert len(oi) > len(df)                                  # l'OI couvre plus d'horodatages
+    assert m["oi"] and {o["time"] for o in m["oi"]} <= times   # mais aucun point hors bougies
+    assert m["oi_unit"] == "k oz"
+    assert build_model("T/U", "1h", df, oi_ohlc=oi, min_bars=10)["oi_unit"] == "k coin"
+
+
+def test_sketch_prices_readable_on_a_narrow_range():
+    """Schémas : la notation « k » (1 décimale) confond 3 716 et 3 687 sur un actif
+    resserré comme l'or — sous 1 000 points d'amplitude, on écrit le prix en clair."""
+    from screener.interactive import phase_svg
+    gold = phase_svg({"tf": "4h", "title": "Plage",
+                      "points": [{"label": "SC", "price": 3435.21}, {"label": "AR", "price": 3715.70},
+                                 {"label": "T2", "price": 3686.80}, {"label": "ici", "price": 3673.43}],
+                      "range": {"hi": 3715.70, "lo": 3435.21}})
+    assert "3 716" in gold and "3 687" in gold and "3.7k" not in gold
+    btc = phase_svg({"tf": "Daily", "title": "Distribution",
+                     "points": [{"label": "bas", "price": 57800}, {"label": "BC", "price": 87396},
+                                {"label": "ici", "price": 73700}]})
+    assert "87.4k" in btc                                      # large amplitude : « k » conservé

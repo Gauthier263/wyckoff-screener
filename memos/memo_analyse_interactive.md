@@ -271,6 +271,9 @@ python -m screener.theory_table $SP/memo_theorie.html
 | Chiffres d'une bougie en cours qui changent avant publication | « Provisoire » + valeurs arrondies |
 | `{M2}` dans `sense` / `reason` | Accolades retirées automatiquement |
 | Étiquettes du schéma coupées au bord | Marges du SVG déjà élargies ; garder des libellés courts |
+| Vue initiale décalée, vide à gauche, sur un actif non-24/7 | L'OI couvrait des horodatages absents du prix (samedis/dimanches filtrés) et s'ajoutait à l'échelle de temps partagée. Corrigé dans `build_model` : les points d'OI hors bougies prix sont écartés |
+| « OI k coin » sur un actif non-crypto | `"oi_unit": "k oz"` dans les notes |
+| Prix du schéma en « k » qui confond deux niveaux (or : 3 716 et 3 687 → « 3.7k ») | Automatique : sous 1 000 points d'amplitude, `macro_svg`/`phase_svg` écrivent le prix en clair |
 
 ---
 
