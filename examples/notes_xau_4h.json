@@ -1,0 +1,390 @@
+{
+  "page_title": "XAU 4h Wyckoff",
+  "title": "XAUUSDT.P 4h — markdown du 18/11, spring du 25/11 à 3434, cassure du creek le 03/12",
+  "subtitle": "Format canonique Wyckoff (5 sections). Prix, volume, OI (en onces), delta agressif perp, funding, ratio L/S, liquidations : perpétuel XAUUSDT Binance via Coinalyze. Bougies de week-end (Sam/Dim) retirées : l'or réel est fermé, le perp y fait ~11 % du volume de semaine. Heures CET. Fenêtre 16/11 → 03/12 22h (dernière bougie en cours).",
+  "bias": "accumulation",
+  "view": {
+    "from": "16/11 01:00",
+    "to": "03/12 21:00"
+  },
+  "macro": {
+    "points": [
+      {
+        "date": "28/01",
+        "price": 5623,
+        "label": "ATH"
+      },
+      {
+        "date": "23/03",
+        "price": 4117,
+        "label": "bas"
+      },
+      {
+        "date": "17/04",
+        "price": 4890,
+        "label": "LH"
+      },
+      {
+        "date": "30/06",
+        "price": 3950,
+        "label": "bas"
+      },
+      {
+        "date": "25/08",
+        "price": 4696,
+        "label": "LH"
+      },
+      {
+        "date": "02/10",
+        "price": 4229,
+        "label": "LH"
+      },
+      {
+        "date": "09/11",
+        "price": 4155,
+        "label": "LH"
+      },
+      {
+        "date": "25/11",
+        "price": 3434,
+        "label": "bas annuel"
+      },
+      {
+        "date": "03/12",
+        "price": 3745,
+        "label": "actuel"
+      }
+    ],
+    "lines": [
+      {
+        "price": 3434,
+        "label": "plus-bas de l'année"
+      }
+    ],
+    "caption": "Tendance primaire baissière depuis l'ATH du 28/01 : sommets déclinants 5623 → 4890 → 4696 → 4229 → 4155, planchers déclinants 4117 → 3950 → 3882 (30/10, non reporté) → 3434. Le 25/11 inscrit un nouveau plus-bas annuel (−38,9 % sous l'ATH) : la plage analysée se forme dans un downtrend confirmé."
+  },
+  "phase": {
+    "tf": "Daily",
+    "title": "Arrêt du markdown de novembre, Phase D en test",
+    "points": [
+      {
+        "label": "LH",
+        "price": 4155,
+        "date": "09/11"
+      },
+      {
+        "label": "SOW",
+        "price": 3726,
+        "date": "18/11"
+      },
+      {
+        "label": "SC",
+        "price": 3434,
+        "date": "25/11"
+      },
+      {
+        "label": "AR",
+        "price": 3711,
+        "date": "30/11"
+      },
+      {
+        "label": "ST",
+        "price": 3577,
+        "date": "02/12"
+      },
+      {
+        "label": "ici",
+        "price": 3786,
+        "date": "03/12"
+      }
+    ],
+    "range": {
+      "hi": 3696,
+      "lo": 3434
+    },
+    "phases": [
+      {
+        "from": 1,
+        "to": 3,
+        "label": "A"
+      },
+      {
+        "from": 3,
+        "to": 4,
+        "label": "B-C"
+      },
+      {
+        "from": 4,
+        "to": 5,
+        "label": "D ?"
+      }
+    ],
+    "caption": "Échelle Daily retenue : l'épisode complet (dernier plus-haut 09/11, cassure du 18/11, climax du 25/11, rallye automatique et test) tient en 17 bougies lisibles ; en 3D il tiendrait en 5-6 bougies, en 4h il est fragmenté. Phase A = arrêt de la tendance (SOW → SC → AR) ; le spring du 25/11 et le test sec du 26/11, visibles en 4h, sont ici contenus dans la bougie du climax. Phase D conditionnelle : elle n'existe que si la cassure du 03/12 tient."
+  },
+  "levels": [
+    {
+      "id": "N8",
+      "price": 3904.01,
+      "label": "sommet de l'étagère pré-markdown",
+      "kind": "supply",
+      "reason": "high du 16/11 01h, haut de l'étagère 3855-3904 sur laquelle le prix a tourné du 13 au 17/11 avant de céder : deuxième cible structurelle si la cassure tient"
+    },
+    {
+      "id": "N7",
+      "price": 3855.25,
+      "label": "départ du markdown",
+      "kind": "supply",
+      "reason": "high de la bougie de SOW du 18/11 01h (×2.27, 1.96 ATR, clôture au plus bas) : le point exact d'où l'offre a pris le contrôle, première cible structurelle"
+    },
+    {
+      "id": "N1",
+      "price": 3786.39,
+      "label": "extrême de la cassure",
+      "kind": "demand",
+      "reason": "high du 03/12 13h, plus-haut de la jambe de cassure sur le plus gros volume de la fenêtre (×2.67) : borne haute de la poussée, non encore retestée"
+    },
+    {
+      "id": "N2",
+      "price": 3711.3,
+      "label": "bord haut du creek",
+      "kind": "range",
+      "reason": "high du 30/11 01h (faux franchissement sur gap de week-end) : bord supérieur de la bande de résistance 3691-3711 ; devient le support à défendre si la cassure du 03/12 est vraie"
+    },
+    {
+      "id": "N3",
+      "price": 3696.41,
+      "label": "creek (borne haute de la plage)",
+      "kind": "range",
+      "reason": "high de l'AR du 23/11 13h, plafond de référence de la plage ; retesté le 27/11 (3691), le 01/12 (3684) et le 02/12 (3687) — quatre rejets avant la cassure"
+    },
+    {
+      "id": "N4",
+      "price": 3576.81,
+      "label": "dernier creux du coil",
+      "kind": "demand",
+      "reason": "low du 02/12 01h, dernier plus-bas de la compression 30/11-02/12 : le prix n'a pas eu besoin d'y revenir pour casser, c'est le plancher de la Phase D"
+    },
+    {
+      "id": "N5",
+      "price": 3509.09,
+      "label": "plancher d'origine de la plage",
+      "kind": "range",
+      "reason": "low du 20/11 17h, borne basse issue du climax du 20/11 ; c'est ce plancher que le spring du 25/11 est allé balayer (−2,1 %) avant de revenir dedans"
+    },
+    {
+      "id": "N6",
+      "price": 3434.02,
+      "label": "low du spring = plus-bas annuel",
+      "kind": "demand",
+      "reason": "low du 25/11 13h sur ×3.94 de volume et 2.20 ATR de spread, repris intégralement dans les 4 heures suivantes : borne basse définitive de la structure et plus-bas de l'année"
+    }
+  ],
+  "zones": [
+    {
+      "id": "M1",
+      "from": "18/11 01:00",
+      "to": "20/11 01:00",
+      "kind": "supply",
+      "label": "markdown 3855 → 3524",
+      "reason": "prix −7,7 %, volume moyen ×1,53, OI +15,0 % (125 354 → 144 185 oz), CVD −73 103 oz, 13 559 oz de longs liquidés contre 165 oz de shorts, foule 72,5 % → 69,2 % long : offre agressive réelle, des shorts s'installent par-dessus des longs qui sautent"
+    },
+    {
+      "id": "M2",
+      "from": "23/11 01:00",
+      "to": "23/11 17:00",
+      "kind": "range",
+      "label": "rebond post-climax 3575 → 3696",
+      "reason": "prix +1,6 %, volume moyen ×0,84, OI −16,3 %, CVD −7 992 oz (vente agressive pendant la hausse), 773 oz de shorts liquidés contre 191 oz de longs : des shorts sortent ou sont liquidés, aucune demande neuve. Rebond en covering = cadre laissé OUVERT, ne confirme pas la redistribution"
+    },
+    {
+      "id": "M3",
+      "from": "24/11 01:00",
+      "to": "25/11 09:00",
+      "kind": "supply",
+      "label": "retour au plancher 3685 → 3483",
+      "reason": "prix −3,9 %, volume moyen ×0,84, OI +7,6 %, CVD −22 740 oz, 4 425 oz de longs liquidés, foule 66,4 % → 67,7 % long : des shorts neufs se posent et des acheteurs de repli se font piéger — exactement le carburant que le spring va brûler"
+    },
+    {
+      "id": "M4",
+      "from": "25/11 13:00",
+      "to": "25/11 21:00",
+      "kind": "demand",
+      "label": "spring 3434 puis retournement complet",
+      "reason": "prix +2,4 % en 3 bougies, volume moyen ×2,52 (le plus fort de la fenêtre), OI −12,4 %, 893 oz de shorts liquidés contre 1 610 oz de longs, funding retombé : les shorts posés dans M3 sont forcés de sortir au plancher. C'est l'événement qui fait basculer la lecture"
+    },
+    {
+      "id": "M5",
+      "from": "26/11 01:00",
+      "to": "27/11 13:00",
+      "kind": "demand",
+      "label": "test sec puis poussée au creek",
+      "reason": "prix +1,4 %, volume moyen ×0,67 (jusqu'à ×0,16), OI −10,1 % (minimum de la fenêtre à 98 092 oz), CVD +3 847 oz, 703 oz de shorts liquidés, foule 66,4 % → 63,1 % : offre absente (no supply), mais la montée reste portée par des sorties de shorts, pas par des longs neufs"
+    },
+    {
+      "id": "M6",
+      "from": "30/11 01:00",
+      "to": "02/12 21:00",
+      "kind": "range",
+      "label": "compression sous le creek, offre absorbée",
+      "reason": "hauts déclinants 3711 → 3684 → 3687 et bas déclinants 3615 → 3594 → 3577, prix −1,4 % seulement pour CVD −16 116 oz de vente agressive, OI plat (−1,2 %), liquidations équilibrées (577 oz longs / 569 oz shorts) : beaucoup d'offre agressive pour très peu de baisse = demande qui absorbe. L'OI gonfle à chaque test du plafond (+10,6 % le 27/11 17h, +5,4 % puis +6,1 % le 01/12) puis se flushe sur le rejet (−8,7 % le 02/12 13h) — signature de longs piégés à répétition"
+    },
+    {
+      "id": "M7",
+      "from": "03/12 01:00",
+      "to": "03/12 21:00",
+      "kind": "demand",
+      "label": "cassure du creek 3644 → 3786",
+      "reason": "prix +2,6 %, volume moyen ×1,38 avec deux bougies à ×2.21 et ×2.67, CVD +25 755 oz (le plus gros achat agressif de la fenêtre), 799 oz de shorts liquidés contre 273 oz de longs, funding à 0,00, foule 63,0 % → 62,2 % long. MAIS OI −3,0 % sur la journée (106 607 → 103 395 oz) : les longs neufs ouverts sur la bougie de cassure (+19 236 oz) ont tous été refermés dans les 8 heures. Le prix reste, les positions non"
+    }
+  ],
+  "events": [
+    {
+      "id": "SOW",
+      "name": "SOW",
+      "theory_of": "SOW",
+      "bias": "distribution",
+      "time": "18/11 01:00",
+      "kind": "supply",
+      "where": "low",
+      "verdict": "validé",
+      "sense": "Cassure de l'étagère 3855-3904 tenue depuis le 13/11, clôture au plus bas. 645 oz de longs liquidés, OI +6,4 % et funding 1,21 bp : des shorts s'ouvrent pendant que des longs sautent. absorption −1,07 (baisse honnête, flux agressif suivi par le prix), delta −5 348 oz."
+    },
+    {
+      "id": "MD",
+      "name": "Jambe de capitulation",
+      "time": "19/11 21:00",
+      "kind": "supply",
+      "where": "low",
+      "verdict": "validé",
+      "full": "jambe d'accélération vers le climax",
+      "sense": "La bougie la plus vendue de toute la fenêtre : delta −18 409 oz (delta_z −3,34), 4 384 oz de longs liquidés, 2,10 ATR de spread. absorption −1,99 : aucune absorption, la baisse est honnête. OI −1,8 % = liquidation forcée, pas d'offre neuve.",
+      "naming": "Pas « SOW » : le SOW est la bougie du 18/11 qui a cassé l'étagère, celle-ci ne casse plus rien, elle accélère dans le vide. Pas « SC » : le volume (×1.63) reste sous le seuil de climax ×2.0 et surtout le prix ne se retourne pas — il continue 4 heures plus bas. Libellé neutre pour décrire une jambe de liquidation entre la cassure et le climax.",
+      "theory": "Entre le signe de faiblesse et le climax, la théorie attend une expansion de spread (≥ 1.3 ATR) sans retournement de clôture et des liquidations à sens unique : c'est l'épuisement du côté long qui prépare le climax, pas encore le climax lui-même."
+    },
+    {
+      "id": "SC",
+      "name": "SC",
+      "theory_of": "SC",
+      "time": "20/11 01:00",
+      "kind": "demand",
+      "where": "low",
+      "verdict": "validé",
+      "sense": "Volume ×3.09 (seuil climax ×2.0), spread 2.40 ATR, clôture dans le bas (CLV 0,30 ≤ 0,3). 4 646 oz de longs liquidés sur la seule bougie, 8 382 oz sur la journée, et OI −17,0 % sur la journée du 20/11 : vague de fermetures forcées. Le plus-bas du jour (3509 à 17h) prolonge légèrement celui du climax (3524)."
+    },
+    {
+      "id": "AR",
+      "name": "AR",
+      "theory_of": "AR",
+      "time": "23/11 13:00",
+      "kind": "range",
+      "where": "high",
+      "verdict": "validé par l'OI",
+      "sense": "Fixe la borne haute à 3696. OI −11,8 % (−13 661 oz) et 452 oz de shorts liquidés : débouclage, conforme à l'AR. Mais delta −8 837 oz (vente agressive pendant la hausse) et volume ×1.53 au lieu du repli <1× attendu. absorption +0,72 : le flux vendeur est rejeté, la hausse tient sans acheteur agressif — rebond en sortie de shorts, pas un SOS."
+    },
+    {
+      "id": "T1",
+      "name": "T1",
+      "time": "24/11 01:00",
+      "kind": "supply",
+      "where": "high",
+      "verdict": "non validé",
+      "full": "première touche manquée de la borne haute",
+      "sense": "Plus-haut plus bas à 3685 contre 3696, volume ×0.83 (sous le seuil de test ×0.85), OI +0,35 % : personne ne pousse. Le prix repart vers le plancher dans la bougie de 13h (×1.54, delta −16 856 oz, absorption −2,40).",
+      "naming": "Pas « ST » : dans un cadre accumulation l'ST reteste le climax, donc le BAS, pas le plafond — c'est le spring du 25/11 qui joue ce rôle. Pas « UT » : le prix ne dépasse pas la borne, il cale dessous. Pas « LPSY » : aucun SOW ni cassure de plancher ne précède à cette échelle. Libellé neutre : une touche de la borne haute, échouée, en Phase B.",
+      "theory": "En Phase B, une touche de la borne haute à volume sec (≤ ×0.85) qui n'étend pas le plus-haut précédent indique seulement que l'offre plafonne encore le rebond ; elle ne tranche ni accumulation ni redistribution."
+    },
+    {
+      "id": "SPRING",
+      "name": "SPRING",
+      "theory_of": "SPRING",
+      "time": "25/11 13:00",
+      "kind": "trap",
+      "where": "low",
+      "verdict": "validé, test requis",
+      "sense": "Balayage du plancher 3509 jusqu'à 3434 (−2,1 % sous la borne), volume ×3.94 (record de la fenêtre), spread 2.20 ATR, CLV 0,18. OI +11,2 % (+12 410 oz) avec delta −12 222 oz : la vente agressive OUVRE des positions, c'est-à-dire des shorts neufs posés au plancher (1 591 oz de longs liquidés en face). absorption_w −1,98 sur la bougie elle-même : à cet instant rien n'est absorbé, le rejet vient à la bougie suivante."
+    },
+    {
+      "id": "ABS",
+      "name": "Retournement",
+      "time": "25/11 17:00",
+      "kind": "demand",
+      "where": "low",
+      "verdict": "validé",
+      "full": "bougie de retournement : offre climactique absorbée",
+      "sense": "Reprise intégrale du spring en une bougie : 3452 → 3565, CLV 0,90, volume ×2.83, spread 2.13 ATR. 666 oz de shorts liquidés — le plus gros lot short de la fenêtre — et OI −10,0 % (−12 311 oz) : les shorts posés quatre heures plus tôt sont sortis de force. absorption_w +2,23 (maximum de la fenêtre) = la demande absorbe l'offre ; absorption per-barre −0,26, proche de zéro, car l'achat agressif de cette bougie est modeste (delta +1 931) : ce n'est pas la demande agressive qui fait le travail, c'est l'offre qui disparaît.",
+      "naming": "Pas « AR » : l'AR de cette structure est le rallye du 23/11 qui a fixé la borne haute, ancré sur le climax du 20/11 ; cette bougie-ci est la jambe de reprise du spring, à l'intérieur de la plage. Pas « SOS » : aucune borne n'est franchie, le prix revient simplement dans la plage. Pas « ST » : un test se fait à volume SEC (≤ ×0.85), ici ×2.83. Libellé neutre pour la bougie qui annule le spring.",
+      "theory": "Après un spring volumique, la théorie attend une reprise rapide au-dessus de la borne balayée, avec clôture haute (CLV ≥ 0,7) et un OI en repli (les vendeurs piégés sortent). Une reprise sur volume élevé mais sans achat agressif marqué signe une disparition de l'offre plutôt qu'une demande d'initiative ; le test sec qui suit est ce qui valide le spring."
+    },
+    {
+      "id": "NS",
+      "name": "NS",
+      "time": "26/11 17:00",
+      "kind": "demand",
+      "where": "low",
+      "verdict": "validé",
+      "full": "no supply : test sec du spring",
+      "sense": "Volume ×0.18 et spread 0.27 ATR (seuil étroit ≤ 0.7 ATR) : la journée entière du 26/11 tient 3558-3614 à volume moyen ×0,60 sans jamais revenir vers 3434. OI −1,6 %, liquidations quasi nulles des deux côtés : plus personne ne vend.",
+      "naming": "Pas « ST » : un ST reteste le niveau du climax, or le prix ne redescend pas à 3434 ni même à 3509 — il n'y a pas de retest du plancher, seulement une absence d'offre. Pas « LPS » : un LPS présuppose un SOS accompli, et à cette date aucune borne n'est franchie. Le libellé VSA no supply décrit exactement ce qu'on observe.",
+      "theory": "Le no supply est l'autre divergence du 2×2 (prix qui voyage avec un effort faible), distincte de l'absorption : spread étroit ≤ 0.7 ATR et volume ≤ ×0.85 après une baisse signifient que l'offre est épuisée. Après un spring, c'est le test attendu — il doit se faire au-dessus de la borne balayée."
+    },
+    {
+      "id": "T2",
+      "name": "T2",
+      "time": "27/11 09:00",
+      "kind": "supply",
+      "where": "high",
+      "verdict": "non validé",
+      "full": "deuxième touche du creek, absorbée",
+      "sense": "Touche de 3691 avec un spread de 0.54 ATR (étroit) pour un volume ×0.74 : la montée bute sur un mur. La bougie suivante (13h) tranche : delta +11 843 oz d'achat agressif (delta_z +1,79) pour une clôture dans le bas (CLV 0,20) et absorption +1,08 = l'offre absorbe la demande ; OI −6,1 %. 54 oz de shorts liquidés seulement : aucun squeeze.",
+      "naming": "Pas « UT » : le prix ne dépasse pas 3696, il s'arrête 5 points dessous. Pas « ST » : l'ST d'une accumulation reteste le bas. Pas « LPS » : aucun SOS ne précède. Libellé neutre pour la deuxième des quatre touches du creek.",
+      "theory": "À une borne haute, trois comportements distincts : rejet actif (offre agressive, pas de dépassement), absorption passive (volume soutenu, spread étroit, mur de vente limite) et faux franchissement. Un spread étroit au contact du plafond suivi d'un achat agressif rejeté est le deuxième cas : l'offre est passive mais présente, le plafond n'est pas encore franchissable."
+    },
+    {
+      "id": "UT",
+      "name": "UT",
+      "time": "30/11 01:00",
+      "kind": "trap",
+      "where": "high",
+      "verdict": "non validé, week-end",
+      "sense": "Ouverture en gap à 3700 au-dessus de {N3} après une dérive de week-end (volume du week-end à 0,11× la semaine, amplitude 0,22×), extension à 3711 puis clôture à 3670 (CLV 0,11) sous la borne. Volume ×0.69, OI −2,3 % : un franchissement sans participation, invalidé dans la même bougie. Crédibilité faible comme test réel de l'offre — les vraies touches sont le 27/11, le 01/12 et le 02/12.",
+      "theory": "Un upthrust est un passage au-dessus de la résistance sans clôture qui tienne, idéalement sur volume élevé (≥ ×1.3) avec une demande non suivie. Ici le volume manque : la bougie ne piège presque personne, elle informe surtout que le niveau 3696-3711 reste du côté de l'offre. Sur un actif non 24/7, un dépassement né du week-end doit être traité comme une tentative, pas comme un test."
+    },
+    {
+      "id": "T3",
+      "name": "T3",
+      "time": "01/12 13:00",
+      "kind": "supply",
+      "where": "high",
+      "verdict": "non validé",
+      "full": "troisième touche du creek, rejet le plus violent",
+      "sense": "3684 touché puis clôture à 3611, CLV 0,01, spread 2.05 ATR, volume ×1.97 : le rejet le plus net de la série. Pourtant le prix ne fait aucun nouveau plus-bas ensuite (3577 le 02/12 contre 3434 le 25/11), et l'OI ne bouge pas (−0,6 %). Un rejet d'une telle violence qui ne produit pas de suite baissière est en soi un signal.",
+      "naming": "Pas « UTAD » : il n'y a pas de dépassement de la borne, donc pas de piège au-dessus. Pas « LPSY » : un LPSY présuppose une distribution déjà installée avec un SOW accompli, ce qui n'est pas le cas à cette date. Libellé neutre, cohérent avec T1 et T2.",
+      "theory": "Rejet actif : offre agressive au contact de la résistance, spread large et clôture au plus bas, sans dépassement. La théorie attend ensuite une poursuite baissière vers la borne basse ; son absence (pas de nouveau plus-bas) retire au rejet sa valeur prédictive et doit faire requestionner le cadre."
+    },
+    {
+      "id": "SOS",
+      "name": "SOS",
+      "theory_of": "SOS",
+      "time": "03/12 09:00",
+      "kind": "demand",
+      "where": "high",
+      "verdict": "tentative, back-up requis",
+      "sense": "Franchissement de 3696-3711 : volume ×2.21 (seuil SOS ×1.3), spread 2.55 ATR (seuil large 1.3 ATR), CLV 0,90. delta +24 513 oz, delta_z +3,41 — le plus gros achat agressif de toute la fenêtre — avec OI +18,1 % (+19 236 oz) : des longs neufs, pas seulement des shorts qui sortent. 422 oz de shorts liquidés. absorption −2,73 et absorption_w −3,01 : mouvement honnête, le flux agressif est suivi par le prix, rien n'est absorbé."
+    },
+    {
+      "id": "FT",
+      "name": "Prolongement",
+      "time": "03/12 13:00",
+      "kind": "range",
+      "where": "high",
+      "verdict": "ambigu",
+      "full": "prolongement à 3786 puis débouclage des longs neufs",
+      "sense": "Plus gros volume de la fenêtre (×2.67) pour une extension à 3786 et une clôture au milieu (CLV 0,44). delta −8 229 oz et OI −14,0 % (−17 657 oz) : la quasi-totalité des longs ouverts quatre heures plus tôt se referme. 231 oz de shorts liquidés. Le prix tient (+0,3 % de clôture à clôture) — la prise de bénéfices est absorbée — mais sur la journée l'OI finit 3 % SOUS son niveau d'avant cassure, et l'OI agrégé des quatre places principales le confirme (−8,6 % sur cette bougie). La cassure a été payée au comptant, elle n'est pas portée par du levier qui reste.",
+      "naming": "Pas « LPS » : un back-up est un repli peu profond qui reteste la cassure par le haut ; ici le prix monte encore, il ne recule pas. Pas « UTAD » : la clôture tient largement au-dessus de l'ancienne borne, il n'y a pas de rejet. Pas « SOS » non plus : le SOS est la bougie de 09h qui a franchi ; celle-ci prolonge. Libellé neutre pour une bougie de suite dont le flux contredit partiellement le prix.",
+      "theory": "Après un jump across the creek, la théorie attend un back-up (LPS) à volume SEC au-dessus de l'ancienne borne : c'est lui qui transforme la tentative en Phase D confirmée. Un prolongement à volume record avec OI qui se vide dit que la demande était réelle mais non durable ; la règle « squeeze ≠ SOS » impose d'attendre la tenue avant de valider."
+    }
+  ],
+  "text": "### 1. Contexte macro (top-down)\n[[macro]]\n- **Tendance primaire (Daily / mensuel)** : baissière depuis l'ATH du 28/01 à 5623. Sommets déclinants 5623 → 4890 → 4696 → 4229 → {N8} → 4155, planchers déclinants 4117 → 3950 → 3882 → {N6}. Le 25/11 inscrit un **nouveau plus-bas annuel à 3434**, soit −38,9 % sous l'ATH.\n- **Position dans le cycle** : la plage analysée se forme **après une baisse**, et une baisse violente (−17,4 % en six séances du 09/11 au 25/11, dont −7,7 % sur {M1}).\n- **Classification par défaut** : une plage dans un downtrend est une **redistribution** jusqu'à preuve du contraire — la continuation prime sur le retournement. L'accumulation doit être *gagnée*, pas présumée.\n- **Conséquence sur les étiquettes** : les deux scénarios sont tenus en parallèle tant que la plage 3434-3696 n'est pas tranchée. Les touches du plafond sont nommées neutrement ({T1}, {T2}, {T3}) plutôt que « ST » ou « LPSY », et la cassure du 03/12 reste une **tentative** jusqu'au back-up.\n- **Séance** : l'or réel est fermé le week-end. Les bougies de Sam/Dim du perp (volume 0,11× la semaine, amplitude 0,22×) sont **retirées** de l'analyse ; elles expliquent les deux ouvertures en gap du 23/11 et du 30/11, et pourquoi {UT} à 3711 ne compte pas comme un vrai test.\n[[phase]]\n\n### 2. Lecture événement par événement\nSeuils de référence : climax ≥ ×2.0, test ≤ ×0.85, SOS/SOW ≥ ×1.3, spread large ≥ 1.3 ATR, spread étroit ≤ 0.7 ATR. Clic sur une ligne : le graphe s'y place ; l'onglet « Théorie » rappelle le rôle et les seuils attendus, l'onglet « Pourquoi ce nom » justifie les libellés neutres.\n[[events]]\n- {M1} : le markdown est **honnête et confirmé par l'OI** — prix −7,7 % avec OI +15,0 % et 13 559 oz de longs liquidés contre 165 oz de shorts. Des shorts s'installent, des longs sont expulsés. Rien d'ambigu ici.\n- {M2} : le rebond post-climax est **entièrement en sortie de shorts** (OI −16,3 %, CVD −7 992, 773 oz de shorts liquidés). C'est le point que la doctrine impose de lire précisément : un rebond en covering **ne confirme pas la distribution**, il laisse le cadre ouvert et penche même vers l'accumulation, puisque le carburant baissier se retire.\n- {M3} puis {M4} : la séquence décisive. Des shorts neufs se posent sous 3509 (OI +7,6 % en baisse de prix) et sont **liquidés quatre heures plus tard** au plancher (893 oz, OI −12,4 %). C'est le spring, et il est payé par ceux qui l'ont provoqué.\n- {M5} : le test est **sec** (×0,67 en moyenne, ×0.18 sur {NS}) et l'offre ne revient pas. Mais la montée reste portée par des sorties de shorts : l'OI tombe à son minimum (98 092 oz) — pas de demande neuve à ce stade.\n- {M6} : la compression a l'air baissière (hauts ET bas déclinants) mais **−16 116 oz de vente agressive ne produisent que −1,4 %** : l'offre est absorbée. C'est ce qui a précédé la cassure, et c'est le signal que la forme du triangle contredisait.\n- {M7} : la cassure. Volume, spread et clôture valident le SOS ; l'OI de fin de journée ne le valide pas.\n\n### Tierces : CVD / absorption\nDelta agressif du **perpétuel** (≈ l'essentiel du volume sur XAU ; pas de spot Binance sur l'or, donc pas de contre-lecture spot/perp possible — c'est la limite de cette section).\n- **{SOW}** — théorie : un SOW demande un flux vendeur en phase avec le prix. Observé : delta −5 348 oz, absorption −1,07, clôture au plus bas. **Confirme** l'offre réelle.\n- **{MD}** — théorie : jambe de liquidation, flux vendeur extrême sans absorption. Observé : delta −18 409 oz (delta_z −3,34), absorption −1,99 — rien n'est absorbé. **Confirme** la capitulation.\n- **{SC}** — théorie : vente agressive massive MAIS prix qui récupère (absorption au plancher). Observé : delta −14 388 oz avec CLV 0,30 et absorption −0,97 : le prix **n'a pas** récupéré sur cette bougie. Le climax est de volume et de liquidations (4 646 oz), pas d'absorption. **Affaiblit** la lecture « plancher tenu » au 20/11 — ce qui est cohérent, puisque le plancher a cédé cinq jours plus tard.\n- **{SPRING}** — théorie : un spring doit voir le flux vendeur rejeté. Observé : sur la bougie, absorption −1,24 et absorption_w −1,98, donc **aucun** rejet à cet instant ; le rejet est **multi-barres**, il arrive sur {ABS}. À lire comme un spring en deux temps, pas comme une absorption d'une bougie.\n- **{ABS}** — observé : absorption_w **+2,23** (maximum de la fenêtre) contre un per-barre à −0,26. Désaccord assumé : le contexte 3 barres dit que la demande absorbe l'offre, la bougie seule dit que l'achat agressif est faible (delta +1 931). Les deux sont vrais — **l'offre disparaît plus qu'une demande n'arrive**. **Confirme** l'accumulation, avec une réserve sur la qualité de la demande.\n- **{T2}** — théorie : à une résistance, un achat agressif qui ne fait pas monter le prix signe l'offre. Observé sur la bougie suivante : delta **+11 843 oz** pour une clôture CLV 0,20 et absorption **+1,08**. **Confirme la distribution** à ce stade : l'offre absorbe la demande au creek.\n- **{T3}** — observé : absorption −0,44, delta −2 566 : rejet actif honnête, pas d'absorption. **Confirme** l'offre, mais sans suite baissière — donc **non concluant** sur la direction.\n- **{SOS}** — théorie : un SOS exige un CVD franchement haussier, sinon c'est du covering. Observé : delta **+24 513 oz**, delta_z +3,41, absorption −2,73 / absorption_w −3,01 = mouvement honnête. **Confirme l'accumulation** : c'est de la demande agressive réelle, pas une sortie de shorts.\n- **{FT}** — observé : delta −8 229 oz pour une clôture encore en hausse, absorption −0,14 ≈ neutre. La prise de bénéfices est absorbée. **Rien d'exploitable** de plus que ce que dit l'OI.\n\n### Tierces : positionnement\nOI en onces, funding, ratio de comptes et liquidations lus ensemble.\n- **Sens commun** : depuis le climax du 20/11, le marché **se désendette** — OI 144 185 → 103 395 oz (−28 %), foule 73,9 % → **62,2 % long** (le plus bas de la fenêtre), funding de 1,63 bp à **0,00**. Les longs à levier qui portaient le sommet de novembre ont été expulsés (21 941 oz de longs liquidés du 18 au 25/11) et n'ont pas été remplacés. Un marché sans prime de funding, sans foule encombrée et sans OI est un marché où il reste **peu de carburant baissier** : c'est la lecture constructive, et c'est celle qui explique qu'un CVD vendeur n'arrive plus à faire baisser le prix ({M6}).\n- **Lecture froide — ce qui fragilise la thèse** : (1) **l'OI ne suit pas la cassure**. Les +19 236 oz de longs neufs de {SOS} ont été refermés sur {FT} ; la journée finit à −3,0 % d'OI, sous le niveau d'avant cassure, et l'agrégat des quatre places principales dit la même chose (231 781 → 205 409 oz). Une Phase D saine construit de l'OI au-dessus de la borne, elle ne le rend pas. (2) **Les liquidations short sont modestes** (799 oz sur toute la journée du 03/12, contre 666 oz sur la seule bougie {ABS} du 25/11) : il n'y a pas eu de squeeze massif, donc pas de réservoir de shorts à brûler plus haut. (3) **62 % long reste net long** : la foule n'est pas positionnée pour un rallye, mais elle n'est pas non plus assez short pour en fournir le carburant. (4) **{T2} contredit explicitement** la thèse haussière : au creek, l'offre a absorbé un achat agressif majeur. Conclusion froide : la demande du 03/12 est réelle mais **n'est pas restée** ; la thèse accumulation tient sur le prix et le volume, pas sur le positionnement.\n\n### 3. Note fractale\n- **Échelle locale (4h, celle demandée)** : structure complète et autonome — {SOW} → {MD} → {SC} → {AR} → {T1} → {SPRING} → {ABS} → {NS} → {T2}/{UT}/{T3} → {SOS}. Les étiquettes valent **relativement à la plage 3434-3696**, pas à la tendance annuelle.\n- **Échelle Daily** : tout cela n'est qu'**un seul épisode** — l'arrêt du markdown de novembre. Le spring du 25/11 et son test du 26/11, deux événements majeurs en 4h, sont **contenus dans une bougie et demie** en Daily. Le {SOS} de 4h y est une simple bougie haussière à volume élevé, pas encore une cassure : en Daily, la résistance est l'étagère {N7}-{N8}.\n- **Échelle hebdomadaire / mensuelle** : le rebond se produit **sous** une série de sommets déclinants intacte. Rien de ce qui précède ne remet en cause le downtrend primaire tant que {N8} n'est pas repris.\n- **Confluence ou divergence** : **divergence d'échelles**. Le 4h dit « accumulation en Phase D », le Daily dit « premier rebond après un nouveau plus-bas annuel », le mensuel dit « downtrend intact ». Un long pris ici est un trade **contre-tendance de TF supérieure** : il se gère sur le 4h, avec des objectifs bornés par l'étagère {N7}-{N8}, pas comme un retournement de cycle.\n\n### 4. Synthèse\n- **Séquence identifiée (4h)** : Phase A — {SOW} → {MD} → {SC} → {AR} (plage {N5}-{N3} posée). Phase B — {T1} puis retour au plancher avec des shorts neufs ({M3}). Phase C — **{SPRING} à {N6} validé** par {ABS} et le test sec {NS} : c'est le cœur de la structure et il est propre. Phase D — quatre touches du creek ({T2}, {UT}, {T3}, 02/12), compression absorbée ({M6}), puis **{SOS} le 03/12** — en **tentative**.\n- **Scénario A — accumulation (favorisé, conviction moyenne)** : le spring du 25/11 est l'événement le mieux documenté de la fenêtre (volume record, shorts piégés puis liquidés, test sec derrière), {M6} montre une offre absorbée, et {SOS} apporte le premier achat agressif réel depuis le sommet de novembre. Confirmation attendue : un **back-up (LPS) à volume sec au-dessus de {N2}**, puis la marche vers {N7}.\n- **Scénario B — redistribution (toujours vivant)** : le cadre par défaut n'est pas levé. {T2} a montré de l'offre qui absorbe au creek, l'OI refuse de suivre la cassure, et l'historique de la fenêtre est qu'**à chaque test du plafond l'OI gonfle puis se flushe** — le 03/12 pourrait n'être que la version réussie en apparence du même piège, c'est-à-dire un UTAD de la plage. Signature d'invalidation : une **clôture 4h de retour sous {N3}**.\n- **Biais et conviction** : haussier à **l'échelle 4h seulement**, conviction **moyenne** — le prix et le volume valident, le positionnement ne suit pas. **Trop tôt pour déclarer la Phase D acquise** : il faut le back-up. Deux bougies 4h décident.\n- **Ce qui a suivi (bougie en cours, 03/12 22h, provisoire)** : clôture ≈ 3745, volume ×0.32, OI −0,4 % — repli calme, pas de rejet. Rien n'est tranché.\n\n### 5. Niveaux (justifiés)\n[[levels]]\n- **Plafond / cibles** : {N1} 3786 (extrême de la jambe de cassure, non retesté) ; puis {N7} 3855 (le point exact d'où l'offre a pris le contrôle le 18/11) ; puis {N8} 3904 (haut de l'étagère pré-markdown). La projection de la plage ({N3} − {N6} = 261 points reportés depuis {N2}) donne **3977**, qui tombe dans la zone de clôtures 3987-4021 du 11-12/11 : cible longue, à ne viser qu'après un LPS tenu.\n- **Support à défendre** : {N2} 3711 — ancien bord haut du creek. Au-dessus, la cassure est vivante ; c'est là que le back-up doit se faire, à volume sec.\n- **Pivot d'invalidation du scénario A** : {N3} 3696. Une **clôture 4h sous ce niveau** replace le prix dans la plage et requalifie {SOS} en faux franchissement (scénario B).\n- **Support interne** : {N4} 3577 (dernier creux du coil {M6}, jamais retesté depuis la cassure).\n- **Plancher** : {N6} 3434 (low du spring, plus-bas de l'année) ; {N5} 3509 est la borne intermédiaire, celle que le spring a balayée et qui doit maintenant tenir en support.\n- **Stop (pour un long sur la cassure)** : sous {N4} 3577 — c'est-à-dire sous le dernier creux de la Phase D ; un retour là-bas annule la compression absorbée de {M6} et pas seulement la cassure. Stop serré alternatif : clôture 4h sous {N3} 3696 (invalidation structurelle du franchissement), au prix d'une exposition aux balayages de mèche.\n- **Invalidation de la lecture haussière** : clôture 4h sous {N3}, ou une touche de {N1} rejetée avec OI en hausse puis flush (le schéma de {T2}, {T3} et du 02/12 rejoué un niveau plus haut).\n- **Invalidation du cadre entier** : perte de {N6} 3434 en clôture — le spring serait annulé, la redistribution confirmée, et le downtrend primaire reprendrait la main.",
+  "footer": "Mémo théorie joint : il sert ici à départager un vrai SOS d'un squeeze. La bougie du 03/12 09h passe tous les seuils de volume (×2.21 ≥ ×1.3), de spread (2.55 ATR ≥ 1.3) et de clôture (CLV 0,90) — mais le mémo rappelle aussi le comportement d'OI attendu d'un SOS (demande neuve qui RESTE), et c'est ce point précis qui manque. À vérifier sur les deux prochaines bougies : un LPS doit se faire à volume sec au-dessus de 3711, avec un OI qui se reconstruit.",
+  "oi_unit": "k oz"
+}

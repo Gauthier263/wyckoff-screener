@@ -346,6 +346,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
     if oi_ohlc is not None and len(oi_ohlc):
         med = float(oi_ohlc["close"].median())
         scale, oi_unit = (1e9, "Md$") if med > 1e6 else (1e3, "k coin")
+        oi_unit = notes.get("oi_unit") or oi_unit        # ex. "k oz" pour l'or
         lo_ts, hi_ts = df.index[0], df.index[-1]
         for ts, r in oi_ohlc.loc[lo_ts:hi_ts].iterrows():
             oi.append(dict(time=T(ts),
@@ -759,7 +760,7 @@ svg.phase .mprice{fill:var(--muted);font-size:9.5px;font-variant-numeric:tabular
     <h2 id="zh">Mouvements</h2>
     <table id="zones"><thead><tr><th>Zone</th><th>Période</th><th>Lecture</th></tr></thead><tbody></tbody></table>
     <h2 id="eh">Événements</h2>
-    <table id="events"><thead><tr><th>Évt</th><th class="num">Prix</th><th class="num">Rvol</th><th class="num">Spread</th><th class="num">Clôture</th><th class="num">ΔOI</th><th>Verdict</th></tr></thead><tbody></tbody></table>
+    <table id="events"><thead><tr><th>Évt</th><th class="num">Prix</th><th class="num">Rvol</th><th class="num">Spread</th><th class="num">Clôture</th><th class="num" id="th-oi">ΔOI</th><th>Verdict</th></tr></thead><tbody></tbody></table>
   </aside>
 </div>
 <script>__LIB__</script>
@@ -804,8 +805,8 @@ if (D.oi.length) {
   oiSeries.setData(D.oi);
 }
 function paneHeights() {
-  // cours / volume / OI ≈ 60 / 18 / 22 %
-  const ps = chart.panes(), f = [4.6, 0.8, 1.0];          // plus de place au cours
+  // cours / volume / OI ≈ 60 / 18 / 22 % ; sans OI (or, alts sans perp) : cours / volume
+  const ps = chart.panes(), f = D.oi.length ? [4.6, 0.8, 1.0] : [4.0, 1.0];
   ps.forEach((p, i) => p.setStretchFactor(f[i] ?? 1));
 }
 
@@ -1011,18 +1012,22 @@ if (D.zones.length) {
     <td><button class="ref zn" data-ref="${esc(z.id)}">${esc(z.id)}</button></td>
     <td class="why">${esc(z.span)}</td><td>${esc(z.label)}${z.reason ? `<div class="why">${esc(z.reason)}</div>` : ''}</td></tr>`).join('');
 } else { $('#zones').style.display = 'none'; $('#zh').style.display = 'none'; }
+// Colonne ΔOI retirée quand aucun OI n'est disponible (or, alts sans perp).
+const HAS_OI = D.oi.length > 0 || D.events.some(e => e.oi_chg != null);
+const NCOL = HAS_OI ? 7 : 6;
+if (!HAS_OI) $('#th-oi').remove();
 $('#events tbody').innerHTML = D.events.map(e => `<tr class="row" data-ref="${esc(e.id)}">
   <td><button class="ref dot" data-ref="${esc(e.id)}">${esc(e.id)}</button></td>
   <td class="num">${esc(e.price_txt)}</td>
   <td class="num">${e.vol_ratio != null ? '×' + e.vol_ratio.toFixed(2) : '—'}</td>
   <td class="num">${e.spread_atr != null ? e.spread_atr.toFixed(2) + ' ATR' : '—'}</td>
   <td class="num">${e.clv != null ? 'CLV ' + e.clv.toFixed(2) : '—'}</td>
-  <td class="num">${e.oi_chg != null ? (e.oi_chg > 0 ? '+' : '') + e.oi_chg.toFixed(2) + ' %' : '—'}</td>
+  ${HAS_OI ? `<td class="num">${e.oi_chg != null ? (e.oi_chg > 0 ? '+' : '') + e.oi_chg.toFixed(2) + ' %' : '—'}</td>` : ''}
   <td class="vd">${esc(e.verdict || '')}</td></tr>
-  ${(e.full || e.sense || e.why || e.theory || e.naming) ? `<tr data-ref="${esc(e.id)}" class="row"><td colspan="7" class="why">${e.verdict ? `<span class="vd-m">Verdict : ${esc(e.verdict)}</span>` : ''}${e.full ? `<span class="full">${esc(e.id)} : ${esc(e.full)}</span>` : ''}${esc(e.sense || e.why)}
+  ${(e.full || e.sense || e.why || e.theory || e.naming) ? `<tr data-ref="${esc(e.id)}" class="row"><td colspan="${NCOL}" class="why">${e.verdict ? `<span class="vd-m">Verdict : ${esc(e.verdict)}</span>` : ''}${e.full ? `<span class="full">${esc(e.id)} : ${esc(e.full)}</span>` : ''}${esc(e.sense || e.why)}
     ${e.naming ? `<details><summary>Pourquoi ce nom</summary>${esc(e.naming)}</details>` : ''}
     ${e.theory ? `<details><summary>Théorie</summary>${esc(e.theory)}</details>` : ''}</td></tr>` : ''}`).join('')
-  || '<tr><td colspan="7" class="why">—</td></tr>';
+  || `<tr><td colspan="${NCOL}" class="why">—</td></tr>`;
 // Tables placées dans le texte ([[events]] / [[levels]] / [[zones]]) : on les déplace.
 for (const [slot, tid, hid] of [['events', '#events', '#eh'], ['levels', '#levels', '#lh'], ['zones', '#zones', '#zh']]) {
   const box = document.querySelector(`.slot[data-slot="${slot}"]`);

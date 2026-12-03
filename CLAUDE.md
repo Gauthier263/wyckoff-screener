@@ -292,13 +292,24 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
 - **Actifs NON-24/7 (or/XAU, indices) — source + filtre week-end.** L'or réel (COMEX/forex) est
   **fermé le week-end**, mais les perps crypto XAU trade 24/7 → ils affichent des bougies Sam/Dim
   **artificielles** (volume ~11 % de la semaine, amplitude ~23 %) qui faussent le VSA (elles
-  tirent la vol MA et l'ATR vers le bas). **Règles** : (1) **source = `gate` `XAU/USDT:USDT`** —
-  de loin le meilleur volume parmi les perps XAU (vérifié vs okx/bitget/mexc/htx ; les
-  tokenisés XAUT/PAXG sont moins liquides) ; (2) **filtrer Sam & Dim** sur l'UTC réel
-  (`df[df.index.dayofweek < 5]`) **AVANT** `add_features` pour que vol_ratio/ATR se calculent sur
-  les seules bougies de trading ; (3) sur le graphe, **tracer en x entier** (index de barre) pour
-  **écraser les gaps** week-end (rendu continu comme une plateforme or), ticks sur le 1ᵉʳ barre de
-  chaque jour. Pas d'OI ni de CVD sur l'or (VSA pur).
+  tirent la vol MA et l'ATR vers le bas). **Règles** : (1) **source = perpétuel Binance
+  `XAUUSDT_PERP.A` via Coinalyze** — mesuré le 03/12/2026 sur 20 jours : 13,35 M oz échangées
+  contre 2,19 M (OKX), 0,98 M (Bybit) et 0,92 M (Gate) ; **Binance fait ~14× le volume de Gate**
+  (l'ancienne règle « source = gate » datait d'une comparaison qui n'incluait pas Binance — Gate
+  reste utile en recoupement de prix, via `api.gateio.ws/api/v4/futures/usdt/candlesticks`, l'import
+  ccxt `gate()` échouant au chargement des marchés depuis le cloud) ; (2) **filtrer Sam & Dim** sur
+  l'UTC réel (`df[df.index.dayofweek < 5]`) **AVANT** `add_features` pour que vol_ratio/ATR se
+  calculent sur les seules bougies de trading ; (3) sur le graphe PNG, **tracer en x entier**
+  (index de barre) pour **écraser les gaps** week-end — en page interactive, Lightweight Charts
+  tasse les bougies tout seul, rien à faire. (4) **L'or A un OI et un CVD** (correction du
+  03/12/2026, l'ancienne note « VSA pur » est fausse) : Coinalyze couvre 9 perps XAU, tous avec
+  `oi_lq_vol_denominated_in: BASE_ASSET`, donc **un OI déjà en onces**, directement agrégeable
+  entre places ; `has_buy_sell_data` est vrai (delta agressif = 2·bv − v), et Binance XAU a aussi
+  funding, ratio L/S et liquidations. Lire l'OI sur la place du prix (Binance) et recouper le
+  **sens** sur l'agrégat des 4 principales (A, 3, 6, Y). Seule limite : pas de spot Binance sur
+  l'or, donc **pas de contre-lecture spot/perp** du CVD — le dire dans l'analyse. (5) Les bougies
+  de week-end étant retirées, le ΔOI de la bougie du lundi couvre la dérive du week-end : le
+  signaler plutôt que de le lire comme un flux de séance.
 - **Analyse = VERSION INTERACTIVE D'ABORD (défaut, tous actifs)** — but : zéro aller-retour avec
   TradingView. Toute analyse Wyckoff (séquence, format canonique) se livre en **page claude.ai
   interactive** selon la procédure « Format interactif (défaut) » plus bas, **sans que Gauthier ait
