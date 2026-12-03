@@ -175,3 +175,39 @@ def test_coinalyze_symbol_par_bourse():
     assert _coinalyze_symbol("BTC/USDT", "6") == "BTCUSDT.6"        # Bybit
     assert _coinalyze_symbol("BTC/USDT", "3") == "BTCUSDT_PERP.3"   # OKX
     assert _coinalyze_symbol("ETH/USDT", "6") == "ETHUSDT.6"
+
+
+def test_8h_sans_intervalle_natif_rabat_sur_1h(monkeypatch):
+    """Coinalyze ne sert pas d'intervalle 8h : on rabat sur une base 1h puis on resample.
+
+    Sans ce repli, `_COINALYZE_INTERVAL.get("8h", "5min")` renvoyait des bougies 5 min
+    étiquetées 8h (OI faux), et `_TF_FREQ.get("8h", "1h")` les resamplait en 1h.
+    """
+    assert "8h" not in D._COINALYZE_INTERVAL          # pas d'intervalle natif côté API
+    assert D._COINALYZE_FINE["8h"] == "1h"
+    assert D._TF_MIN["8h"] == 480 and D._TF_FREQ["8h"] == "8h"
+
+    # 16 points horaires à partir de 00:00 UTC -> deux bougies 8h (00:00 et 08:00)
+    t0 = int(pd.Timestamp("2026-12-03 00:00", tz="UTC").timestamp())
+    hist = [{"symbol": "BTCUSDT_PERP.A", "history": [
+        {"t": t0 + 3600 * i, "o": 100.0 + i, "h": 110.0 + i, "l": 90.0 + i, "c": 100.0 + i}
+        for i in range(16)]}]
+    monkeypatch.setattr(D, "_coinalyze_key", lambda: "FAKEKEY")
+    seen = {}
+    import requests
+
+    def fake_get(url, *a, **k):
+        seen["interval"] = k.get("params", {}).get("interval")
+        return _FakeResp(200, hist)
+    monkeypatch.setattr(requests, "get", fake_get)
+
+    s = D.fetch_coinalyze_oi("BTC/USDT", "8h", limit=2)
+    assert seen["interval"] == "1hour"                        # base fine demandée à l'API
+    assert [str(x) for x in s.index] == ["2026-12-03 00:00:00+00:00",
+                                         "2026-12-03 08:00:00+00:00"]
+    assert list(s.values) == [107.0, 115.0]                   # dernier close de chaque bin
+
+    o = D.fetch_coinalyze_oi("BTC/USDT", "8h", limit=2, ohlc=True)
+    assert list(o.columns) == ["open", "high", "low", "close"]
+    assert list(o["open"].values) == [100.0, 108.0]           # premier close du bin
+    assert list(o["close"].values) == [107.0, 115.0]
