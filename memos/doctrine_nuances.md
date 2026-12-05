@@ -57,6 +57,42 @@ dans la conversation.
 
 ## 3 · OI (en coin)
 
+- **Limites d'interprétation : tout est dans `memos/memo_oi.html`** (mesures
+  `research/oi_study.py`, résultats et limites `research/oi_limits.md`). Les quatre faits à
+  avoir en tête avant toute lecture d'OI, mesurés sur BTC H1, 2 008 barres (12/09 → 05/12/2026) :
+  (a) **Σ|ΔOI| = 4,11 % du volume perp** — le net ignore 96 % de l'activité ; en découpant une
+  barre H1 en segments de 5 min, 99 % des barres à OI net en hausse contiennent au moins un
+  segment en baisse (100 % dans l'autre sens), et le net ne vaut que 45 % du brut interne ;
+  (b) **aucun état de l'OI ne prédit la direction** (27 tests, 4 cellules marginales incohérentes
+  d'un horizon à l'autre, ordre de grandeur ±0,06 % contre 0,54 % d'écart-type horaire) ;
+  (c) c'est le **NIVEAU** d'OI, pas sa variation, qui informe sur le potentiel —
+  ρ(niveau, liquidations 24 h) = +0,205 contre +0,043 pour la variation, et quintile haut
+  1 882 BTC liquidés contre 548 ; l'effet sur l'amplitude est le **seul** résultat significatif
+  de l'étude (+2,05 pts, IC95 [+0,21 ; +2,65]) mais il est porté par la 2ᵉ moitié de la période ;
+  (d) **décidabilité : plat > baisse > hausse** — un OI plat est à 68 % du vrai calme et à 8 %
+  une rotation masquée (erreur rare et détectable par le volume) ; un OI en baisse laisse une
+  seule binaire que les liquidations tranchent dans ~2/3 des cas ; un OI en hausse n'a un côté
+  agresseur identifiable que dans 22 % des barres (75 % indécidables). **La hausse d'OI est
+  l'état le plus commenté et le moins concluant.**
+- **« OI plat sur un test » est un critère de QUALIFICATION, pas une prévision.** Il sert à
+  *refuser* l'étiquette « test » quand le niveau a réveillé de l'engagement neuf (OI↑ = prise de
+  position, pas test) ou quand le débouclage court encore (OI↓ = purge inachevée). Vérifié :
+  les tests à OI plat ont bien le volume perp le plus bas (×0,62) et les liquidations les plus
+  faibles ; l'avantage directionnel, lui, n'est pas démontré (n = 13 à 38, signes contradictoires
+  entre support et résistance). Et **le seuil de platitude dépend de la TF** (1ᵉʳ tercile de
+  |ΔOI| : 0,049 % en 15 m, 0,113 % en H1, 0,300 % en 4 h) — un seuil fixe inverse la lecture.
+- **Formulation bilatérale obligatoire.** Un ΔOI ne décrit jamais un seul camp : +N contrats =
+  N longs neufs ET N shorts neufs. Énoncer les deux côtés, puis **nommer ce qui reste à
+  trancher** (qui agresse → delta ; qui est fragile → funding/liq/niveau ; qui gagne → le prix).
+  Et « il y a plus de longs que de shorts » est sans signification : 50/50 en contrats par
+  construction (seuls les *comptes*, la *taille* et le *levier* se déséquilibrent).
+- **Limite structurelle à accepter : le système est sous-déterminé.** Quatre types de transaction
+  (ouverture nette, fermeture nette, transfert de long, transfert de short) pour deux équations
+  (volume, ΔOI) ; le delta découpe selon une dimension orthogonale (qui est preneur) et les
+  liquidations n'ajoutent qu'une borne basse. Deux degrés de liberté restent indéterminés,
+  définitivement. **« Indécidable » est une conclusion valide** — chercher plus d'indicateurs
+  pour la lever produit du biais de confirmation, pas de l'information.
+
 - **Seuil de TF où l'OI redevient exploitable événement par événement : ~15m→H4 (cœur), 5m avec
   lissage, Daily seulement sur une journée directionnelle franche, ≥3D non.** Principe sous-jacent :
   l'attribution (prix↑+OI↑ = longs neufs, etc.) ne marche que si **1 bougie ≈ 1 événement cohérent** ;
@@ -195,6 +231,14 @@ dans la conversation.
   une accumulation propre.
 
 ## 9 · Questions restées ouvertes
+
+- **« Hausse menée par le spot = plus durable » : non confirmé par la mesure.** `CLAUDE.md` pose
+  cette règle ; l'étude OI (BTC H1, 84 jours, `research/oi_limits.md` §4) ne sépare pas les
+  hausses menées par le spot (n = 110) de celles menées par le perp (n = 126) sur la continuation
+  à 12 h, et ni l'un ni l'autre delta ne corrèle au rendement futur (|r| ≤ 0,06). Le mécanisme
+  reste valable (une position spot n'est pas liquidable, donc elle ne se rétracte pas pour une
+  raison mécanique) : la règle est conservée comme **qualification de l'engagement**, pas comme
+  signal de durée. À rejouer sur un régime haussier et sur un second actif avant de trancher.
 
 - **Seuil de filtrage week-end pour les perps d'actifs non-24/7.** Pour l'or, CLAUDE.md impose de
   filtrer Sam/Dim (volume week-end ~11 % de la semaine). Pour le perp pétrole MEXC (UKOIL), le volume
