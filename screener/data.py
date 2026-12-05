@@ -463,6 +463,16 @@ def _coinalyze_history(path: str, symbol: str, timeframe: str = "15m", limit: in
     return None
 
 
+def coinalyze_tf(timeframe: str, fallback: str = "1h") -> str:
+    """TF utilisable sur Coinalyze pour `timeframe` (fallback si non supportée).
+
+    Coinalyze n'a pas de 8h (intervalles : 1m→6h, 12h, 1d) : sans ce garde-fou, `_TF_MIN`
+    rabattait silencieusement une demande H8 sur 15 min. Une TF plus FINE est sans risque
+    pour le funding (fonction en escalier, réglée toutes les 8 h) : on reindexe ensuite sur
+    les barres du cours."""
+    return timeframe if timeframe in _COINALYZE_INTERVAL else fallback
+
+
 def fetch_funding_rate(symbol: str = "BTC/USDT", timeframe: str = "15m", limit: int = 120,
                        start=None, end=None, exch: str = "A") -> "pd.Series | None":
     """Funding rate (Binance perp via Coinalyze), Series indexée ts UTC, ou None.

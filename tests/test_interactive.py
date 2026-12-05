@@ -213,3 +213,33 @@ def test_followup_view_min_bars_override():
                         notes={"view": {"from": fr, "to": to, "min_bars": 6}}, min_bars=20)
     assert wide["last_i"] - wide["first"] + 1 >= 20
     assert tight["last_i"] - tight["first"] + 1 == 6
+
+
+def test_funding_panel_step_reindexed_on_bars():
+    """Panneau funding : la série réglée (escalier toutes les 8 h, TF ≠ celle du cours) est
+    reportée à plat sur chaque barre du cours, rien d'autre n'est touché."""
+    df = _df()
+    # funding réglé toutes les 8 h, échantillonné en 4h (comme Coinalyze) : négatif puis positif
+    idx = pd.date_range(df.index[10], df.index[-1], freq="4h")
+    vals = [-0.004 if i < len(idx) / 2 else 0.011 for i in range(len(idx))]
+    fr = pd.Series(vals, index=idx)
+
+    m = build_model("TEST/USDT", "1h", df, notes=NOTES, funding=fr, min_bars=10)
+    f = m["funding"]
+    assert len(f) == len(df) - 10                        # une valeur par barre à partir du 1er point
+    assert {x["time"] for x in f} <= {c["time"] for c in m["candles"]}
+    assert f[0]["value"] == -0.004 and f[-1]["value"] == 0.011
+    assert all(x["value"] in (-0.004, 0.011) for x in f)  # escalier : pas d'interpolation
+
+    # sans funding : clé présente mais vide (le panneau n'est pas créé côté JS)
+    assert build_model("TEST/USDT", "1h", df, notes=NOTES, min_bars=10)["funding"] == []
+
+
+def test_funding_series_in_page():
+    df = _df()
+    fr = pd.Series(0.007, index=df.index[-20:])
+    out = __import__("pathlib").Path("/tmp/claude-0/s/863029772805/scratchpad/_fund.html")
+    build_interactive_html("TEST/USDT", "1h", df, str(out), notes=NOTES, funding=fr)
+    page = out.read_text(encoding="utf-8")
+    assert "LW.BaselineSeries" in page and "Funding %" in page
+    assert json.loads(page.split("const D = ", 1)[1].split(";\nconst LW", 1)[0])["funding"]
