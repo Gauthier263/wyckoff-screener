@@ -285,6 +285,11 @@ monte à la résistance d'un <i>downtrend</i> et un OI qui monte sur un spring s
 des longs neufs et des shorts neufs se sont positionnés en nombre égal ; le delta perp
 (+2 880) dit que l'<i>acheteur</i> était à l'initiative ; reste à savoir lequel des deux
 camps est piégé, ce que seul le comportement du prix à cette borne dira. »</p>
+<p>Noter l'ordre des attributions : c'est le <b>delta</b> qui désigne l'agresseur, jamais le
+sens du prix sur la barre. Un prix qui monte parce que l'offre passive s'est retirée monte
+sans acheteur agressif — c'est le cas <i>no-demand</i>, et il est fréquent. Écrire « le prix
+monte donc l'acheteur agresse » est un raccourci qui marche souvent et qui, justement pour
+cette raison, passe inaperçu quand il est faux.</p>
 </div>
 </section><section id="theorie"><h2><span class="num">3</span>Ce que dit la théorie : origine des règles, et ce que la recherche établit vraiment</h2>
 <p class="lede">La littérature n'est pas en désaccord avec les mesures du dossier. Elle parle
@@ -455,11 +460,12 @@ ce qui reste à trancher</b>. La colonne « reste à trancher » n'est pas un av
 c'est le contenu informatif de l'observation.</p>
 <div class="quad">
 <div><h5>Prix en hausse + OI en hausse</h5>
-<p><b>Juste :</b> des longs neufs et des shorts neufs se sont ouverts en nombre égal ; le prix
-monte, donc l'acheteur était à l'initiative.</p>
+<p><b>Juste :</b> des longs neufs et des shorts neufs se sont ouverts en nombre égal, et le
+prix a monté sur la barre.</p>
 <span class="lbl">Fautif</span><p>« La demande entre, c'est haussier. »</p>
-<span class="lbl">Reste à trancher</span><p>Lequel des deux camps est piégé — le lieu
-(borne de plage, cadre top-down) et la tenue du prix le diront, pas l'OI.</p></div>
+<span class="lbl">Reste à trancher</span><p>Qui était à l'initiative — le <b>delta</b> le
+dit, pas la hausse du prix (une hausse peut venir d'une offre passive qui se retire : c'est le
+cas <i>no-demand</i>). Puis lequel des deux camps est piégé — le lieu et la tenue du prix.</p></div>
 
 <div><h5>Prix en hausse + OI en baisse</h5>
 <p><b>Juste :</b> des positions se ferment des deux côtés — des shorts sortent ou sont liquidés
@@ -471,12 +477,14 @@ porte la hausse.</p>
 liquidations tranchent. Dans les deux cas le carburant s'épuise avec les shorts.</p></div>
 
 <div><h5>Prix en baisse + OI en hausse</h5>
-<p><b>Juste :</b> des shorts neufs et des longs neufs se sont ouverts en nombre égal ; le prix
-baisse, donc le vendeur était à l'initiative.</p>
+<p><b>Juste :</b> des shorts neufs et des longs neufs se sont ouverts en nombre égal, et le
+prix a baissé sur la barre.</p>
 <span class="lbl">Fautif</span><p>« Les longs sont piégés » — c'est l'hypothèse la plus
-probable, pas une lecture de l'OI.</p>
-<span class="lbl">Reste à trancher</span><p>Qui perd : ratio long/short, funding et
-liquidations ultérieures le disent. Le ratio compte des comptes, pas des montants.</p></div>
+probable, pas une lecture de l'OI. Et « le prix baisse donc le vendeur agresse » reste à
+vérifier au delta : une baisse peut venir d'une demande passive qui se retire.</p>
+<span class="lbl">Reste à trancher</span><p>Qui agresse (delta), puis qui perd : ratio
+long/short, funding et liquidations ultérieures le disent. Le ratio compte des comptes, pas
+des montants.</p></div>
 
 <div><h5>Prix en baisse + OI en baisse</h5>
 <p><b>Juste :</b> désendettement — des longs ferment ou sont liquidés (vendeurs), face à des
