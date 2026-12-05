@@ -74,6 +74,27 @@ dans la conversation.
   seule binaire que les liquidations tranchent dans ~2/3 des cas ; un OI en hausse n'a un côté
   agresseur identifiable que dans 22 % des barres (75 % indécidables). **La hausse d'OI est
   l'état le plus commenté et le moins concluant.**
+- **La théorie classique de l'OI vise une autre échelle que la nôtre — ne pas l'invoquer à
+  tort.** Les règles canoniques (prix↑ + volume↑ + OI↑ = marché fort, etc.) ont été écrites pour
+  une donnée **quotidienne publiée en J+1** et qualifient une *tendance*, pas une bougie ; la
+  source canonique dit elle-même que l'OI seul « ne montre que la liquidité d'un contrat ou d'un
+  marché ». Le seul résultat académique solide en faveur de l'OI (Hong & Yogo, *JFE* 2012) porte
+  sur un OI **agrégé, en dollars, en taux de croissance lissé sur 12 mois**, à horizon
+  **mensuel**, R² 2,58 % → 4,96 %, par un mécanisme de **sous-réaction macro** — rien à voir avec
+  l'attribution barre par barre. Et la table « prix × OI » en quatre cases n'a **aucune source
+  primaire** : c'est du folklore consolidé (sa première moitié est vraie par identité, la
+  conclusion directionnelle accrochée dessus n'a pas de source). Inverse à retenir aussi : sur
+  les futures classiques un OI élevé **réduit** la volatilité (Bessembinder & Seguin 1993, l'OI
+  y mesurant la profondeur apportée par les hedgers) alors qu'en crypto il l'augmente — ne jamais
+  transposer une régularité d'OI d'un marché à l'autre sans se demander **qui porte les
+  positions**. Détail et sources : `research/oi_limits.md`, mémo §3.
+- **Le chiffre d'OI publié n'est pas toujours exact.** Giagkiozis & Said (*Ledger* 9, 2024)
+  testent |ΔOI| ≤ volume échangé tick par tick sur 7 plateformes : sur la pire, l'OI viole
+  l'identité 100 % des journées et > 70 % des minutes ; **Binance** (notre source) est dans le
+  groupe intermédiaire, avec ~40 % d'incohérence à la minute sur un marché. Des liquidations
+  peuvent être retardées, voire jamais publiées. Conséquence : nos liquidations sont une borne
+  basse (déjà noté) **et** l'OI lui-même porte une erreur de source — une raison de plus de ne
+  pas faire dire à de petits écarts plus qu'ils ne valent.
 - **« OI plat sur un test » est un critère de QUALIFICATION, pas une prévision.** Il sert à
   *refuser* l'étiquette « test » quand le niveau a réveillé de l'engagement neuf (OI↑ = prise de
   position, pas test) ou quand le débouclage court encore (OI↓ = purge inachevée). Vérifié :

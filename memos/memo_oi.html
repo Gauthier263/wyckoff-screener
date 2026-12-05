@@ -122,15 +122,15 @@ footer { border-top: 1px solid var(--rule-2); margin-top: 48px; padding-top: 18p
   <p class="sub">Ce que l&#x27;OI dit, ce qu&#x27;il ne dit pas, et comment l&#x27;écrire sans sur-interpréter</p>
   <p class="meta">
     <b>Deux étages, jamais mélangés.</b> L'<b>identité comptable</b> (§1, §2) est vraie par
-    construction : elle ne dépend d'aucun échantillon. La <b>mesure</b> (§3 à §8) est vérifiée
+    construction : elle ne dépend d'aucun échantillon. La <b>mesure</b> (§4 à §9) est vérifiée
     sur BTC/USDT perp, 2 008 barres H1, du 12/09/2026 18:00 au 05/12/2026 08:00 (heure de Paris) — OI de 90 653 à 124 223 BTC, prix de 43 370 à 87 167.<br>
     Sources : prix Binance spot ; OI en coin, deltas perp, liquidations, funding et ratio
     long/short Binance perp via Coinalyze. Script rejouable : <code>research/oi_study.py</code>.
   </p>
 </header>
-<nav aria-label="Sommaire"><ol><li><a href="#retenir">À retenir</a></li><li><a href="#identite">1 · Identité comptable</a></li><li><a href="#questions">2 · Les deux questions</a></li><li><a href="#conclure">3 · Conclure ou non</a></li><li><a href="#niveau">4 · Le niveau, pas la variation</a></li><li><a href="#prixdelta">5 · Prix et delta</a></li><li><a href="#spotperp">6 · Spot ou futures</a></li><li><a href="#testplat">7 · L&#x27;OI plat sur un test</a></li><li><a href="#decidabilite">8 · Plat, baisse ou hausse ?</a></li><li><a href="#formulations">9 · Formulations</a></li><li><a href="#protocole">10 · Protocole</a></li><li><a href="#cas">11 · Cas réels</a></li><li><a href="#methode">12 · Méthode et limites</a></li></ol></nav>
-<main><section id="retenir"><h2>À retenir en douze lignes</h2>
-<p class="lede">Si rien d'autre n'est lu, ce sont ces douze lignes qui évitent les erreurs.</p>
+<nav aria-label="Sommaire"><ol><li><a href="#retenir">À retenir</a></li><li><a href="#identite">1 · Identité comptable</a></li><li><a href="#questions">2 · Les deux questions</a></li><li><a href="#theorie">3 · Ce que dit la théorie</a></li><li><a href="#conclure">4 · Conclure ou non</a></li><li><a href="#niveau">5 · Le niveau, pas la variation</a></li><li><a href="#prixdelta">6 · Prix et delta</a></li><li><a href="#spotperp">7 · Spot ou futures</a></li><li><a href="#testplat">8 · L&#x27;OI plat sur un test</a></li><li><a href="#decidabilite">9 · Plat, baisse ou hausse ?</a></li><li><a href="#formulations">10 · Formulations</a></li><li><a href="#protocole">11 · Protocole</a></li><li><a href="#cas">12 · Cas réels</a></li><li><a href="#methode">13 · Méthode et limites</a></li></ol></nav>
+<main><section id="retenir"><h2>À retenir en quatorze lignes</h2>
+<p class="lede">Si rien d'autre n'est lu, ce sont ces quatorze lignes qui évitent les erreurs.</p>
 <ol>
 <li><b>L'OI compte des contrats ouverts, et chaque contrat a un long et un short.</b> Le nombre
 de longs est <i>toujours</i> égal au nombre de shorts. L'OI ne peut donc jamais dire qui est
@@ -164,6 +164,15 @@ la suite.</li>
 22 % des cas.</li>
 <li><b>Quand rien ne tranche, écrire « indécidable » est une conclusion valide.</b> Une vision
 juste mais limitée vaut mieux qu'une vision riche et fausse.</li>
+<li><b>La théorie classique de l'OI a été écrite pour une donnée QUOTIDIENNE publiée en J+1</b>,
+et elle qualifiait une <i>tendance</i>, pas une bougie. Le seul résultat académique solide en
+faveur de l'OI (Hong &amp; Yogo, 2012) porte sur un OI <i>agrégé</i>, lissé sur <i>12 mois</i>,
+à horizon <i>mensuel</i>, pour un R² de ~5 %. Rien dans la littérature ne couvre l'attribution
+barre par barre.</li>
+<li><b>Le chiffre d'OI publié n'est pas toujours exact.</b> Sur certaines plateformes il viole
+l'identité comptable tous les jours. Notre source (Binance) n'est pas la pire, mais elle est
+concernée — une raison de plus de ne pas faire dire à de petits écarts plus qu'ils ne
+valent.</li>
 </ol>
 </section><section id="identite"><h2><span class="num">1</span>L&#x27;identité comptable : le socle qui ne dépend d&#x27;aucun échantillon</h2>
 <p>Tout ce dossier repose sur une définition, pas sur une statistique. L'<b>Open Interest</b> est
@@ -277,8 +286,147 @@ des longs neufs et des shorts neufs se sont positionnés en nombre égal ; le de
 (+2 880) dit que l'<i>acheteur</i> était à l'initiative ; reste à savoir lequel des deux
 camps est piégé, ce que seul le comportement du prix à cette borne dira. »</p>
 </div>
-</section><section id="conclure"><h2><span class="num">3</span>Ce que l&#x27;OI permet de conclure, ce qu&#x27;il interdit</h2>
-<table><caption>Ce que l'OI autorise, ce qu'il interdit. Les quatre premières lignes ne peuvent pas être fausses ; les dernières dépendent de la mesure.</caption><thead><tr><th class="">Affirmation</th><th class="st">Statut</th><th class="">Pourquoi</th></tr></thead><tbody><tr><td class="">ΔOI = ouvertures nettes moins fermetures nettes</td><td class="st">CERTAIN</td><td class="">Définition. Indépendant de tout échantillon.</td></tr><tr><td class="">OI en hausse ⇒ des longs <i>et</i> des shorts se sont ouverts, en nombre égal</td><td class="st">CERTAIN</td><td class="">Un contrat ne naît qu'appairé.</td></tr><tr><td class="">OI en baisse ⇒ moins de contrats ouverts, donc moins de collatéral exposé</td><td class="st">CERTAIN</td><td class="">Le marché se désendette, quelle qu'en soit la raison.</td></tr><tr><td class="">OI plat ⇒ aucun engagement <i>net</i> nouveau à ce prix</td><td class="st">CERTAIN</td><td class="">Mais dit zéro sur le brut : vérifier le volume.</td></tr><tr><td class="">OI plat ⇒ il ne s'est rien passé</td><td class="st">FAUX</td><td class="">30,7 % des barres sont plates et portent 18,5 % du volume.</td></tr><tr><td class="">Les liquidations font monter l'OI</td><td class="st">FAUX</td><td class="">Une liquidation est une fermeture forcée : elle fait <i>baisser</i> l'OI, ou rien.</td></tr><tr><td class="">Il y a plus de longs que de shorts</td><td class="st">SANS SENS</td><td class="">50/50 en contrats par construction. Parler de comptes ou de levier, pas de nombre.</td></tr><tr><td class="">OI en hausse ⇒ la demande entre, c'est haussier</td><td class="st">INTERDIT</td><td class="">Confond une identité symétrique avec un déséquilibre.</td></tr><tr><td class="">OI en baisse ⇒ baissier (ou haussier)</td><td class="st">INTERDIT</td><td class="">Un désendettement n'a pas de signe directionnel.</td></tr><tr><td class="">Prix en hausse + OI en baisse ⇒ des shorts sortent ou sont liquidés</td><td class="st">PROBABLE</td><td class="">Juste, mais incomplet : des longs prennent aussi leurs profits en face. Les liquidations disent si c'est forcé.</td></tr><tr><td class="">L'état de l'OI permet d'anticiper la direction</td><td class="st">RÉFUTÉ</td><td class="">27 tests, aucun effet qui tienne d'un horizon à l'autre (table ci-dessous).</td></tr><tr><td class="">Un OI élevé rend les mouvements plus amples</td><td class="st">MESURÉ, NON PROUVÉ</td><td class="">Signe constant et mécanisme comptable, mais hors seuil de 95 % sur 84 jours (§4).</td></tr></tbody></table>
+</section><section id="theorie"><h2><span class="num">3</span>Ce que dit la théorie : origine des règles, et ce que la recherche établit vraiment</h2>
+<p class="lede">La littérature n'est pas en désaccord avec les mesures du dossier. Elle parle
+d'un <b>autre objet</b>, à une <b>autre échelle</b>. Confondre les deux est la source la plus
+fréquente de sur-interprétation — et elle est d'autant plus tenace qu'on peut invoquer une
+référence académique pour la justifier.</p>
+
+<h3>D'où viennent les règles — et pour quelle donnée elles ont été écrites</h3>
+<p>L'Open Interest est un objet des <b>marchés à terme</b>. L'appareil de Wyckoff, lui, est
+antérieur et porte sur les actions : il est bâti sur le couple <b>prix + volume</b>, sans OI.
+Les règles d'interprétation de l'OI sont une greffe venue de la tradition des futures sur
+matières premières, formalisée dans les manuels d'analyse technique des futures que les
+centres de formation des courtiers citent encore : Kaufman (1978), Murphy,
+<i>Technical Analysis of the Futures Markets</i> (1986), LeBeau &amp; Lucas (1992).</p>
+<div class="callout key">
+<h4>Le point que presque personne ne mentionne</h4>
+<p><b>Tout ce corpus a été écrit pour une donnée quotidienne, publiée avec un jour de
+retard.</b> La même source qui énonce les règles précise que l'OI « n'est pas applicable aux
+graphiques intraday », et que « les chiffres de volume et d'open interest ont toujours un jour
+de retard sur le prix » — on ne connaît l'OI du lundi que le mardi vers midi.</p>
+<p>Le perp crypto, lui, diffuse l'OI en continu, à la seconde. Appliquer à une bougie de
+15 minutes un corpus conçu pour une barre quotidienne connue le lendemain, <b>ce n'est pas
+l'appliquer plus finement : c'est changer d'objet</b>. Les règles qualifiaient la santé d'une
+<i>tendance</i> sur plusieurs séances ; on leur fait dire la nature d'une <i>bougie</i>.
+C'est l'origine mécanique de la majorité des sur-interprétations — y compris des nôtres.</p>
+</div>
+
+<h3>Les règles canoniques, telles qu'elles sont réellement écrites</h3>
+<table><caption>Les « règles traditionnelles » telles que les énoncent encore les centres de formation des courtiers (StoneX / FutureSource). Noter qu'elles qualifient une TENDANCE sur données quotidiennes — elles ne prévoient pas une barre.</caption><thead><tr><th class="">Règle traditionnelle (volume + OI)</th><th class="st">Verdict du marché</th><th class="">Ce que la règle suppose</th></tr></thead><tbody><tr><td class="">prix en hausse, volume <b>et</b> OI en hausse</td><td class="st">marché fort</td><td class="">l'avance est financée par de l'argent neuf, pas par des sorties</td></tr><tr><td class="">prix en hausse, volume et OI en repli</td><td class="st">marché faible</td><td class="">l'avance n'est qu'un débouclage : rien de neuf ne la porte</td></tr><tr><td class="">prix en baisse, volume et OI en hausse</td><td class="st">marché faible</td><td class="">la baisse est financée par des positions neuves vendeuses</td></tr><tr><td class="">prix en baisse, volume et OI en repli</td><td class="st">marché fort</td><td class="">la baisse n'est qu'une liquidation qui s'épuise</td></tr></tbody></table>
+<p>Deux remarques, qui comptent plus que les règles elles-mêmes.</p>
+<ul>
+<li><b>La source canonique se désavoue à moitié.</b> Elle écrit que le couple volume/OI
+« n'a pas de règles de trading simples et directes », qu'il « soulève beaucoup de questions
+mais apporte peu de réponses simples », et reconnaît qu'au premier regard « ces règles
+semblent en conflit ». Elle précise que l'intérêt est surtout dans les <b>écarts</b> au
+comportement attendu — c'est-à-dire dans la <b>divergence</b>, exactement comme en VSA.</li>
+<li><b>Et elle dit elle-même ce que l'OI mesure seul</b> : employé isolément, il « ne montre
+que la liquidité d'un contrat ou d'un marché ». C'est, mot pour mot, la conclusion à laquelle
+nos mesures arrivent par un autre chemin (§5) : l'OI est un indicateur de <b>profondeur et de
+potentiel</b>, pas de direction.</li>
+</ul>
+<div class="callout">
+<p><b>Un mot sur la table « prix × OI » en quatre cases</b> (prix↑/OI↑ = longs neufs,
+prix↑/OI↓ = sorties de shorts, prix↓/OI↓ = liquidation de longs, prix↓/OI↑ = shorts neufs).
+Elle circule partout dans la littérature de courtage et dans les contenus crypto. Nous
+n'avons <b>pas trouvé de source primaire</b> qui la formule ainsi sous la plume des auteurs
+auxquels on l'attribue d'ordinaire : les pages qui la reprennent sont des blogs de courtiers
+et de plateformes. À traiter comme du <b>folklore consolidé</b>, pas comme une citation.
+Sa <i>première moitié</i> est de toute façon vraie par identité comptable (§1) ; c'est la
+conclusion directionnelle qu'on y accroche qui n'a aucune source.</p>
+</div>
+
+<h3>Ce que la recherche académique établit — et à quelle échelle</h3>
+<table><caption>Ce que la recherche établit réellement, et à quelle échelle. La colonne « portée » est la plus importante : c'est elle qui décide si un résultat s'applique à notre usage.</caption><thead><tr><th class="">Travail</th><th class="">Ce qui est établi</th><th class="">Portée exacte</th><th class="">Ce que ça n&#x27;autorise pas</th></tr></thead><tbody><tr><td class=""><b>Hong &amp; Yogo (2012)</b><br><i>Journal of Financial Economics</i> 105(3), 473-490</td><td class="">Le taux de croissance de l'OI prédit les rendements des matières premières, des obligations et les mouvements du taux court, « même après contrôle des autres prédicteurs connus ». Coefficient 0,73, t = 2,50 : +1 σ d'OI ⇒ +0,73 % de rendement mensuel attendu ; le R² passe de 2,58 % à 4,96 %.</td><td class="">OI en <b>dollars</b>, <b>agrégé</b> sur quatre secteurs, en <b>taux de croissance</b> (et non en niveau — explicitement, « parce qu'il existe une tendance stochastique »), <b>lissé par une moyenne géométrique sur 12 mois</b> parce que le taux mensuel est bruité. Horizon : le <b>mois</b>. Échantillon 1965-2008.</td><td class="">En déduire quoi que ce soit sur une barre. L'objet mesuré est une variable macro-financière lissée sur un an, pas un flux intrabougie.</td></tr><tr><td class=""><b>Bessembinder &amp; Seguin (1993)</b><br><i>JFQA</i> 28(1), 21-39</td><td class="">L'OI y sert de mesure de la <b>profondeur</b> du marché, et un OI élevé <b>réduit</b> la volatilité (relation négative, retrouvée ensuite par Fung &amp; Patterson 2001 et Floros &amp; Salvador 2016).</td><td class="">Futures de matières premières et de change, où l'OI est majoritairement porté par des <b>couvertures</b>.</td><td class="">Transposer la relation aux perps crypto : nous y mesurons l'inverse (§5).</td></tr><tr><td class=""><b>Littérature crypto</b> (études de prédictibilité des rendements BTC)</td><td class="">L'OI apparaît comme prédicteur parmi d'autres (avec le funding) dans des études de rendements <b>quotidiens</b> à changement de régime ; et la prédictibilité des cryptos est globalement <b>plus faible</b> que celle des classes d'actifs traditionnelles (Bianchi, Guidolin &amp; Pedio, 2022).</td><td class="">Horizon quotidien et au-delà, en régression multifactorielle.</td><td class="">Une lecture barre par barre : aucune de ces études ne la couvre.</td></tr><tr><td class=""><b>Giagkiozis &amp; Said (2024)</b><br><i>Ledger</i> 9, 1-15</td><td class="">L'OI des perps BTC est « systématiquement mal rapporté par certaines des plus grandes plateformes de dérivés », à des degrés variables. Sur une plateforme, l'OI est faux « tous les jours, presque toutes les heures, et sur plus de 70 % des sous-périodes d'une minute ».</td><td class="">Test d'identité comptable sur 7 plateformes et 12 marchés, données tick par tick, janvier 2023 et juillet-septembre 2023.</td><td class="">Traiter l'OI d'une plateforme comme une mesure exacte. Il est bruité <b>à la source</b>, en plus de l'être par le net.</td></tr></tbody></table>
+
+<h4>Hong &amp; Yogo, lu correctement</h4>
+<p>C'est le résultat le plus favorable à l'OI, et il vaut la peine d'être compris exactement,
+parce qu'il est souvent cité pour justifier des lectures qu'il ne couvre pas. Leur argument
+de départ : « l'open interest pourrait être plus informatif que les prix à terme en présence
+d'une demande de couverture et d'une capacité limitée d'absorption du risque ». Le mécanisme
+qu'ils proposent n'est pas une histoire de flux d'ordres mais une <b>sous-réaction des prix à
+l'information</b> : la croissance de l'OI « signale sans ambiguïté une bonne nouvelle sur
+l'économie », là où les rendements passés ne le font pas, puisque le signe de leur
+autocorrélation dépend de la demande de couverture. Les mouvements d'OI sont, chez eux,
+<b>fortement pro-cycliques</b>.</p>
+<div class="callout key">
+<p><b>Autrement dit : l'OI prédit, mais comme variable de cycle économique, agrégée sur un
+marché entier, lissée sur douze mois, à horizon mensuel, pour un R² d'environ 5 %.</b>
+Notre mesure — aucun effet directionnel sur une barre H1 de BTC — ne contredit rien de tout
+cela. Ce ne sont pas le même objet, pas la même échelle, pas le même mécanisme. La seule
+erreur serait d'invoquer l'un pour autoriser l'autre.</p>
+</div>
+
+<h4>Bessembinder &amp; Seguin, et pourquoi la crypto inverse le signe</h4>
+<p>Sur les futures traditionnels, un OI élevé est associé à <b>moins</b> de volatilité : l'OI
+y mesure la profondeur apportée par les couvertures. Nous mesurons l'inverse sur BTC (§5) :
+un OI élevé précède une amplitude plus large et trois fois plus de liquidations.</p>
+<p>Ce n'est pas une contradiction, et l'explication la plus simple est une <b>différence de
+composition</b> : sur les matières premières, l'OI est largement porté par des hedgers — des
+positions adossées à un besoin physique, que le prix ne peut pas forcer à sortir. Sur les
+perps crypto, il est largement porté par du <b>levier spéculatif liquidable</b>. Le même
+chiffre mesure de la profondeur dans un cas et de la fragilité dans l'autre.</p>
+<p><b>Cette explication est une hypothèse de notre part</b>, cohérente avec les deux jeux de
+résultats mais non testée ici : il faudrait décomposer l'OI par type de participant, ce que
+les données crypto ne permettent pas. Ce qu'il faut en retenir opérationnellement est plus
+sobre et plus sûr : <b>ne jamais transposer une régularité d'OI d'un marché à l'autre sans
+se demander qui porte les positions.</b></p>
+
+<h3>Et un étage en dessous : la donnée elle-même est suspecte</h3>
+<p>Tout ce qui précède suppose que le chiffre d'OI publié est juste. Il ne l'est pas toujours,
+et le test qui le montre est le même que celui du §1 — une identité comptable.
+Giagkiozis &amp; Said partent de l'évidence suivante : <b>sur un intervalle donné, la variation
+absolue d'OI ne peut pas dépasser le volume échangé</b> (chaque contrat créé ou détruit exige
+une transaction). Tout excédent est une incohérence que la plateforme ne peut pas expliquer.
+Appliqué tick par tick à 7 plateformes et 12 marchés, sur janvier 2023 puis
+juillet-septembre 2023 :</p>
+<ul>
+<li>sur une grande plateforme, l'incohérence apparaît sur <b>100 % des journées</b>,
+98,5 à 99,8 % des heures et plus de 70 % des minutes, pour des dizaines de milliards de
+dollars de volume manquant ;</li>
+<li><b>Binance</b> — notre source — n'est pas dans le pire groupe, mais les auteurs y relèvent
+des écarts à partir de leur seconde fenêtre, et une probabilité d'incohérence à la minute de
+l'ordre de 40 % sur un de ses marchés ;</li>
+<li>les plateformes les plus cohérentes de l'étude (Kraken, HTX) tombent à 4 à 12 % ;</li>
+<li>les auteurs ne peuvent pas trancher si c'est l'OI ou le volume qui est faux — « les deux »
+étant le plus probable — et évoquent la possibilité que des liquidations soient retardées,
+voire <b>jamais publiées</b>, « un nombre élevé de liquidations pouvant alarmer les
+participants ».</li>
+</ul>
+<div class="callout key">
+<p>Deux conséquences directes, et elles sont inconfortables.</p>
+<p><b>Pour nos chiffres :</b> l'OI que nous lisons vient de Binance. Les mesures de ce dossier
+sont donc affectées d'une erreur de mesure à la source, en plus de toutes les limites du §13.
+Cela ne remet pas en cause les conclusions <i>négatives</i> (du bruit supplémentaire ne crée
+pas un effet directionnel qui n'existe pas — il rendrait plutôt plus difficile d'en détecter
+un), mais cela affaiblit les conclusions <i>positives</i>, en particulier l'ampleur exacte de
+l'effet du niveau d'OI (§5).</p>
+<p><b>Pour la lecture en séance :</b> les auteurs notent que des plateformes « pourraient
+générer de faux signaux en modulant artificiellement l'open interest », et que ce serait
+« quasi impossible à prouver ». Leur remarque la plus utile est pourtant ailleurs : au sujet
+de l'heuristique prix/OI, ils écrivent que « sa validité importe moins que le fait que les
+participants y prêtent attention ». C'est exactement le bon cadre — une partie de ce que
+l'OI « dit » est un <b>fait social</b> sur ce que les autres croient qu'il dit, pas une
+mesure de la réalité du positionnement.</p>
+</div>
+
+<h3>Ce que la théorie autorise, au total</h3>
+<ul>
+<li><b>Elle autorise</b> : lire l'OI comme une mesure de <b>profondeur, d'engagement et de
+potentiel</b> ; lui demander de <b>qualifier la santé d'une tendance</b> sur plusieurs
+séances ; chercher la <b>divergence</b> entre comportement attendu et observé.</li>
+<li><b>Elle n'autorise pas</b> : une conclusion directionnelle tirée d'une barre ; la
+transposition d'un marché à l'autre ; et l'oubli que la donnée elle-même est bruitée au
+niveau de la plateforme.</li>
+<li><b>Elle ne dit rien</b> sur l'attribution barre par barre — qui est pourtant l'usage que
+nous en faisons en analyse de séquence. Cet usage n'est pas illégitime, mais il est
+<b>hors du domaine couvert par la littérature</b> : il repose sur l'identité comptable (§1),
+qui le borne strictement, et sur rien d'autre. D'où la prudence de rédaction imposée au
+§9.</li>
+</ul>
+</section><section id="conclure"><h2><span class="num">4</span>Ce que l&#x27;OI permet de conclure, ce qu&#x27;il interdit</h2>
+<table><caption>Ce que l'OI autorise, ce qu'il interdit. Les quatre premières lignes ne peuvent pas être fausses ; les dernières dépendent de la mesure.</caption><thead><tr><th class="">Affirmation</th><th class="st">Statut</th><th class="">Pourquoi</th></tr></thead><tbody><tr><td class="">ΔOI = ouvertures nettes moins fermetures nettes</td><td class="st">CERTAIN</td><td class="">Définition. Indépendant de tout échantillon.</td></tr><tr><td class="">OI en hausse ⇒ des longs <i>et</i> des shorts se sont ouverts, en nombre égal</td><td class="st">CERTAIN</td><td class="">Un contrat ne naît qu'appairé.</td></tr><tr><td class="">OI en baisse ⇒ moins de contrats ouverts, donc moins de collatéral exposé</td><td class="st">CERTAIN</td><td class="">Le marché se désendette, quelle qu'en soit la raison.</td></tr><tr><td class="">OI plat ⇒ aucun engagement <i>net</i> nouveau à ce prix</td><td class="st">CERTAIN</td><td class="">Mais dit zéro sur le brut : vérifier le volume.</td></tr><tr><td class="">OI plat ⇒ il ne s'est rien passé</td><td class="st">FAUX</td><td class="">30,7 % des barres sont plates et portent 18,5 % du volume.</td></tr><tr><td class="">Les liquidations font monter l'OI</td><td class="st">FAUX</td><td class="">Une liquidation est une fermeture forcée : elle fait <i>baisser</i> l'OI, ou rien.</td></tr><tr><td class="">Il y a plus de longs que de shorts</td><td class="st">SANS SENS</td><td class="">50/50 en contrats par construction. Parler de comptes ou de levier, pas de nombre.</td></tr><tr><td class="">OI en hausse ⇒ la demande entre, c'est haussier</td><td class="st">INTERDIT</td><td class="">Confond une identité symétrique avec un déséquilibre.</td></tr><tr><td class="">OI en baisse ⇒ baissier (ou haussier)</td><td class="st">INTERDIT</td><td class="">Un désendettement n'a pas de signe directionnel.</td></tr><tr><td class="">Prix en hausse + OI en baisse ⇒ des shorts sortent ou sont liquidés</td><td class="st">PROBABLE</td><td class="">Juste, mais incomplet : des longs prennent aussi leurs profits en face. Les liquidations disent si c'est forcé.</td></tr><tr><td class="">L'état de l'OI permet d'anticiper la direction</td><td class="st">RÉFUTÉ</td><td class="">27 tests, aucun effet qui tienne d'un horizon à l'autre (table ci-dessous).</td></tr><tr><td class="">Un OI élevé rend les mouvements plus amples</td><td class="st">MESURÉ, NON PROUVÉ</td><td class="">Signe constant et mécanisme comptable, mais hors seuil de 95 % sur 84 jours (§5).</td></tr></tbody></table>
 
 <h3>La preuve que l'OI ne donne pas la direction</h3>
 <p>Un piège méthodologique d'abord : sur ces 84 jours, BTC a dérivé de <b>−0,54 % par 24 h</b>
@@ -338,7 +486,7 @@ fermetures étaient forcées.</p>
 <span class="lbl">Reste à trancher</span><p>Flush forcé ou sortie ordonnée : les liquidations
 donnent une borne basse des fermetures forcées, jamais leur total.</p></div>
 </div>
-</section><section id="niveau"><h2><span class="num">4</span>Là où l&#x27;OI est réellement informatif : son niveau, pas sa variation</h2>
+</section><section id="niveau"><h2><span class="num">5</span>Là où l&#x27;OI est réellement informatif : son niveau, pas sa variation</h2>
 <p>C'est le point le plus utile du dossier, et il répond directement à la question « un OI qui
 monte est-il plus intéressant par ses liquidations potentielles que par l'intentionnalité
 qu'il révélerait ? ».</p>
@@ -386,7 +534,7 @@ balayé par une mèche) et non un outil de direction.</p>
 <p>Corollaire pratique : « +1 % d'OI depuis un plancher d'OI » et « +1 % d'OI sur un sommet
 d'OI » n'ont pas le même sens. Toujours situer la variation dans le niveau.</p>
 </div>
-</section><section id="prixdelta"><h2><span class="num">5</span>Ce que le prix et le delta ajoutent — et ce qu&#x27;ils n&#x27;ajoutent pas</h2>
+</section><section id="prixdelta"><h2><span class="num">6</span>Ce que le prix et le delta ajoutent — et ce qu&#x27;ils n&#x27;ajoutent pas</h2>
 <h3>Trois mesures distinctes, à ne jamais confondre</h3>
 <ul>
 <li><b>Volume</b> = activité brute. Combien a changé de main. Ne dit rien d'ouvert ou fermé.</li>
@@ -451,7 +599,7 @@ n'est pas un manque de données, c'est une propriété du marché.</b> Chercher 
 d'indicateurs pour la lever produit du bruit et du biais de confirmation, pas de
 l'information. La bonne réponse est d'écrire « indécidable » et de s'appuyer sur le prix.</p>
 </div>
-</section><section id="spotperp"><h2><span class="num">6</span>L&#x27;intentionnalité est-elle plus révélée par le spot que par les futures ?</h2>
+</section><section id="spotperp"><h2><span class="num">7</span>L&#x27;intentionnalité est-elle plus révélée par le spot que par les futures ?</h2>
 <p>La réponse courte : <b>non, pas au sens d'une meilleure prévision — mais les deux ne disent
 pas la même chose, et la division du travail est nette.</b></p>
 
@@ -481,8 +629,8 @@ là où est le levier et la vitesse, c'est-à-dire sur le perp.</li>
 
 <h3>La mesure</h3>
 <p>Les deux deltas sont corrélés entre eux à <b>+0,536</b> — ils partagent beaucoup,
-mais 70 % de leur variance est spécifique, d'où les désaccords (cf. le cas du 21/11 en §11).
-Face au rendement futur, <b>aucun des deux ne porte d'information</b> (|r| ≤ 0,06, §5).</p>
+mais 70 % de leur variance est spécifique, d'où les désaccords (cf. le cas du 21/11 en §12).
+Face au rendement futur, <b>aucun des deux ne porte d'information</b> (|r| ≤ 0,06, §6).</p>
 <p>Test plus direct de la doctrine « une hausse menée par le spot est plus durable » : en isolant
 les hausses menées par le spot (n = 110) et celles menées par le perp (n = 126), l'écart de
 continuation à 12 h est de −0,01 % et +0,10 % respectivement — <b>aucune séparation</b>, les
@@ -506,7 +654,7 @@ fois qu'elle est repérée.</p>
 quantité et sa fragilité, le prix dit le verdict, et l'intention ne se lit que dans l'écart
 entre l'effort fourni et le résultat obtenu.</b></p>
 </div>
-</section><section id="testplat"><h2><span class="num">7</span>« Sur un test, on veut un OI plat » : ce que ça veut dire exactement</h2>
+</section><section id="testplat"><h2><span class="num">8</span>« Sur un test, on veut un OI plat » : ce que ça veut dire exactement</h2>
 <p>La phrase est juste, mais elle est souvent comprise comme une prévision. Elle n'en est pas
 une. Voici son contenu exact.</p>
 <div class="callout key">
@@ -563,7 +711,7 @@ Utiliser un seuil fixe entre TF inverse donc la lecture.</p>
 <b>une barre ≈ un événement cohérent</b>. Le cœur exploitable va de 15 m à H4 ; en 5 m il faut
 lisser ; en Daily seulement sur une journée franchement directionnelle ; au-delà de 3 jours, le
 net mélange trop de flux opposés pour vouloir dire quoi que ce soit.</p>
-</section><section id="decidabilite"><h2><span class="num">8</span>Est-il plus facile de conclure sur un OI plat, en baisse, ou en hausse ?</h2>
+</section><section id="decidabilite"><h2><span class="num">9</span>Est-il plus facile de conclure sur un OI plat, en baisse, ou en hausse ?</h2>
 <p>C'est la question la plus utile du lot, et la réponse est contre-intuitive.</p>
 <div class="callout key">
 <p><b>Classement, du plus sûr au plus trompeur : OI plat, puis OI en baisse, puis OI en
@@ -605,7 +753,7 @@ phrase doit être prudente. Un OI plat autorise une affirmation nette (« rien n
 ici »). Un OI en forte hausse n'autorise qu'une description bilatérale plus une liste de ce qui
 reste à trancher.</p>
 </div>
-</section><section id="formulations"><h2><span class="num">9</span>Les formulations fautives et leur correction</h2><table><caption>Correspondances à appliquer dans le texte, les notes JSON, les mémos et le code.</caption><thead><tr><th class="">Ne plus écrire</th><th class="">Écrire</th><th class="">Pourquoi</th></tr></thead><tbody><tr><td class="">« les shorts rachètent », « rachat de shorts »</td><td class="">« des shorts sortent » ; « des shorts sortent ou sont liquidés » si on ne peut pas trancher ; « des shorts sont liquidés » si les liquidations le prouvent</td><td class="">Vocabulaire proscrit. Et la version longue force à dire si c'est volontaire ou forcé.</td></tr><tr><td class="">« l'OI monte, la demande entre »</td><td class="">« l'OI gagne N contrats : des longs neufs et des shorts neufs en nombre égal ; le delta dit qui était à l'initiative »</td><td class="">La hausse d'OI est symétrique par construction.</td></tr><tr><td class="">« l'OI est stable, barre calme »</td><td class="">« aucun engagement net neuf ; volume perp ×N » (puis conclure)</td><td class="">2,59 % des barres sont plates <i>et</i> à gros volume.</td></tr><tr><td class="">« OI stable donc rotation »</td><td class="">« OI plat : autant de fermetures que d'ouvertures, ampleur inconnue » — puis chiffrer avec le volume perp, l'amplitude intra-barre de l'OI et les liquidations</td><td class="">Un OI plat ne dit pas <i>combien</i> de positions ont tourné.</td></tr><tr><td class="">« les liquidations ont fait monter l'OI »</td><td class="">« les shorts liquidés ont été remplacés par des positions neuves ouvertes par-dessus »</td><td class="">Une liquidation est une fermeture : elle fait baisser l'OI.</td></tr><tr><td class="">« il y a plus de longs que de shorts »</td><td class="">« N % des comptes sont longs » (en précisant : des comptes, pas des montants)</td><td class="">50/50 en contrats par construction.</td></tr><tr><td class="">« rebond honnête »</td><td class="">« achat agressif non absorbé, OI plat : sortie de shorts ou achats spot, pas de nouveaux longs »</td><td class="">« Honnête » ne dit pas d'où vient l'achat.</td></tr><tr><td class="">un ΔOI en USD</td><td class="">un ΔOI en coin</td><td class="">L'OI en USD confond positions et prix : il monte quand le prix monte même si les positions baissent.</td></tr><tr><td class="">« squeeze » et « SOS » comme synonymes</td><td class="">« tentative » quand l'expansion se fait à OI en baisse avec de gros shorts liquidés</td><td class="">Un débouclage forcé n'est pas de la demande neuve.</td></tr><tr><td class="">un niveau cité nu</td><td class="">le niveau <i>avec</i> ce qui en fait un niveau, entre parenthèses</td><td class="">Règle générale du projet, valable aussi pour les niveaux d'OI.</td></tr></tbody></table></section><section id="protocole"><h2><span class="num">10</span>Protocole de lecture en six questions</h2>
+</section><section id="formulations"><h2><span class="num">10</span>Les formulations fautives et leur correction</h2><table><caption>Correspondances à appliquer dans le texte, les notes JSON, les mémos et le code.</caption><thead><tr><th class="">Ne plus écrire</th><th class="">Écrire</th><th class="">Pourquoi</th></tr></thead><tbody><tr><td class="">« les shorts rachètent », « rachat de shorts »</td><td class="">« des shorts sortent » ; « des shorts sortent ou sont liquidés » si on ne peut pas trancher ; « des shorts sont liquidés » si les liquidations le prouvent</td><td class="">Vocabulaire proscrit. Et la version longue force à dire si c'est volontaire ou forcé.</td></tr><tr><td class="">« l'OI monte, la demande entre »</td><td class="">« l'OI gagne N contrats : des longs neufs et des shorts neufs en nombre égal ; le delta dit qui était à l'initiative »</td><td class="">La hausse d'OI est symétrique par construction.</td></tr><tr><td class="">« l'OI est stable, barre calme »</td><td class="">« aucun engagement net neuf ; volume perp ×N » (puis conclure)</td><td class="">2,59 % des barres sont plates <i>et</i> à gros volume.</td></tr><tr><td class="">« OI stable donc rotation »</td><td class="">« OI plat : autant de fermetures que d'ouvertures, ampleur inconnue » — puis chiffrer avec le volume perp, l'amplitude intra-barre de l'OI et les liquidations</td><td class="">Un OI plat ne dit pas <i>combien</i> de positions ont tourné.</td></tr><tr><td class="">« les liquidations ont fait monter l'OI »</td><td class="">« les shorts liquidés ont été remplacés par des positions neuves ouvertes par-dessus »</td><td class="">Une liquidation est une fermeture : elle fait baisser l'OI.</td></tr><tr><td class="">« il y a plus de longs que de shorts »</td><td class="">« N % des comptes sont longs » (en précisant : des comptes, pas des montants)</td><td class="">50/50 en contrats par construction.</td></tr><tr><td class="">« rebond honnête »</td><td class="">« achat agressif non absorbé, OI plat : sortie de shorts ou achats spot, pas de nouveaux longs »</td><td class="">« Honnête » ne dit pas d'où vient l'achat.</td></tr><tr><td class="">un ΔOI en USD</td><td class="">un ΔOI en coin</td><td class="">L'OI en USD confond positions et prix : il monte quand le prix monte même si les positions baissent.</td></tr><tr><td class="">« squeeze » et « SOS » comme synonymes</td><td class="">« tentative » quand l'expansion se fait à OI en baisse avec de gros shorts liquidés</td><td class="">Un débouclage forcé n'est pas de la demande neuve.</td></tr><tr><td class="">un niveau cité nu</td><td class="">le niveau <i>avec</i> ce qui en fait un niveau, entre parenthèses</td><td class="">Règle générale du projet, valable aussi pour les niveaux d'OI.</td></tr></tbody></table></section><section id="protocole"><h2><span class="num">11</span>Protocole de lecture en six questions</h2>
 <p>À dérouler dans cet ordre, sans sauter d'étape. Les trois premières décident si l'OI est
 même lisible ; les trois suivantes encadrent ce qu'on peut en dire.</p>
 <ol>
@@ -632,7 +780,7 @@ vision juste mais limitée se corrige quand le prix parle ; une vision riche et 
 des décisions dans la mauvaise direction et résiste à la correction, parce qu'elle a l'air
 d'être étayée.</p>
 </div>
-</section><section id="cas"><h2><span class="num">11</span>Quatre cas réels, vérifiés sur les données</h2>
+</section><section id="cas"><h2><span class="num">12</span>Quatre cas réels, vérifiés sur les données</h2>
 <p>Tous les chiffres ci-dessous sont lus sur les mêmes séries que l'étude (heures de Paris).
 Chaque cas est accompagné de ce qu'il autorise <i>et</i> de ce qu'il interdit de conclure.</p>
 
@@ -660,7 +808,7 @@ Chaque cas est accompagné de ce qu'il autorise <i>et</i> de ce qu'il interdit d
 <div class="callout"><p><b>Ce qu'on peut en conclure.</b> La hausse est agressive côté perp et sans engagement neuf (OI en baisse).</p>
 <p><b>Ce qu'on ne peut pas en conclure.</b> Toute lecture fondée sur le seul delta spot — elle inverse le sens du flux.</p></div>
 
-</section><section id="methode"><h2><span class="num">12</span>Méthode, et ce que cette étude ne peut pas dire</h2>
+</section><section id="methode"><h2><span class="num">13</span>Méthode, et ce que cette étude ne peut pas dire</h2>
 <h3>Données</h3>
 <ul>
 <li><b>Échantillon</b> : BTC/USDT perp, 2 008 barres H1, du 12/09/2026 18:00 au 05/12/2026 08:00 (heure de Paris) — OI de 90 653 à 124 223 BTC, prix de 43 370 à 87 167.</li>
@@ -699,12 +847,12 @@ que ~20 % du volume BTC.</li>
 <li><b>« Non significatif » n'est pas « prouvé nul ».</b> C'est une absence de preuve d'effet.
 Pour l'usage qui nous intéresse la conséquence pratique est la même — ne pas s'appuyer dessus —
 mais la nuance compte si l'échantillon s'allonge.</li>
-<li><b>Les effectifs des tests sur borne sont faibles</b> (13 à 38 barres) : §7 ne conclut rien
+<li><b>Les effectifs des tests sur borne sont faibles</b> (13 à 38 barres) : §8 ne conclut rien
 de prédictif, à dessein.</li>
 </ul>
 <div class="callout key">
 <p><b>Ce qui ne dépend d'aucune de ces limites : §1, §2, et les lignes « CERTAIN » et « FAUX »
-du tableau de §3.</b> Ce sont des conséquences de la définition de l'OI. Elles resteront vraies
+du tableau de §4.</b> Ce sont des conséquences de la définition de l'OI. Elles resteront vraies
 sur un autre actif, une autre période, un autre régime. C'est pour cela qu'elles constituent le
 socle de ce dossier, et que tout le reste y est explicitement subordonné.</p>
 </div>

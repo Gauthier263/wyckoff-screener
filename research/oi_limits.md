@@ -182,3 +182,130 @@ deux transactions sur quatre sont invisibles. Vrai sur tout actif, toute périod
 - OI agrégé multi-venues au lieu du seul Binance (séparer déplacement inter-plateformes et
   variation réelle).
 - Delta spot multi-plateformes (notre proxy ne voit que ~20 % du volume).
+
+---
+
+# Revue de littérature — ce que la théorie établit, et à quelle échelle
+
+Recherche du 05/12/2026. Reprise en §3 du mémo. Règle de lecture : pour chaque résultat, la
+question qui décide s'il nous concerne n'est pas « est-ce vrai ? » mais **« à quelle échelle,
+sur quel objet ? »**.
+
+## Origine des règles
+
+L'OI est un objet des **marchés à terme** ; l'appareil de Wyckoff (actions, années 1910-30) est
+prix + volume, sans OI. Les règles d'interprétation viennent des manuels d'analyse technique
+des futures — Kaufman (1978), Murphy *Technical Analysis of the Futures Markets* (1986),
+LeBeau & Lucas (1992), tels que listés par les centres de formation des courtiers.
+
+**Point décisif** : ce corpus a été écrit pour une donnée **quotidienne, publiée en J+1**. La
+source canonique écrit encore que l'OI « n'est pas applicable aux graphiques intraday » et que
+« les chiffres de volume et d'open interest ont toujours un jour de retard sur le prix ». Le
+perp crypto le diffuse en continu : appliquer ces règles à une bougie de 15 min, ce n'est pas
+les appliquer plus finement, c'est changer d'objet.
+
+Les quatre « règles traditionnelles » (volume + OI) : prix↑ avec volume et OI↑ = marché fort ;
+prix↑ avec volume et OI en repli = faible ; prix↓ avec volume et OI↑ = faible ; prix↓ avec
+volume et OI en repli = fort. La même source les relativise : le couple volume/OI « n'a pas de
+règles de trading simples et directes », il « soulève beaucoup de questions mais apporte peu de
+réponses simples », et au premier regard « ces règles semblent en conflit ». Elle dit aussi que
+l'OI employé seul « ne montre que la liquidité d'un contrat ou d'un marché » — ce qui rejoint
+exactement le §3 ci-dessus (le niveau, pas la variation).
+
+**La table « prix × OI » en quatre cases** (longs neufs / sorties de shorts / liquidation de
+longs / shorts neufs) : aucune source primaire trouvée qui la formule ainsi sous la plume des
+auteurs auxquels on l'attribue. Les pages qui la reprennent sont des blogs de courtiers et de
+plateformes. **Folklore consolidé**, pas citation. Sa première moitié est de toute façon vraie
+par identité comptable ; c'est la conclusion directionnelle accrochée dessus qui n'a pas de
+source.
+
+## Hong & Yogo (2012), *Journal of Financial Economics* 105(3), 473-490
+
+Le résultat le plus favorable à l'OI — et le plus souvent cité hors de sa portée.
+
+- **Variable** : taux de **croissance** de l'OI en **dollars**, **agrégé** sur quatre secteurs
+  de matières premières, **lissé par une moyenne géométrique sur 12 mois** (le taux mensuel
+  étant « bruité »). Les auteurs écartent explicitement le **niveau** « parce qu'il existe une
+  tendance stochastique dans les données ».
+- **Horizon** : rendement **mensuel**. Échantillon **1965-2008**.
+- **Magnitude** : coefficient 0,73, t = 2,50 → +1 σ d'OI ⇒ **+0,73 % de rendement mensuel
+  attendu** ; R² de la régression de prévision **2,58 % → 4,96 %**.
+- **Mécanisme** : non pas du flux d'ordres, mais une **sous-réaction des prix à l'information**.
+  La croissance de l'OI « signale sans ambiguïté une bonne nouvelle sur l'économie », là où les
+  rendements passés ne le font pas (le signe de leur autocorrélation dépend de la demande de
+  couverture). Les mouvements d'OI sont **fortement pro-cycliques**. Distinct de la théorie du
+  déport.
+- **Hors du papier** : aucune analyse infra-mensuelle, aucune prévision de volatilité, aucune
+  distinction entre OI en hausse et OI en baisse au sens où nous l'entendons.
+
+**Compatibilité avec notre mesure** : totale. Objet, échelle et mécanisme différents. Notre
+absence d'effet directionnel sur barre H1 ne contredit pas un effet macro mensuel à R² ~5 %.
+Invoquer Hong & Yogo pour justifier une lecture barre par barre est un abus de portée.
+
+## Bessembinder & Seguin (1993), *JFQA* 28(1), 21-39
+
+L'OI y est un proxy de la **profondeur** du marché, et un OI élevé **réduit** la volatilité
+(relation négative ; retrouvée ensuite par Fung & Patterson 2001, Floros & Salvador 2016).
+*Note : lu via les sources secondaires qui le citent, pas dans le texte original.*
+
+**Tension avec notre §3** : nous mesurons l'inverse sur BTC (OI élevé → amplitude plus large,
+×3,4 de liquidations). Explication la plus simple — une **différence de composition** : sur les
+matières premières l'OI est largement porté par des hedgers, dont les positions ne peuvent pas
+être forcées à sortir ; sur les perps crypto, par du **levier liquidable**. Le même chiffre
+mesure de la profondeur dans un cas, de la fragilité dans l'autre. **Hypothèse non testée ici**
+(il faudrait décomposer l'OI par type de participant, ce que la donnée crypto ne permet pas).
+Règle opérationnelle sûre : ne jamais transposer une régularité d'OI d'un marché à l'autre sans
+se demander qui porte les positions.
+
+## Littérature crypto
+
+L'OI apparaît comme prédicteur parmi d'autres (avec le funding) dans des études de rendements
+**quotidiens** BTC à changement de régime ; et la prédictibilité des cryptos est globalement
+plus faible que celle des classes d'actifs traditionnelles (Bianchi, Guidolin & Pedio, 2022,
+*European Journal of Finance*). **Aucune étude trouvée ne couvre l'attribution barre par
+barre.** Sources majoritairement working papers et thèses : à confirmer sur textes complets.
+
+## Giagkiozis & Said (2024), *Ledger* 9, 1-15 — la donnée elle-même
+
+Test d'identité comptable : sur un intervalle, **|ΔOI| ne peut pas dépasser le volume échangé**.
+L'excédent (XTV) est une incohérence inexplicable par la plateforme. Données tick par tick,
+7 plateformes, 12 marchés, janvier 2023 et juillet-septembre 2023.
+
+- Résultat central : l'OI des perps BTC est « systématiquement mal rapporté par certaines des
+  plus grandes plateformes de dérivés », à des degrés variables.
+- Pire groupe (ByBit, OKX) : sur ByBit, l'OI est faux « tous les jours, presque toutes les
+  heures, et sur plus de 70 % des sous-périodes d'une minute » ; 98,5 à 99,8 % des heures ;
+  100 % des journées ; dizaines de milliards de dollars d'écart cumulé.
+- Groupe intermédiaire : **Binance**, Deribit, BitMEX — écarts « fréquents et importants », avec
+  pour Binance une probabilité d'incohérence à la minute de l'ordre de 40 % sur un marché, et
+  des écarts apparaissant à partir de la seconde fenêtre.
+- Plus cohérentes : Kraken et HTX (4 à 12 %).
+- Les auteurs ne peuvent pas trancher entre OI faux et volume faux (« les deux » le plus
+  probable) ; ils évoquent des liquidations retardées voire **jamais publiées**, « un nombre
+  élevé de liquidations pouvant alarmer les participants ».
+- Sur l'usage en signal : « sa validité importe moins que le fait que les participants y
+  prêtent attention » ; et des plateformes « pourraient générer de faux signaux en modulant
+  artificiellement l'open interest », ce qui serait « quasi impossible à prouver ».
+
+**Conséquence pour cette étude** : notre OI vient de Binance, donc il porte une erreur de mesure
+à la source. Cela n'affaiblit pas les conclusions **négatives** (du bruit ne crée pas un effet
+directionnel inexistant ; il rendrait plutôt sa détection plus difficile), mais cela affaiblit
+les conclusions **positives**, en particulier l'ampleur exacte de l'effet du niveau d'OI (§3).
+
+## Sources
+
+- Hong, H. & Yogo, M., *What Does Futures Market Interest Tell Us about the Macroeconomy and
+  Asset Prices?*, NBER WP 16712 (rév. juin 2012) ; *JFE* 105(3), 473-490.
+  https://www.nber.org/system/files/working_papers/w16712/w16712.pdf
+- Bessembinder, H. & Seguin, P., *Price Volatility, Trading Volume, and Market Depth: Evidence
+  from Futures Markets*, *JFQA* 28(1), 21-39, 1993. https://www.jstor.org/stable/2331149
+  (lu via sources secondaires : https://ideas.repec.org/r/cup/jfinqa/v28y1993i01p21-39_00.html)
+- Giagkiozis, I. & Said, E., *Reconciling Open Interest with Traded Volume in Perpetual Swaps*,
+  *Ledger* 9 (2024), 1-15. https://arxiv.org/html/2310.14973v2
+- Bianchi, D., Guidolin, M. & Pedio, M., *The dynamics of returns predictability in
+  cryptocurrency markets*, *European Journal of Finance*, 2022.
+  https://www.tandfonline.com/doi/pdf/10.1080/1351847X.2022.2084343
+- Règles traditionnelles et mises en garde (volume + OI, retard J+1, « liquidité seulement ») :
+  https://futures.stonex.com/technical-analysis-learning-center/volume-and-open-interest et
+  https://futures.stonex.com/technical-analysis-learning-center/open-interest
+- Définition réglementaire de l'OI : https://www.cftc.gov/MarketReports/CommitmentsOfTraders/ExplanatoryNotes/index.htm

@@ -88,7 +88,7 @@ TERCILES = [("15 m", "0,049 %", "0,083 %", "0,142 %"), ("30 m", "0,072 %", "0,13
             ("1 h", "0,113 %", "0,189 %", "0,323 %"), ("2 h", "0,166 %", "0,278 %", "0,445 %"),
             ("4 h", "0,300 %", "0,493 %", "0,756 %")]
 
-# §10. cas réels, tous vérifiés sur les données (research/oi_study.py, mêmes séries)
+# §12. cas réels, tous vérifiés sur les données (research/oi_study.py, mêmes séries)
 CAS = [
     {"ts": "29/10 02:00", "titre": "Le net dit « rien », la barre liquide des longs",
      "px": "81 106 → 80 020 (−1,34 %)", "vol": "×2,43 perp / ×1,52 spot",
@@ -396,8 +396,8 @@ def sec(anchor, nav, titre, body):
 
 
 # ── 0 · à retenir ────────────────────────────────────────────────────────────
-sec("retenir", "À retenir", "À retenir en douze lignes", f"""
-<p class="lede">Si rien d'autre n'est lu, ce sont ces douze lignes qui évitent les erreurs.</p>
+sec("retenir", "À retenir", "À retenir en quatorze lignes", f"""
+<p class="lede">Si rien d'autre n'est lu, ce sont ces quatorze lignes qui évitent les erreurs.</p>
 <ol>
 <li><b>L'OI compte des contrats ouverts, et chaque contrat a un long et un short.</b> Le nombre
 de longs est <i>toujours</i> égal au nombre de shorts. L'OI ne peut donc jamais dire qui est
@@ -431,6 +431,15 @@ la suite.</li>
 {M['agr_up']} des cas.</li>
 <li><b>Quand rien ne tranche, écrire « indécidable » est une conclusion valide.</b> Une vision
 juste mais limitée vaut mieux qu'une vision riche et fausse.</li>
+<li><b>La théorie classique de l'OI a été écrite pour une donnée QUOTIDIENNE publiée en J+1</b>,
+et elle qualifiait une <i>tendance</i>, pas une bougie. Le seul résultat académique solide en
+faveur de l'OI (Hong &amp; Yogo, 2012) porte sur un OI <i>agrégé</i>, lissé sur <i>12 mois</i>,
+à horizon <i>mensuel</i>, pour un R² de ~5 %. Rien dans la littérature ne couvre l'attribution
+barre par barre.</li>
+<li><b>Le chiffre d'OI publié n'est pas toujours exact.</b> Sur certaines plateformes il viole
+l'identité comptable tous les jours. Notre source (Binance) n'est pas la pire, mais elle est
+concernée — une raison de plus de ne pas faire dire à de petits écarts plus qu'ils ne
+valent.</li>
 </ol>
 """)
 
@@ -562,7 +571,205 @@ camps est piégé, ce que seul le comportement du prix à cette borne dira. »</
 """)
 
 
-# ── 3 · conclure / ne pas conclure ───────────────────────────────────────────
+# ── 3 · ce que dit la théorie ────────────────────────────────────────────────
+_TREGLES = table(
+    ["Règle traditionnelle (volume + OI)", "Verdict du marché", "Ce que la règle suppose"],
+    [["prix en hausse, volume <b>et</b> OI en hausse", "marché fort",
+      "l'avance est financée par de l'argent neuf, pas par des sorties"],
+     ["prix en hausse, volume et OI en repli", "marché faible",
+      "l'avance n'est qu'un débouclage : rien de neuf ne la porte"],
+     ["prix en baisse, volume et OI en hausse", "marché faible",
+      "la baisse est financée par des positions neuves vendeuses"],
+     ["prix en baisse, volume et OI en repli", "marché fort",
+      "la baisse n'est qu'une liquidation qui s'épuise"]],
+    caption="Les « règles traditionnelles » telles que les énoncent encore les centres de "
+            "formation des courtiers (StoneX / FutureSource). Noter qu'elles qualifient une "
+            "TENDANCE sur données quotidiennes — elles ne prévoient pas une barre.",
+    classes=["", "st", ""])
+
+_TACAD = table(
+    ["Travail", "Ce qui est établi", "Portée exacte", "Ce que ça n'autorise pas"],
+    [["<b>Hong &amp; Yogo (2012)</b><br><i>Journal of Financial Economics</i> 105(3), 473-490",
+      "Le taux de croissance de l'OI prédit les rendements des matières premières, des "
+      "obligations et les mouvements du taux court, « même après contrôle des autres "
+      "prédicteurs connus ». Coefficient 0,73, t = 2,50 : +1 σ d'OI ⇒ +0,73 % de rendement "
+      "mensuel attendu ; le R² passe de 2,58 % à 4,96 %.",
+      "OI en <b>dollars</b>, <b>agrégé</b> sur quatre secteurs, en <b>taux de croissance</b> "
+      "(et non en niveau — explicitement, « parce qu'il existe une tendance stochastique »), "
+      "<b>lissé par une moyenne géométrique sur 12 mois</b> parce que le taux mensuel est "
+      "bruité. Horizon : le <b>mois</b>. Échantillon 1965-2008.",
+      "En déduire quoi que ce soit sur une barre. L'objet mesuré est une variable "
+      "macro-financière lissée sur un an, pas un flux intrabougie."],
+     ["<b>Bessembinder &amp; Seguin (1993)</b><br><i>JFQA</i> 28(1), 21-39",
+      "L'OI y sert de mesure de la <b>profondeur</b> du marché, et un OI élevé <b>réduit</b> "
+      "la volatilité (relation négative, retrouvée ensuite par Fung &amp; Patterson 2001 et "
+      "Floros &amp; Salvador 2016).",
+      "Futures de matières premières et de change, où l'OI est majoritairement porté par des "
+      "<b>couvertures</b>.",
+      "Transposer la relation aux perps crypto : nous y mesurons l'inverse (§5)."],
+     ["<b>Littérature crypto</b> (études de prédictibilité des rendements BTC)",
+      "L'OI apparaît comme prédicteur parmi d'autres (avec le funding) dans des études de "
+      "rendements <b>quotidiens</b> à changement de régime ; et la prédictibilité des "
+      "cryptos est globalement <b>plus faible</b> que celle des classes d'actifs "
+      "traditionnelles (Bianchi, Guidolin &amp; Pedio, 2022).",
+      "Horizon quotidien et au-delà, en régression multifactorielle.",
+      "Une lecture barre par barre : aucune de ces études ne la couvre."],
+     ["<b>Giagkiozis &amp; Said (2024)</b><br><i>Ledger</i> 9, 1-15",
+      "L'OI des perps BTC est « systématiquement mal rapporté par certaines des plus grandes "
+      "plateformes de dérivés », à des degrés variables. Sur une plateforme, l'OI est faux "
+      "« tous les jours, presque toutes les heures, et sur plus de 70 % des sous-périodes "
+      "d'une minute ».",
+      "Test d'identité comptable sur 7 plateformes et 12 marchés, données tick par tick, "
+      "janvier 2023 et juillet-septembre 2023.",
+      "Traiter l'OI d'une plateforme comme une mesure exacte. Il est bruité <b>à la source</b>, "
+      "en plus de l'être par le net."]],
+    caption="Ce que la recherche établit réellement, et à quelle échelle. La colonne « portée » "
+            "est la plus importante : c'est elle qui décide si un résultat s'applique à notre usage.",
+    classes=["", "", "", ""])
+
+sec("theorie", "3 · Ce que dit la théorie",
+    "Ce que dit la théorie : origine des règles, et ce que la recherche établit vraiment", f"""
+<p class="lede">La littérature n'est pas en désaccord avec les mesures du dossier. Elle parle
+d'un <b>autre objet</b>, à une <b>autre échelle</b>. Confondre les deux est la source la plus
+fréquente de sur-interprétation — et elle est d'autant plus tenace qu'on peut invoquer une
+référence académique pour la justifier.</p>
+
+<h3>D'où viennent les règles — et pour quelle donnée elles ont été écrites</h3>
+<p>L'Open Interest est un objet des <b>marchés à terme</b>. L'appareil de Wyckoff, lui, est
+antérieur et porte sur les actions : il est bâti sur le couple <b>prix + volume</b>, sans OI.
+Les règles d'interprétation de l'OI sont une greffe venue de la tradition des futures sur
+matières premières, formalisée dans les manuels d'analyse technique des futures que les
+centres de formation des courtiers citent encore : Kaufman (1978), Murphy,
+<i>Technical Analysis of the Futures Markets</i> (1986), LeBeau &amp; Lucas (1992).</p>
+<div class="callout key">
+<h4>Le point que presque personne ne mentionne</h4>
+<p><b>Tout ce corpus a été écrit pour une donnée quotidienne, publiée avec un jour de
+retard.</b> La même source qui énonce les règles précise que l'OI « n'est pas applicable aux
+graphiques intraday », et que « les chiffres de volume et d'open interest ont toujours un jour
+de retard sur le prix » — on ne connaît l'OI du lundi que le mardi vers midi.</p>
+<p>Le perp crypto, lui, diffuse l'OI en continu, à la seconde. Appliquer à une bougie de
+15 minutes un corpus conçu pour une barre quotidienne connue le lendemain, <b>ce n'est pas
+l'appliquer plus finement : c'est changer d'objet</b>. Les règles qualifiaient la santé d'une
+<i>tendance</i> sur plusieurs séances ; on leur fait dire la nature d'une <i>bougie</i>.
+C'est l'origine mécanique de la majorité des sur-interprétations — y compris des nôtres.</p>
+</div>
+
+<h3>Les règles canoniques, telles qu'elles sont réellement écrites</h3>
+{_TREGLES}
+<p>Deux remarques, qui comptent plus que les règles elles-mêmes.</p>
+<ul>
+<li><b>La source canonique se désavoue à moitié.</b> Elle écrit que le couple volume/OI
+« n'a pas de règles de trading simples et directes », qu'il « soulève beaucoup de questions
+mais apporte peu de réponses simples », et reconnaît qu'au premier regard « ces règles
+semblent en conflit ». Elle précise que l'intérêt est surtout dans les <b>écarts</b> au
+comportement attendu — c'est-à-dire dans la <b>divergence</b>, exactement comme en VSA.</li>
+<li><b>Et elle dit elle-même ce que l'OI mesure seul</b> : employé isolément, il « ne montre
+que la liquidité d'un contrat ou d'un marché ». C'est, mot pour mot, la conclusion à laquelle
+nos mesures arrivent par un autre chemin (§5) : l'OI est un indicateur de <b>profondeur et de
+potentiel</b>, pas de direction.</li>
+</ul>
+<div class="callout">
+<p><b>Un mot sur la table « prix × OI » en quatre cases</b> (prix↑/OI↑ = longs neufs,
+prix↑/OI↓ = sorties de shorts, prix↓/OI↓ = liquidation de longs, prix↓/OI↑ = shorts neufs).
+Elle circule partout dans la littérature de courtage et dans les contenus crypto. Nous
+n'avons <b>pas trouvé de source primaire</b> qui la formule ainsi sous la plume des auteurs
+auxquels on l'attribue d'ordinaire : les pages qui la reprennent sont des blogs de courtiers
+et de plateformes. À traiter comme du <b>folklore consolidé</b>, pas comme une citation.
+Sa <i>première moitié</i> est de toute façon vraie par identité comptable (§1) ; c'est la
+conclusion directionnelle qu'on y accroche qui n'a aucune source.</p>
+</div>
+
+<h3>Ce que la recherche académique établit — et à quelle échelle</h3>
+{_TACAD}
+
+<h4>Hong &amp; Yogo, lu correctement</h4>
+<p>C'est le résultat le plus favorable à l'OI, et il vaut la peine d'être compris exactement,
+parce qu'il est souvent cité pour justifier des lectures qu'il ne couvre pas. Leur argument
+de départ : « l'open interest pourrait être plus informatif que les prix à terme en présence
+d'une demande de couverture et d'une capacité limitée d'absorption du risque ». Le mécanisme
+qu'ils proposent n'est pas une histoire de flux d'ordres mais une <b>sous-réaction des prix à
+l'information</b> : la croissance de l'OI « signale sans ambiguïté une bonne nouvelle sur
+l'économie », là où les rendements passés ne le font pas, puisque le signe de leur
+autocorrélation dépend de la demande de couverture. Les mouvements d'OI sont, chez eux,
+<b>fortement pro-cycliques</b>.</p>
+<div class="callout key">
+<p><b>Autrement dit : l'OI prédit, mais comme variable de cycle économique, agrégée sur un
+marché entier, lissée sur douze mois, à horizon mensuel, pour un R² d'environ 5 %.</b>
+Notre mesure — aucun effet directionnel sur une barre H1 de BTC — ne contredit rien de tout
+cela. Ce ne sont pas le même objet, pas la même échelle, pas le même mécanisme. La seule
+erreur serait d'invoquer l'un pour autoriser l'autre.</p>
+</div>
+
+<h4>Bessembinder &amp; Seguin, et pourquoi la crypto inverse le signe</h4>
+<p>Sur les futures traditionnels, un OI élevé est associé à <b>moins</b> de volatilité : l'OI
+y mesure la profondeur apportée par les couvertures. Nous mesurons l'inverse sur BTC (§5) :
+un OI élevé précède une amplitude plus large et trois fois plus de liquidations.</p>
+<p>Ce n'est pas une contradiction, et l'explication la plus simple est une <b>différence de
+composition</b> : sur les matières premières, l'OI est largement porté par des hedgers — des
+positions adossées à un besoin physique, que le prix ne peut pas forcer à sortir. Sur les
+perps crypto, il est largement porté par du <b>levier spéculatif liquidable</b>. Le même
+chiffre mesure de la profondeur dans un cas et de la fragilité dans l'autre.</p>
+<p><b>Cette explication est une hypothèse de notre part</b>, cohérente avec les deux jeux de
+résultats mais non testée ici : il faudrait décomposer l'OI par type de participant, ce que
+les données crypto ne permettent pas. Ce qu'il faut en retenir opérationnellement est plus
+sobre et plus sûr : <b>ne jamais transposer une régularité d'OI d'un marché à l'autre sans
+se demander qui porte les positions.</b></p>
+
+<h3>Et un étage en dessous : la donnée elle-même est suspecte</h3>
+<p>Tout ce qui précède suppose que le chiffre d'OI publié est juste. Il ne l'est pas toujours,
+et le test qui le montre est le même que celui du §1 — une identité comptable.
+Giagkiozis &amp; Said partent de l'évidence suivante : <b>sur un intervalle donné, la variation
+absolue d'OI ne peut pas dépasser le volume échangé</b> (chaque contrat créé ou détruit exige
+une transaction). Tout excédent est une incohérence que la plateforme ne peut pas expliquer.
+Appliqué tick par tick à 7 plateformes et 12 marchés, sur janvier 2023 puis
+juillet-septembre 2023 :</p>
+<ul>
+<li>sur une grande plateforme, l'incohérence apparaît sur <b>100 % des journées</b>,
+98,5 à 99,8 % des heures et plus de 70 % des minutes, pour des dizaines de milliards de
+dollars de volume manquant ;</li>
+<li><b>Binance</b> — notre source — n'est pas dans le pire groupe, mais les auteurs y relèvent
+des écarts à partir de leur seconde fenêtre, et une probabilité d'incohérence à la minute de
+l'ordre de 40 % sur un de ses marchés ;</li>
+<li>les plateformes les plus cohérentes de l'étude (Kraken, HTX) tombent à 4 à 12 % ;</li>
+<li>les auteurs ne peuvent pas trancher si c'est l'OI ou le volume qui est faux — « les deux »
+étant le plus probable — et évoquent la possibilité que des liquidations soient retardées,
+voire <b>jamais publiées</b>, « un nombre élevé de liquidations pouvant alarmer les
+participants ».</li>
+</ul>
+<div class="callout key">
+<p>Deux conséquences directes, et elles sont inconfortables.</p>
+<p><b>Pour nos chiffres :</b> l'OI que nous lisons vient de Binance. Les mesures de ce dossier
+sont donc affectées d'une erreur de mesure à la source, en plus de toutes les limites du §13.
+Cela ne remet pas en cause les conclusions <i>négatives</i> (du bruit supplémentaire ne crée
+pas un effet directionnel qui n'existe pas — il rendrait plutôt plus difficile d'en détecter
+un), mais cela affaiblit les conclusions <i>positives</i>, en particulier l'ampleur exacte de
+l'effet du niveau d'OI (§5).</p>
+<p><b>Pour la lecture en séance :</b> les auteurs notent que des plateformes « pourraient
+générer de faux signaux en modulant artificiellement l'open interest », et que ce serait
+« quasi impossible à prouver ». Leur remarque la plus utile est pourtant ailleurs : au sujet
+de l'heuristique prix/OI, ils écrivent que « sa validité importe moins que le fait que les
+participants y prêtent attention ». C'est exactement le bon cadre — une partie de ce que
+l'OI « dit » est un <b>fait social</b> sur ce que les autres croient qu'il dit, pas une
+mesure de la réalité du positionnement.</p>
+</div>
+
+<h3>Ce que la théorie autorise, au total</h3>
+<ul>
+<li><b>Elle autorise</b> : lire l'OI comme une mesure de <b>profondeur, d'engagement et de
+potentiel</b> ; lui demander de <b>qualifier la santé d'une tendance</b> sur plusieurs
+séances ; chercher la <b>divergence</b> entre comportement attendu et observé.</li>
+<li><b>Elle n'autorise pas</b> : une conclusion directionnelle tirée d'une barre ; la
+transposition d'un marché à l'autre ; et l'oubli que la donnée elle-même est bruitée au
+niveau de la plateforme.</li>
+<li><b>Elle ne dit rien</b> sur l'attribution barre par barre — qui est pourtant l'usage que
+nous en faisons en analyse de séquence. Cet usage n'est pas illégitime, mais il est
+<b>hors du domaine couvert par la littérature</b> : il repose sur l'identité comptable (§1),
+qui le borne strictement, et sur rien d'autre. D'où la prudence de rédaction imposée au
+§9.</li>
+</ul>
+""")
+
+# ── 4 · conclure / ne pas conclure ───────────────────────────────────────────
 _TSTATUT = table(
     ["Affirmation", "Statut", "Pourquoi"],
     [["ΔOI = ouvertures nettes moins fermetures nettes", "CERTAIN",
@@ -589,7 +796,7 @@ _TSTATUT = table(
      ["L'état de l'OI permet d'anticiper la direction", "RÉFUTÉ",
       "27 tests, aucun effet qui tienne d'un horizon à l'autre (table ci-dessous)."],
      ["Un OI élevé rend les mouvements plus amples", "MESURÉ, NON PROUVÉ",
-      "Signe constant et mécanisme comptable, mais hors seuil de 95 % sur 84 jours (§4)."]],
+      "Signe constant et mécanisme comptable, mais hors seuil de 95 % sur 84 jours (§5)."]],
     caption="Ce que l'OI autorise, ce qu'il interdit. Les quatre premières lignes ne peuvent pas "
             "être fausses ; les dernières dépendent de la mesure.",
     classes=["", "st", ""])
@@ -602,7 +809,7 @@ _TDIR = table(
             "par blocs, obligatoire ici parce que les fenêtres futures se chevauchent.",
     classes=["", "num", "num", "num", "st"])
 
-sec("conclure", "3 · Conclure ou non", "Ce que l'OI permet de conclure, ce qu'il interdit", f"""
+sec("conclure", "4 · Conclure ou non", "Ce que l'OI permet de conclure, ce qu'il interdit", f"""
 {_TSTATUT}
 
 <h3>La preuve que l'OI ne donne pas la direction</h3>
@@ -665,7 +872,7 @@ donnent une borne basse des fermetures forcées, jamais leur total.</p></div>
 </div>
 """)
 
-# ── 4 · niveau plutôt que variation ──────────────────────────────────────────
+# ── 5 · niveau plutôt que variation ──────────────────────────────────────────
 _TNIV = table(
     ["Ce qu'on mesure", "Liquidations des 24 h suivantes", "Amplitude des 24 h suivantes",
      "Direction des 24 h suivantes"],
@@ -679,7 +886,7 @@ _TNIV = table(
             "sur 24 h ne sépare presque pas. Aucune des deux ne donne la direction.",
     classes=["", "num", "num", "num"])
 
-sec("niveau", "4 · Le niveau, pas la variation",
+sec("niveau", "5 · Le niveau, pas la variation",
     "Là où l'OI est réellement informatif : son niveau, pas sa variation", f"""
 <p>C'est le point le plus utile du dossier, et il répond directement à la question « un OI qui
 monte est-il plus intéressant par ses liquidations potentielles que par l'intentionnalité
@@ -731,7 +938,7 @@ d'OI » n'ont pas le même sens. Toujours situer la variation dans le niveau.</p
 """)
 
 
-# ── 5 · prix et delta ────────────────────────────────────────────────────────
+# ── 6 · prix et delta ────────────────────────────────────────────────────────
 _TMAT = table(
     ["Delta perp", "ΔOI", "Qui frappe le marché", "Ce que ça n'autorise pas"],
     [["positif", "en baisse", "des shorts sortent au marché, ou sont liquidés",
@@ -749,7 +956,7 @@ _TMAT = table(
             "était à l'initiative. Il ne dit pas qui ouvre.",
     classes=["st", "st", "", ""])
 
-sec("prixdelta", "5 · Prix et delta", "Ce que le prix et le delta ajoutent — et ce qu'ils n'ajoutent pas", f"""
+sec("prixdelta", "6 · Prix et delta", "Ce que le prix et le delta ajoutent — et ce qu'ils n'ajoutent pas", f"""
 <h3>Trois mesures distinctes, à ne jamais confondre</h3>
 <ul>
 <li><b>Volume</b> = activité brute. Combien a changé de main. Ne dit rien d'ouvert ou fermé.</li>
@@ -816,8 +1023,8 @@ l'information. La bonne réponse est d'écrire « indécidable » et de s'appuye
 </div>
 """)
 
-# ── 6 · spot ou futures ──────────────────────────────────────────────────────
-sec("spotperp", "6 · Spot ou futures", "L'intentionnalité est-elle plus révélée par le spot que par les futures ?", f"""
+# ── 7 · spot ou futures ──────────────────────────────────────────────────────
+sec("spotperp", "7 · Spot ou futures", "L'intentionnalité est-elle plus révélée par le spot que par les futures ?", f"""
 <p>La réponse courte : <b>non, pas au sens d'une meilleure prévision — mais les deux ne disent
 pas la même chose, et la division du travail est nette.</b></p>
 
@@ -847,8 +1054,8 @@ là où est le levier et la vitesse, c'est-à-dire sur le perp.</li>
 
 <h3>La mesure</h3>
 <p>Les deux deltas sont corrélés entre eux à <b>{M['cor_sp_pp']}</b> — ils partagent beaucoup,
-mais 70 % de leur variance est spécifique, d'où les désaccords (cf. le cas du 21/11 en §11).
-Face au rendement futur, <b>aucun des deux ne porte d'information</b> (|r| ≤ 0,06, §5).</p>
+mais 70 % de leur variance est spécifique, d'où les désaccords (cf. le cas du 21/11 en §12).
+Face au rendement futur, <b>aucun des deux ne porte d'information</b> (|r| ≤ 0,06, §6).</p>
 <p>Test plus direct de la doctrine « une hausse menée par le spot est plus durable » : en isolant
 les hausses menées par le spot (n = 110) et celles menées par le perp (n = 126), l'écart de
 continuation à 12 h est de −0,01 % et +0,10 % respectivement — <b>aucune séparation</b>, les
@@ -875,7 +1082,7 @@ entre l'effort fourni et le résultat obtenu.</b></p>
 """)
 
 
-# ── 7 · l'OI plat sur un test ────────────────────────────────────────────────
+# ── 8 · l'OI plat sur un test ────────────────────────────────────────────────
 _TTESTS = table(
     ["Borne testée", "État de l'OI", "n", "Rendement médian 12 h", "Part positive",
      "Liquidations sur la barre", "Volume perp"],
@@ -891,7 +1098,7 @@ _TTERC = table(
             "0,10 % est plat en H1, c'est un engagement franc en 15 m.",
     classes=["", "num", "num", "num"])
 
-sec("testplat", "7 · L'OI plat sur un test",
+sec("testplat", "8 · L'OI plat sur un test",
     "« Sur un test, on veut un OI plat » : ce que ça veut dire exactement", f"""
 <p>La phrase est juste, mais elle est souvent comprise comme une prévision. Elle n'en est pas
 une. Voici son contenu exact.</p>
@@ -951,7 +1158,7 @@ lisser ; en Daily seulement sur une journée franchement directionnelle ; au-del
 net mélange trop de flux opposés pour vouloir dire quoi que ce soit.</p>
 """)
 
-# ── 8 · décidabilité ─────────────────────────────────────────────────────────
+# ── 9 · décidabilité ─────────────────────────────────────────────────────────
 _TDECID = table(
     ["État de l'OI", "Part des barres", "Ce qui est certain", "Ce qui reste à trancher",
      "Part décidable", "Rang"],
@@ -971,7 +1178,7 @@ _TDECID = table(
             "quelle part des barres laisse effectivement survivre une seule lecture.",
     classes=["", "num", "", "", "num", "st"])
 
-sec("decidabilite", "8 · Plat, baisse ou hausse ?",
+sec("decidabilite", "9 · Plat, baisse ou hausse ?",
     "Est-il plus facile de conclure sur un OI plat, en baisse, ou en hausse ?", f"""
 <p>C'est la question la plus utile du lot, et la réponse est contre-intuitive.</p>
 <div class="callout key">
@@ -1017,7 +1224,7 @@ reste à trancher.</p>
 """)
 
 
-# ── 9 · formulations ─────────────────────────────────────────────────────────
+# ── 10 · formulations ─────────────────────────────────────────────────────────
 _TFORM = table(
     ["Ne plus écrire", "Écrire", "Pourquoi"],
     [["« les shorts rachètent », « rachat de shorts »",
@@ -1058,10 +1265,10 @@ _TFORM = table(
     caption="Correspondances à appliquer dans le texte, les notes JSON, les mémos et le code.",
     classes=["", "", ""])
 
-sec("formulations", "9 · Formulations", "Les formulations fautives et leur correction", f"{_TFORM}")
+sec("formulations", "10 · Formulations", "Les formulations fautives et leur correction", f"{_TFORM}")
 
-# ── 10 · protocole ───────────────────────────────────────────────────────────
-sec("protocole", "10 · Protocole", "Protocole de lecture en six questions", """
+# ── 11 · protocole ───────────────────────────────────────────────────────────
+sec("protocole", "11 · Protocole", "Protocole de lecture en six questions", """
 <p>À dérouler dans cet ordre, sans sauter d'étape. Les trois premières décident si l'OI est
 même lisible ; les trois suivantes encadrent ce qu'on peut en dire.</p>
 <ol>
@@ -1090,7 +1297,7 @@ d'être étayée.</p>
 </div>
 """)
 
-# ── 11 · cas réels ───────────────────────────────────────────────────────────
+# ── 12 · cas réels ───────────────────────────────────────────────────────────
 _cas_html = ""
 for c in CAS:
     _cas_html += f"""
@@ -1103,14 +1310,14 @@ for c in CAS:
 <p><b>Ce qu'on ne peut pas en conclure.</b> {c['non']}</p></div>
 """
 
-sec("cas", "11 · Cas réels", "Quatre cas réels, vérifiés sur les données", f"""
+sec("cas", "12 · Cas réels", "Quatre cas réels, vérifiés sur les données", f"""
 <p>Tous les chiffres ci-dessous sont lus sur les mêmes séries que l'étude (heures de Paris).
 Chaque cas est accompagné de ce qu'il autorise <i>et</i> de ce qu'il interdit de conclure.</p>
 {_cas_html}
 """)
 
-# ── 12 · méthode et limites ──────────────────────────────────────────────────
-sec("methode", "12 · Méthode et limites", "Méthode, et ce que cette étude ne peut pas dire", f"""
+# ── 13 · méthode et limites ──────────────────────────────────────────────────
+sec("methode", "13 · Méthode et limites", "Méthode, et ce que cette étude ne peut pas dire", f"""
 <h3>Données</h3>
 <ul>
 <li><b>Échantillon</b> : {ECHANTILLON}.</li>
@@ -1149,12 +1356,12 @@ que ~20 % du volume BTC.</li>
 <li><b>« Non significatif » n'est pas « prouvé nul ».</b> C'est une absence de preuve d'effet.
 Pour l'usage qui nous intéresse la conséquence pratique est la même — ne pas s'appuyer dessus —
 mais la nuance compte si l'échantillon s'allonge.</li>
-<li><b>Les effectifs des tests sur borne sont faibles</b> (13 à 38 barres) : §7 ne conclut rien
+<li><b>Les effectifs des tests sur borne sont faibles</b> (13 à 38 barres) : §8 ne conclut rien
 de prédictif, à dessein.</li>
 </ul>
 <div class="callout key">
 <p><b>Ce qui ne dépend d'aucune de ces limites : §1, §2, et les lignes « CERTAIN » et « FAUX »
-du tableau de §3.</b> Ce sont des conséquences de la définition de l'OI. Elles resteront vraies
+du tableau de §4.</b> Ce sont des conséquences de la définition de l'OI. Elles resteront vraies
 sur un autre actif, une autre période, un autre régime. C'est pour cela qu'elles constituent le
 socle de ce dossier, et que tout le reste y est explicitement subordonné.</p>
 </div>
@@ -1208,7 +1415,7 @@ def build() -> str:
   <p class="sub">{_esc(SOUS_TITRE)}</p>
   <p class="meta">
     <b>Deux étages, jamais mélangés.</b> L'<b>identité comptable</b> (§1, §2) est vraie par
-    construction : elle ne dépend d'aucun échantillon. La <b>mesure</b> (§3 à §8) est vérifiée
+    construction : elle ne dépend d'aucun échantillon. La <b>mesure</b> (§4 à §9) est vérifiée
     sur {_esc(ECHANTILLON)}.<br>
     Sources : prix Binance spot ; OI en coin, deltas perp, liquidations, funding et ratio
     long/short Binance perp via Coinalyze. Script rejouable : <code>research/oi_study.py</code>.
