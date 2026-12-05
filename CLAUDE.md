@@ -87,7 +87,14 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   verticaux d'événement (teintés) sur les 3 panneaux. Horodatage en heure de Paris (`screener/clock.py`).
 - `screener/interactive.py` — **graphe interactif HTML** (`build_interactive_html`) : page
   autonome (Lightweight Charts de TradingView **inliné**, `screener/vendor/`, hors-ligne) avec
-  cours / volume (+ vol MA) / OI en 3 panneaux synchronisés, **même TF**, heure de Paris (CET/CEST), zoom/pan ;
+  cours / volume (+ vol MA) / OI / **ratio L/S** en panneaux synchronisés, **même TF**, heure de
+  Paris (CET/CEST), zoom/pan ; le panneau **ratio L/S** (comptes Binance via Coinalyze,
+  `fetch_long_short_ratio`, argument `ls_ratio=`) est une **tierce de positionnement** tracée en
+  BaselineSeries autour de la **médiane de la fenêtre** — le niveau absolu ne dit rien (les comptes
+  sont structurellement majoritairement longs, ex. ×3), l'écart à l'ordinaire si : au-dessus = le
+  crowd se charge en longs, en dessous = des shorts entrent. Valeur + % long + Δ dans la légende du
+  crosshair ; panneau **omis** sans donnée (pas de clé Coinalyze / TF non servie), `--no-ls` pour le
+  couper ;
   à côté, le **texte de l'analyse** + tables niveaux / mouvements / événements. Les références
   `{ID}` du texte deviennent des **références cliquables** (étiquettes neutres, sans pastille de couleur) (clic → le graphe s'y recentre et
   surligne ; survol d'une bougie d'événement → sa ligne s'allume). Vignettes zoomées sous les zones `{M…}`

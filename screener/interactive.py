@@ -3,8 +3,9 @@ interactive.py — Graphe interactif HTML (texte de l'analyse ↔ graphe, sur un
 
 But : supprimer l'aller-retour analyse ↔ TradingView. La page embarque :
   * un graphe **Lightweight Charts** (librairie open-source de TradingView, même rendu,
-    zoom/pan à la souris) en 3 panneaux synchronisés : cours / volume (+ vol MA) / OI ;
-    bougies **dans la même TF que l'analyse**, horodatage heure de Paris (CET l'hiver, CEST l'été) ;
+    zoom/pan à la souris) en panneaux synchronisés : cours / volume (+ vol MA) / OI /
+    **ratio L/S** (tierce de positionnement, panneau omis sans donnée) ; bougies **dans la
+    même TF que l'analyse**, horodatage heure de Paris (CET l'hiver, CEST l'été) ;
   * un **panneau latéral** : texte de l'analyse + table des niveaux + table des événements.
     Chaque référence du texte (`{BH}`, `{SC}`, `{N1}`, `{M1}`…) devient une **référence
     cliquable** (étiquette neutre, sans pastille de couleur) : clic → le graphe se recentre et met l'élément en surbrillance ; survol →
@@ -250,7 +251,8 @@ def _bar_at(df: pd.DataFrame, ts: pd.Timestamp) -> int:
 def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
                 struct: WindowStructure | None = None, notes: dict | None = None,
                 oi_ohlc: pd.DataFrame | None = None, tz_hours: int | None = None,
-                tz_label: str | None = None, min_bars: int = 80) -> dict:
+                tz_label: str | None = None, min_bars: int = 80,
+                ls_ratio: "pd.DataFrame | pd.Series | None" = None) -> dict:
     """Assemble les données sérialisées en JSON pour la page (fonction pure, hors-ligne).
     Heures en heure de Paris par défaut (CET l'hiver, CEST l'été)."""
     notes = notes or {}
@@ -351,6 +353,8 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
             oi.append(dict(time=T(ts),
                            **{k: float(r[k]) / scale for k in ("open", "high", "low", "close")}))
 
+    ls, ls_base = _ls_series(ls_ratio, df, T)
+
     def ev_out(e):
         return dict(id=e["id"], name=e["name"], time=T(e["ts"]),
                     label=_fmt(e["ts"], tz_hours),
@@ -401,6 +405,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
         last=last, last_txt=_fmt_price(last),
         last_time=_fmt(df.index[-1], tz_hours),
         precision=pr, candles=candles, volume=volume, vol_ma=vol_ma, oi=oi, oi_unit=oi_unit,
+        ls=ls, ls_base=ls_base,
         levels=lv_out, zones=zn_out, events=ev_list, first=first, last_i=last_i,
         subtitle=notes.get("subtitle", ""), footer=notes.get("footer", ""),
         page_title=notes.get("page_title", ""),
@@ -408,6 +413,31 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
             '<div class="slot" data-slot="macro"></div>', macro_svg(notes.get("macro"))).replace(
             '<div class="slot" data-slot="phase"></div>', phase_svg(notes.get("phase"))),
     )
+
+
+def _ls_series(ls_ratio, df: pd.DataFrame, T) -> "tuple[list, float | None]":
+    """Ratio long/short (comptes, Binance via Coinalyze) réaligné sur les bougies du cours.
+
+    Accepte le DataFrame de `data.fetch_long_short_ratio` ([ratio, pct_long]) ou une simple
+    Series de ratio. Renvoie (points, base) où `base` = **médiane de la fenêtre** : le niveau
+    absolu du ratio ne veut rien dire (les comptes sont structurellement majoritairement longs),
+    l'information est dans l'écart à l'ordinaire → le panneau est tracé en BaselineSeries autour
+    de cette médiane. Tierce : se lit APRÈS volume puis OI, jamais à leur place."""
+    if ls_ratio is None or not len(ls_ratio):
+        return [], None
+    src = ls_ratio.to_frame("ratio") if isinstance(ls_ratio, pd.Series) else ls_ratio
+    r = src.reindex(df.index)
+    pts = []
+    for ts, row in r.iterrows():
+        v = row.get("ratio", np.nan)
+        if pd.isna(v):
+            continue
+        pct = row.get("pct_long", np.nan)
+        pts.append(dict(time=T(ts), value=round(float(v), 3),
+                        pct=None if pd.isna(pct) else round(float(pct), 1)))
+    if not pts:
+        return [], None
+    return pts, round(float(np.median([x["value"] for x in pts])), 3)
 
 
 def _note_oi(e: dict, oi_pct: "pd.Series | None", ts: pd.Timestamp) -> "float | None":
@@ -597,9 +627,11 @@ def _auto_text(bias: str, levels: list[dict], events: list[dict]) -> str:
 def build_interactive_html(symbol: str, timeframe: str, df: pd.DataFrame, out_path: str,
                            struct: WindowStructure | None = None, notes: dict | None = None,
                            oi_ohlc: pd.DataFrame | None = None, tz_hours: int | None = None,
-                           tz_label: str | None = None) -> str:
+                           tz_label: str | None = None,
+                           ls_ratio: "pd.DataFrame | pd.Series | None" = None) -> str:
     """Écrit la page interactive autonome (librairie inlinée) et renvoie son chemin."""
-    model = build_model(symbol, timeframe, df, struct, notes, oi_ohlc, tz_hours, tz_label)
+    model = build_model(symbol, timeframe, df, struct, notes, oi_ohlc, tz_hours, tz_label,
+                        ls_ratio=ls_ratio)
     payload = json.dumps(model, ensure_ascii=False).replace("</", "<\\/")
     lib = _VENDOR.read_text(encoding="utf-8")
     page = (_TEMPLATE.replace("__TITLE__", html.escape(model.get("page_title") or model["title"]))
@@ -803,9 +835,24 @@ if (D.oi.length) {
     priceFormat: {type: 'price', precision: 3, minMove: 0.001}, title: 'OI ' + D.oi_unit}, 2);
   oiSeries.setData(D.oi);
 }
+// Ratio L/S (comptes Binance via Coinalyze) : tierce de positionnement, panneau propre.
+// BaselineSeries autour de la MÉDIANE de la fenêtre : le niveau absolu du ratio ne dit rien
+// (les comptes sont structurellement majoritairement longs), l'écart à l'ordinaire si.
+// Au-dessus (vert) = crowd plus long que d'habitude ; en dessous (rouge) = des shorts entrent.
+let lsSeries = null;
+if (D.ls.length) {
+  lsSeries = chart.addSeries(LW.BaselineSeries, {
+    baseValue: {type: 'price', price: D.ls_base}, lineWidth: 2,
+    priceLineVisible: false, crosshairMarkerVisible: false,
+    priceFormat: {type: 'price', precision: 2, minMove: 0.01},
+    title: 'L/S × (méd. ' + D.ls_base + ')'}, D.oi.length ? 3 : 2);
+  lsSeries.setData(D.ls);
+  lsSeries.priceScale().applyOptions({scaleMargins: {top: 0.18, bottom: 0.14}});
+}
 function paneHeights() {
-  // cours / volume / OI ≈ 60 / 18 / 22 %
-  const ps = chart.panes(), f = [4.6, 0.8, 1.0];          // plus de place au cours
+  // cours / volume / OI / L-S ≈ 56 / 10 / 18 / 16 %
+  const ps = chart.panes();
+  const f = ps.length >= 4 ? [4.3, 0.75, 1.0, 0.9] : [4.6, 0.8, 1.0];   // plus de place au cours
   ps.forEach((p, i) => p.setStretchFactor(f[i] ?? 1));
 }
 
@@ -841,6 +888,9 @@ function applyTheme() {
     panes: {separatorColor: css('--border')}}, grid: {vertLines: {color: g}, horzLines: {color: g}}});
   candles.applyOptions({upColor: css('--up'), downColor: css('--down'), wickUpColor: css('--up'), wickDownColor: css('--down')});
   if (oiSeries) oiSeries.applyOptions({upColor: css('--up'), downColor: css('--down'), wickUpColor: css('--up'), wickDownColor: css('--down')});
+  if (lsSeries) lsSeries.applyOptions({topLineColor: css('--up'), bottomLineColor: css('--down'),
+    topFillColor1: css('--up') + '4d', topFillColor2: css('--up') + '08',
+    bottomFillColor1: css('--down') + '08', bottomFillColor2: css('--down') + '4d'});
   volMa.applyOptions({color: css('--volma')});
   const up = css('--up') + '99', dn = css('--down') + '99';
   vol.setData(D.volume.map(v => ({time: v.time, value: v.value, color: v.ev || (v.up ? up : dn)})));
@@ -939,6 +989,8 @@ const evByTime = Object.fromEntries(D.events.map(e => [e.time, e]));
 const volByTime = Object.fromEntries(D.volume.map(v => [v.time, v.value]));
 const maByTime = Object.fromEntries(D.vol_ma.map(v => [v.time, v.value]));
 const oiByTime = Object.fromEntries(D.oi.map(o => [o.time, o]));
+const lsByTime = Object.fromEntries(D.ls.map(l => [l.time, l]));
+const lsPrev = Object.fromEntries(D.ls.map((l, i) => [l.time, i > 0 ? D.ls[i - 1].value : null]));
 function legend(t) {
   const c = t != null ? D.candles[idxOf(t)] : D.candles[N - 1];
   const v = volByTime[c.time], ma = maByTime[c.time], o = oiByTime[c.time];
@@ -947,6 +999,15 @@ function legend(t) {
         + `<span style="color:${chg >= 0 ? css('--up') : css('--down')}">${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%</span>`;
   if (v != null) s += ` · vol <b>${fmt(v, 0)}</b>${ma ? ` (×${(v / ma).toFixed(2)})` : ''}`;
   if (o) s += ` · OI Δ <b>${((o.close - o.open) / o.open * 100).toFixed(2)}%</b>`;
+  const l = lsByTime[c.time], lp = lsPrev[c.time];
+  if (l) {
+    s += ` · L/S <b>${l.value.toFixed(2)}</b>`;
+    if (l.pct != null) s += ` (${l.pct.toFixed(1)}% long)`;
+    if (lp) {
+      const d = (l.value / lp - 1) * 100;
+      s += ` <span style="color:${d >= 0 ? css('--up') : css('--down')}">${d >= 0 ? '+' : ''}${d.toFixed(2)}%</span>`;
+    }
+  }
   const e = evByTime[c.time];
   if (e) s += ` · événement <b>${esc(e.id)}</b>`;
   $('#legend').innerHTML = s;
@@ -1123,6 +1184,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--notes", help="JSON d'annotations (niveaux, zones, événements, texte)")
     p.add_argument("--no-detect", action="store_true", help="n'afficher que les notes")
     p.add_argument("--oi-source", default="binance", choices=["binance", "okx", "agg3"])
+    p.add_argument("--no-ls", action="store_true",
+                   help="ne pas tracer le panneau ratio L/S (comptes Binance via Coinalyze)")
     p.add_argument("--out", help="chemin du HTML (défaut : chart_<sym>_<tf>.html)")
     a = p.parse_args(argv)
 
@@ -1132,9 +1195,15 @@ def main(argv: list[str] | None = None) -> None:
     struct = None if a.no_detect else detect_window_structure(df, lookback=a.window, th=Thresholds(), oi=oi)
     oi_ohlc = data_mod.fetch_open_interest_ohlc(a.symbol, a.timeframe, a.limit, source=a.oi_source,
                                                 start=df.index[0], end=df.index[-1])
+    ls = None if a.no_ls else data_mod.fetch_long_short_ratio(
+        a.symbol, a.timeframe, a.limit, start=df.index[0], end=df.index[-1])
+    if ls is None and not a.no_ls:
+        print("ratio L/S indisponible (pas de clé Coinalyze / TF non servie) → panneau omis",
+              file=sys.stderr)
     notes = json.loads(Path(a.notes).read_text(encoding="utf-8")) if a.notes else None
     out = a.out or f"chart_{a.symbol.replace('/', '').lower()}_{a.timeframe}.html"
-    build_interactive_html(a.symbol, a.timeframe, df, out, struct=struct, notes=notes, oi_ohlc=oi_ohlc)
+    build_interactive_html(a.symbol, a.timeframe, df, out, struct=struct, notes=notes,
+                           oi_ohlc=oi_ohlc, ls_ratio=ls)
     print(f"→ graphe interactif : {out}", file=sys.stderr)
 
 

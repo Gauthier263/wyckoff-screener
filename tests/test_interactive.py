@@ -213,3 +213,45 @@ def test_followup_view_min_bars_override():
                         notes={"view": {"from": fr, "to": to, "min_bars": 6}}, min_bars=20)
     assert wide["last_i"] - wide["first"] + 1 >= 20
     assert tight["last_i"] - tight["first"] + 1 == 6
+
+
+def test_ls_ratio_pane_baseline_is_window_median():
+    """Panneau ratio L/S : points réalignés sur les bougies, base = médiane de la fenêtre
+    (le niveau absolu ne dit rien, l'écart à l'ordinaire si), pct_long transmis."""
+    df = _df()
+    ratio = pd.Series(np.linspace(1.5, 2.5, len(df)), index=df.index)
+    ls = pd.DataFrame({"ratio": ratio, "pct_long": 100 * ratio / (1 + ratio)})
+    m = build_model("TEST/USDT", "1h", df, notes=NOTES, ls_ratio=ls, min_bars=10)
+    assert len(m["ls"]) == len(df)
+    assert m["ls"][0]["value"] == 1.5 and m["ls"][-1]["value"] == 2.5
+    assert m["ls_base"] == round(float(np.median(ratio)), 3)
+    assert m["ls"][0]["pct"] == 60.0                          # 1.5 / 2.5 → 60 % de comptes longs
+    assert m["ls"][0]["time"] == m["candles"][0]["time"]       # même heure que la bougie
+
+
+def test_ls_ratio_series_and_gaps_tolerated():
+    """Une simple Series de ratio suffit ; les barres sans donnée sont sautées, pas inventées."""
+    df = _df()
+    partial = pd.Series([2.0, 2.2, 1.8], index=df.index[[5, 9, 20]])
+    m = build_model("TEST/USDT", "1h", df, ls_ratio=partial, min_bars=10)
+    assert [p["value"] for p in m["ls"]] == [2.0, 2.2, 1.8]
+    assert all(p["pct"] is None for p in m["ls"]) and m["ls_base"] == 2.0
+
+
+def test_ls_ratio_absent_means_no_pane():
+    m = build_model("TEST/USDT", "1h", _df(), min_bars=10)
+    assert m["ls"] == [] and m["ls_base"] is None
+
+
+def test_ls_pane_rendered_in_page(tmp_path):
+    """La page embarque la série BaselineSeries et son index de panneau (4ᵉ avec l'OI)."""
+    df = _df()
+    oi = pd.DataFrame({"open": 100.0, "high": 101.0, "low": 99.0,
+                       "close": np.linspace(100, 110, len(df))}, index=df.index)
+    out = tmp_path / "chart.html"
+    build_interactive_html("TEST/USDT", "1h", df, str(out), notes=NOTES, oi_ohlc=oi,
+                           ls_ratio=pd.Series(np.linspace(1.5, 2.5, len(df)), index=df.index))
+    page = out.read_text(encoding="utf-8")
+    assert "LW.BaselineSeries" in page and "D.oi.length ? 3 : 2" in page
+    data = json.loads(page.split("const D = ", 1)[1].split(";\nconst LW", 1)[0])
+    assert len(data["ls"]) == len(df) and data["ls_base"] == 2.0

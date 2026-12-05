@@ -192,6 +192,10 @@ python -m screener.theory_table $SP/memo_theorie.html
 ```
 
 - `--no-detect` : seules les notes sont affichées (le détecteur auto ajouterait des doublons).
+- Le **panneau ratio L/S** (comptes Binance via Coinalyze) est chargé automatiquement — rien à
+  mettre dans les notes. Il se lit **après** volume puis OI (c'est une tierce) : au-dessus de la
+  médiane de la fenêtre = le crowd se charge en longs, en dessous = des shorts entrent. Absent
+  des tableaux d'événements à dessein. `--no-ls` si la donnée manque ou brouille la page.
 - Contrôle du modèle avant publication : relire dans le HTML (objet `D`) les vol×, spread, CLV,
   ΔOI de chaque événement, le `t0` des niveaux, et qu'aucune référence `{…}` n'est restée brute.
 - **Un seul coup d'œil** : une capture Playwright desktop (pas d'erreur console) + un contrôle à
