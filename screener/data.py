@@ -141,16 +141,28 @@ def _archive_days(now, days=4, start=None, end=None, cap=400) -> list:
     return [d.strftime("%Y-%m-%d") for d in rng]
 
 
-def fetch_binance_oi_archive(symbol: str = "BTC/USDT", days: int = 4,
-                             start=None, end=None) -> "pd.Series | None":
-    """OI Binance (perp USDⓂ) depuis l'archive `data.binance.vision` — fichiers *metrics*
-    quotidiens (`sum_open_interest_value`, USD, pas de 5 min). Même miroir non géo-bloqué
-    que le spot, donc accessible là où `fapi` renvoie 451. **Retard ~1 jour**.
+# Colonnes des fichiers *metrics* de l'archive Binance (1 ligne / 5 min) → noms maison.
+# `count_*` = ratio de **comptes** (1 compte = 1 voix, quel que soit son capital) ;
+# `sum_*` = ratio de **positions** (pondéré par le notionnel : 1 BTC = 1 BTC).
+# `toptrader` = les comptes du **top 20 % par solde de marge** sur le symbole.
+_METRICS_COLS = {
+    "sum_open_interest": "oi_coin",
+    "sum_open_interest_value": "oi_usd",
+    "count_toptrader_long_short_ratio": "top_accounts",
+    "sum_toptrader_long_short_ratio": "top_positions",
+    "count_long_short_ratio": "all_accounts",
+    "sum_taker_long_short_vol_ratio": "taker_ratio",
+}
 
-    `start`/`end` (timestamps) ciblent un **intervalle historique** (ex. mars) ; sinon les
-    `days` derniers jours. Binance ne publie ces metrics qu'en *quotidien* (pas de fichier
-    mensuel) → on balaie les jours, **téléchargements parallélisés** et **cache disque**
-    (`.cache/binance_oi/`, fichiers passés immuables). Série indexée ts UTC, ou None.
+
+def _metrics_archive_frame(symbol: str = "BTC/USDT", days: int = 4, start=None, end=None,
+                           cap: int = 400) -> "pd.DataFrame | None":
+    """Fichiers *metrics* quotidiens de `data.binance.vision` (perp USDⓂ), 5 min, concaténés.
+
+    Un seul téléchargement sert l'OI **et** les ratios long/short (même fichier). Miroir non
+    géo-bloqué, donc accessible là où `fapi` renvoie 451 — mais **retard ~1 jour** : ces
+    colonnes sont de la donnée d'étude/backtest, pas du live. Cache disque immuable
+    (`.cache/binance_oi/`), téléchargements parallélisés. Colonnes : cf. `_METRICS_COLS`.
     """
     import io
     import zipfile
@@ -162,7 +174,7 @@ def fetch_binance_oi_archive(symbol: str = "BTC/USDT", days: int = 4,
     sym = f"{base}{quote}"
     cache_dir = os.path.join(CACHE_DIR, "binance_oi")
     os.makedirs(cache_dir, exist_ok=True)
-    dates = _archive_days(pd.Timestamp.now(tz="UTC"), days=days, start=start, end=end)
+    dates = _archive_days(pd.Timestamp.now(tz="UTC"), days=days, start=start, end=end, cap=cap)
 
     def _one(d):
         fname = f"{sym}-metrics-{d}.zip"
@@ -191,22 +203,162 @@ def fetch_binance_oi_archive(symbol: str = "BTC/USDT", days: int = 4,
         try:
             zf = zipfile.ZipFile(io.BytesIO(content))
             df = pd.read_csv(io.BytesIO(zf.read(zf.namelist()[0])))
-            s = pd.Series(df["sum_open_interest_value"].astype(float).values,
-                          index=pd.to_datetime(df["create_time"], utc=True))
+            keep = [c for c in _METRICS_COLS if c in df.columns]
+            out = df[keep].astype(float)
+            out.index = pd.to_datetime(df["create_time"], utc=True)
+            out.columns = [_METRICS_COLS[c] for c in keep]
             # L'archive contient des trous codés à 0 (ex. 15/10/2026 13:40) : un OI nul
             # est impossible → on les retire, sinon fausse mèche à 0 et Δ aberrants.
-            return s[s > 0]
+            if "oi_usd" in out:
+                out = out[out["oi_usd"] > 0]
+            return out
         except Exception:
             return None
 
     if not dates:
         return None
     with ThreadPoolExecutor(max_workers=8) as pool:
-        parts = [s for s in pool.map(_one, dates) if s is not None]
+        parts = [s for s in pool.map(_one, dates) if s is not None and len(s)]
     if not parts:
         return None
     out = pd.concat(parts).sort_index()
-    return out[~out.index.duplicated(keep="last")]
+    out = out[~out.index.duplicated(keep="last")]
+    out.index.name = "ts"
+    # Un ratio nul ou négatif est impossible (trou d'archive) → NaN plutôt que faux zéro.
+    for c in out.columns:
+        if c.endswith(("accounts", "positions", "ratio")):
+            out.loc[out[c] <= 0, c] = float("nan")
+    return out if len(out) else None
+
+
+def fetch_binance_oi_archive(symbol: str = "BTC/USDT", days: int = 4,
+                             start=None, end=None) -> "pd.Series | None":
+    """OI Binance (perp USDⓂ) depuis l'archive `data.binance.vision` — fichiers *metrics*
+    quotidiens (`sum_open_interest_value`, USD, pas de 5 min). Même miroir non géo-bloqué
+    que le spot, donc accessible là où `fapi` renvoie 451. **Retard ~1 jour**.
+
+    `start`/`end` (timestamps) ciblent un **intervalle historique** (ex. mars) ; sinon les
+    `days` derniers jours. Binance ne publie ces metrics qu'en *quotidien* (pas de fichier
+    mensuel) → on balaie les jours, **téléchargements parallélisés** et **cache disque**
+    (`.cache/binance_oi/`, fichiers passés immuables). Série indexée ts UTC, ou None.
+    """
+    f = _metrics_archive_frame(symbol, days=days, start=start, end=end)
+    if f is None or "oi_usd" not in f:
+        return None
+    s = f["oi_usd"].dropna()
+    return s if len(s) else None
+
+
+_KLINE_COLS = ["ts", "open", "high", "low", "close", "volume", "close_time", "quote_volume",
+               "trades", "taker_buy_base", "taker_buy_quote", "ignore"]
+
+
+def fetch_binance_klines_archive(symbol: str = "BTC/USDT", timeframe: str = "1h",
+                                 start=None, end=None, cap_months: int = 48) -> "pd.DataFrame | None":
+    """Bougies **perp USDⓂ** depuis l'archive `data.binance.vision` (mensuels + quotidiens).
+
+    Donne la **profondeur historique** que `fetch_ohlcv` (ccxt, miroir spot, quelques
+    centaines de barres) ne donne pas, et ajoute `taker_buy_base` → **delta agressif perp**
+    (2·taker_buy − volume) sans quota Coinalyze. Mêmes open times UTC que `fetch_ohlcv`.
+    Retard ~1 jour sur les fichiers quotidiens. Colonnes : open, high, low, close, volume,
+    quote_volume, trades, taker_buy_base. None si rien n'a pu être lu.
+    """
+    import io
+    import zipfile
+    from concurrent.futures import ThreadPoolExecutor
+
+    import requests
+
+    base, quote = symbol.split("/")
+    sym = f"{base}{quote}"
+    cache_dir = os.path.join(CACHE_DIR, "binance_klines")
+    os.makedirs(cache_dir, exist_ok=True)
+    now = pd.Timestamp.now(tz="UTC")
+    e = pd.Timestamp(end, tz="UTC") if end is not None else now
+    s = pd.Timestamp(start, tz="UTC") if start is not None else e - pd.Timedelta(days=365)
+
+    def _read(url, fname):
+        path = os.path.join(cache_dir, fname)
+        content = None
+        if os.path.exists(path):
+            try:
+                with open(path, "rb") as f:
+                    content = f.read()
+            except Exception:
+                content = None
+        if content is None:
+            try:
+                r = requests.get(url, timeout=30)
+                if r.status_code != 200:
+                    return None
+                content = r.content
+                try:
+                    with open(path, "wb") as f:
+                        f.write(content)
+                except Exception:
+                    pass
+            except Exception:
+                return None
+        try:
+            zf = zipfile.ZipFile(io.BytesIO(content))
+            raw = zf.read(zf.namelist()[0]).decode()
+            first = raw.split("\n", 1)[0]
+            has_head = first.startswith("open_time")
+            df = pd.read_csv(io.StringIO(raw), header=0 if has_head else None,
+                             names=None if has_head else _KLINE_COLS)
+            df.columns = _KLINE_COLS[:len(df.columns)]
+            t = df["ts"].astype("int64")
+            # Binance a publié ces fichiers en ms puis en µs selon les périodes.
+            unit = "us" if t.iloc[0] > 2e15 else "ms"
+            df.index = pd.to_datetime(t, unit=unit, utc=True)
+            keep = ["open", "high", "low", "close", "volume", "quote_volume", "trades",
+                    "taker_buy_base"]
+            return df[[c for c in keep if c in df.columns]].astype(float)
+        except Exception:
+            return None
+
+    months = pd.period_range(s, min(e, now - pd.Timedelta(days=1)), freq="M")[-cap_months:]
+    jobs = [(f"https://data.binance.vision/data/futures/um/monthly/klines/{sym}/{timeframe}/"
+             f"{sym}-{timeframe}-{m}.zip", f"{sym}-{timeframe}-{m}.zip")
+            for m in months.strftime("%Y-%m")]
+    # jours du mois courant (pas encore de fichier mensuel)
+    days = _archive_days(now, start=max(s, now.normalize() - pd.Timedelta(days=40)), end=e, cap=40)
+    jobs += [(f"https://data.binance.vision/data/futures/um/daily/klines/{sym}/{timeframe}/"
+              f"{sym}-{timeframe}-{d}.zip", f"{sym}-{timeframe}-{d}.zip") for d in days]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        parts = [p for p in pool.map(lambda j: _read(*j), jobs) if p is not None and len(p)]
+    if not parts:
+        return None
+    out = pd.concat(parts).sort_index()
+    out = out[~out.index.duplicated(keep="last")]
+    out = out[(out.index >= s) & (out.index <= e)]
+    return out if len(out) else None
+
+
+def fetch_binance_ls_archive(symbol: str = "BTC/USDT", timeframe: str = "1h", days: int = 30,
+                             start=None, end=None, cap: int = 400) -> "pd.DataFrame | None":
+    """**Ratios long/short Binance** (perp) depuis l'archive *metrics*, resamplés sur `timeframe`.
+
+    Quatre mesures que `fapi` sert en live mais qui sont ici **en retard d'~1 jour** (étude /
+    backtest, pas live) :
+    - `top_positions` — ratio long/short des **positions** du top 20 % des comptes par solde de
+      marge (pondéré par le notionnel) : la mesure « baleines », celle qui bouge l'OI ;
+    - `top_accounts` — ratio de **comptes** du même top 20 % (1 compte = 1 voix) ;
+    - `all_accounts` — ratio de comptes de **tout le monde** (la foule, = ce que sert Coinalyze) ;
+    - `taker_ratio` — volume taker acheteur / vendeur (flux agressif, pas du positionnement).
+    Plus `oi_coin` / `oi_usd` du même fichier, alignés sur la même grille.
+
+    Resample = **dernière valeur** de chaque barre (un ratio est un état, pas un flux), sauf
+    `taker_ratio` (flux) recalculé en moyenne. Index ts UTC, aligné sur les open times des
+    bougies. None si l'archive est indisponible.
+    """
+    f = _metrics_archive_frame(symbol, days=days, start=start, end=end, cap=cap)
+    if f is None:
+        return None
+    rule = f"{_TF_MIN.get(timeframe, 60)}min"
+    agg = {c: ("mean" if c == "taker_ratio" else "last") for c in f.columns}
+    out = f.resample(rule, label="left", closed="left").agg(agg).dropna(how="all")
+    return out if len(out) else None
 
 
 def _oi_series(ex, symbol: str, timeframe: str, limit: int) -> "pd.Series | None":
@@ -477,9 +629,24 @@ def fetch_funding_rate(symbol: str = "BTC/USDT", timeframe: str = "15m", limit: 
 
 def fetch_long_short_ratio(symbol: str = "BTC/USDT", timeframe: str = "15m", limit: int = 120,
                            start=None, end=None, exch: str = "A") -> "pd.DataFrame | None":
-    """Ratio long/short (comptes, Binance via Coinalyze) → DataFrame [ratio, pct_long] indexé
-    ts UTC, ou None. **ratio↑** = comptes plus longs ; **ratio↓** = des shorts entrent. Tell
-    clé pour lever l'ambiguïté longs/shorts d'une hausse d'OI à prix plat."""
+    """Ratio long/short **de comptes** (Binance via Coinalyze) → DataFrame [ratio, pct_long]
+    indexé ts UTC, ou None. **ratio↑** = plus de comptes nets longs ; **ratio↓** = des shorts
+    entrent ou des longs sortent. Tell pour lever l'ambiguïté longs/shorts d'une hausse d'OI
+    à prix plat.
+
+    Trois précisions mesurées (`research/ls_top_traders.md`), à ne pas oublier :
+
+    - **C'est la FOULE, pas les baleines.** La série vaut le `count_long_short_ratio` de
+      l'archive Binance (écart moyen 0,0004 sur 378 barres 1h) : tous les comptes, une voix
+      chacun, quel que soit le capital. Le ratio *de comptes* du top 20 % lui est quasi
+      identique (corrélation 0,83–0,98) ; la seule série distincte est celle des **positions**
+      du top 20 %, qui n'existe que dans l'archive (`fetch_binance_ls_archive`).
+    - **Horodatage = instantané pris à l'OUVERTURE de la barre.** Vérifié : la valeur datée T
+      est le relevé 5 min de T (écart 0,0004) et non la fin de la barre (écart 0,072). Pour le
+      Δ *pendant* la barre T, il faut donc `ratio[T+1] − ratio[T]`, pas `ratio[T] − ratio[T−1]`.
+    - **Le niveau n'est pas comparable d'un régime à l'autre** (moyenne trimestrielle BTC de
+      0,88 à 2,27) : lire un percentile glissant (`positioning.crowding`), pas un seuil absolu.
+    """
     h = _coinalyze_history("long-short-ratio-history", symbol, timeframe, limit, start, end, exch)
     if not h:
         return None
@@ -487,6 +654,46 @@ def fetch_long_short_ratio(symbol: str = "BTC/USDT", timeframe: str = "15m", lim
             {"ratio": float(x["r"]), "pct_long": float(x["l"])} for x in h}
     df = pd.DataFrame(rows).T.sort_index()
     return df if len(df) else None
+
+
+# TF acceptées par les endpoints « rubik » d'OKX (statistiques de positionnement).
+_OKX_RUBIK_PERIOD = {"5m": "5m", "1h": "1H", "4h": "4H", "1d": "1D"}
+
+
+def fetch_okx_top_trader_ratio(symbol: str = "BTC/USDT", timeframe: str = "1h",
+                               kind: str = "positions", limit: int = 100) -> "pd.Series | None":
+    """Ratio long/short des **top traders OKX** (« elite »), en live — Series ts UTC ou None.
+
+    `kind` : 'positions' (pondéré par le notionnel) ou 'accounts' (un compte = une voix).
+    Seule source **live** de positionnement de gros comptes ici : `fapi` (Binance) renvoie
+    451 et Coinalyze ne sert que le ratio de comptes. OKX ne renvoie que ~100 points
+    (≈ 4 j en 1h, ≈ 17 j en 4h) : lecture du moment, pas de backtest.
+
+    **Limite majeure, mesurée** (`research/ls_top_traders.md`) : ce ratio **ne suit pas** celui
+    des top traders Binance — sur 94 barres 4h communes, corrélation des niveaux −0,33 et des
+    variations +0,06, avec les deux cohortes du côté *opposé* (OKX 0,91 = net short, Binance
+    1,93 = net long). Un ratio de top traders décrit **la cohorte d'une bourse**, pas « les
+    baleines » du marché : ne jamais présenter l'un comme la mesure de l'autre.
+    """
+    per = _OKX_RUBIK_PERIOD.get(timeframe)
+    if per is None:
+        return None
+    path = ("long-short-position-ratio-contract-top-trader" if kind == "positions"
+            else "long-short-account-ratio-contract-top-trader")
+    inst = f"{symbol.split('/')[0]}-{symbol.split('/')[1]}-SWAP"
+    try:
+        import requests
+        r = requests.get(f"https://www.okx.com/api/v5/rubik/stat/contracts/{path}",
+                         params={"instId": inst, "period": per, "limit": int(limit)}, timeout=20)
+        if r.status_code != 200:
+            return None
+        rows = (r.json() or {}).get("data") or []
+        s = pd.Series({pd.to_datetime(int(x[0]), unit="ms", utc=True): float(x[1])
+                       for x in rows if len(x) >= 2}).sort_index()
+        s.name = f"okx_top_{kind}"
+        return s if len(s) else None
+    except Exception:
+        return None
 
 
 def fetch_liquidations(symbol: str = "BTC/USDT", timeframe: str = "15m", limit: int = 120,

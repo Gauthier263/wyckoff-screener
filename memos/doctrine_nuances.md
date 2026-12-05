@@ -115,10 +115,26 @@ dans la conversation.
   - `delta_z > 0` (achat agressif) + `clv` bas + `absorption > 0` = **l'offre absorbe la demande**
     (baissier). Ex. BTC H2 02/11 16:00 : dz +2.54, abs +1.22, clôture basse à ~78k = offre au plafond
     du rebond.
-- **Le % long de la foule est un tell de RISQUE à seuils :** ~55 % long = équilibré/neutre
-  (BTC 03/10) ; **70-73 % long = encombré** → risque baissier latent même quand l'absorption est
-  constructive (VELVET 73 % le 23/08 ; BTC 71 % le 03/11). Un book très long au-dessus d'un support
-  = carburant d'un flush si le support casse. À relater comme fragilité, jamais à gommer.
+- **Le % long de la foule est un tell de RISQUE — mais en percentile glissant, pas en seuil
+  absolu** (corrigé le 05/12/2026, `research/ls_top_traders.md`). La version initiale posait
+  « ~55 % = neutre, 70-73 % = encombré » (VELVET 73 % le 23/08 ; BTC 71 % le 03/11). La mesure
+  invalide le seuil fixe : la **moyenne trimestrielle** du ratio de comptes BTC va de 0,88
+  (47 % long) à 2,28 (**69 % long**) — dans un régime à 69 % de moyenne, « 70 % = encombré »
+  se déclenche en permanence ; dans un régime à 47 %, jamais. Lire `positioning.crowding`
+  (percentile sur 30 j glissants) : ≥ 0,85 = côté long encombré, ≤ 0,15 = côté long dégarni.
+  Le fond de la règle tient : un book très long au-dessus d'un support = carburant d'un flush si
+  le support casse, à relater comme fragilité, jamais à gommer. Deux ajouts mesurés : ce ratio est
+  **la foule** (pas les baleines), et il est **à moitié un miroir du prix des 24 h écoulées**
+  (β jusqu'à −6,6) → corriger avec `positioning.price_adjusted_change` avant d'en tirer une
+  lecture, sinon on commente le prix en croyant commenter le positionnement.
+- **Aux extrêmes majeurs, c'est la FOULE qui marque le point, pas les top traders** (101 creux,
+  98 sommets, 6 actifs). Au creux : comptes de la foule au maximum long à **J−1** (+0,82 σ) et
+  positions du top 20 % au **minimum** (−0,61 σ) ; au sommet : foule au maximum short (−1,49 σ),
+  top 20 % haut (+0,43 σ) et **OI coin à +1,72 σ** (levier maximal). Le taker est nettement
+  vendeur au creux (−0,69 σ) = capitulation. Faisceau non significatif mais cohérent pour
+  distinguer un creux qui repart (> +15 % en 21 j) d'un creux mou : foule qui s'allonge beaucoup,
+  baleines qui coupent peu, **OI qui n'a pas gonflé**, vente agressive la plus forte (6/6 actifs,
+  p = 0,11). À citer comme faisceau, jamais comme règle.
 - **CVD indisponible hors Binance (delta taker = klines Binance).** Pour un alt pris sur gate/mexc
   (VELVET) ou pour l'or : pas de CVD → VSA pur côté flux, même si l'OI Coinalyze, lui, existe pour
   certains alts. Ne pas confondre « OI dispo » et « CVD dispo ».

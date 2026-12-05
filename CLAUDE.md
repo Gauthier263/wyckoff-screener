@@ -34,7 +34,14 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   les klines Binance (col 9 `publicGetKlines`), base du CVD/absorption (proxy **spot**).
   `fetch_perp_taker_delta()` — **delta agressif PERP** par barre (Binance via Coinalyze
   `ohlcv-history` : 2·bv − v, en coin), mêmes clé/repli que l'OI. Le perp fait ~80 % du volume.
-  Import ccxt paresseux (tests hors-ligne).
+  **Positionnement** : `fetch_binance_ls_archive()` — les **4 ratios long/short** de l'archive
+  *metrics* (`top_positions` = positions du top 20 % pondérées notionnel, `top_accounts` /
+  `all_accounts` = comptes, `taker_ratio`), resamplés ; même fichier (donc même téléchargement et
+  même cache) que l'OI d'archive, **retard ~1 j** → donnée d'étude, pas live.
+  `fetch_okx_top_trader_ratio()` — seule source **live** de top traders (`positions`/`accounts`,
+  ~100 points) **mais cohorte d'une autre bourse** (cf. conventions).
+  `fetch_binance_klines_archive()` — bougies **perp** historiques + `taker_buy_base` (delta perp
+  sans quota Coinalyze, profondeur que ccxt ne donne pas). Import ccxt paresseux (tests hors-ligne).
 - `screener/features.py` — VSA (`add_features`: spread, CLV, ATR, vol_ratio,
   spread_atr), pivots (`swing_points`), `detect_trading_range` → `TradingRange`.
   `add_absorption(df, delta)` — **effort (CVD) vs résultat (prix)** : `delta_z` (flux net en σ),
@@ -114,6 +121,15 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   ses seuils de validité (vol×, spread ATR, clôture) **+ le comportement d'OI attendu**.
   Données via `theory_rows(bias, th)` (seuils lus depuis `Thresholds`, jamais en dur).
   `run_window` le régénère à chaque analyse (`memo_theorie.html`).
+- `screener/positioning.py` — **lecture des ratios long/short** (tierce de positionnement).
+  `net_share` (ratio → part nette longue, −1…+1), `net_exposure` (× OI coin = exposition),
+  `crowding` (**percentile glissant** du niveau — remplace le seuil absolu « 70 % long »),
+  `price_adjusted_change` (variation corrigée du prix, β estimé sur 90 j **passés** et décalé →
+  aucun lookahead), `range_gate` (le tell n'existe qu'en plage), `read_positioning` (verdict
+  froid : confirme / affaiblit / rien d'exploitable). Pur, testable hors-ligne.
+- `screener/ls_study.py` — étude rejouable des ratios (`python -m screener.ls_study --what all`) :
+  `axis_redundancy`, `mirror_beta`, `unconditional_ic`, `range_tell` + `momentum_control`,
+  `pivot_profile` / `pivot_discrimination`. Résultats et limites : `research/ls_top_traders.md`.
 
 - `screener/htf/` — **biais HTF 1D/4h** (skill `.claude/skills/biais-htf`). `bias.py` (moteur :
   n'assemble que des règles mesurées — déviation reprise, acceptance, extrême de range, mèche de
@@ -228,11 +244,50 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
 - **OI ambigu → croiser systématiquement 3 métriques tierces.** Prix+OI seuls sont
   **ambigus quand le prix cale** (OI↑ à prix plat = longs *ou* shorts qui ouvrent — impossible
   à trancher). Dans **toute lecture d'OI**, dès que le prix stagne / qu'une hausse d'OI doit
-  être attribuée, croiser avec : **ratio long/short** (`fetch_long_short_ratio` — ratio↓ = des
-  shorts entrent), **funding** (`fetch_funding_rate` — positif = longs majoritaires/paient),
+  être attribuée, croiser avec : **ratio long/short de comptes** (`fetch_long_short_ratio` —
+  ratio↓ = des shorts entrent ou des longs sortent ; **la foule, pas les baleines**, et à lire
+  corrigé du prix, cf. bullet suivant), **funding** (`fetch_funding_rate` — positif = longs
+  majoritaires/paient),
   **liquidations** (`fetch_liquidations` — long_liq vs short_liq ; ≈0 = mouvement ordonné, pas
   de flush forcé). Ne jamais affirmer « longs piégés / shorts qui pressent » sur le seul couple
   prix+OI : confirmer avec ces tells (toutes Binance via Coinalyze, mêmes clé/repli que l'OI).
+- **Ratio long/short — c'est la FOULE, et c'est un miroir du prix : le corriger avant de le lire**
+  (étude 05/12/2026, `research/ls_top_traders.md` ; 3 ans, 6 actifs, archive Binance). Quatre faits
+  qui changent la lecture :
+  (1) **`fetch_long_short_ratio` = `count_long_short_ratio` = tous les comptes** (écart mesuré
+  0,0004) — jamais des baleines. Le ratio de *comptes* du top 20 % est **la même série** (corrélation
+  0,83–0,98) : seul le ratio de **positions** du top 20 % est distinct, et il n'existe que dans
+  l'archive (`fetch_binance_ls_archive`, retard ~1 j).
+  (2) **Jusqu'à la moitié de la variance du ratio de comptes est le prix des 24 h écoulées**
+  (β −1,0 à −6,6 selon l'actif, R² jusqu'à 0,51, signe négatif partout : les comptes achètent les
+  replis). « Le ratio monte » ≈ « le prix vient de baisser ». Lire `price_adjusted_change`, pas la
+  variation brute.
+  (3) **Le niveau se lit en percentile glissant** (`crowding`), jamais en pourcentage absolu : la
+  moyenne trimestrielle BTC va de 0,88 (47 % long) à 2,28 (69 % long) — un seuil fixe se déclenche
+  en permanence dans un régime et jamais dans l'autre.
+  (4) **Horodatage = instantané à l'OUVERTURE de la barre** (écart 0,0004 à T contre 0,072 à T+55 min) :
+  le Δ *pendant* la barre T est `ratio[T+1] − ratio[T]`. Sans ce décalage, on lit l'état d'**avant**
+  l'événement (spring, SOS…).
+- **Les baleines ne sont pas visibles dans l'accumulation — le ratio des top traders est
+  PRO-CYCLIQUE.** Mesuré sur 101 creux et 98 sommets majeurs (6 actifs) : la part nette longue du
+  top 20 % est au plus **bas au creux** (−0,61 σ) et au plus **haut au sommet** (+0,43 σ, pic 3 j
+  avant) — elle se reconstruit *pendant* le markup, elle ne l'annonce pas. La foule, elle, est
+  **contra-cyclique et à contretemps** : maximum de comptes longs **à J−1 du creux** (+0,82 σ) et
+  maximum de comptes shorts **au sommet** (−1,49 σ). Conséquences : ne jamais écrire « les baleines
+  accumulent » sur la foi de ce ratio ; chercher l'extrême du **côté foule**, pas du côté top traders ;
+  et ne jamais dire « les baleines » sans nommer la bourse (positions top traders OKX vs Binance :
+  corrélation −0,33 en niveau, cohortes du **côté opposé** sur la même quinzaine).
+  **Le seul tell directionnel qui survive** (non chevauchant, bootstrap par blocs de dates, 6/6
+  actifs, 4/4 sous-périodes) : **dans une plage** — largeur ≤ 8 % sur **~5 jours**, à traduire en
+  barres selon la TF (120 en 1h, **30 en 4h**, 15 en 8h ; 120 barres en 4h ne sélectionne plus rien)
+  — la variation 24 h du ratio de comptes **corrigée du prix** → rendement à **72 h** ; écart +2,0 %
+  entre terciles (IC95 [+0,74 ; +3,52], p < 0,001), tercile haut +1,2 % (54 % de barres positives),
+  tercile bas −0,8 % (40 %). **Hors plage il disparaît** (p = 0,54) et **côté positions du top 20 %
+  il n'existe pas** (p = 0,66) ; il se reproduit en **4h** (+1,6 %, p = 0,004, 6/6). Deux garde-fous :
+  (a) il n'absorbe clairement le momentum nu qu'**en 1h** (orthogonalisé : momentum p = 0,76 ; en 4h
+  les deux survivent à moitié, on lit peut-être la même chose deux fois) ; (b) amplitude ±1 % sur
+  3 jours = un poids dans la balance, **pas un déclencheur**, et il ne dit **rien** du sens de la
+  cassure de la plage (testé : signe inverse sur la borne cassée la première).
 - **CVD (Cumulative Volume Delta) — tierce d'ABSORPTION, lue en première parmi les tierces.**
   Le CVD = somme cumulée du delta (acheteurs agressifs − vendeurs agressifs), où le delta par
   barre = `taker_buy − taker_sell` (taker_buy = col 9 des klines Binance `publicGetKlines`,
