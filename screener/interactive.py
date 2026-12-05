@@ -3,7 +3,7 @@ interactive.py — Graphe interactif HTML (texte de l'analyse ↔ graphe, sur un
 
 But : supprimer l'aller-retour analyse ↔ TradingView. La page embarque :
   * un graphe **Lightweight Charts** (librairie open-source de TradingView, même rendu,
-    zoom/pan à la souris) en panneaux synchronisés : cours / volume (+ vol MA) / OI / funding ;
+    zoom/pan à la souris) en 3 panneaux synchronisés : cours / volume (+ vol MA) / OI ;
     bougies **dans la même TF que l'analyse**, horodatage heure de Paris (CET l'hiver, CEST l'été) ;
   * un **panneau latéral** : texte de l'analyse + table des niveaux + table des événements.
     Chaque référence du texte (`{BH}`, `{SC}`, `{N1}`, `{M1}`…) devient une **référence
@@ -250,8 +250,7 @@ def _bar_at(df: pd.DataFrame, ts: pd.Timestamp) -> int:
 def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
                 struct: WindowStructure | None = None, notes: dict | None = None,
                 oi_ohlc: pd.DataFrame | None = None, tz_hours: int | None = None,
-                tz_label: str | None = None, min_bars: int = 80,
-                funding: "pd.Series | None" = None) -> dict:
+                tz_label: str | None = None, min_bars: int = 80) -> dict:
     """Assemble les données sérialisées en JSON pour la page (fonction pure, hors-ligne).
     Heures en heure de Paris par défaut (CET l'hiver, CEST l'été)."""
     notes = notes or {}
@@ -352,15 +351,6 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
             oi.append(dict(time=T(ts),
                            **{k: float(r[k]) / scale for k in ("open", "high", "low", "close")}))
 
-    # Funding réglé (Coinalyze) : fonction en escalier (réglée toutes les 8 h) → on la
-    # reporte à plat sur les barres du cours (ffill), même heure de Paris que le reste.
-    fund = []
-    if funding is not None and len(funding):
-        fr = (funding.sort_index().reindex(df.index.union(funding.index))
-              .ffill().reindex(df.index))
-        fund = [dict(time=T(ts), value=round(float(v), 6))
-                for ts, v in fr.items() if pd.notna(v)]
-
     def ev_out(e):
         return dict(id=e["id"], name=e["name"], time=T(e["ts"]),
                     label=_fmt(e["ts"], tz_hours),
@@ -411,7 +401,6 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
         last=last, last_txt=_fmt_price(last),
         last_time=_fmt(df.index[-1], tz_hours),
         precision=pr, candles=candles, volume=volume, vol_ma=vol_ma, oi=oi, oi_unit=oi_unit,
-        funding=fund,
         levels=lv_out, zones=zn_out, events=ev_list, first=first, last_i=last_i,
         subtitle=notes.get("subtitle", ""), footer=notes.get("footer", ""),
         page_title=notes.get("page_title", ""),
@@ -608,11 +597,9 @@ def _auto_text(bias: str, levels: list[dict], events: list[dict]) -> str:
 def build_interactive_html(symbol: str, timeframe: str, df: pd.DataFrame, out_path: str,
                            struct: WindowStructure | None = None, notes: dict | None = None,
                            oi_ohlc: pd.DataFrame | None = None, tz_hours: int | None = None,
-                           tz_label: str | None = None,
-                           funding: "pd.Series | None" = None) -> str:
+                           tz_label: str | None = None) -> str:
     """Écrit la page interactive autonome (librairie inlinée) et renvoie son chemin."""
-    model = build_model(symbol, timeframe, df, struct, notes, oi_ohlc, tz_hours, tz_label,
-                        funding=funding)
+    model = build_model(symbol, timeframe, df, struct, notes, oi_ohlc, tz_hours, tz_label)
     payload = json.dumps(model, ensure_ascii=False).replace("</", "<\\/")
     lib = _VENDOR.read_text(encoding="utf-8")
     page = (_TEMPLATE.replace("__TITLE__", html.escape(model.get("page_title") or model["title"]))
@@ -810,28 +797,16 @@ candles.setData(D.candles);
 const vol = chart.addSeries(LW.HistogramSeries, {priceFormat: {type: 'volume'}, priceLineVisible: false, lastValueVisible: false}, 1);
 const volMa = chart.addSeries(LW.LineSeries, {lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false}, 1);
 volMa.setData(D.vol_ma);
-let pane = 2;                                    // 0 = cours, 1 = volume, puis OI / funding
 let oiSeries = null;
 if (D.oi.length) {
   oiSeries = chart.addSeries(LW.CandlestickSeries, {borderVisible: false, priceLineVisible: false,
-    priceFormat: {type: 'price', precision: 3, minMove: 0.001}, title: 'OI ' + D.oi_unit}, pane++);
+    priceFormat: {type: 'price', precision: 3, minMove: 0.001}, title: 'OI ' + D.oi_unit}, 2);
   oiSeries.setData(D.oi);
 }
-// Funding réglé : escalier au-dessus / en dessous de 0 (positif = les longs paient).
-let fdSeries = null;
-if (D.funding.length) {
-  fdSeries = chart.addSeries(LW.BaselineSeries, {
-    baseValue: {type: 'price', price: 0}, lineWidth: 2, lineType: LW.LineType.WithSteps,
-    priceLineVisible: false, lastValueVisible: true, crosshairMarkerVisible: false,
-    title: 'Funding %', priceFormat: {type: 'price', precision: 4, minMove: 0.0001}}, pane++);
-  fdSeries.setData(D.funding);
-}
 function paneHeights() {
-  // cours / volume / OI / funding ≈ 60 / 11 / 16 / 13 %
-  const f = [4.6, 0.8];                                   // plus de place au cours
-  if (oiSeries) f.push(1.0);
-  if (fdSeries) f.push(0.8);
-  chart.panes().forEach((p, i) => p.setStretchFactor(f[i] ?? 1));
+  // cours / volume / OI ≈ 60 / 18 / 22 %
+  const ps = chart.panes(), f = [4.6, 0.8, 1.0];          // plus de place au cours
+  ps.forEach((p, i) => p.setStretchFactor(f[i] ?? 1));
 }
 
 // Niveaux = segments pointillés qui partent de la bougie d'origine (sommet / creux qui
@@ -866,9 +841,6 @@ function applyTheme() {
     panes: {separatorColor: css('--border')}}, grid: {vertLines: {color: g}, horzLines: {color: g}}});
   candles.applyOptions({upColor: css('--up'), downColor: css('--down'), wickUpColor: css('--up'), wickDownColor: css('--down')});
   if (oiSeries) oiSeries.applyOptions({upColor: css('--up'), downColor: css('--down'), wickUpColor: css('--up'), wickDownColor: css('--down')});
-  if (fdSeries) fdSeries.applyOptions({topLineColor: css('--up'), bottomLineColor: css('--down'),
-    topFillColor1: css('--up') + '55', topFillColor2: css('--up') + '08',
-    bottomFillColor1: css('--down') + '08', bottomFillColor2: css('--down') + '55'});
   volMa.applyOptions({color: css('--volma')});
   const up = css('--up') + '99', dn = css('--down') + '99';
   vol.setData(D.volume.map(v => ({time: v.time, value: v.value, color: v.ev || (v.up ? up : dn)})));
@@ -967,7 +939,6 @@ const evByTime = Object.fromEntries(D.events.map(e => [e.time, e]));
 const volByTime = Object.fromEntries(D.volume.map(v => [v.time, v.value]));
 const maByTime = Object.fromEntries(D.vol_ma.map(v => [v.time, v.value]));
 const oiByTime = Object.fromEntries(D.oi.map(o => [o.time, o]));
-const fdByTime = Object.fromEntries(D.funding.map(f => [f.time, f.value]));
 function legend(t) {
   const c = t != null ? D.candles[idxOf(t)] : D.candles[N - 1];
   const v = volByTime[c.time], ma = maByTime[c.time], o = oiByTime[c.time];
@@ -976,9 +947,6 @@ function legend(t) {
         + `<span style="color:${chg >= 0 ? css('--up') : css('--down')}">${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%</span>`;
   if (v != null) s += ` · vol <b>${fmt(v, 0)}</b>${ma ? ` (×${(v / ma).toFixed(2)})` : ''}`;
   if (o) s += ` · OI Δ <b>${((o.close - o.open) / o.open * 100).toFixed(2)}%</b>`;
-  const fd = fdByTime[c.time];
-  if (fd != null) s += ` · funding <b style="color:${fd >= 0 ? css('--up') : css('--down')}">`
-                    + `${fd >= 0 ? '+' : ''}${fd.toFixed(4)}%</b>`;
   const e = evByTime[c.time];
   if (e) s += ` · événement <b>${esc(e.id)}</b>`;
   $('#legend').innerHTML = s;
@@ -1155,8 +1123,6 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--notes", help="JSON d'annotations (niveaux, zones, événements, texte)")
     p.add_argument("--no-detect", action="store_true", help="n'afficher que les notes")
     p.add_argument("--oi-source", default="binance", choices=["binance", "okx", "agg3"])
-    p.add_argument("--no-funding", action="store_true",
-                   help="ne pas charger le funding réglé (Coinalyze)")
     p.add_argument("--out", help="chemin du HTML (défaut : chart_<sym>_<tf>.html)")
     a = p.parse_args(argv)
 
@@ -1166,13 +1132,9 @@ def main(argv: list[str] | None = None) -> None:
     struct = None if a.no_detect else detect_window_structure(df, lookback=a.window, th=Thresholds(), oi=oi)
     oi_ohlc = data_mod.fetch_open_interest_ohlc(a.symbol, a.timeframe, a.limit, source=a.oi_source,
                                                 start=df.index[0], end=df.index[-1])
-    funding = None if a.no_funding else data_mod.fetch_funding_rate(
-        a.symbol, data_mod.coinalyze_tf(a.timeframe), a.limit,
-        start=df.index[0], end=df.index[-1])
     notes = json.loads(Path(a.notes).read_text(encoding="utf-8")) if a.notes else None
     out = a.out or f"chart_{a.symbol.replace('/', '').lower()}_{a.timeframe}.html"
-    build_interactive_html(a.symbol, a.timeframe, df, out, struct=struct, notes=notes,
-                           oi_ohlc=oi_ohlc, funding=funding)
+    build_interactive_html(a.symbol, a.timeframe, df, out, struct=struct, notes=notes, oi_ohlc=oi_ohlc)
     print(f"→ graphe interactif : {out}", file=sys.stderr)
 
 

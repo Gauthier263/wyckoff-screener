@@ -464,12 +464,13 @@ def _coinalyze_history(path: str, symbol: str, timeframe: str = "15m", limit: in
 
 
 def coinalyze_tf(timeframe: str, fallback: str = "1h") -> str:
-    """TF utilisable sur Coinalyze pour `timeframe` (fallback si non supportée).
+    """TF utilisable chez Coinalyze pour `timeframe`, sinon `fallback`.
 
-    Coinalyze n'a pas de 8h (intervalles : 1m→6h, 12h, 1d) : sans ce garde-fou, `_TF_MIN`
-    rabattait silencieusement une demande H8 sur 15 min. Une TF plus FINE est sans risque
-    pour le funding (fonction en escalier, réglée toutes les 8 h) : on reindexe ensuite sur
-    les barres du cours."""
+    Coinalyze n'a **pas de 8h** (1m, 5m, 15m, 30m, 1h, 2h, 4h, 6h, 12h, 1d) : une demande H8
+    tombe sur les défauts de `_COINALYZE_INTERVAL`/`_TF_MIN` et revient **en 15 min sans le
+    dire**. Sans risque pour une série en escalier qu'on réaligne ensuite sur les barres du
+    cours (funding) ; pour une métrique **par barre** (delta perp, liquidations), une TF plus
+    fine doit être **agrégée**, pas lue telle quelle — ce helper donne la TF, pas l'agrégation."""
     return timeframe if timeframe in _COINALYZE_INTERVAL else fallback
 
 

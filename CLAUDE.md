@@ -29,11 +29,10 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   `fetch_open_interest_ohlc()` — **bougies OHLC d'OI**. `fetch_binance_oi_archive()` —
   OI Binance brut (mode `days` ou `start`/`end`). **Métriques tierces pour départager
   longs/shorts** (Binance via Coinalyze, `_coinalyze_history`) : `fetch_funding_rate`
-  (**funding RÉGLÉ**, en **% par intervalle de 8 h** — pas une reconstruction : TradingView, lui,
-  n'expose aucun symbole de funding, seulement `BINANCE:*.P_PREMIUM`),
+  (funding **réglé**, en **% par intervalle de 8 h**),
   `fetch_long_short_ratio` ([ratio, pct_long]), `fetch_liquidations` ([long_liq, short_liq]).
-  `coinalyze_tf(tf)` — TF utilisable chez Coinalyze (**pas de 8h** : 1m→6h, 12h, 1d) ; sans elle,
-  une demande H8 était rabattue en silence sur 15 min.
+  `coinalyze_tf(tf)` — TF utilisable chez Coinalyze (**pas de 8h**) ; sans elle une demande H8
+  revenait **en 15 min sans le dire**. Pour une métrique par barre, la TF fine doit être agrégée.
   `fetch_taker_delta()` — **delta agressif par barre** (taker_buy − taker_sell, en coin) depuis
   les klines Binance (col 9 `publicGetKlines`), base du CVD/absorption (proxy **spot**).
   `fetch_perp_taker_delta()` — **delta agressif PERP** par barre (Binance via Coinalyze
@@ -91,12 +90,7 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   verticaux d'événement (teintés) sur les 3 panneaux. Horodatage en heure de Paris (`screener/clock.py`).
 - `screener/interactive.py` — **graphe interactif HTML** (`build_interactive_html`) : page
   autonome (Lightweight Charts de TradingView **inliné**, `screener/vendor/`, hors-ligne) avec
-  cours / volume (+ vol MA) / OI / **funding** en panneaux synchronisés, **même TF**, heure de Paris
-  (CET/CEST), zoom/pan ; le panneau **funding** (`funding=` → `fetch_funding_rate`) est un **escalier
-  autour de 0** (BaselineSeries : vert au-dessus = les longs paient, rouge en dessous = les shorts
-  paient), reporté à plat sur les barres du cours, et la valeur s'affiche dans la légende au survol.
-  Le funding reste une **tierce** : il ne rentre PAS dans le tableau événements. Panneau omis si la
-  série est absente (pas de clé Coinalyze) ou avec `--no-funding` ;
+  cours / volume (+ vol MA) / OI en 3 panneaux synchronisés, **même TF**, heure de Paris (CET/CEST), zoom/pan ;
   à côté, le **texte de l'analyse** + tables niveaux / mouvements / événements. Les références
   `{ID}` du texte deviennent des **références cliquables** (étiquettes neutres, sans pastille de couleur) (clic → le graphe s'y recentre et
   surligne ; survol d'une bougie d'événement → sa ligne s'allume). Vignettes zoomées sous les zones `{M…}`

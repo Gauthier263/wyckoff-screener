@@ -175,3 +175,12 @@ def test_coinalyze_symbol_par_bourse():
     assert _coinalyze_symbol("BTC/USDT", "6") == "BTCUSDT.6"        # Bybit
     assert _coinalyze_symbol("BTC/USDT", "3") == "BTCUSDT_PERP.3"   # OKX
     assert _coinalyze_symbol("ETH/USDT", "6") == "ETHUSDT.6"
+
+
+def test_coinalyze_tf_falls_back_on_unsupported():
+    """Coinalyze n'a pas de 8h : la demande doit basculer sur une TF explicite (1h),
+    pas sur le 15 min silencieux des tables par défaut."""
+    from screener.data import coinalyze_tf
+    assert coinalyze_tf("1h") == "1h" and coinalyze_tf("4h") == "4h"
+    assert coinalyze_tf("8h") == "1h"
+    assert coinalyze_tf("3d") == "1h" and coinalyze_tf("8h", "15m") == "15m"
