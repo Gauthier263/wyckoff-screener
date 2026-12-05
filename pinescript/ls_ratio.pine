@@ -17,6 +17,15 @@
 //  reelle et native sur TradingView est l'encours de marge Bitfinex
 //  (BITFINEX:BTCUSDLONGS / BTCUSDSHORTS, exprime en coin). Population plus
 //  petite que le perp Binance, mais donnee reelle et non derivee.
+//
+//  REFERENCE = MEDIANE DE LA FENETRE, pas une neutralite theorique. Le niveau
+//  absolu du ratio ne dit rien : les positions sont structurellement d'un cote
+//  (mesure sur BTC/USDT H1, comptes Binance : mediane x3.03, 76 % de comptes
+//  longs). Une ligne a 1.0 colorerait tout du meme cote et n'apprendrait rien ;
+//  l'information est dans l'ECART A L'ORDINAIRE. Au-dessus de la mediane = le
+//  crowd se charge en longs ; en dessous = des shorts entrent. Meme choix que
+//  le panneau L/S de la page interactive du screener (screener/interactive.py),
+//  qui trace lui la vraie serie Binance via Coinalyze.
 // =============================================================================
 
 indicator("L/S Ratio — positions (Bitfinex margin)", shorttitle = "L/S Ratio", overlay = false, precision = 3)
@@ -32,6 +41,8 @@ manShort = input.symbol("BITFINEX:BTCUSDSHORTS", "Shorts (manuel)", group = gSrc
 gDsp    = "Affichage"
 disp    = input.string("Ratio (L/S)", "Serie tracee", options = ["Ratio (L/S)", "% Long", "Z-score"], group = gDsp)
 smooth  = input.int(1, "Lissage EMA (barres)", minval = 1, maxval = 200, group = gDsp, tooltip = "1 = brut. L'encours Bitfinex se rafraichit toutes les ~15-30 min : sous H1 la serie est un escalier, un lissage 3 a 5 la rend lisible.")
+baseMode = input.string("Mediane de la fenetre", "Ligne de reference", options = ["Mediane de la fenetre", "Neutre theorique (1 / 50 %)"], group = gDsp, tooltip = "Mediane = reference recommandee : le niveau absolu du ratio ne veut rien dire, l'ecart a l'ordinaire si. Le neutre theorique (1 pour le ratio, 50 % pour le pourcentage long) n'est utile que pour un actif dont le positionnement est reellement equilibre.")
+baseLen = input.int(100, "Fenetre de la mediane (barres)", minval = 10, group = gDsp)
 zLen    = input.int(100, "Fenetre des bandes / Z (barres)", minval = 20, group = gDsp)
 zK      = input.float(2.0, "Bandes a +/- k ecarts-types", minval = 0.5, step = 0.5, group = gDsp)
 showBg  = input.bool(true, "Teinter le fond sur divergence prix / ratio", group = gDsp)
@@ -67,8 +78,16 @@ pctL  = smooth > 1 ? ta.ema(pctRaw, smooth) : pctRaw
 rSd   = ta.stdev(ratio, zLen)
 zBase = rSd > 0 ? (ratio - ta.sma(ratio, zLen)) / rSd : na
 
-val     = disp == "Ratio (L/S)" ? ratio : disp == "% Long" ? pctL : zBase
-neutral = disp == "Ratio (L/S)" ? 1.0 : disp == "% Long" ? 50.0 : 0.0
+val      = disp == "Ratio (L/S)" ? ratio : disp == "% Long" ? pctL : zBase
+neutralTh = disp == "Ratio (L/S)" ? 1.0 : disp == "% Long" ? 50.0 : 0.0
+// Reference tracee : mediane glissante par defaut (cf. en-tete), neutre theorique en option.
+baseRef = baseMode == "Mediane de la fenetre" ? ta.median(val, baseLen) : neutralTh
+// Ecart a la reference, en % : c'est LUI qui porte l'information, pas le niveau brut.
+// Toujours mesure sur le RATIO (le Z-score traverse zero : un ecart en % n'y voudrait rien
+// dire), quelle que soit la serie choisie a l'affichage.
+ratioMed = ta.median(ratio, baseLen)
+gapRef = baseMode == "Mediane de la fenetre" ? ratioMed : 1.0
+gap = not na(ratio) and not na(gapRef) and gapRef != 0 ? 100.0 * (ratio / gapRef - 1) : na
 
 mBand = ta.sma(val, zLen)
 sBand = ta.stdev(val, zLen)
@@ -102,9 +121,9 @@ cUp   = #089981
 cDn   = #f23645
 cNeut = #787b86
 
-pVal = plot(val, "L/S", color = val >= neutral ? cUp : cDn, linewidth = 2)
-pNeu = plot(neutral, "Neutre", color = cNeut, linewidth = 1)
-fill(pVal, pNeu, color = val >= neutral ? color.new(cUp, 88) : color.new(cDn, 88), title = "Ecart a la neutralite")
+pVal = plot(val, "L/S", color = val >= baseRef ? cUp : cDn, linewidth = 2)
+pNeu = plot(baseRef, "Reference", color = cNeut, linewidth = 1, style = plot.style_line)
+fill(pVal, pNeu, color = val >= baseRef ? color.new(cUp, 88) : color.new(cDn, 88), title = "Ecart a la reference")
 
 plot(disp == "Ratio (L/S)" and smooth > 1 ? ratioRaw : na, "Ratio brut", color = color.new(cNeut, 55), linewidth = 1)
 plot(upper, "Bande haute", color = color.new(cNeut, 45), style = plot.style_linebr)
@@ -123,7 +142,7 @@ f_pos() =>
 f_pc(x) => na(x) ? "n/d" : (x > 0 ? "+" : "") + str.tostring(x, "#.##") + " %"
 f_col(x) => na(x) ? cNeut : x > 0 ? cUp : cDn
 
-var table tbl = table.new(f_pos(), 2, 8, border_width = 1, frame_width = 1, frame_color = color.new(cNeut, 60))
+var table tbl = table.new(f_pos(), 2, 9, border_width = 1, frame_width = 1, frame_color = color.new(cNeut, 60))
 
 if showTbl and barstate.islast
     bg = color.new(#1e222d, 10)
@@ -131,22 +150,26 @@ if showTbl and barstate.islast
     table.cell(tbl, 0, 0, "L/S positions", bgcolor = bg, text_color = fg, text_size = size.small)
     table.cell(tbl, 1, 0, hasData ? base + quoteC + " — marge Bitfinex" : "source indisponible (voir mode Manuel)", bgcolor = bg, text_color = hasData ? fg : cDn, text_size = size.small)
     table.cell(tbl, 0, 1, "Ratio L/S", bgcolor = bg, text_color = fg, text_size = size.small)
-    table.cell(tbl, 1, 1, na(ratio) ? "n/d" : str.tostring(ratio, "#.###"), bgcolor = bg, text_color = na(ratio) ? cNeut : ratio >= 1 ? cUp : cDn, text_size = size.small)
+    table.cell(tbl, 1, 1, na(ratio) ? "n/d" : str.tostring(ratio, "#.###"), bgcolor = bg, text_color = na(ratio) or na(ratioMed) ? cNeut : ratio >= ratioMed ? cUp : cDn, text_size = size.small)
     table.cell(tbl, 0, 2, "% Long", bgcolor = bg, text_color = fg, text_size = size.small)
     table.cell(tbl, 1, 2, na(pctL) ? "n/d" : str.tostring(pctL, "#.#") + " %", bgcolor = bg, text_color = fg, text_size = size.small)
-    table.cell(tbl, 0, 3, "Z (" + str.tostring(zLen) + " b)", bgcolor = bg, text_color = fg, text_size = size.small)
-    table.cell(tbl, 1, 3, na(zBase) ? "n/d" : (zBase > 0 ? "+" : "") + str.tostring(zBase, "#.##"), bgcolor = bg, text_color = na(zBase) ? cNeut : math.abs(zBase) >= zK ? color.orange : fg, text_size = size.small)
-    table.cell(tbl, 0, 4, "D ratio (" + str.tostring(lb) + " b)", bgcolor = bg, text_color = fg, text_size = size.small)
-    table.cell(tbl, 1, 4, f_pc(dRatio), bgcolor = bg, text_color = f_col(dRatio), text_size = size.small)
-    table.cell(tbl, 0, 5, "D prix (" + str.tostring(lb) + " b)", bgcolor = bg, text_color = fg, text_size = size.small)
-    table.cell(tbl, 1, 5, f_pc(dPrice), bgcolor = bg, text_color = f_col(dPrice), text_size = size.small)
-    table.cell(tbl, 0, 6, "D OI (" + str.tostring(lb) + " b)", bgcolor = bg, text_color = fg, text_size = size.small)
-    table.cell(tbl, 1, 6, f_pc(dOI), bgcolor = bg, text_color = f_col(dOI), text_size = size.small)
-    table.cell(tbl, 0, 7, "Lecture", bgcolor = bg, text_color = fg, text_size = size.small)
-    table.cell(tbl, 1, 7, quad, bgcolor = bg, text_color = diverg ? color.orange : fg, text_size = size.small)
+    table.cell(tbl, 0, 3, baseMode == "Mediane de la fenetre" ? "Ecart / med. " + str.tostring(baseLen) + " b" : "Ecart / neutre", bgcolor = bg, text_color = fg, text_size = size.small)
+    table.cell(tbl, 1, 3, na(gapRef) ? "n/d" : f_pc(gap) + "  (ref " + str.tostring(gapRef, "#.##") + ")", bgcolor = bg, text_color = f_col(gap), text_size = size.small)
+    table.cell(tbl, 0, 4, "Z (" + str.tostring(zLen) + " b)", bgcolor = bg, text_color = fg, text_size = size.small)
+    table.cell(tbl, 1, 4, na(zBase) ? "n/d" : (zBase > 0 ? "+" : "") + str.tostring(zBase, "#.##"), bgcolor = bg, text_color = na(zBase) ? cNeut : math.abs(zBase) >= zK ? color.orange : fg, text_size = size.small)
+    table.cell(tbl, 0, 5, "D ratio (" + str.tostring(lb) + " b)", bgcolor = bg, text_color = fg, text_size = size.small)
+    table.cell(tbl, 1, 5, f_pc(dRatio), bgcolor = bg, text_color = f_col(dRatio), text_size = size.small)
+    table.cell(tbl, 0, 6, "D prix (" + str.tostring(lb) + " b)", bgcolor = bg, text_color = fg, text_size = size.small)
+    table.cell(tbl, 1, 6, f_pc(dPrice), bgcolor = bg, text_color = f_col(dPrice), text_size = size.small)
+    table.cell(tbl, 0, 7, "D OI (" + str.tostring(lb) + " b)", bgcolor = bg, text_color = fg, text_size = size.small)
+    table.cell(tbl, 1, 7, f_pc(dOI), bgcolor = bg, text_color = f_col(dOI), text_size = size.small)
+    table.cell(tbl, 0, 8, "Lecture", bgcolor = bg, text_color = fg, text_size = size.small)
+    table.cell(tbl, 1, 8, quad, bgcolor = bg, text_color = diverg ? color.orange : fg, text_size = size.small)
 
 // ----------------------------------------------------------------- Alertes ---
 alertcondition(ta.crossover(zBase, zK), "Crowd extreme LONG", "Ratio L/S au-dessus de +k ecarts-types : positionnement long encombre (fragilite haussiere).")
 alertcondition(ta.crossunder(zBase, -zK), "Crowd extreme SHORT", "Ratio L/S sous -k ecarts-types : positionnement short encombre (carburant de squeeze).")
+alertcondition(ta.crossover(val, baseRef), "Passage AU-DESSUS de la reference", "Le ratio L/S repasse au-dessus de sa mediane de fenetre : le crowd se recharge en longs.")
+alertcondition(ta.crossunder(val, baseRef), "Passage SOUS la reference", "Le ratio L/S repasse sous sa mediane de fenetre : des shorts entrent (ou des longs sortent).")
 alertcondition(diverg and not diverg[1] and divBear, "Divergence baissiere prix / ratio", "Le prix monte mais le ratio L/S baisse : des shorts entrent contre la hausse.")
 alertcondition(diverg and not diverg[1] and divBull, "Divergence haussiere prix / ratio", "Le prix baisse mais le ratio L/S monte : des longs moyennent a la baisse (carburant de liquidation).")
