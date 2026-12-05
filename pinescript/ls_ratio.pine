@@ -1,0 +1,152 @@
+//@version=6
+// =============================================================================
+//  L/S Ratio — ratio long/short des POSITIONS (encours de marge Bitfinex)
+// -----------------------------------------------------------------------------
+//  Lecture (conventions du screener Wyckoff) :
+//    ratio = longs / shorts  (> 1 = plus de longs ouverts que de shorts)
+//    ratio EN HAUSSE = des longs entrent (ou des shorts sortent / sont liquides)
+//    ratio EN BAISSE = des shorts entrent (ou des longs sortent / sont liquides)
+//
+//  Le ratio L/S est une metrique TIERCE : elle departage longs/shorts quand le
+//  prix cale et que l'OI seul est ambigu. Elle ne remplace ni le volume (force
+//  primaire) ni l'OI. Ordre d'analyse : volume -> OI -> tierces.
+//
+//  SOURCE — a lire avant usage : Pine Script ne peut appeler aucune API externe,
+//  donc le ratio "comptes / top traders" de Binance (celui que le screener lit
+//  via Coinalyze) n'est PAS accessible ici. La seule donnee de positionnement
+//  reelle et native sur TradingView est l'encours de marge Bitfinex
+//  (BITFINEX:BTCUSDLONGS / BTCUSDSHORTS, exprime en coin). Population plus
+//  petite que le perp Binance, mais donnee reelle et non derivee.
+// =============================================================================
+
+indicator("L/S Ratio — positions (Bitfinex margin)", shorttitle = "L/S Ratio", overlay = false, precision = 3)
+
+// ------------------------------------------------------------------ Source ---
+gSrc     = "Source"
+srcMode  = input.string("Auto (base du graphe)", "Tickers", options = ["Auto (base du graphe)", "Manuel"], group = gSrc)
+quoteC   = input.string("USD", "Quote Bitfinex", options = ["USD", "UST"], group = gSrc, tooltip = "Bitfinex publie l'encours de marge sur ses paires USD (BTCUSDLONGS). Quelques paires n'existent qu'en UST (USDt).")
+manLong  = input.symbol("BITFINEX:BTCUSDLONGS", "Longs (manuel)", group = gSrc)
+manShort = input.symbol("BITFINEX:BTCUSDSHORTS", "Shorts (manuel)", group = gSrc)
+
+// --------------------------------------------------------------- Affichage ---
+gDsp    = "Affichage"
+disp    = input.string("Ratio (L/S)", "Serie tracee", options = ["Ratio (L/S)", "% Long", "Z-score"], group = gDsp)
+smooth  = input.int(1, "Lissage EMA (barres)", minval = 1, maxval = 200, group = gDsp, tooltip = "1 = brut. L'encours Bitfinex se rafraichit toutes les ~15-30 min : sous H1 la serie est un escalier, un lissage 3 a 5 la rend lisible.")
+zLen    = input.int(100, "Fenetre des bandes / Z (barres)", minval = 20, group = gDsp)
+zK      = input.float(2.0, "Bandes a +/- k ecarts-types", minval = 0.5, step = 0.5, group = gDsp)
+showBg  = input.bool(true, "Teinter le fond sur divergence prix / ratio", group = gDsp)
+showTbl = input.bool(true, "Tableau de lecture", group = gDsp)
+tblPos  = input.string("Haut droite", "Position du tableau", options = ["Haut droite", "Haut gauche", "Bas droite", "Bas gauche"], group = gDsp)
+
+// ------------------------------------------------------------- Comparaison ---
+gCmp  = "Comparaison"
+lb    = input.int(12, "Fenetre de variation (barres)", minval = 1, group = gCmp, tooltip = "Sur combien de barres on mesure Dprix, Dratio et DOI pour qualifier le quadrant (qui porte le mouvement).")
+useOI = input.bool(true, "Croiser l'Open Interest du graphe (si dispo)", group = gCmp, tooltip = "Lit l'OI du symbole courant (ticker _OI). Confirme la lecture : ratio en baisse + OI en hausse = des shorts entrent, et non des longs qui sortent.")
+
+// -------------------------------------------------- Construction des tickers -
+base  = syminfo.basecurrency
+autoL = "BITFINEX:" + base + quoteC + "LONGS"
+autoS = "BITFINEX:" + base + quoteC + "SHORTS"
+tkL   = srcMode == "Manuel" ? manLong : autoL
+tkS   = srcMode == "Manuel" ? manShort : autoS
+
+longs  = request.security(tkL, timeframe.period, close, lookahead = barmerge.lookahead_off, ignore_invalid_symbol = true)
+shorts = request.security(tkS, timeframe.period, close, lookahead = barmerge.lookahead_off, ignore_invalid_symbol = true)
+oiRaw  = request.security(syminfo.tickerid + "_OI", timeframe.period, close, lookahead = barmerge.lookahead_off, ignore_invalid_symbol = true)
+oi     = useOI ? oiRaw : na
+
+hasData = not na(longs) and not na(shorts) and shorts > 0
+
+// ----------------------------------------------------------------- Calculs ---
+ratioRaw = hasData ? longs / shorts : na
+pctRaw   = hasData ? 100.0 * longs / (longs + shorts) : na
+
+ratio = smooth > 1 ? ta.ema(ratioRaw, smooth) : ratioRaw
+pctL  = smooth > 1 ? ta.ema(pctRaw, smooth) : pctRaw
+
+rSd   = ta.stdev(ratio, zLen)
+zBase = rSd > 0 ? (ratio - ta.sma(ratio, zLen)) / rSd : na
+
+val     = disp == "Ratio (L/S)" ? ratio : disp == "% Long" ? pctL : zBase
+neutral = disp == "Ratio (L/S)" ? 1.0 : disp == "% Long" ? 50.0 : 0.0
+
+mBand = ta.sma(val, zLen)
+sBand = ta.stdev(val, zLen)
+upper = mBand + zK * sBand
+lower = mBand - zK * sBand
+
+// Variations sur la fenetre de comparaison
+dRatio = hasData and not na(ratio[lb]) and ratio[lb] != 0 ? 100.0 * (ratio / ratio[lb] - 1) : na
+dPrice = not na(close[lb]) and close[lb] != 0 ? 100.0 * (close / close[lb] - 1) : na
+dOI    = not na(oi) and not na(oi[lb]) and oi[lb] != 0 ? 100.0 * (oi / oi[lb] - 1) : na
+
+// --------------------------------------------------- Quadrant prix x ratio ---
+//  prix+ / ratio+ : de nouveaux longs portent la hausse
+//  prix+ / ratio- : des shorts entrent contre la hausse (ou des longs sortent)
+//  prix- / ratio+ : des longs moyennent a la baisse = carburant de liquidation
+//  prix- / ratio- : des longs sortent ou sont liquides / shorts d'initiative
+pUp = not na(dPrice) and dPrice > 0
+rUp = not na(dRatio) and dRatio > 0
+
+string quad = "n/d"
+if not na(dPrice) and not na(dRatio)
+    quad := pUp and rUp ? "prix+ / ratio+ : de nouveaux longs portent la hausse" : pUp ? "prix+ / ratio- : des shorts entrent contre la hausse (ou des longs sortent)" : rUp ? "prix- / ratio+ : des longs moyennent a la baisse = carburant de liquidation" : "prix- / ratio- : des longs sortent ou sont liquides / shorts d'initiative"
+
+// Divergence = le positionnement va contre le prix (les deux quadrants croises)
+divBear = pUp and not rUp
+divBull = not pUp and rUp
+diverg  = not na(dPrice) and not na(dRatio) and (divBear or divBull)
+
+// ----------------------------------------------------------------- Tracage ---
+cUp   = #089981
+cDn   = #f23645
+cNeut = #787b86
+
+pVal = plot(val, "L/S", color = val >= neutral ? cUp : cDn, linewidth = 2)
+pNeu = plot(neutral, "Neutre", color = cNeut, linewidth = 1)
+fill(pVal, pNeu, color = val >= neutral ? color.new(cUp, 88) : color.new(cDn, 88), title = "Ecart a la neutralite")
+
+plot(disp == "Ratio (L/S)" and smooth > 1 ? ratioRaw : na, "Ratio brut", color = color.new(cNeut, 55), linewidth = 1)
+plot(upper, "Bande haute", color = color.new(cNeut, 45), style = plot.style_linebr)
+plot(lower, "Bande basse", color = color.new(cNeut, 45), style = plot.style_linebr)
+
+bgcolor(showBg and diverg ? (divBear ? color.new(cDn, 92) : color.new(cUp, 92)) : na, title = "Divergence prix / ratio")
+
+// ----------------------------------------------------------------- Tableau ---
+f_pos() =>
+    switch tblPos
+        "Haut droite" => position.top_right
+        "Haut gauche" => position.top_left
+        "Bas droite" => position.bottom_right
+        => position.bottom_left
+
+f_pc(x) => na(x) ? "n/d" : (x > 0 ? "+" : "") + str.tostring(x, "#.##") + " %"
+f_col(x) => na(x) ? cNeut : x > 0 ? cUp : cDn
+
+var table tbl = table.new(f_pos(), 2, 8, border_width = 1, frame_width = 1, frame_color = color.new(cNeut, 60))
+
+if showTbl and barstate.islast
+    bg = color.new(#1e222d, 10)
+    fg = color.white
+    table.cell(tbl, 0, 0, "L/S positions", bgcolor = bg, text_color = fg, text_size = size.small)
+    table.cell(tbl, 1, 0, hasData ? base + quoteC + " — marge Bitfinex" : "source indisponible (voir mode Manuel)", bgcolor = bg, text_color = hasData ? fg : cDn, text_size = size.small)
+    table.cell(tbl, 0, 1, "Ratio L/S", bgcolor = bg, text_color = fg, text_size = size.small)
+    table.cell(tbl, 1, 1, na(ratio) ? "n/d" : str.tostring(ratio, "#.###"), bgcolor = bg, text_color = na(ratio) ? cNeut : ratio >= 1 ? cUp : cDn, text_size = size.small)
+    table.cell(tbl, 0, 2, "% Long", bgcolor = bg, text_color = fg, text_size = size.small)
+    table.cell(tbl, 1, 2, na(pctL) ? "n/d" : str.tostring(pctL, "#.#") + " %", bgcolor = bg, text_color = fg, text_size = size.small)
+    table.cell(tbl, 0, 3, "Z (" + str.tostring(zLen) + " b)", bgcolor = bg, text_color = fg, text_size = size.small)
+    table.cell(tbl, 1, 3, na(zBase) ? "n/d" : (zBase > 0 ? "+" : "") + str.tostring(zBase, "#.##"), bgcolor = bg, text_color = na(zBase) ? cNeut : math.abs(zBase) >= zK ? color.orange : fg, text_size = size.small)
+    table.cell(tbl, 0, 4, "D ratio (" + str.tostring(lb) + " b)", bgcolor = bg, text_color = fg, text_size = size.small)
+    table.cell(tbl, 1, 4, f_pc(dRatio), bgcolor = bg, text_color = f_col(dRatio), text_size = size.small)
+    table.cell(tbl, 0, 5, "D prix (" + str.tostring(lb) + " b)", bgcolor = bg, text_color = fg, text_size = size.small)
+    table.cell(tbl, 1, 5, f_pc(dPrice), bgcolor = bg, text_color = f_col(dPrice), text_size = size.small)
+    table.cell(tbl, 0, 6, "D OI (" + str.tostring(lb) + " b)", bgcolor = bg, text_color = fg, text_size = size.small)
+    table.cell(tbl, 1, 6, f_pc(dOI), bgcolor = bg, text_color = f_col(dOI), text_size = size.small)
+    table.cell(tbl, 0, 7, "Lecture", bgcolor = bg, text_color = fg, text_size = size.small)
+    table.cell(tbl, 1, 7, quad, bgcolor = bg, text_color = diverg ? color.orange : fg, text_size = size.small)
+
+// ----------------------------------------------------------------- Alertes ---
+alertcondition(ta.crossover(zBase, zK), "Crowd extreme LONG", "Ratio L/S au-dessus de +k ecarts-types : positionnement long encombre (fragilite haussiere).")
+alertcondition(ta.crossunder(zBase, -zK), "Crowd extreme SHORT", "Ratio L/S sous -k ecarts-types : positionnement short encombre (carburant de squeeze).")
+alertcondition(diverg and not diverg[1] and divBear, "Divergence baissiere prix / ratio", "Le prix monte mais le ratio L/S baisse : des shorts entrent contre la hausse.")
+alertcondition(diverg and not diverg[1] and divBull, "Divergence haussiere prix / ratio", "Le prix baisse mais le ratio L/S monte : des longs moyennent a la baisse (carburant de liquidation).")
