@@ -291,7 +291,13 @@ def _main() -> None:  # pragma: no cover - utilitaire de ligne de commande
     print(f"{'AR':<16}reprend {sig.retrace:.0%} de la jambe")
     print(f"{'cassures':<16}continuation {sig.break_cont:.0f} / retournement {sig.break_rev:.0f}")
     print(f"{'depuis l AR':<16}{st['bars_since_ar']} barres, issue : {st['issue']}")
-    print(f"\n{sig.verdict}")
+    if st["issue"] == "en cours":
+        print(f"\n{sig.verdict}")
+    else:
+        sens = "baissière" if sig.side < 0 else "haussière"
+        quand = fmt(st["issue_ts"]) if st["issue_ts"] is not None else "?"
+        print(f"\nsignal résolu en {st['issue']} ({quand}) : l'arrêt annoncé n'est plus actif. "
+              f"La jambe {sens} n'est arrêtée qu'avec un NOUVEAU climax + AR.")
 
 
 if __name__ == "__main__":  # pragma: no cover
