@@ -1383,6 +1383,7 @@ function goText(id) {
 function goRow(table, id) {
   setFocus(id, false);
   const row = document.querySelector(`${table} tr.row[data-ref="${CSS.escape(id)}"]`);
+  if (row) openFolds(row);
   if (row) { row.scrollIntoView({behavior: 'smooth', block: 'start'});
     row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 1600); }
 }
