@@ -6,6 +6,7 @@ les bornes auto (BB/BH), la fusion des notes (niveaux, zones, événements), les
 cliquables du texte, le décalage horaire CEST et l'écriture d'une page autonome.
 """
 import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -257,3 +258,31 @@ def test_folds_and_forecast_section():
     assert "ST-B" in svg and "SOW" in svg and "SOS" in svg and "3×A" in svg
     assert 'clip-path="url(#clip-forecast)"' in svg
     assert forecast_svg(None, df, {}) == ""
+
+
+def test_projections_on_main_chart_and_zones_hidden_by_default():
+    """Trajets des sections 5 et 6 convertis en séries du graphe principal (temps futurs,
+    une valeur par bougie, étiquettes, probabilité au bout) ; zones M masquées par défaut."""
+    from screener.interactive import _densify
+    d = _densify([(0, 100.0), (4, 104.0), (8, 100.0)])
+    assert [k for k, _ in d] == list(range(9)) and d[0][1] == 100.0 and d[4][1] == 104.0
+    df = _df()
+    notes = {"text": "x",
+             "forecast": {"bars": 20, "fut": 30, "marks": [{"at": 10, "label": "3×A"}],
+                          "scenarios": [{"id": "B", "prob": "45 %", "style": "dash",
+                                         "points": [[5, 98, "ST-B"], [20, 94, "SOW"]]}]},
+             "entries": {"fut": 12, "setups": [{"id": "S1", "side": "short", "entry": 105.0,
+                                                 "stop": 106.0, "target": 102.0,
+                                                 "path": [[4, 105.0], [10, 102.0]]}]}}
+    m = build_model("X/USDT", "1h", df, notes=notes)
+    P, last_t = m["proj"], m["candles"][-1]["time"]
+    assert P["fut_n"] == 30 and P["future"][0] == last_t + 3600 and len(P["future"]) == 30
+    path = P["forecast"]["paths"][0]
+    assert path["style"] == 2 and len(path["data"]) == 21 and path["data"][0]["time"] == last_t
+    assert [l["text"] for l in path["labels"]] == ["ST-B", "SOW", "B 45 %"]
+    assert P["forecast"]["marks"][0]["time"] == last_t + 10 * 3600
+    box = P["entries"]["boxes"][0]
+    assert (box["be"], box["part"]) == (104.0, 103.0) and box["t1"] == last_t + 12 * 3600
+    assert build_model("X/USDT", "1h", df, notes={"text": "x"})["proj"] is None
+    page = (Path(__file__).resolve().parents[1] / "screener" / "interactive.py").read_text()
+    assert "let showZones = false;" in page

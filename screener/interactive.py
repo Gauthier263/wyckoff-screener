@@ -437,6 +437,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
         levels=lv_out, zones=zn_out, events=ev_list, first=first, last_i=last_i,
         subtitle=notes.get("subtitle", ""), footer=notes.get("footer", ""),
         page_title=notes.get("page_title", ""),
+        proj=_projections(notes, df, T(df.index[-1]), step, {lv["id"]: lv for lv in lv_out}),
         text_html=render_text(text, refs, thumbs_on=bool(notes.get("thumbs", False))).replace(
             '<div class="slot" data-slot="macro"></div>', macro_svg(notes.get("macro"))).replace(
             '<div class="slot" data-slot="phase"></div>', phase_svg(notes.get("phase"))).replace(
@@ -587,6 +588,91 @@ def phase_svg(phase: dict | None) -> str:
             + (f"<figcaption>{html.escape(cap)}</figcaption>" if cap else "") + "</figure>")
 
 
+def _densify(pts: list[tuple[float, float]]) -> list[tuple[int, float]]:
+    """Points (décalage en bougies, prix) → une valeur par bougie entière, lissée
+    (Catmull-Rom sur le prix), pour tracer un trajet sur le graphe principal."""
+    pts = sorted(pts)
+    out: list[tuple[int, float]] = []
+    for k in range(len(pts) - 1):
+        p0, p1, p2 = pts[max(0, k - 1)], pts[k], pts[k + 1]
+        p3 = pts[min(len(pts) - 1, k + 2)]
+        a, b = int(round(p1[0])), int(round(p2[0]))
+        for i in range(a, b):
+            u = (i - p1[0]) / ((p2[0] - p1[0]) or 1)
+            m1 = (p2[1] - p0[1]) / 2
+            m2 = (p3[1] - p1[1]) / 2
+            h00, h10 = 2 * u**3 - 3 * u**2 + 1, u**3 - 2 * u**2 + u
+            h01, h11 = -2 * u**3 + 3 * u**2, u**3 - u**2
+            out.append((i, h00 * p1[1] + h10 * m1 + h01 * p2[1] + h11 * m2))
+    out.append((int(round(pts[-1][0])), pts[-1][1]))
+    return out
+
+
+_LINE_STYLE = {"solid": 0, "dot": 1, "dash": 2, "long": 3}
+
+
+def _projections(notes: dict, df: pd.DataFrame, last_t: int, step: int,
+                 levels: dict[str, dict]) -> dict | None:
+    """Trajets des sections « Entrées possibles » et « Prospective » convertis en séries du
+    graphe principal (temps futurs = dernière bougie + k × pas), pour les voir en grand,
+    avec zoom et défilement. None si les notes n'en ont pas."""
+    fc, en = notes.get("forecast"), notes.get("entries")
+    if not (fc and fc.get("scenarios")) and not (en and en.get("setups")):
+        return None
+    last = float(df["close"].iloc[-1])
+    tt = lambda k: int(last_t + int(k) * step)
+
+    def series(points, last_val):
+        dense = _densify([(0.0, last_val)] + [(float(p[0]), float(p[1])) for p in points])
+        return [dict(time=tt(k), value=round(v, 2)) for k, v in dense]
+
+    out: dict = dict(future=[], fut_n=0)
+    horizon = 0
+    if fc and fc.get("scenarios"):
+        paths = []
+        for sc in fc["scenarios"]:
+            pts = sc.get("points", [])
+            labels = []
+            seq = [(0.0, last)] + [(float(p[0]), float(p[1])) for p in pts]
+            for k, p in enumerate(pts, start=1):
+                if len(p) > 2 and p[2]:
+                    nxt = seq[k + 1][1] if k + 1 < len(seq) else seq[k][1]
+                    top = seq[k][1] >= seq[k - 1][1] and seq[k][1] >= nxt
+                    labels.append(dict(time=tt(round(float(p[0]))), text=str(p[2]),
+                                       pos="aboveBar" if top else "belowBar"))
+            tag = " ".join(x for x in (sc.get("id", ""), sc.get("prob", "")) if x)
+            if pts:
+                labels.append(dict(time=tt(round(float(pts[-1][0]))), text=tag, pos="aboveBar"))
+            paths.append(dict(id=sc.get("id", ""), style=_LINE_STYLE.get(sc.get("style", "dash"), 2),
+                              muted=sc.get("style") == "long", data=series(pts, last),
+                              labels=sorted(labels, key=lambda l: l["time"])))
+            horizon = max([horizon] + [int(round(float(p[0]))) for p in pts])
+        out["forecast"] = dict(paths=paths, back=int(fc.get("bars", 60)), fut=max(horizon, int(fc.get("fut", 0))),
+                               marks=[dict(time=tt(round(float(m["at"]))), label=m.get("label", ""))
+                                      for m in fc.get("marks", [])])
+        horizon = max(horizon, int(fc.get("fut", 0)))
+    if en and en.get("setups"):
+        fut = int(en.get("fut", 20))
+        boxes, paths = [], []
+        for st in en["setups"]:
+            e, s_, t = float(st["entry"]), float(st["stop"]), float(st["target"])
+            _, be, part = _risk_marks(st["side"], e, s_)
+            boxes.append(dict(id=st.get("id", ""), side=st["side"], entry=e, stop=s_, target=t,
+                              be=be, part=part, t0=tt(round(fut * 0.32)), t1=tt(fut),
+                              head=f'{st.get("id", "")} {"SHORT" if st["side"] == "short" else "LONG"} {_sp(e)}'.strip(),
+                              verd=" · ".join(x for x in (f'{st.get("verdict", "")} {st.get("score", "")}'.strip(),
+                                                          st.get("r", "")) if x),
+                              tgt=f'cible {st.get("target_label", "")} {_sp(t)}'.replace("  ", " ")))
+            if st.get("path"):
+                paths.append(dict(id=st.get("id", ""), style=2, muted=False,
+                                  data=series(st["path"], last), labels=[]))
+        out["entries"] = dict(paths=paths, boxes=boxes, back=int(en.get("bars", 60)), fut=fut)
+        horizon = max(horizon, fut)
+    out["fut_n"] = horizon
+    out["future"] = [tt(k) for k in range(1, horizon + 1)]
+    return out
+
+
 def _risk_marks(side: str, entry: float, stop: float) -> tuple[float, float, float]:
     """Risque (points), point mort (+1 R) et partiel (+2 R) d'une entrée."""
     risk = abs(stop - entry)
@@ -726,7 +812,8 @@ def entries_svg(entries: dict | None, df: pd.DataFrame, levels: dict[str, dict])
     o.append("</svg>")
     cap = entries.get("caption")
     return (f'<figure class="macrofig entriesfig">{"".join(o)}'
-            + (f"<figcaption>{html.escape(cap)}</figcaption>" if cap else "") + "</figure>")
+            + (f"<figcaption>{html.escape(cap)}</figcaption>" if cap else "")
+            + '<button class="bigbtn" data-mode="entries">Voir en grand sur le graphe principal</button></figure>')
 
 
 def forecast_svg(fc: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> str:
@@ -763,12 +850,14 @@ def forecast_svg(fc: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> 
                          f'<text x="{x:.1f}" y="{y - 6 if up else y + 12:.1f}" class="flab" '
                          f'text-anchor="middle">{html.escape(str(p[2]))}</text>')
         ex, ey = pts[-1]
-        o.append(f'<text x="{min(ex + 6, R - 2):.1f}" y="{ey + 4:.1f}" class="fid">{html.escape(s.get("id", ""))}</text></g>')
+        tag = " ".join(x for x in (s.get("id", ""), s.get("prob", "")) if x)
+        o.append(f'<text x="{min(ex + 5, R + 2):.1f}" y="{ey + 4:.1f}" class="fid">{html.escape(tag)}</text></g>')
     o.append(f'<text x="{X(nb - 1) - 4:.1f}" y="{Y(last) - 6:.1f}" class="elast" text-anchor="end">{_sp(last)}</text>')
     o.append("</svg>")
     cap = fc.get("caption")
     return (f'<figure class="macrofig forecastfig">{"".join(o)}'
-            + (f"<figcaption>{html.escape(cap)}</figcaption>" if cap else "") + "</figure>")
+            + (f"<figcaption>{html.escape(cap)}</figcaption>" if cap else "")
+            + '<button class="bigbtn" data-mode="forecast">Voir en grand sur le graphe principal</button></figure>')
 
 
 # Acronymes Wyckoff connus : ils ne sont PAS développés sur la page (Gauthier les connaît).
@@ -952,6 +1041,8 @@ svg.forecast .fdot{fill:var(--text)}
 svg.forecast .flab{fill:var(--text);font-size:9px}
 svg.forecast .fid{fill:var(--text);font-size:11px;font-weight:700}
 svg.forecast .fmark{stroke:var(--muted);stroke-dasharray:1 3}
+.bigbtn{display:block;margin:6px 0 2px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer}
+header button.on{background:var(--hl);border-color:var(--muted)}
 details.fold{margin:6px 0 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg);padding:2px 10px}
 details.fold>summary{cursor:pointer;color:var(--text);font-weight:600;font-size:13px;padding:5px 0}
 details.fold.sec>summary h3{display:inline;margin:0;font-size:14px}
@@ -993,7 +1084,9 @@ td.why details.evd>summary{color:var(--muted)}
     <header>
       <span class="meta" id="meta"></span>
       <div class="tools">
-        <button id="zonesbtn" title="Afficher / masquer les rectangles des mouvements M1, M2…" aria-pressed="true">Zones M</button>
+        <button id="fcbtn" hidden title="Afficher les scénarios de la prospective Wyckoff sur le graphe" aria-pressed="false">Scénarios</button>
+        <button id="enbtn" hidden title="Afficher les entrées possibles sur le graphe" aria-pressed="false">Entrées</button>
+        <button id="zonesbtn" title="Afficher / masquer les rectangles des mouvements M1, M2…" aria-pressed="false">Zones M</button>
         <button id="fit" title="Revenir à la vue initiale">Vue initiale</button>
         <button id="all" title="Tout l'historique chargé">Tout</button>
         <button id="theme" title="Thème clair / sombre">◐</button>
@@ -1099,13 +1192,15 @@ function applyTheme() {
   volMa.applyOptions({color: css('--volma')});
   const up = css('--up') + '99', dn = css('--down') + '99';
   vol.setData(D.volume.map(v => ({time: v.time, value: v.value, color: v.ev || (v.up ? up : dn)})));
+  if (mode) { const m = mode; mode = null; setMode(m); }      // trajets recolorés au thème
   drawOverlay();
 }
 
 // ---------------- Overlay : zones + traits d'événements + surbrillance ----------------
 const cv = $('#overlay'), ctx = cv.getContext('2d');
-let showZones = true;
-try { showZones = localStorage.getItem('wy-zones') !== '0'; } catch (e) {}
+let showZones = false;                       // zones M masquées par principe (Gauthier, 11/12)
+try { showZones = localStorage.getItem('wy-zones') === '1'; } catch (e) {}
+let mode = null;                             // 'forecast' | 'entries' : trajets affichés en grand
 function drawOverlay() {
   const dpr = window.devicePixelRatio || 1, w = el.clientWidth, h = el.clientHeight;
   cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + 'px'; cv.style.height = h + 'px';
@@ -1131,6 +1226,32 @@ function drawOverlay() {
   const fe = D.events.find(e => e.id === focusId);
   if (fe) { const x = ts.timeToCoordinate(fe.time);
     if (x != null) { ctx.strokeStyle = fe.color; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, bottom); ctx.stroke(); } }
+  // trajets en grand : repères de timing (prospective) ou boîtes risque / gain (entrées)
+  if (mode && D.proj && D.proj[mode]) {
+    const P = D.proj[mode], tx = css('--text'), mu = css('--muted');
+    ctx.font = '11px sans-serif';
+    for (const m of (P.marks || [])) { const x = ts.timeToCoordinate(m.time); if (x == null) continue;
+      ctx.strokeStyle = mu; ctx.setLineDash([2, 4]); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, bottom); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = mu; ctx.fillText(m.label, x + 3, 40); }
+    for (const b of (P.boxes || [])) {
+      const x0 = ts.timeToCoordinate(b.t0), x1 = ts.timeToCoordinate(b.t1); if (x0 == null || x1 == null) continue;
+      const Y = v => candles.priceToCoordinate(v), sh = b.side === 'short';
+      const box = (a, c, col) => { const y0 = Y(Math.max(a, c)), y1 = Y(Math.min(a, c)); if (y0 == null || y1 == null) return;
+        ctx.fillStyle = col; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); };
+      box(b.entry, b.stop, 'rgba(239,83,80,.16)'); box(b.entry, b.target, 'rgba(38,166,154,.16)');
+      const hl = (v, col, dash) => { const y = Y(v); if (y == null) return; ctx.strokeStyle = col; ctx.setLineDash(dash);
+        ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.setLineDash([]); };
+      ctx.lineWidth = 1; hl(b.entry, tx, []); hl(b.stop, css('--down'), [4, 3]); hl(b.target, css('--up'), [4, 3]);
+      hl(b.be, mu, [1, 3]); hl(b.part, mu, [1, 3]);
+      const lab = (v, dy, t, col, right) => { const y = Y(v); if (y == null) return; ctx.fillStyle = col;
+        ctx.textAlign = right ? 'right' : 'left'; ctx.fillText(t, right ? x1 - 4 : x0 + 4, y + dy); ctx.textAlign = 'left'; };
+      lab(b.entry, sh ? -16 : 14, b.head, tx, true); lab(b.entry, sh ? -4 : 26, b.verd, css('--up'), true);
+      lab(b.stop, sh ? -4 : 13, 'stop ' + Math.round(b.stop).toLocaleString('fr-FR'), css('--down'), true);
+      lab(b.target, sh ? 13 : -4, b.tgt, css('--up'), true);
+      lab(b.be, -3, 'point mort', mu, false); lab(b.part, -3, 'partiel', mu, false);
+    }
+  }
   // niveau focalisé : bandeau
   const lv = D.levels.find(l => l.id === focusId);
   if (lv) { const y = candles.priceToCoordinate(lv.price);
@@ -1170,7 +1291,43 @@ document.addEventListener('click', ev => {
 document.addEventListener('mouseover', ev => {
   const n = ev.target.closest('[data-ref]'); if (n && focusId !== n.dataset.ref) { focusId = n.dataset.ref; drawMarkers(); requestAnimationFrame(drawOverlay); }
 });
-$('#fit').onclick = () => { candles.applyOptions({autoscaleInfoProvider: undefined}); setFocus(null, false); initialView(); };
+$('#fit').onclick = () => { candles.applyOptions({autoscaleInfoProvider: undefined}); setFocus(null, false);
+  if (mode) setMode(mode); else initialView(); };
+// ---------------- Trajets en grand (entrées / prospective) sur le graphe principal ----------------
+const projSeries = []; let futAxis = null;
+function clearProj() { projSeries.forEach(x => chart.removeSeries(x)); projSeries.length = 0;
+  if (futAxis) { chart.removeSeries(futAxis); futAxis = null; } }
+function syncProjBtns() {
+  for (const [id, m] of [['#fcbtn', 'forecast'], ['#enbtn', 'entries']]) { const b = $(id);
+    b.hidden = !(D.proj && D.proj[m]); b.setAttribute('aria-pressed', String(mode === m));
+    b.classList.toggle('on', mode === m); }
+}
+function setMode(m) {
+  mode = mode === m ? null : m; clearProj();
+  if (mode && D.proj && D.proj[mode]) {
+    const P = D.proj[mode];
+    futAxis = chart.addSeries(LW.LineSeries, {lineVisible: false, priceLineVisible: false, lastValueVisible: false,
+      crosshairMarkerVisible: false, pointMarkersVisible: false, autoscaleInfoProvider: () => null}, 0);
+    futAxis.setData(D.proj.future.map(t => ({time: t})));
+    for (const p of P.paths) {
+      const ls = chart.addSeries(LW.LineSeries, {color: css(p.muted ? '--muted' : '--text'), lineWidth: 2,
+        lineStyle: p.style, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
+        pointMarkersVisible: false, priceFormat}, 0);
+      ls.setData(p.data);
+      if (p.labels.length) LW.createSeriesMarkers(ls, p.labels.map(l => ({time: l.time, position: l.pos,
+        color: css('--text'), shape: 'circle', size: 0.4, text: l.text})));
+      projSeries.push(ls);
+    }
+    chart.timeScale().setVisibleLogicalRange({from: N - 1 - P.back, to: N - 1 + (P.fut || D.proj.fut_n) + 3});
+  } else initialView();
+  syncProjBtns(); requestAnimationFrame(drawOverlay);
+}
+$('#fcbtn').onclick = () => setMode('forecast');
+$('#enbtn').onclick = () => setMode('entries');
+document.addEventListener('click', ev => { const b = ev.target.closest('.bigbtn'); if (!b) return;
+  if (mode !== b.dataset.mode) setMode(b.dataset.mode);
+  if (window.matchMedia('(max-width: 900px)').matches) window.scrollTo({top: 0, behavior: 'smooth'}); });
+syncProjBtns();
 $('#all').onclick = () => chart.timeScale().fitContent();
 function syncZonesBtn() { const b = $('#zonesbtn'); b.setAttribute('aria-pressed', String(showZones));
   b.textContent = showZones ? 'Masquer zones M' : 'Afficher zones M'; }

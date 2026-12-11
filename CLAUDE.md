@@ -467,7 +467,14 @@ sans mémo théorie. Procédure :
      durée de Phase B (2×, 3×, 4× la Phase A, heuristique classique non mesurée) ; horizon ≈ 60
      bougies. Sous le graphe : une puce par scénario (déroulé daté en heure de Paris, seuils
      vol× / OI attendus à chaque étape, objectif), puis « Ce qui départagera ». Hypothèses, pas
-     prévisions : le dire.
+     prévisions : le dire. **Trois scénarios**, chacun avec une **probabilité** (`prob`, ex.
+     « 45 % » ; appréciation, non mesurée — le dire), affichée au bout de sa flèche et dans sa
+     puce. **Horizon long : ~120 bougies** (20 jours en 4h), repères 2×, 3×, 4×, 6× la Phase A.
+   - **Voir en grand** (11/12) : les trajets des sections 5 et 6 se tracent aussi sur le
+     **graphe principal** (boutons « Scénarios » / « Entrées » de l'en-tête, ou « Voir en grand »
+     sous chaque figure) : zoom, défilement, temps futurs ; boîtes risque/gain et repères de
+     timing dessinés en surimpression. **Zones M masquées par défaut** sur le graphe principal
+     (bouton « Afficher zones M »).
 2. Générer : `python -m screener.interactive --symbol BTC/USDT --timeframe 2h --no-detect
    --notes notes.json --out <scratchpad>/page.html` (ΔOI coin par événement calculé auto,
    CLV/vol×/spread lus sur la barre, théorie depuis `Thresholds`).
