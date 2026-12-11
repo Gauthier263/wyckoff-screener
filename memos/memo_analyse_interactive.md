@@ -144,6 +144,7 @@ comportements de rendu que la page d'analyse ; seul le contenu est allégé.
 | `levels[]` | `id` N1…, `price`, `label`, `reason`, `kind`, `from` (optionnel) | `reason` obligatoire (pourquoi ce niveau). Ancrage du pointillé : voir §7 |
 | `zones[]` | `id` M1…, `from`, `to`, `label`, `reason`, `kind` | Un mouvement cité = une zone. `reason` chiffrée (prix %, OI %, liq, foule, volume) |
 | `events[]` | `id`, `name`, `time`, `where` (high/low), `kind`, `verdict`, `sense`, `theory_of` + `bias` **ou** `theory` ; pour un libellé maison : `full` + `naming` | Voir « Règles des événements » ci-dessous |
+| `entries` | `{"bars", "fut", "levels": [IDs], "bands": [{"lo", "hi", "label"}], "setups": [{"id", "side", "entry", "stop", "target", "verdict", "score", "r", "target_label", "path": [[décalage, prix]…]}], "caption"}` | Graphe de la section 6 (`[[entries]]`) : entrées **vertes** seulement, une flèche noire par scénario depuis le dernier cours ; point mort / partiel calculés |
 | `text` | Les sections, en mini-markdown | Voir §5 |
 | `footer` | La phrase « mémo théorie » propre à cette structure | Obligatoire |
 
@@ -186,6 +187,7 @@ page (titres, emplacement des schémas et des tableaux, navigation).
 ### 3. Note fractale                     échelle locale / échelles supérieures / confluence ou divergence
 ### 4. Synthèse                          séquence, scénarios A/B, biais + conviction, verdict (« trop tôt — attendre… »), ce qui a suivi
 ### 5. Niveaux (justifiés)               [[levels]] (le tableau) + stop, cibles, invalidation
+### 6. Entrées possibles                  [[entries]] (graphe) + une puce par entrée verte (garde-fou, point mort, partiel, condition)
 ```
 
 Les titres `###` deviennent la barre de navigation : garder des titres courts avant la

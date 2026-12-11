@@ -183,7 +183,7 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
         line = raw.strip()
         if not line:
             flush()
-        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase)\]\]", line):
+        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries)\]\]", line):
             flush()
             out.append(f'<div class="slot" data-slot="{line[2:-2]}"></div>')
         elif line.startswith("#"):
@@ -406,7 +406,9 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
         page_title=notes.get("page_title", ""),
         text_html=render_text(text, refs, thumbs_on=bool(notes.get("thumbs", False))).replace(
             '<div class="slot" data-slot="macro"></div>', macro_svg(notes.get("macro"))).replace(
-            '<div class="slot" data-slot="phase"></div>', phase_svg(notes.get("phase"))),
+            '<div class="slot" data-slot="phase"></div>', phase_svg(notes.get("phase"))).replace(
+            '<div class="slot" data-slot="entries"></div>',
+            entries_svg(notes.get("entries"), df, {lv["id"]: lv for lv in lv_out})),
     )
 
 
@@ -547,6 +549,119 @@ def phase_svg(phase: dict | None) -> str:
     return (f'<figure class="macrofig">'
             + (f'<div class="figttl">{html.escape(head)}</div>' if head else "")
             + "".join(out)
+            + (f"<figcaption>{html.escape(cap)}</figcaption>" if cap else "") + "</figure>")
+
+
+def _risk_marks(side: str, entry: float, stop: float) -> tuple[float, float, float]:
+    """Risque (points), point mort (+1 R) et partiel (+2 R) d'une entrée."""
+    risk = abs(stop - entry)
+    sgn = 1 if side == "long" else -1
+    return risk, entry + sgn * risk, entry + sgn * 2 * risk
+
+
+def entries_svg(entries: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> str:
+    """Graphe des entrées possibles (ligne `[[entries]]`, section « Entrées possibles »).
+
+    `entries` = {"bars": 30, "fut": 18, "caption": "…",
+                 "levels": ["N3", "N4", …],                         # IDs des niveaux à tracer
+                 "bands": [{"lo": 50642, "hi": 51100, "label": "Zone UT"}],
+                 "setups": [{"id": "S1", "side": "short", "entry": 50900, "stop": 51700,
+                             "target": 48767, "verdict": "VERT", "score": "9/9", "r": "2,67 R",
+                             "target_label": "N3", "path": [[4, 48600], [8, 50950], [17, 48767]]}]}
+    Dernières `bars` bougies, puis une zone « hypothèses » de `fut` bougies. Chaque entrée :
+    boîte risque (entrée → stop, rouge) et gain (entrée → cible, vert), point mort (+1 R) et
+    partiel (+2 R) en pointillés, étiquette « ID SENS prix · verdict note · R ». `path` = trajet
+    supposé (décalage en bougies depuis la dernière, prix), dessiné en flèche noire depuis le
+    dernier cours. Seules les entrées des notes sont tracées (les rouges n'y sont pas mises)."""
+    if not entries or not entries.get("setups"):
+        return ""
+    nb, fut = int(entries.get("bars", 30)), int(entries.get("fut", 18))
+    d = df.iloc[-nb:]
+    nb = len(d)
+    last = float(d["close"].iloc[-1])
+    lv = [levels[i] for i in entries.get("levels", []) if i in levels]
+    bands = entries.get("bands", [])
+    setups = entries["setups"]
+    prices = [float(d["low"].min()), float(d["high"].max()), last]
+    for st in setups:
+        prices += [float(st["entry"]), float(st["stop"]), float(st["target"])]
+    prices += [float(l["price"]) for l in lv] + [float(b[k]) for b in bands for k in ("lo", "hi")]
+    lo, hi = min(prices), max(prices)
+    pad = (hi - lo) * 0.04 or 1.0
+    lo, hi = lo - pad, hi + pad
+    W, H, L, R, T, B = 480, 440, 40, 392, 12, 404
+    sw = (R - L) / (nb + fut)
+    X = lambda i: L + (i + 0.5) * sw
+    Y = lambda v: T + (hi - v) * (B - T) / (hi - lo)
+    sp = lambda v: f"{v:,.0f}".replace(",", "\u202f")
+    xnow = X(nb - 1) + sw / 2
+    o = [f'<svg class="entries" viewBox="0 0 {W} {H}" role="img" aria-label="Entrées possibles">',
+         '<defs><marker id="earrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" '
+         'markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="earh"/>'
+         '</marker></defs>']
+    mag = 10 ** max(0, len(str(int(hi - lo))) - 1)
+    step = next((m * mag / 10 for m in (1, 2, 5, 10, 20, 50) if (hi - lo) / (m * mag / 10) <= 7), mag)
+    g = math.ceil(lo / step) * step
+    while g <= hi:
+        o.append(f'<line x1="{L}" x2="{R}" y1="{Y(g):.1f}" y2="{Y(g):.1f}" class="egrid"/>'
+                 f'<text x="{L - 4}" y="{Y(g) + 3:.1f}" class="eax" text-anchor="end">{f"{g / 1000:g}".replace(".", ",")}k</text>')
+        g += step
+    o.append(f'<rect x="{xnow:.1f}" y="{T}" width="{R - xnow:.1f}" height="{B - T}" class="efut"/>'
+             f'<line x1="{xnow:.1f}" x2="{xnow:.1f}" y1="{T}" y2="{B}" class="enow"/>'
+             f'<text x="{xnow + 4:.1f}" y="{T + 10}" class="eax">hypothèses →</text>')
+    for b in bands:
+        y0, y1 = Y(float(b["hi"])), Y(float(b["lo"]))
+        o.append(f'<rect x="{L}" y="{y0:.1f}" width="{R - L}" height="{max(y1 - y0, 1):.1f}" class="eband"/>'
+                 f'<text x="{R + 4}" y="{y0 + 3:.1f}" class="elv">{html.escape(b.get("label", ""))}</text>'
+                 f'<text x="{R + 4}" y="{y0 + 14:.1f}" class="eax">{sp(float(b["lo"]))}–{sp(float(b["hi"]))}</text>')
+    for l in lv:
+        y = Y(float(l["price"]))
+        o.append(f'<line x1="{L}" x2="{R}" y1="{y:.1f}" y2="{y:.1f}" class="elvl"/>'
+                 f'<text x="{R + 4}" y="{y + 3:.1f}" class="elv">{html.escape(l["id"])} {sp(float(l["price"]))}</text>')
+    for i, (_, r) in enumerate(d.iterrows()):
+        up = r["close"] >= r["open"]
+        c = "eup" if up else "edn"
+        yt, yb = Y(max(r["open"], r["close"])), Y(min(r["open"], r["close"]))
+        o.append(f'<line x1="{X(i):.1f}" x2="{X(i):.1f}" y1="{Y(r["high"]):.1f}" y2="{Y(r["low"]):.1f}" class="{c}"/>'
+                 f'<rect x="{X(i) - sw * .35:.1f}" y="{yt:.1f}" width="{sw * .7:.1f}" '
+                 f'height="{max(yb - yt, 1):.1f}" class="{c}f"/>')
+    xs, xe = X(nb - 1 + fut * 0.32), R - 2
+    for st in setups:
+        side = st["side"]
+        sh = side == "short"
+        e, s_, t = float(st["entry"]), float(st["stop"]), float(st["target"])
+        _, be, part = _risk_marks(side, e, s_)
+        rect = lambda a, b_, cls: (f'<rect x="{xs:.1f}" y="{Y(max(a, b_)):.1f}" width="{xe - xs:.1f}" '
+                                   f'height="{abs(Y(a) - Y(b_)):.1f}" class="{cls}"/>')
+        hl = lambda v, cls: f'<line x1="{xs:.1f}" x2="{xe:.1f}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" class="{cls}"/>'
+        tx = lambda v, dy, txt, cls, anc="end", x=None: (
+            f'<text x="{(xe - 3) if x is None else x:.1f}" y="{Y(v) + dy:.1f}" class="{cls}" '
+            f'text-anchor="{anc}">{html.escape(txt)}</text>')
+        o.append(f'<g class="eset" data-id="{html.escape(st.get("id", ""))}">')
+        o += [rect(e, s_, "erisk"), rect(e, t, "erew"), hl(e, "eent"), hl(s_, "estop"),
+              hl(t, "etgt"), hl(be, "emark"), hl(part, "emark")]
+        head = f'{st.get("id", "")} {"SHORT" if sh else "LONG"} {sp(e)}'.strip()
+        verd = " · ".join(x for x in (f'{st.get("verdict", "")} {st.get("score", "")}'.strip(), st.get("r", "")) if x)
+        o += [tx(e, -15 if sh else 13, head, "ehead"), tx(e, -4 if sh else 24, verd, "everd"),
+              tx(s_, -3 if sh else 10, f"stop {sp(s_)}", "estopt"),
+              tx(t, 10 if sh else -3, f'cible {st.get("target_label", "")} {sp(t)}'.replace("  ", " "), "etgtt"),
+              tx(be, -2, f"point mort {sp(be)}", "emarkt", "start", xs + 3),
+              tx(part, -2, f"partiel {sp(part)}", "emarkt", "start", xs + 3)]
+        pts = [(X(nb - 1), Y(last))] + [(X(nb - 1 + float(k)), Y(float(v))) for k, v in st.get("path", [])]
+        if len(pts) > 1:
+            path = f"M{pts[0][0]:.1f},{pts[0][1]:.1f}"
+            for k in range(len(pts) - 1):
+                p0, p1, p2 = pts[max(0, k - 1)], pts[k], pts[k + 1]
+                p3 = pts[min(len(pts) - 1, k + 2)]
+                c1 = (p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6)
+                c2 = (p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)
+                path += f" C{c1[0]:.1f},{c1[1]:.1f} {c2[0]:.1f},{c2[1]:.1f} {p2[0]:.1f},{p2[1]:.1f}"
+            o.append(f'<path d="{path}" class="epath" marker-end="url(#earrow)"/>')
+        o.append("</g>")
+    o.append(f'<text x="{X(nb - 1) - 4:.1f}" y="{Y(last) - 6:.1f}" class="elast" text-anchor="end">{sp(last)}</text>')
+    o.append("</svg>")
+    cap = entries.get("caption")
+    return (f'<figure class="macrofig entriesfig">{"".join(o)}'
             + (f"<figcaption>{html.escape(cap)}</figcaption>" if cap else "") + "</figure>")
 
 
@@ -702,6 +817,30 @@ svg.phase .mnow{fill:var(--bg);stroke:var(--text);stroke-width:2}
 svg.phase .mtxt{fill:var(--text);font-size:10px;font-weight:600}
 svg.phase .mdate{fill:var(--muted);font-size:9px}
 svg.phase .mprice{fill:var(--muted);font-size:9.5px;font-variant-numeric:tabular-nums}
+svg.entries{width:100%;height:auto;display:block;font-variant-numeric:tabular-nums}
+svg.entries text{paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+svg.entries .egrid{stroke:var(--grid)}
+svg.entries .eax{fill:var(--muted);font-size:9.5px}
+svg.entries .efut{fill:var(--panel)}
+svg.entries .enow{stroke:var(--muted);stroke-dasharray:2 3}
+svg.entries .eband{fill:rgba(239,83,80,.10)}
+svg.entries .elvl{stroke:var(--muted);stroke-dasharray:3 3;stroke-width:.8}
+svg.entries .elv{fill:var(--text);font-size:10px}
+svg.entries .eup{stroke:var(--up)} svg.entries .eupf{fill:var(--up)}
+svg.entries .edn{stroke:var(--down)} svg.entries .ednf{fill:var(--down)}
+svg.entries .erisk{fill:rgba(239,83,80,.18)} svg.entries .erew{fill:rgba(38,166,154,.18)}
+svg.entries .eent{stroke:var(--text);stroke-width:1.4}
+svg.entries .estop{stroke:var(--down);stroke-dasharray:4 3}
+svg.entries .etgt{stroke:var(--up);stroke-dasharray:4 3}
+svg.entries .emark{stroke:var(--muted);stroke-dasharray:1 3}
+svg.entries .ehead{fill:var(--text);font-size:10.5px;font-weight:700}
+svg.entries .everd{fill:var(--up);font-size:10.5px;font-weight:700}
+svg.entries .estopt{fill:var(--down);font-size:10px}
+svg.entries .etgtt{fill:var(--up);font-size:10px}
+svg.entries .emarkt{fill:var(--muted);font-size:9.5px}
+svg.entries .epath{fill:none;stroke:var(--text);stroke-width:1.8;stroke-dasharray:6 4}
+svg.entries .earh{fill:var(--text)}
+svg.entries .elast{fill:var(--text);font-size:10.5px;font-weight:700}
 #events td:nth-child(2){white-space:nowrap}
 #foot{margin:14px 0 0;padding:8px 10px;border:1px solid var(--border);border-radius:6px;
   background:var(--bg);font-size:12.5px}

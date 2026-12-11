@@ -101,7 +101,8 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   du tableau Niveaux. Contenu = structure détectée
   (bornes auto `BH`/`BB`, événements par nom) **+ `notes` JSON** (niveaux `N1…`, zones/mouvements
   `M1…`, événements discrétionnaires, texte ; modèle **`examples/notes_btc_15m_reference.json`**, heures en
-  heure de Paris). `build_model` est pur (testé hors-ligne). CLI : `python -m screener.interactive
+  heure de Paris). Section `[[entries]]` (`entries_svg`) : graphe des entrées possibles (boîtes risque/gain,
+  flèches d'hypothèse). `build_model` est pur (testé hors-ligne). CLI : `python -m screener.interactive
   --symbol BTC/USDT --timeframe 1h --notes notes.json` ou `cli --window --html [--notes]`.
 - `screener/cli.py` — orchestration + sortie tableau/CSV ; `--mtf` → run_mtf,
   `--window [N]` → run_window (table avec colonnes théorie + volume/spread→thèse),
@@ -438,7 +439,17 @@ sans mémo théorie. Procédure :
    - `text` : sections `### 1. Contexte macro (top-down)`, `### 2. Lecture événement par
      événement` (+ ligne `[[events]]` = le tableau), `### Tierces : CVD / absorption`,
      `### Tierces : positionnement`, `### 3. Note fractale`, `### 4. Synthèse`,
-     `### 5. Niveaux (justifiés)` (+ ligne `[[levels]]`). Références `{N1}`, `{M2}`, `{SOW}`.
+     `### 5. Niveaux (justifiés)` (+ ligne `[[levels]]`), puis `### 6. Entrées possibles`
+     (+ ligne `[[entries]]`, cf. ci-dessous). Références `{N1}`, `{M2}`, `{SOW}`.
+   - `entries` (section 6, validée par Gauthier le 11/12) : graphe des **entrées vertes** du
+     garde-fou — dernières bougies + zone « hypothèses », niveaux N cités, bande pour une zone
+     de niveaux serrés (ex. zone UT), et pour chaque entrée une **boîte risque (rouge) / gain
+     (vert)** avec entrée, stop, cible, verdict + note + R, point mort (+1 R) et partiel (+2 R)
+     calculés. **Une flèche noire pointillée par scénario**, partant du dernier cours (`path` =
+     trajet supposé : décalage en bougies, prix) — **scénarios distincts**, pas un trajet
+     enchaîné. **Pas d'entrées rouges** sur ce graphe ni dans la section (elles restent dans le
+     tableau du fil). Sous le graphe : une puce par entrée verte (entrée, stop justifié, cible,
+     verdict, point mort, partiel, condition d'annulation).
 2. Générer : `python -m screener.interactive --symbol BTC/USDT --timeframe 2h --no-detect
    --notes notes.json --out <scratchpad>/page.html` (ΔOI coin par événement calculé auto,
    CLV/vol×/spread lus sur la barre, théorie depuis `Thresholds`).

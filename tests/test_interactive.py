@@ -213,3 +213,27 @@ def test_followup_view_min_bars_override():
                         notes={"view": {"from": fr, "to": to, "min_bars": 6}}, min_bars=20)
     assert wide["last_i"] - wide["first"] + 1 >= 20
     assert tight["last_i"] - tight["first"] + 1 == 6
+
+
+def test_entries_section_boxes_arrows_and_risk_marks():
+    """`[[entries]]` : boîte risque / gain par entrée, point mort et partiel calculés,
+    flèche d'hypothèse depuis le dernier cours ; rien sans `entries` dans les notes."""
+    from screener.interactive import _risk_marks, entries_svg
+    assert _risk_marks("short", 50900, 51700) == (800, 50100, 49300)
+    assert _risk_marks("long", 41800, 40200) == (1600, 43400, 45000)
+    df = _df()
+    notes = {"text": "### 6. Entrées possibles\n[[entries]]",
+             "levels": [{"id": "N3", "price": float(df["high"].max()), "reason": "r"}],
+             "entries": {"bars": 20, "fut": 12, "levels": ["N3"],
+                         "bands": [{"lo": 100.0, "hi": 101.0, "label": "Zone UT"}],
+                         "setups": [{"id": "S1", "side": "short", "entry": 105.0, "stop": 106.0,
+                                     "target": 102.0, "verdict": "VERT", "score": "9/9", "r": "3 R",
+                                     "target_label": "N3", "path": [[4, 105.0], [10, 102.0]]}]}}
+    m = build_model("X/USDT", "4h", df, notes=notes)
+    h = m["text_html"]
+    assert 'class="entries"' in h and 'data-slot="entries"' not in h
+    assert h.count('class="erisk"') == 1 and h.count('class="erew"') == 1
+    assert 'class="epath"' in h and "marker-end" in h
+    assert "S1 SHORT 105" in h and "VERT 9/9 · 3 R" in h and "point mort 104" in h
+    assert "Zone UT" in h and "N3 " in h
+    assert entries_svg(None, df, {}) == "" and entries_svg({"setups": []}, df, {}) == ""
