@@ -237,3 +237,23 @@ def test_entries_section_boxes_arrows_and_risk_marks():
     assert "S1 SHORT 105" in h and "VERT 9/9 · 3 R" in h and "point mort 104" in h
     assert "Zone UT" in h and "N3 " in h
     assert entries_svg(None, df, {}) == "" and entries_svg({"setups": []}, df, {}) == ""
+
+
+def test_folds_and_forecast_section():
+    """`[[fold: …]]` / `###+` : blocs et sections repliés ; `[[forecast]]` : trajets Wyckoff
+    (un style par scénario, étiquettes d'événements, repères de timing)."""
+    from screener.interactive import forecast_svg, render_text
+    h = render_text("### 1. A\n[[fold: Détail]]\n- x\n[[/fold]]\n[[phase]]\n###+ Tierces\n- y\n### 4. S\n- z", {})
+    assert '<details class="fold"><summary>Détail</summary>' in h
+    assert '<details class="fold sec"><summary><h3>Tierces</h3>' in h
+    assert h.index("Tierces") < h.index("</details>", h.index("Tierces")) < h.index("4. S")
+    assert "<details" not in h[h.index("4. S"):]
+    df = _df()
+    fc = {"bars": 20, "fut": 30, "range": [90, 110], "marks": [{"at": 10, "label": "3×A"}],
+          "scenarios": [{"id": "B", "style": "dash", "points": [[5, 98, "ST-B"], [20, 94, "SOW"]]},
+                        {"id": "A", "style": "dot", "points": [[8, 96, ""], [25, 106, "SOS"]]}]}
+    svg = forecast_svg(fc, df, {})
+    assert svg.count('class="fpath') == 2 and "f-dash" in svg and "f-dot" in svg
+    assert "ST-B" in svg and "SOW" in svg and "SOS" in svg and "3×A" in svg
+    assert 'clip-path="url(#clip-forecast)"' in svg
+    assert forecast_svg(None, df, {}) == ""
