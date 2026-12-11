@@ -179,16 +179,48 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
             out.append("<ul>" + "".join(f"<li>{inline(i)}{thumbs()}</li>" for i in items) + "</ul>")
             items.clear()
 
+    sec_open, fold_open = False, False                     # section repliée / bloc replié
+
+    def close_fold():
+        nonlocal fold_open
+        if fold_open:
+            out.append("</div></details>")
+            fold_open = False
+
+    def close_sec():
+        nonlocal sec_open
+        close_fold()
+        if sec_open:
+            out.append("</div></details>")
+            sec_open = False
+
     for raw in (text or "").splitlines():
         line = raw.strip()
         if not line:
             flush()
-        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase)\]\]", line):
+        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast)\]\]", line):
             flush()
             out.append(f'<div class="slot" data-slot="{line[2:-2]}"></div>')
+        elif m := re.fullmatch(r"\[\[fold:\s*(.+?)\]\]", line):
+            # bloc dépliable, fermé par défaut, jusqu'à [[/fold]] (ou au titre suivant)
+            flush()
+            close_fold()
+            out.append(f'<details class="fold"><summary>{inline(m.group(1))}</summary>'
+                       f'<div class="foldbody">')
+            fold_open = True
+        elif line == "[[/fold]]":
+            flush()
+            close_fold()
         elif line.startswith("#"):
             flush()
-            out.append(f"<h3>{inline(line.lstrip('#').strip())}</h3>")
+            close_sec()
+            title = line.lstrip("#")
+            if title.startswith("+"):                      # « ###+ Titre » = section repliée
+                out.append(f'<details class="fold sec"><summary><h3>{inline(title[1:].strip())}</h3>'
+                           f'</summary><div class="foldbody">')
+                sec_open = True
+            else:
+                out.append(f"<h3>{inline(title.strip())}</h3>")
             found.clear()                                  # pas de vignette sous un titre
         elif line[:2] in ("- ", "* ", "• "):
             if para:
@@ -200,6 +232,7 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
                 flush()
             para.append(line)
     flush()
+    close_sec()
     return "\n".join(out)
 
 
@@ -404,9 +437,14 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
         levels=lv_out, zones=zn_out, events=ev_list, first=first, last_i=last_i,
         subtitle=notes.get("subtitle", ""), footer=notes.get("footer", ""),
         page_title=notes.get("page_title", ""),
+        proj=_projections(notes, df, T(df.index[-1]), step, {lv["id"]: lv for lv in lv_out}),
         text_html=render_text(text, refs, thumbs_on=bool(notes.get("thumbs", False))).replace(
             '<div class="slot" data-slot="macro"></div>', macro_svg(notes.get("macro"))).replace(
-            '<div class="slot" data-slot="phase"></div>', phase_svg(notes.get("phase"))),
+            '<div class="slot" data-slot="phase"></div>', phase_svg(notes.get("phase"))).replace(
+            '<div class="slot" data-slot="entries"></div>',
+            entries_svg(notes.get("entries"), df, {lv["id"]: lv for lv in lv_out})).replace(
+            '<div class="slot" data-slot="forecast"></div>',
+            forecast_svg(notes.get("forecast"), df, {lv["id"]: lv for lv in lv_out})),
     )
 
 
@@ -548,6 +586,278 @@ def phase_svg(phase: dict | None) -> str:
             + (f'<div class="figttl">{html.escape(head)}</div>' if head else "")
             + "".join(out)
             + (f"<figcaption>{html.escape(cap)}</figcaption>" if cap else "") + "</figure>")
+
+
+def _densify(pts: list[tuple[float, float]]) -> list[tuple[int, float]]:
+    """Points (décalage en bougies, prix) → une valeur par bougie entière, lissée
+    (Catmull-Rom sur le prix), pour tracer un trajet sur le graphe principal."""
+    pts = sorted(pts)
+    out: list[tuple[int, float]] = []
+    for k in range(len(pts) - 1):
+        p0, p1, p2 = pts[max(0, k - 1)], pts[k], pts[k + 1]
+        p3 = pts[min(len(pts) - 1, k + 2)]
+        a, b = int(round(p1[0])), int(round(p2[0]))
+        for i in range(a, b):
+            u = (i - p1[0]) / ((p2[0] - p1[0]) or 1)
+            m1 = (p2[1] - p0[1]) / 2
+            m2 = (p3[1] - p1[1]) / 2
+            h00, h10 = 2 * u**3 - 3 * u**2 + 1, u**3 - 2 * u**2 + u
+            h01, h11 = -2 * u**3 + 3 * u**2, u**3 - u**2
+            out.append((i, h00 * p1[1] + h10 * m1 + h01 * p2[1] + h11 * m2))
+    out.append((int(round(pts[-1][0])), pts[-1][1]))
+    return out
+
+
+_LINE_STYLE = {"solid": 0, "dot": 1, "dash": 2, "long": 3}
+
+
+def _projections(notes: dict, df: pd.DataFrame, last_t: int, step: int,
+                 levels: dict[str, dict]) -> dict | None:
+    """Trajets des sections « Entrées possibles » et « Prospective » convertis en séries du
+    graphe principal (temps futurs = dernière bougie + k × pas), pour les voir en grand,
+    avec zoom et défilement. None si les notes n'en ont pas."""
+    fc, en = notes.get("forecast"), notes.get("entries")
+    if not (fc and fc.get("scenarios")) and not (en and en.get("setups")):
+        return None
+    last = float(df["close"].iloc[-1])
+    tt = lambda k: int(last_t + int(k) * step)
+
+    def series(points, last_val):
+        dense = _densify([(0.0, last_val)] + [(float(p[0]), float(p[1])) for p in points])
+        return [dict(time=tt(k), value=round(v, 2)) for k, v in dense]
+
+    out: dict = dict(future=[], fut_n=0)
+    horizon = 0
+    if fc and fc.get("scenarios"):
+        paths = []
+        for sc in fc["scenarios"]:
+            pts = sc.get("points", [])
+            labels = []
+            seq = [(0.0, last)] + [(float(p[0]), float(p[1])) for p in pts]
+            for k, p in enumerate(pts, start=1):
+                if len(p) > 2 and p[2]:
+                    nxt = seq[k + 1][1] if k + 1 < len(seq) else seq[k][1]
+                    top = seq[k][1] >= seq[k - 1][1] and seq[k][1] >= nxt
+                    labels.append(dict(time=tt(round(float(p[0]))), text=str(p[2]),
+                                       pos="aboveBar" if top else "belowBar"))
+            tag = " ".join(x for x in (sc.get("id", ""), sc.get("prob", "")) if x)
+            if pts:
+                labels.append(dict(time=tt(round(float(pts[-1][0]))), text=tag, pos="aboveBar"))
+            paths.append(dict(id=sc.get("id", ""), style=_LINE_STYLE.get(sc.get("style", "dash"), 2),
+                              muted=sc.get("style") == "long", data=series(pts, last),
+                              labels=sorted(labels, key=lambda l: l["time"])))
+            horizon = max([horizon] + [int(round(float(p[0]))) for p in pts])
+        out["forecast"] = dict(paths=paths, back=int(fc.get("bars", 60)), fut=max(horizon, int(fc.get("fut", 0))),
+                               marks=[dict(time=tt(round(float(m["at"]))), label=m.get("label", ""))
+                                      for m in fc.get("marks", [])])
+        horizon = max(horizon, int(fc.get("fut", 0)))
+    if en and en.get("setups"):
+        fut = int(en.get("fut", 20))
+        boxes, paths = [], []
+        for st in en["setups"]:
+            e, s_, t = float(st["entry"]), float(st["stop"]), float(st["target"])
+            _, be, part = _risk_marks(st["side"], e, s_)
+            boxes.append(dict(id=st.get("id", ""), side=st["side"], entry=e, stop=s_, target=t,
+                              be=be, part=part, t0=tt(round(fut * 0.32)), t1=tt(fut),
+                              head=f'{st.get("id", "")} {"SHORT" if st["side"] == "short" else "LONG"} {_sp(e)}'.strip(),
+                              verd=" · ".join(x for x in (f'{st.get("verdict", "")} {st.get("score", "")}'.strip(),
+                                                          st.get("r", "")) if x),
+                              tgt=f'cible {st.get("target_label", "")} {_sp(t)}'.replace("  ", " ")))
+            if st.get("path"):
+                paths.append(dict(id=st.get("id", ""), style=2, muted=False,
+                                  data=series(st["path"], last), labels=[]))
+        out["entries"] = dict(paths=paths, boxes=boxes, back=int(en.get("bars", 60)), fut=fut)
+        horizon = max(horizon, fut)
+    out["fut_n"] = horizon
+    out["future"] = [tt(k) for k in range(1, horizon + 1)]
+    return out
+
+
+def _risk_marks(side: str, entry: float, stop: float) -> tuple[float, float, float]:
+    """Risque (points), point mort (+1 R) et partiel (+2 R) d'une entrée."""
+    risk = abs(stop - entry)
+    sgn = 1 if side == "long" else -1
+    return risk, entry + sgn * risk, entry + sgn * 2 * risk
+
+
+def _smooth_path(pts: list[tuple[float, float]]) -> str:
+    """Courbe lissée (Catmull-Rom → Bézier) passant par les points."""
+    d = f"M{pts[0][0]:.1f},{pts[0][1]:.1f}"
+    for k in range(len(pts) - 1):
+        p0, p1, p2 = pts[max(0, k - 1)], pts[k], pts[k + 1]
+        p3 = pts[min(len(pts) - 1, k + 2)]
+        c1 = (p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6)
+        c2 = (p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)
+        d += f" C{c1[0]:.1f},{c1[1]:.1f} {c2[0]:.1f},{c2[1]:.1f} {p2[0]:.1f},{p2[1]:.1f}"
+    return d
+
+
+def _sp(v: float) -> str:
+    return f"{v:,.0f}".replace(",", " ")
+
+
+def _mini_chart(df: pd.DataFrame, spec: dict, levels: dict[str, dict], extra: list[float],
+                nb_def: int, fut_def: int, H: int, cls: str, label: str):
+    """Fond commun des graphes de section (entrées, prospective) : grille, zone « hypothèses »,
+    bandes, niveaux N cités, dernières bougies, dates (heure de Paris) sous l'axe.
+    Renvoie (morceaux SVG, X(i), Y(prix), nb, dernier cours, xs/xe utiles)."""
+    nb, fut = int(spec.get("bars", nb_def)), int(spec.get("fut", fut_def))
+    d = df.iloc[-nb:]
+    nb = len(d)
+    last = float(d["close"].iloc[-1])
+    lv = [levels[i] for i in spec.get("levels", []) if i in levels]
+    bands = spec.get("bands", [])
+    prices = [float(d["low"].min()), float(d["high"].max()), last] + [float(x) for x in extra]
+    prices += [float(l["price"]) for l in lv] + [float(b[k]) for b in bands for k in ("lo", "hi")]
+    lo, hi = min(prices), max(prices)
+    pad = (hi - lo) * 0.04 or 1.0
+    lo, hi = lo - pad, hi + pad
+    if spec.get("range"):                                  # fenêtre de prix imposée (bougies coupées)
+        lo, hi = (float(v) for v in spec["range"])
+    W, L, R, T, B = 480, 40, 392, 14, H - 34
+    sw = (R - L) / (nb + fut)
+    X = lambda i: L + (i + 0.5) * sw
+    Y = lambda v: T + (hi - v) * (B - T) / (hi - lo)
+    xnow = X(nb - 1) + sw / 2
+    o = [f'<svg class="{cls}" viewBox="0 0 {W} {H}" role="img" aria-label="{html.escape(label)}">',
+         f'<defs><marker id="arr-{cls}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" '
+         'markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="earh"/>'
+         f'</marker><clipPath id="clip-{cls}"><rect x="{L}" y="{T}" width="{R - L}" height="{B - T}"/>'
+         '</clipPath></defs>']
+    mag = 10 ** max(0, len(str(int(hi - lo))) - 1)
+    step = next((m * mag / 10 for m in (1, 2, 5, 10, 20, 50) if (hi - lo) / (m * mag / 10) <= 7), mag)
+    g = math.ceil(lo / step) * step
+    while g <= hi:
+        o.append(f'<line x1="{L}" x2="{R}" y1="{Y(g):.1f}" y2="{Y(g):.1f}" class="egrid"/>'
+                 f'<text x="{L - 4}" y="{Y(g) + 3:.1f}" class="eax" text-anchor="end">'
+                 f'{f"{g / 1000:g}".replace(".", ",")}k</text>')
+        g += step
+    o.append(f'<rect x="{xnow:.1f}" y="{T}" width="{R - xnow:.1f}" height="{B - T}" class="efut"/>'
+             f'<line x1="{xnow:.1f}" x2="{xnow:.1f}" y1="{T}" y2="{B}" class="enow"/>'
+             f'<text x="{xnow + 4:.1f}" y="{T + 10}" class="eax">hypothèses →</text>')
+    # dates sous l'axe (heure de Paris), passé et futur, environ 6 repères
+    step_td = pd.Series(d.index).diff().median() if nb > 1 else pd.Timedelta(hours=4)
+    every = max(1, round((nb + fut) / 6))
+    for i in range(0, nb + fut, every):
+        ts = d.index[i] if i < nb else d.index[-1] + step_td * (i - nb + 1)
+        o.append(f'<text x="{X(i):.1f}" y="{B + 14}" class="eax" text-anchor="middle">'
+                 f'{clock.fmt(ts, "%d/%m")}</text>')
+    for b in bands:
+        y0, y1 = Y(float(b["hi"])), Y(float(b["lo"]))
+        o.append(f'<rect x="{L}" y="{y0:.1f}" width="{R - L}" height="{max(y1 - y0, 1):.1f}" class="eband"/>'
+                 f'<text x="{R + 4}" y="{y0 + 3:.1f}" class="elv">{html.escape(b.get("label", ""))}</text>'
+                 f'<text x="{R + 4}" y="{y0 + 14:.1f}" class="eax">{_sp(float(b["lo"]))}–{_sp(float(b["hi"]))}</text>')
+    for l in lv:
+        y = Y(float(l["price"]))
+        o.append(f'<line x1="{L}" x2="{R}" y1="{y:.1f}" y2="{y:.1f}" class="elvl"/>'
+                 f'<text x="{R + 4}" y="{y + 3:.1f}" class="elv">{html.escape(l["id"])} {_sp(float(l["price"]))}</text>')
+    o.append(f'<g clip-path="url(#clip-{cls})">')
+    for i, (_, r) in enumerate(d.iterrows()):
+        c = "eup" if r["close"] >= r["open"] else "edn"
+        yt, yb = Y(max(r["open"], r["close"])), Y(min(r["open"], r["close"]))
+        o.append(f'<line x1="{X(i):.1f}" x2="{X(i):.1f}" y1="{Y(r["high"]):.1f}" y2="{Y(r["low"]):.1f}" class="{c}"/>'
+                 f'<rect x="{X(i) - sw * .35:.1f}" y="{yt:.1f}" width="{max(sw * .7, .8):.1f}" '
+                 f'height="{max(yb - yt, 1):.1f}" class="{c}f"/>')
+    o.append("</g>")
+    return o, X, Y, nb, fut, last, R
+
+
+def entries_svg(entries: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> str:
+    """Graphe des entrées possibles (ligne `[[entries]]`, section « Entrées possibles »).
+
+    `entries` = {"bars": 60, "fut": 20, "caption": "…",
+                 "levels": ["N3", "N4", …],                         # IDs des niveaux à tracer
+                 "bands": [{"lo": 50642, "hi": 51100, "label": "Zone UT"}],
+                 "setups": [{"id": "S1", "side": "short", "entry": 50900, "stop": 51700,
+                             "target": 48767, "verdict": "VERT", "score": "9/9", "r": "2,67 R",
+                             "target_label": "N3", "path": [[4, 48600], [8, 50950], [17, 48767]]}]}
+    Dernières `bars` bougies, puis une zone « hypothèses » de `fut` bougies. Chaque entrée :
+    boîte risque (entrée → stop, rouge) et gain (entrée → cible, vert), point mort (+1 R) et
+    partiel (+2 R) en pointillés, étiquette « ID SENS prix · verdict note · R ». `path` = trajet
+    supposé (décalage en bougies depuis la dernière, prix), dessiné en flèche noire depuis le
+    dernier cours. Seules les entrées des notes sont tracées (les rouges n'y sont pas mises)."""
+    if not entries or not entries.get("setups"):
+        return ""
+    setups = entries["setups"]
+    extra = [float(st[k]) for st in setups for k in ("entry", "stop", "target")]
+    o, X, Y, nb, fut, last, R = _mini_chart(df, entries, levels, extra, 60, 20, 440,
+                                            "entries", "Entrées possibles")
+    xs, xe = X(nb - 1 + fut * 0.32), R - 2
+    for st in setups:
+        side = st["side"]
+        sh = side == "short"
+        e, s_, t = float(st["entry"]), float(st["stop"]), float(st["target"])
+        _, be, part = _risk_marks(side, e, s_)
+        rect = lambda a, b_, cls: (f'<rect x="{xs:.1f}" y="{Y(max(a, b_)):.1f}" width="{xe - xs:.1f}" '
+                                   f'height="{abs(Y(a) - Y(b_)):.1f}" class="{cls}"/>')
+        hl = lambda v, cls: f'<line x1="{xs:.1f}" x2="{xe:.1f}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" class="{cls}"/>'
+        tx = lambda v, dy, txt, cls, anc="end", x=None: (
+            f'<text x="{(xe - 3) if x is None else x:.1f}" y="{Y(v) + dy:.1f}" class="{cls}" '
+            f'text-anchor="{anc}">{html.escape(txt)}</text>')
+        o.append(f'<g class="eset" data-id="{html.escape(st.get("id", ""))}">')
+        o += [rect(e, s_, "erisk"), rect(e, t, "erew"), hl(e, "eent"), hl(s_, "estop"),
+              hl(t, "etgt"), hl(be, "emark"), hl(part, "emark")]
+        head = f'{st.get("id", "")} {"SHORT" if sh else "LONG"} {_sp(e)}'.strip()
+        verd = " · ".join(x for x in (f'{st.get("verdict", "")} {st.get("score", "")}'.strip(), st.get("r", "")) if x)
+        o += [tx(e, -15 if sh else 13, head, "ehead"), tx(e, -4 if sh else 24, verd, "everd"),
+              tx(s_, -3 if sh else 10, f"stop {_sp(s_)}", "estopt"),
+              tx(t, 10 if sh else -3, f'cible {st.get("target_label", "")} {_sp(t)}'.replace("  ", " "), "etgtt"),
+              tx(be, -2, f"point mort {_sp(be)}", "emarkt", "start", xs + 3),
+              tx(part, -2, f"partiel {_sp(part)}", "emarkt", "start", xs + 3)]
+        pts = [(X(nb - 1), Y(last))] + [(X(nb - 1 + float(k)), Y(float(v))) for k, v in st.get("path", [])]
+        if len(pts) > 1:
+            o.append(f'<path d="{_smooth_path(pts)}" class="epath" marker-end="url(#arr-entries)"/>')
+        o.append("</g>")
+    o.append(f'<text x="{X(nb - 1) - 4:.1f}" y="{Y(last) - 6:.1f}" class="elast" text-anchor="end">{_sp(last)}</text>')
+    o.append("</svg>")
+    cap = entries.get("caption")
+    return (f'<figure class="macrofig entriesfig">{"".join(o)}'
+            + (f"<figcaption>{html.escape(cap)}</figcaption>" if cap else "")
+            + '<button class="bigbtn" data-mode="entries">Voir en grand sur le graphe principal</button></figure>')
+
+
+def forecast_svg(fc: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> str:
+    """Graphe de prospective Wyckoff (ligne `[[forecast]]`, section « Prospective »).
+
+    `fc` = {"bars": 36, "fut": 60, "caption": "…", "levels": [IDs], "bands": [...],
+            "marks": [{"at": 18, "label": "2× Phase A"}],               # repères de timing
+            "scenarios": [{"id": "A", "label": "Redistribution", "style": "dash",
+                           "points": [[6, 48300, "LPSY ?"], [18, 42000, "ST-B"], …]}]}
+    Plusieurs trajets supposés depuis le dernier cours (décalage en bougies, prix, étiquette
+    Wyckoff facultative), chacun avec son style de trait (`solid` / `dash` / `dot` / `long`) et
+    sa lettre au bout ; repères verticaux de timing dans la zone d'hypothèses. Toutes les flèches
+    sont noires : le style les distingue, pas la couleur."""
+    if not fc or not fc.get("scenarios"):
+        return ""
+    sc = fc["scenarios"]
+    extra = [float(p[1]) for s in sc for p in s.get("points", [])]
+    o, X, Y, nb, fut, last, R = _mini_chart(df, fc, levels, extra, 36, 60, 470,
+                                            "forecast", "Prospective Wyckoff")
+    for m in fc.get("marks", []):
+        x = X(nb - 1 + float(m["at"]))
+        o.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="24" y2="436" class="fmark"/>'
+                 f'<text x="{x + 2:.1f}" y="40" class="eax">{html.escape(m.get("label", ""))}</text>')
+    for s in sc:
+        pts = [(X(nb - 1), Y(last))] + [(X(nb - 1 + float(p[0])), Y(float(p[1]))) for p in s["points"]]
+        o.append(f'<g class="fsc" data-id="{html.escape(s.get("id", ""))}">'
+                 f'<path d="{_smooth_path(pts)}" class="fpath f-{html.escape(s.get("style", "dash"))}" '
+                 f'marker-end="url(#arr-forecast)"/>')
+        for k, ((x, y), p) in enumerate(zip(pts[1:], s["points"]), start=1):
+            if len(p) > 2 and p[2]:
+                nxt = pts[k + 1][1] if k + 1 < len(pts) else y
+                up = y <= pts[k - 1][1] and y <= nxt          # sommet local (y SVG inversé)
+                o.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.2" class="fdot"/>'
+                         f'<text x="{x:.1f}" y="{y - 6 if up else y + 12:.1f}" class="flab" '
+                         f'text-anchor="middle">{html.escape(str(p[2]))}</text>')
+        ex, ey = pts[-1]
+        tag = " ".join(x for x in (s.get("id", ""), s.get("prob", "")) if x)
+        o.append(f'<text x="{min(ex + 5, R + 2):.1f}" y="{ey + 4:.1f}" class="fid">{html.escape(tag)}</text></g>')
+    o.append(f'<text x="{X(nb - 1) - 4:.1f}" y="{Y(last) - 6:.1f}" class="elast" text-anchor="end">{_sp(last)}</text>')
+    o.append("</svg>")
+    cap = fc.get("caption")
+    return (f'<figure class="macrofig forecastfig">{"".join(o)}'
+            + (f"<figcaption>{html.escape(cap)}</figcaption>" if cap else "")
+            + '<button class="bigbtn" data-mode="forecast">Voir en grand sur le graphe principal</button></figure>')
 
 
 # Acronymes Wyckoff connus : ils ne sont PAS développés sur la page (Gauthier les connaît).
@@ -702,6 +1012,42 @@ svg.phase .mnow{fill:var(--bg);stroke:var(--text);stroke-width:2}
 svg.phase .mtxt{fill:var(--text);font-size:10px;font-weight:600}
 svg.phase .mdate{fill:var(--muted);font-size:9px}
 svg.phase .mprice{fill:var(--muted);font-size:9.5px;font-variant-numeric:tabular-nums}
+svg.entries,svg.forecast{width:100%;height:auto;display:block;font-variant-numeric:tabular-nums}
+svg.entries .egrid,svg.forecast .egrid{stroke:var(--grid)}
+svg.entries .eax,svg.forecast .eax{fill:var(--muted);font-size:9.5px}
+svg.entries .efut,svg.forecast .efut{fill:var(--panel)}
+svg.entries .enow,svg.forecast .enow{stroke:var(--muted);stroke-dasharray:2 3}
+svg.entries .eband,svg.forecast .eband{fill:rgba(239,83,80,.10)}
+svg.entries .elvl,svg.forecast .elvl{stroke:var(--muted);stroke-dasharray:3 3;stroke-width:.8}
+svg.entries .elv,svg.forecast .elv{fill:var(--text);font-size:10px}
+.eup{stroke:var(--up)} .eupf{fill:var(--up)} .edn{stroke:var(--down)} .ednf{fill:var(--down)}
+svg.entries .erisk{fill:rgba(239,83,80,.16)} svg.entries .erew{fill:rgba(38,166,154,.16)}
+svg.entries .eent{stroke:var(--text);stroke-width:1.2}
+svg.entries .estop{stroke:var(--down);stroke-dasharray:4 3}
+svg.entries .etgt{stroke:var(--up);stroke-dasharray:4 3}
+svg.entries .emark{stroke:var(--muted);stroke-dasharray:1 3}
+svg.entries .ehead{fill:var(--text);font-size:10px}
+svg.entries .everd{fill:var(--up);font-size:10px}
+svg.entries .estopt{fill:var(--down);font-size:9.5px}
+svg.entries .etgtt{fill:var(--up);font-size:9.5px}
+svg.entries .emarkt{fill:var(--muted);font-size:9px}
+svg.entries .epath{fill:none;stroke:var(--text);stroke-width:1.6;stroke-dasharray:6 4}
+.earh{fill:var(--text)}
+svg.entries .elast,svg.forecast .elast{fill:var(--text);font-size:10px}
+svg.forecast .fpath{fill:none;stroke:var(--text);stroke-width:1.6}
+svg.forecast .f-solid{stroke-dasharray:none} svg.forecast .f-dash{stroke-dasharray:6 4}
+svg.forecast .f-dot{stroke-dasharray:1.5 3} svg.forecast .f-long{stroke-dasharray:12 4 2 4;stroke:var(--muted)}
+svg.forecast .fdot{fill:var(--text)}
+svg.forecast .flab{fill:var(--text);font-size:9px}
+svg.forecast .fid{fill:var(--text);font-size:11px;font-weight:700}
+svg.forecast .fmark{stroke:var(--muted);stroke-dasharray:1 3}
+.bigbtn{display:block;margin:6px 0 2px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer}
+header button.on{background:var(--hl);border-color:var(--muted)}
+details.fold{margin:6px 0 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg);padding:2px 10px}
+details.fold>summary{cursor:pointer;color:var(--text);font-weight:600;font-size:13px;padding:5px 0}
+details.fold.sec>summary h3{display:inline;margin:0;font-size:14px}
+details.fold .foldbody{padding:0 0 6px}
+td.why details.evd>summary{color:var(--muted)}
 #events td:nth-child(2){white-space:nowrap}
 #foot{margin:14px 0 0;padding:8px 10px;border:1px solid var(--border);border-radius:6px;
   background:var(--bg);font-size:12.5px}
@@ -738,7 +1084,9 @@ svg.phase .mprice{fill:var(--muted);font-size:9.5px;font-variant-numeric:tabular
     <header>
       <span class="meta" id="meta"></span>
       <div class="tools">
-        <button id="zonesbtn" title="Afficher / masquer les rectangles des mouvements M1, M2…" aria-pressed="true">Zones M</button>
+        <button id="fcbtn" hidden title="Afficher les scénarios de la prospective Wyckoff sur le graphe" aria-pressed="false">Scénarios</button>
+        <button id="enbtn" hidden title="Afficher les entrées possibles sur le graphe" aria-pressed="false">Entrées</button>
+        <button id="zonesbtn" title="Afficher / masquer les rectangles des mouvements M1, M2…" aria-pressed="false">Zones M</button>
         <button id="fit" title="Revenir à la vue initiale">Vue initiale</button>
         <button id="all" title="Tout l'historique chargé">Tout</button>
         <button id="theme" title="Thème clair / sombre">◐</button>
@@ -844,13 +1192,15 @@ function applyTheme() {
   volMa.applyOptions({color: css('--volma')});
   const up = css('--up') + '99', dn = css('--down') + '99';
   vol.setData(D.volume.map(v => ({time: v.time, value: v.value, color: v.ev || (v.up ? up : dn)})));
+  if (mode) { const m = mode; mode = null; setMode(m); }      // trajets recolorés au thème
   drawOverlay();
 }
 
 // ---------------- Overlay : zones + traits d'événements + surbrillance ----------------
 const cv = $('#overlay'), ctx = cv.getContext('2d');
-let showZones = true;
-try { showZones = localStorage.getItem('wy-zones') !== '0'; } catch (e) {}
+let showZones = false;                       // zones M masquées par principe (Gauthier, 11/12)
+try { showZones = localStorage.getItem('wy-zones') === '1'; } catch (e) {}
+let mode = null;                             // 'forecast' | 'entries' : trajets affichés en grand
 function drawOverlay() {
   const dpr = window.devicePixelRatio || 1, w = el.clientWidth, h = el.clientHeight;
   cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + 'px'; cv.style.height = h + 'px';
@@ -876,6 +1226,32 @@ function drawOverlay() {
   const fe = D.events.find(e => e.id === focusId);
   if (fe) { const x = ts.timeToCoordinate(fe.time);
     if (x != null) { ctx.strokeStyle = fe.color; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, bottom); ctx.stroke(); } }
+  // trajets en grand : repères de timing (prospective) ou boîtes risque / gain (entrées)
+  if (mode && D.proj && D.proj[mode]) {
+    const P = D.proj[mode], tx = css('--text'), mu = css('--muted');
+    ctx.font = '11px sans-serif';
+    for (const m of (P.marks || [])) { const x = ts.timeToCoordinate(m.time); if (x == null) continue;
+      ctx.strokeStyle = mu; ctx.setLineDash([2, 4]); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, bottom); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = mu; ctx.fillText(m.label, x + 3, 40); }
+    for (const b of (P.boxes || [])) {
+      const x0 = ts.timeToCoordinate(b.t0), x1 = ts.timeToCoordinate(b.t1); if (x0 == null || x1 == null) continue;
+      const Y = v => candles.priceToCoordinate(v), sh = b.side === 'short';
+      const box = (a, c, col) => { const y0 = Y(Math.max(a, c)), y1 = Y(Math.min(a, c)); if (y0 == null || y1 == null) return;
+        ctx.fillStyle = col; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); };
+      box(b.entry, b.stop, 'rgba(239,83,80,.16)'); box(b.entry, b.target, 'rgba(38,166,154,.16)');
+      const hl = (v, col, dash) => { const y = Y(v); if (y == null) return; ctx.strokeStyle = col; ctx.setLineDash(dash);
+        ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.setLineDash([]); };
+      ctx.lineWidth = 1; hl(b.entry, tx, []); hl(b.stop, css('--down'), [4, 3]); hl(b.target, css('--up'), [4, 3]);
+      hl(b.be, mu, [1, 3]); hl(b.part, mu, [1, 3]);
+      const lab = (v, dy, t, col, right) => { const y = Y(v); if (y == null) return; ctx.fillStyle = col;
+        ctx.textAlign = right ? 'right' : 'left'; ctx.fillText(t, right ? x1 - 4 : x0 + 4, y + dy); ctx.textAlign = 'left'; };
+      lab(b.entry, sh ? -16 : 14, b.head, tx, true); lab(b.entry, sh ? -4 : 26, b.verd, css('--up'), true);
+      lab(b.stop, sh ? -4 : 13, 'stop ' + Math.round(b.stop).toLocaleString('fr-FR'), css('--down'), true);
+      lab(b.target, sh ? 13 : -4, b.tgt, css('--up'), true);
+      lab(b.be, -3, 'point mort', mu, false); lab(b.part, -3, 'partiel', mu, false);
+    }
+  }
   // niveau focalisé : bandeau
   const lv = D.levels.find(l => l.id === focusId);
   if (lv) { const y = candles.priceToCoordinate(lv.price);
@@ -915,7 +1291,43 @@ document.addEventListener('click', ev => {
 document.addEventListener('mouseover', ev => {
   const n = ev.target.closest('[data-ref]'); if (n && focusId !== n.dataset.ref) { focusId = n.dataset.ref; drawMarkers(); requestAnimationFrame(drawOverlay); }
 });
-$('#fit').onclick = () => { candles.applyOptions({autoscaleInfoProvider: undefined}); setFocus(null, false); initialView(); };
+$('#fit').onclick = () => { candles.applyOptions({autoscaleInfoProvider: undefined}); setFocus(null, false);
+  if (mode) setMode(mode); else initialView(); };
+// ---------------- Trajets en grand (entrées / prospective) sur le graphe principal ----------------
+const projSeries = []; let futAxis = null;
+function clearProj() { projSeries.forEach(x => chart.removeSeries(x)); projSeries.length = 0;
+  if (futAxis) { chart.removeSeries(futAxis); futAxis = null; } }
+function syncProjBtns() {
+  for (const [id, m] of [['#fcbtn', 'forecast'], ['#enbtn', 'entries']]) { const b = $(id);
+    b.hidden = !(D.proj && D.proj[m]); b.setAttribute('aria-pressed', String(mode === m));
+    b.classList.toggle('on', mode === m); }
+}
+function setMode(m) {
+  mode = mode === m ? null : m; clearProj();
+  if (mode && D.proj && D.proj[mode]) {
+    const P = D.proj[mode];
+    futAxis = chart.addSeries(LW.LineSeries, {lineVisible: false, priceLineVisible: false, lastValueVisible: false,
+      crosshairMarkerVisible: false, pointMarkersVisible: false, autoscaleInfoProvider: () => null}, 0);
+    futAxis.setData(D.proj.future.map(t => ({time: t})));
+    for (const p of P.paths) {
+      const ls = chart.addSeries(LW.LineSeries, {color: css(p.muted ? '--muted' : '--text'), lineWidth: 2,
+        lineStyle: p.style, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
+        pointMarkersVisible: false, priceFormat}, 0);
+      ls.setData(p.data);
+      if (p.labels.length) LW.createSeriesMarkers(ls, p.labels.map(l => ({time: l.time, position: l.pos,
+        color: css('--text'), shape: 'circle', size: 0.4, text: l.text})));
+      projSeries.push(ls);
+    }
+    chart.timeScale().setVisibleLogicalRange({from: N - 1 - P.back, to: N - 1 + (P.fut || D.proj.fut_n) + 3});
+  } else initialView();
+  syncProjBtns(); requestAnimationFrame(drawOverlay);
+}
+$('#fcbtn').onclick = () => setMode('forecast');
+$('#enbtn').onclick = () => setMode('entries');
+document.addEventListener('click', ev => { const b = ev.target.closest('.bigbtn'); if (!b) return;
+  if (mode !== b.dataset.mode) setMode(b.dataset.mode);
+  if (window.matchMedia('(max-width: 900px)').matches) window.scrollTo({top: 0, behavior: 'smooth'}); });
+syncProjBtns();
 $('#all').onclick = () => chart.timeScale().fitContent();
 function syncZonesBtn() { const b = $('#zonesbtn'); b.setAttribute('aria-pressed', String(showZones));
   b.textContent = showZones ? 'Masquer zones M' : 'Afficher zones M'; }
@@ -957,11 +1369,14 @@ chart.subscribeCrosshairMove(p => legend(p && p.time != null ? p.time : null));
 //  1) un pointillé de niveau (à ± 6 px, sur sa portion tracée) → sa ligne du tableau Niveaux ;
 //  2) sinon une bougie d'événement (± 1 bougie, clic près de son marqueur) → sa ligne Événements ;
 //  3) sinon un rectangle de zone M (visible) → le passage du texte qui la cite.
+// Ouvre les blocs repliés (<details>) qui contiennent un élément visé.
+function openFolds(el) { for (let d = el && el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; }
 function goText(id) {
   setFocus(id, false);
   const ref = document.querySelector(`.text [data-ref="${CSS.escape(id)}"]`);
   if (!ref) return;
   const block = ref.closest('li, p') || ref;
+  openFolds(block);
   block.scrollIntoView({behavior: 'smooth', block: 'center'});
   block.classList.add('flash'); setTimeout(() => block.classList.remove('flash'), 1600);
 }
@@ -1019,9 +1434,9 @@ $('#events tbody').innerHTML = D.events.map(e => `<tr class="row" data-ref="${es
   <td class="num">${e.clv != null ? 'CLV ' + e.clv.toFixed(2) : '—'}</td>
   <td class="num">${e.oi_chg != null ? (e.oi_chg > 0 ? '+' : '') + e.oi_chg.toFixed(2) + ' %' : '—'}</td>
   <td class="vd">${esc(e.verdict || '')}</td></tr>
-  ${(e.full || e.sense || e.why || e.theory || e.naming) ? `<tr data-ref="${esc(e.id)}" class="row"><td colspan="7" class="why">${e.verdict ? `<span class="vd-m">Verdict : ${esc(e.verdict)}</span>` : ''}${e.full ? `<span class="full">${esc(e.id)} : ${esc(e.full)}</span>` : ''}${esc(e.sense || e.why)}
+  ${(e.full || e.sense || e.why || e.theory || e.naming) ? `<tr data-ref="${esc(e.id)}" class="row"><td colspan="7" class="why">${e.verdict ? `<span class="vd-m">Verdict : ${esc(e.verdict)}</span>` : ''}<details class="evd"><summary>Détail</summary>${e.full ? `<span class="full">${esc(e.id)} : ${esc(e.full)}</span>` : ''}${esc(e.sense || e.why)}
     ${e.naming ? `<details><summary>Pourquoi ce nom</summary>${esc(e.naming)}</details>` : ''}
-    ${e.theory ? `<details><summary>Théorie</summary>${esc(e.theory)}</details>` : ''}</td></tr>` : ''}`).join('')
+    ${e.theory ? `<details><summary>Théorie</summary>${esc(e.theory)}</details>` : ''}</details></td></tr>` : ''}`).join('')
   || '<tr><td colspan="7" class="why">—</td></tr>';
 // Tables placées dans le texte ([[events]] / [[levels]] / [[zones]]) : on les déplace.
 for (const [slot, tid, hid] of [['events', '#events', '#eh'], ['levels', '#levels', '#lh'], ['zones', '#zones', '#zh']]) {
@@ -1034,7 +1449,8 @@ heads.forEach((h, i) => { h.id = 'sec' + i; });
 $('#nav').innerHTML = heads.map((h, i) => `<button data-sec="${i}">${esc(h.textContent.split('(')[0].trim().slice(0, 30))}</button>`).join('');
 if (!heads.length) $('#nav').hidden = true;
 $('#nav').addEventListener('click', ev => { const b = ev.target.closest('button[data-sec]'); if (!b) return;
-  document.getElementById('sec' + b.dataset.sec).scrollIntoView({behavior: 'smooth', block: 'start'}); });
+  const h = document.getElementById('sec' + b.dataset.sec); openFolds(h);
+  h.scrollIntoView({behavior: 'smooth', block: 'start'}); });
 const aside = document.querySelector('aside');
 function navSpy() { let cur = 0; const top = aside.getBoundingClientRect().top + 56;
   heads.forEach((h, i) => { if (h.getBoundingClientRect().top <= top) cur = i; });

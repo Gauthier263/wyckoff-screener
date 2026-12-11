@@ -6,6 +6,7 @@ les bornes auto (BB/BH), la fusion des notes (niveaux, zones, événements), les
 cliquables du texte, le décalage horaire CEST et l'écriture d'une page autonome.
 """
 import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -213,3 +214,75 @@ def test_followup_view_min_bars_override():
                         notes={"view": {"from": fr, "to": to, "min_bars": 6}}, min_bars=20)
     assert wide["last_i"] - wide["first"] + 1 >= 20
     assert tight["last_i"] - tight["first"] + 1 == 6
+
+
+def test_entries_section_boxes_arrows_and_risk_marks():
+    """`[[entries]]` : boîte risque / gain par entrée, point mort et partiel calculés,
+    flèche d'hypothèse depuis le dernier cours ; rien sans `entries` dans les notes."""
+    from screener.interactive import _risk_marks, entries_svg
+    assert _risk_marks("short", 50900, 51700) == (800, 50100, 49300)
+    assert _risk_marks("long", 41800, 40200) == (1600, 43400, 45000)
+    df = _df()
+    notes = {"text": "### 6. Entrées possibles\n[[entries]]",
+             "levels": [{"id": "N3", "price": float(df["high"].max()), "reason": "r"}],
+             "entries": {"bars": 20, "fut": 12, "levels": ["N3"],
+                         "bands": [{"lo": 100.0, "hi": 101.0, "label": "Zone UT"}],
+                         "setups": [{"id": "S1", "side": "short", "entry": 105.0, "stop": 106.0,
+                                     "target": 102.0, "verdict": "VERT", "score": "9/9", "r": "3 R",
+                                     "target_label": "N3", "path": [[4, 105.0], [10, 102.0]]}]}}
+    m = build_model("X/USDT", "4h", df, notes=notes)
+    h = m["text_html"]
+    assert 'class="entries"' in h and 'data-slot="entries"' not in h
+    assert h.count('class="erisk"') == 1 and h.count('class="erew"') == 1
+    assert 'class="epath"' in h and "marker-end" in h
+    assert "S1 SHORT 105" in h and "VERT 9/9 · 3 R" in h and "point mort 104" in h
+    assert "Zone UT" in h and "N3 " in h
+    assert entries_svg(None, df, {}) == "" and entries_svg({"setups": []}, df, {}) == ""
+
+
+def test_folds_and_forecast_section():
+    """`[[fold: …]]` / `###+` : blocs et sections repliés ; `[[forecast]]` : trajets Wyckoff
+    (un style par scénario, étiquettes d'événements, repères de timing)."""
+    from screener.interactive import forecast_svg, render_text
+    h = render_text("### 1. A\n[[fold: Détail]]\n- x\n[[/fold]]\n[[phase]]\n###+ Tierces\n- y\n### 4. S\n- z", {})
+    assert '<details class="fold"><summary>Détail</summary>' in h
+    assert '<details class="fold sec"><summary><h3>Tierces</h3>' in h
+    assert h.index("Tierces") < h.index("</details>", h.index("Tierces")) < h.index("4. S")
+    assert "<details" not in h[h.index("4. S"):]
+    df = _df()
+    fc = {"bars": 20, "fut": 30, "range": [90, 110], "marks": [{"at": 10, "label": "3×A"}],
+          "scenarios": [{"id": "B", "style": "dash", "points": [[5, 98, "ST-B"], [20, 94, "SOW"]]},
+                        {"id": "A", "style": "dot", "points": [[8, 96, ""], [25, 106, "SOS"]]}]}
+    svg = forecast_svg(fc, df, {})
+    assert svg.count('class="fpath') == 2 and "f-dash" in svg and "f-dot" in svg
+    assert "ST-B" in svg and "SOW" in svg and "SOS" in svg and "3×A" in svg
+    assert 'clip-path="url(#clip-forecast)"' in svg
+    assert forecast_svg(None, df, {}) == ""
+
+
+def test_projections_on_main_chart_and_zones_hidden_by_default():
+    """Trajets des sections 5 et 6 convertis en séries du graphe principal (temps futurs,
+    une valeur par bougie, étiquettes, probabilité au bout) ; zones M masquées par défaut."""
+    from screener.interactive import _densify
+    d = _densify([(0, 100.0), (4, 104.0), (8, 100.0)])
+    assert [k for k, _ in d] == list(range(9)) and d[0][1] == 100.0 and d[4][1] == 104.0
+    df = _df()
+    notes = {"text": "x",
+             "forecast": {"bars": 20, "fut": 30, "marks": [{"at": 10, "label": "3×A"}],
+                          "scenarios": [{"id": "B", "prob": "45 %", "style": "dash",
+                                         "points": [[5, 98, "ST-B"], [20, 94, "SOW"]]}]},
+             "entries": {"fut": 12, "setups": [{"id": "S1", "side": "short", "entry": 105.0,
+                                                 "stop": 106.0, "target": 102.0,
+                                                 "path": [[4, 105.0], [10, 102.0]]}]}}
+    m = build_model("X/USDT", "1h", df, notes=notes)
+    P, last_t = m["proj"], m["candles"][-1]["time"]
+    assert P["fut_n"] == 30 and P["future"][0] == last_t + 3600 and len(P["future"]) == 30
+    path = P["forecast"]["paths"][0]
+    assert path["style"] == 2 and len(path["data"]) == 21 and path["data"][0]["time"] == last_t
+    assert [l["text"] for l in path["labels"]] == ["ST-B", "SOW", "B 45 %"]
+    assert P["forecast"]["marks"][0]["time"] == last_t + 10 * 3600
+    box = P["entries"]["boxes"][0]
+    assert (box["be"], box["part"]) == (104.0, 103.0) and box["t1"] == last_t + 12 * 3600
+    assert build_model("X/USDT", "1h", df, notes={"text": "x"})["proj"] is None
+    page = (Path(__file__).resolve().parents[1] / "screener" / "interactive.py").read_text()
+    assert "let showZones = false;" in page

@@ -101,7 +101,9 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   du tableau Niveaux. Contenu = structure détectée
   (bornes auto `BH`/`BB`, événements par nom) **+ `notes` JSON** (niveaux `N1…`, zones/mouvements
   `M1…`, événements discrétionnaires, texte ; modèle **`examples/notes_btc_15m_reference.json`**, heures en
-  heure de Paris). `build_model` est pur (testé hors-ligne). CLI : `python -m screener.interactive
+  heure de Paris). Sections `[[entries]]` (`entries_svg` : entrées possibles, boîtes risque/gain, flèches
+  d'hypothèse) et `[[forecast]]` (`forecast_svg` : prospective Wyckoff, plusieurs trajets
+  datés) ; blocs repliables `[[fold: …]]` et sections `###+`. `build_model` est pur (testé hors-ligne). CLI : `python -m screener.interactive
   --symbol BTC/USDT --timeframe 1h --notes notes.json` ou `cli --window --html [--notes]`.
 - `screener/cli.py` — orchestration + sortie tableau/CSV ; `--mtf` → run_mtf,
   `--window [N]` → run_window (table avec colonnes théorie + volume/spread→thèse),
@@ -435,10 +437,44 @@ sans mémo théorie. Procédure :
      auto = bougie dont le high/low vaut le prix, sinon `from` en heure de Paris ; aucune → toute la largeur), `zones` `M1…` (mouvements cités, de/à heure de Paris),
      `events` (id, `name`, `time` heure de Paris, `where`, `verdict` validé/ambigu/non validé/tentative,
      `sense` = colonne « Volume + OI = sens », `theory_of`/`bias` pour le mémo théorie auto) ;
-   - `text` : sections `### 1. Contexte macro (top-down)`, `### 2. Lecture événement par
-     événement` (+ ligne `[[events]]` = le tableau), `### Tierces : CVD / absorption`,
-     `### Tierces : positionnement`, `### 3. Note fractale`, `### 4. Synthèse`,
-     `### 5. Niveaux (justifiés)` (+ ligne `[[levels]]`). Références `{N1}`, `{M2}`, `{SOW}`.
+   - `text` (ordre et pliage validés par Gauthier le 11/12 ; `[[fold: titre]]`…`[[/fold]]` =
+     bloc replié, `###+ Titre` = section repliée, fermés par défaut) :
+     `### 1. Contexte macro (top-down)` — `[[fold: …]]` autour de `[[macro]]` + puces (tendance
+     primaire → ce qui a changé), puis `[[phase]]` **toujours visible** ;
+     `### 2. Lecture événement par événement` — **directement** `[[events]]` (pas de phrase des
+     seuils : ils sont dans « Théorie »), puis `[[fold: Lecture des mouvements (M1 à Mn)]]` ;
+     `###+ Tierces : CVD / absorption`, `###+ Tierces : positionnement`, `###+ 3. Note fractale`
+     (repliées) ; `### 4. Synthèse` (visible) ; `### 5. Entrées possibles` (`[[entries]]`) ;
+     `### 6. Prospective Wyckoff` (`[[forecast]]`) ; `### 7. Niveaux (justifiés)` (`[[levels]]`) ;
+     `### 8. Mouvements` (`[[zones]]`). Dans le tableau des événements, seule la ligne de
+     verdict reste visible ; le texte (sens, pourquoi ce nom, théorie) est replié sous « Détail ».
+     Références `{N1}`, `{M2}`, `{SOW}`.
+   - `entries` (section 5, validée par Gauthier le 11/12) : graphe des **entrées vertes** du
+     garde-fou — dernières bougies + zone « hypothèses », niveaux N cités, bande pour une zone
+     de niveaux serrés (ex. zone UT), et pour chaque entrée une **boîte risque (rouge) / gain
+     (vert)** avec entrée, stop, cible, verdict + note + R, point mort (+1 R) et partiel (+2 R)
+     calculés. **Une flèche noire pointillée par scénario**, partant du dernier cours (`path` =
+     trajet supposé : décalage en bougies, prix) — **scénarios distincts**, pas un trajet
+     enchaîné. **Pas d'entrées rouges** sur ce graphe ni dans la section (elles restent dans le
+     tableau du fil). Sous le graphe : une puce par entrée verte (entrée, stop justifié, cible,
+     verdict, point mort, partiel, condition d'annulation). Écritures fines, sans gras ni halo ;
+     ~60 bougies ; `range` = fenêtre de prix (les bougies hors cadre sont coupées).
+   - `forecast` (section 6, prospective Wyckoff, validée le 11/12) : **plusieurs trajets
+     possibles** depuis le dernier cours, chacun dans le respect d'un schéma Wyckoff (phases B →
+     C → D/E : ST-B, spring / SOW, test, SOS / LPSY…), étiquetés aux points clés, **flèches
+     noires distinguées par le trait** (tirets, pointillés, gris), même lettre que les scénarios
+     de la Synthèse. **Timing explicite** : durée de la Phase A en bougies, repères verticaux de
+     durée de Phase B (2×, 3×, 4× la Phase A, heuristique classique non mesurée) ; horizon ≈ 60
+     bougies. Sous le graphe : une puce par scénario (déroulé daté en heure de Paris, seuils
+     vol× / OI attendus à chaque étape, objectif), puis « Ce qui départagera ». Hypothèses, pas
+     prévisions : le dire. **Trois scénarios**, chacun avec une **probabilité** (`prob`, ex.
+     « 45 % » ; appréciation, non mesurée — le dire), affichée au bout de sa flèche et dans sa
+     puce. **Horizon long : ~120 bougies** (20 jours en 4h), repères 2×, 3×, 4×, 6× la Phase A.
+   - **Voir en grand** (11/12) : les trajets des sections 5 et 6 se tracent aussi sur le
+     **graphe principal** (boutons « Scénarios » / « Entrées » de l'en-tête, ou « Voir en grand »
+     sous chaque figure) : zoom, défilement, temps futurs ; boîtes risque/gain et repères de
+     timing dessinés en surimpression. **Zones M masquées par défaut** sur le graphe principal
+     (bouton « Afficher zones M »).
 2. Générer : `python -m screener.interactive --symbol BTC/USDT --timeframe 2h --no-detect
    --notes notes.json --out <scratchpad>/page.html` (ΔOI coin par événement calculé auto,
    CLV/vol×/spread lus sur la barre, théorie depuis `Thresholds`).
