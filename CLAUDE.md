@@ -109,6 +109,18 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
 - `screener/session.py` — **séance** (week-end / reprise du lundi) : `session_of(ts_utc)`,
   `is_thin`, `session_rvol(df)` (volume ÷ médiane de la même heure UTC en semaine ; le Rvol(20)
   masque le creux du week-end). Usage **quand utile uniquement** : `memos/weekend_btc.md` §7.
+- `screener/guard.py` — **garde-fou avant un trade (A1) + unité de temps de structure (A8)**,
+  issus du post-mortem des shorts du 22/11. `structure_tf(frames, start, end)` : TF où la plage
+  du climax fait ≥ 5 ATR **et** 20–80 bougies (la plus proche de 50 si plusieurs) ;
+  `StructureTF.header()` = ligne d'en-tête, `is_internal(span)` = niveau < 1 ATR de structure.
+  `check_trade(...)` : verdict **vert / orange / rouge** sur 9 points (cadre, niveau, position,
+  séance, stop ≥ 0,5 ATR au-delà de l'invalidation et pas collé à l'extrême 24 h, gain/risque ≥ 2,
+  tentatives ≤ 2, protection du gain (point mort +1 R, partiel +2 R), plan miroir). Rouge = un
+  point critique (cadre, niveau, stop, gain/risque, tentatives) en défaut. Seuils en tête du module.
+- `screener/journal.py` — **journal des trades (A7)** : CSV `journal/trades.csv` (heures de
+  Paris), `add` / `close` / `attempts_today` (→ point « tentatives » du garde-fou) /
+  `weekly_summary`. CLI `python -m screener.journal add|close|list|week`. **Versionné** dans le
+  dépôt (public : choix de Gauthier, 23/11) → commit + push après chaque `add`/`close`.
 - `screener/theory_table.py` — `build_theory_html` : mémo « Mémo théorie » (**HTML
   cliquable**) listant, pour accumulation ET distribution, le rôle de chaque événement et
   ses seuils de validité (vol×, spread ATR, clôture) **+ le comportement d'OI attendu**.
@@ -200,6 +212,25 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   (ex. « le tableau penche distribution, MAIS funding négatif + crowd déjà short = carburant
   haussier latent, la thèse est fragilisée »). Ne jamais tordre les tierces pour forcer le
   consensus : une divergence tierce **est** un signal, pas un bruit à gommer.
+- **Actions A1, A7, A8 ACTIVÉES** (Gauthier, 23/11/2026, après le dossier « Erreurs et takeaways
+  du short du dimanche 22/11 ») :
+  - **A8 — unité de structure déclarée** : en tête de **chaque** analyse et **chaque** suivi
+    (fil ou page), la ligne `structure_tf(...).header()` : TF qui commande + son ATR + la plage de
+    structure. Tout niveau tiré d'une plage < 1 ATR de cette TF est signalé « **niveau interne, ne
+    pas trader seul** ». Les TF basses (5m/15m) restent pour le *timing*, jamais pour fixer seules
+    entrée et stop. **Erreur à ne plus refaire** : 22/11, plage 5 min 60 464–60 965 (501 pts) =
+    0,8 ATR 1h, stops à 0,2–0,3 ATR 1h → balayés par le spring de 03h et la poussée de 04h.
+  - **A1 — garde-fou** : dès que Gauthier annonce une entrée (« je suis short à… », « je veux
+    renforcer ») ou que je propose une entrée, **avant le reste**, une ligne
+    `Garde-fou : VERT/ORANGE/ROUGE (n/9) — en défaut : …` via `guard.check_trade`, puis les points
+    en défaut avec leur valeur et leur seuil, et les prix de protection (point mort +1 R, partiel
+    +2 R). **Rouge = alerte, pas refus** (aide à la décision ; Gauthier tranche) : le dire en tête,
+    sans adoucir. Tentatives lues dans le journal (`journal.attempts_today`). Taille de position :
+    pas tant que le risque par trade n'est pas fixé par Gauthier.
+  - **A7 — journal** : chaque trade annoncé (entrée, stop, sortie) est **noté dans le journal**
+    (`screener.journal`) avec la raison, le verdict du garde-fou à l'entrée et, à la sortie, la
+    leçon. **Bilan hebdomadaire** (`weekly_summary`) proposé à la première analyse ou au premier suivi
+    de la semaine (lundi).
 - **Heure = heure de PARIS, jamais un décalage fixe** (demande de Gauthier, 20/11/2026). CET (UTC+1)
   de fin octobre à fin mars, CEST (UTC+2) l'été : `screener/clock.py` (`fmt`, `label`, `parse`,
   `wall_index`, `wall_sec`). Les données restent en UTC réel ; on convertit à l'affichage et à la
@@ -431,6 +462,65 @@ sans mémo théorie. Procédure :
 - **Par défaut (interactif)** : lien de la page claude.ai (Artifact) + mémo théorie HTML
   (SendUserFile — `memo_theorie.html`).
 - **Format statique (sur demande)** : PNG du graphe (Read inline + SendUserFile) + mémo théorie.
+
+### Texte dans le fil qui accompagne la page (validé par Gauthier, 11/12/2026)
+La page porte le détail. Le texte du fil donne en une lecture **ce qui a changé, le biais, et
+quoi faire à quel prix**. Modèle : réponses « Analyse BTC 4h » des 09, 10 et 11/12/2026.
+
+**Structure, dans cet ordre** (libellés en gras, **jamais de titres `#`/`##`**) :
+1. **Lien de la page** (+ « le mémo théorie est joint » ; à une mise à jour, rappeler que la page
+   précédente garde son lien).
+2. **Unité de structure** : la ligne A8 (`structure_tf(...).header()`), en une phrase.
+3. **Ce qui a changé depuis le JJ/MM** (ou **Séquence** pour une première analyse) : une puce par
+   événement ou mouvement, dans l'ordre du temps. Chaque puce = le fait (prix, heure de Paris
+   avec fuseau) → les chiffres (vol×, CLV, ΔOI coin, delta spot **et** perp, liquidations) →
+   qui agit (grille delta perp × OI, vocabulaire des shorts). Sous-puces si la puce a plusieurs
+   temps. Signaler une cible atteinte et une entrée proposée la veille qui **ne s'est pas
+   déclenchée** (et pourquoi).
+4. **Biais : direction + conviction**, et le **changement de conviction** depuis la dernière
+   analyse (« passe de moyenne à faible »). Puis, en lecture froide :
+   **Ce qui le maintient** / **Ce qui l'affaiblit** ; et la **condition** pour viser la cible
+   suivante (« il faut d'abord une clôture 4h sous … »).
+5. **Pas de trade à <prix>** (si le prix est au milieu) : position dans la plage en %, pourquoi
+   il n'y a pas d'avantage, et ce qui est résistance plutôt que cible.
+6. **Garde-fou sur les entrées possibles** : le tableau ci-dessous, puis une puce par entrée
+   verte (point mort, partiel, condition d'annulation).
+7. **Invalidation / confirmation** du scénario principal, en une ligne chacune (deux clôtures
+   4h au-delà de tel niveau).
+8. **Mémo théorie** : une phrase sur ce qu'il permet de vérifier pour CETTE structure.
+9. Le cas échéant : bilan du journal (lundi), bornes HTF à mettre à jour, branche non fusionnée.
+
+**Principes d'écriture** :
+- Chaque prix cité porte sa raison entre parenthèses **à sa première mention** (« 48 767 (ancien
+  AR) ») ; ensuite le prix seul suffit.
+- Chiffres relus sur les données (dernière bougie en cours = « provisoire »), heure de Paris
+  avec CET/CEST, OI en coin, spot **et** perp, « des shorts sortent / sont liquidés ».
+- Lecture froide : écrire aussi ce qui contredit le biais ; ne jamais arrondir la conviction
+  vers le haut.
+- Pas de répétition entre les blocs ; phrases courtes ; tableau ≤ 4 colonnes ; pas d'emoji.
+
+**Tableau garde-fou des entrées possibles** (A1, calculé avec `guard.check_trade`) :
+
+| Entrée | Stop | Cible | Garde-fou |
+|---|---|---|---|
+| Short sur un retest de 50 642–51 100 (zone de l'UT) : 50 900 | 51 700 | 48 767 | **VERT (9/9)**, 2,67 R |
+| Long dans la zone du plancher : 41 800, seulement sur un test à volume sec ou un spring repris | 40 200 | 46 067 | **VERT (9/9)**, 2,67 R |
+| Long sur l'absorption T3 : 46 300 | 45 050 | 48 767 | **ROUGE** : milieu de plage, 1,97 R |
+| Short sur un retour à 48 767 : 48 600 | au-dessus de l'UT | 46 067 | **ROUGE** : 0,82 R |
+
+Règles du tableau :
+- **Plage et ATR** = ceux de l'unité de structure (A8) ; tentatives lues au journal du jour.
+- **Quatre lignes en général** : les deux entrées aux **bornes** de la plage (short en haut, long
+  en bas), puis les **entrées tentantes au milieu** (sur l'événement du jour, sur le niveau qui
+  vient de casser), calculées aussi pour montrer **pourquoi** elles sont rouges. Vertes d'abord.
+- **Stop** = au-delà de l'invalidation structurelle d'au moins 0,5 ATR (UT, ST, borne), arrondi
+  vers l'extérieur. **Cible** = le premier niveau structurel sur le chemin (pas le plus lointain).
+- **Colonne Garde-fou** : verdict en gras + (n/9) + R à la première cible ; pour un rouge, le
+  point critique en défaut en clair (« milieu de plage », « 0,82 R »). Rouge = alerte, pas refus.
+- Sous le tableau, pour chaque **vert** : stop au point mort (+1 R), partiel (+2 R) et la
+  condition qui fait couper (plan miroir : « clôture 4h au-dessus de 51 100 »). Une condition
+  d'entrée (« seulement sur un test à volume sec ») se met dans la cellule Entrée.
+- Recalculer à chaque mise à jour (l'ATR change) : un setup vert d'hier n'est pas recopié.
 
 ### Corps de l'analyse — sections numérotées dans cet ordre
 
