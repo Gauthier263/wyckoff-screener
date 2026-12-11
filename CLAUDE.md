@@ -463,6 +463,65 @@ sans mémo théorie. Procédure :
   (SendUserFile — `memo_theorie.html`).
 - **Format statique (sur demande)** : PNG du graphe (Read inline + SendUserFile) + mémo théorie.
 
+### Texte dans le fil qui accompagne la page (validé par Gauthier, 11/12/2026)
+La page porte le détail. Le texte du fil donne en une lecture **ce qui a changé, le biais, et
+quoi faire à quel prix**. Modèle : réponses « Analyse BTC 4h » des 09, 10 et 11/12/2026.
+
+**Structure, dans cet ordre** (libellés en gras, **jamais de titres `#`/`##`**) :
+1. **Lien de la page** (+ « le mémo théorie est joint » ; à une mise à jour, rappeler que la page
+   précédente garde son lien).
+2. **Unité de structure** : la ligne A8 (`structure_tf(...).header()`), en une phrase.
+3. **Ce qui a changé depuis le JJ/MM** (ou **Séquence** pour une première analyse) : une puce par
+   événement ou mouvement, dans l'ordre du temps. Chaque puce = le fait (prix, heure de Paris
+   avec fuseau) → les chiffres (vol×, CLV, ΔOI coin, delta spot **et** perp, liquidations) →
+   qui agit (grille delta perp × OI, vocabulaire des shorts). Sous-puces si la puce a plusieurs
+   temps. Signaler une cible atteinte et une entrée proposée la veille qui **ne s'est pas
+   déclenchée** (et pourquoi).
+4. **Biais : direction + conviction**, et le **changement de conviction** depuis la dernière
+   analyse (« passe de moyenne à faible »). Puis, en lecture froide :
+   **Ce qui le maintient** / **Ce qui l'affaiblit** ; et la **condition** pour viser la cible
+   suivante (« il faut d'abord une clôture 4h sous … »).
+5. **Pas de trade à <prix>** (si le prix est au milieu) : position dans la plage en %, pourquoi
+   il n'y a pas d'avantage, et ce qui est résistance plutôt que cible.
+6. **Garde-fou sur les entrées possibles** : le tableau ci-dessous, puis une puce par entrée
+   verte (point mort, partiel, condition d'annulation).
+7. **Invalidation / confirmation** du scénario principal, en une ligne chacune (deux clôtures
+   4h au-delà de tel niveau).
+8. **Mémo théorie** : une phrase sur ce qu'il permet de vérifier pour CETTE structure.
+9. Le cas échéant : bilan du journal (lundi), bornes HTF à mettre à jour, branche non fusionnée.
+
+**Principes d'écriture** :
+- Chaque prix cité porte sa raison entre parenthèses **à sa première mention** (« 48 767 (ancien
+  AR) ») ; ensuite le prix seul suffit.
+- Chiffres relus sur les données (dernière bougie en cours = « provisoire »), heure de Paris
+  avec CET/CEST, OI en coin, spot **et** perp, « des shorts sortent / sont liquidés ».
+- Lecture froide : écrire aussi ce qui contredit le biais ; ne jamais arrondir la conviction
+  vers le haut.
+- Pas de répétition entre les blocs ; phrases courtes ; tableau ≤ 4 colonnes ; pas d'emoji.
+
+**Tableau garde-fou des entrées possibles** (A1, calculé avec `guard.check_trade`) :
+
+| Entrée | Stop | Cible | Garde-fou |
+|---|---|---|---|
+| Short sur un retest de 50 642–51 100 (zone de l'UT) : 50 900 | 51 700 | 48 767 | **VERT (9/9)**, 2,67 R |
+| Long dans la zone du plancher : 41 800, seulement sur un test à volume sec ou un spring repris | 40 200 | 46 067 | **VERT (9/9)**, 2,67 R |
+| Long sur l'absorption T3 : 46 300 | 45 050 | 48 767 | **ROUGE** : milieu de plage, 1,97 R |
+| Short sur un retour à 48 767 : 48 600 | au-dessus de l'UT | 46 067 | **ROUGE** : 0,82 R |
+
+Règles du tableau :
+- **Plage et ATR** = ceux de l'unité de structure (A8) ; tentatives lues au journal du jour.
+- **Quatre lignes en général** : les deux entrées aux **bornes** de la plage (short en haut, long
+  en bas), puis les **entrées tentantes au milieu** (sur l'événement du jour, sur le niveau qui
+  vient de casser), calculées aussi pour montrer **pourquoi** elles sont rouges. Vertes d'abord.
+- **Stop** = au-delà de l'invalidation structurelle d'au moins 0,5 ATR (UT, ST, borne), arrondi
+  vers l'extérieur. **Cible** = le premier niveau structurel sur le chemin (pas le plus lointain).
+- **Colonne Garde-fou** : verdict en gras + (n/9) + R à la première cible ; pour un rouge, le
+  point critique en défaut en clair (« milieu de plage », « 0,82 R »). Rouge = alerte, pas refus.
+- Sous le tableau, pour chaque **vert** : stop au point mort (+1 R), partiel (+2 R) et la
+  condition qui fait couper (plan miroir : « clôture 4h au-dessus de 51 100 »). Une condition
+  d'entrée (« seulement sur un test à volume sec ») se met dans la cellule Entrée.
+- Recalculer à chaque mise à jour (l'ATR change) : un setup vert d'hier n'est pas recopié.
+
 ### Corps de l'analyse — sections numérotées dans cet ordre
 
 **Titre en en-tête** : `ACTIF TF — description courte de la séquence et des dates`
