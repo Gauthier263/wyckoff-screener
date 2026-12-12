@@ -1470,7 +1470,7 @@ function legend(t) {
 }
 chart.subscribeCrosshairMove(p => legend(p && p.time != null ? p.time : null));
 // Clic sur le graphe → la ligne correspondante du panneau :
-//  1) un pointillé de niveau (à ± 6 px, sur sa portion tracée) → sa ligne du tableau Niveaux ;
+//  1) la légende d'un niveau, à droite près de l'axe (pas le pointillé) → sa ligne du tableau Niveaux ;
 //  2) sinon une bougie d'événement (± 1 bougie, clic près de son marqueur) → sa ligne Événements ;
 //  3) sinon un rectangle de zone M (visible) → le passage du texte qui la cite.
 // Ouvre les blocs repliés (<details>) qui contiennent un élément visé.
@@ -1491,17 +1491,30 @@ function goRow(table, id) {
   if (row) { row.scrollIntoView({behavior: 'smooth', block: 'start'});
     row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 1600); }
 }
+// Niveaux : seul un clic sur leur légende à droite (étiquette du niveau près de l'axe des prix)
+// les met en surbrillance et amène le texte à leur ligne ; un clic sur le pointillé ne fait rien.
+function levelAtLegend(x, y) {
+  const plotW = el.clientWidth - chart.priceScale('right').width();
+  const h0 = chart.panes()[0] ? chart.panes()[0].getHeight() : el.clientHeight;
+  if (x < plotW - 70 || y > h0) return null;
+  let best = null;
+  for (const lv of D.levels) {
+    const ly = candles.priceToCoordinate(lv.price); if (ly == null) continue;
+    const d = Math.abs(ly - y); if (d <= 9 && (!best || d < best.d)) best = {lv, d};
+  }
+  return best && best.lv;
+}
+el.addEventListener('click', ev => {
+  const r = el.getBoundingClientRect(), lv = levelAtLegend(ev.clientX - r.left, ev.clientY - r.top);
+  if (lv) goRow('#levels', lv.id);
+});
+el.addEventListener('mousemove', ev => {
+  const r = el.getBoundingClientRect();
+  el.style.cursor = levelAtLegend(ev.clientX - r.left, ev.clientY - r.top) ? 'pointer' : '';
+});
 chart.subscribeClick(p => {
   if (!p || p.time == null) return;
-  if (p.point && p.paneIndex === 0) {
-    let lvBest = null;
-    for (const lv of D.levels) {
-      if (lv.t0 != null && p.time < lv.t0) continue;
-      const y = candles.priceToCoordinate(lv.price); if (y == null) continue;
-      const d = Math.abs(y - p.point.y); if (d <= 6 && (!lvBest || d < lvBest.d)) lvBest = {lv, d};
-    }
-    if (lvBest) { goRow('#levels', lvBest.lv.id); return; }
-  }
+  if (p.point && levelAtLegend(p.point.x, p.point.y)) return;   // clic sur une légende de niveau : traité à part
   const i = idxOf(p.time);
   let best = null;
   for (const e of D.events) {

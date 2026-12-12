@@ -96,9 +96,10 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   au repos (seul l'événement cliqué/survolé en reçoit un) ; bouton « Masquer / Afficher zones M »
   pour les rectangles des mouvements (zone cliquée toujours visible ; choix mémorisé par navigateur). Marqueurs d'événement = nom seul
   (pas de ×vol, lu dans le tableau). **Clic sur une bougie d'événement du graphe (± 1 bougie) →
-  défile jusqu'à sa ligne du tableau** (verdict + sens + théorie), surlignée brièvement. Idem **clic sur
-  un pointillé de niveau** (± 6 px, sur sa portion tracée ; prioritaire sur l'événement) → sa ligne
-  du tableau Niveaux. Contenu = structure détectée
+  défile jusqu'à sa ligne du tableau** (verdict + sens + théorie), surlignée brièvement. Niveaux : **seul un clic sur la
+  légende du niveau à droite** (étiquette près de l'axe des prix) le met en surbrillance et amène
+  le texte à sa ligne du tableau Niveaux ; un clic sur le pointillé au milieu du graphe ne fait
+  rien (12/12). Contenu = structure détectée
   (bornes auto `BH`/`BB`, événements par nom) **+ `notes` JSON** (niveaux `N1…`, zones/mouvements
   `M1…`, événements discrétionnaires, texte ; modèle **`examples/notes_btc_15m_reference.json`**, heures en
   heure de Paris). Sections `[[entries]]` (`entries_svg` : entrées possibles, boîtes risque/gain, flèches

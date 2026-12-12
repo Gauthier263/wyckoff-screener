@@ -271,7 +271,8 @@ python -m screener.theory_table $SP/memo_theorie.html
 **Interactions**
 - Clic sur une référence du texte → le graphe se recentre et surligne.
 - **Clic sur le graphe**, par ordre de priorité :
-  1. un pointillé de niveau (± 6 px, sur sa portion tracée) → sa ligne du tableau Niveaux ;
+  1. la **légende d'un niveau à droite** (étiquette près de l'axe ; pas le pointillé, 12/12) →
+     surbrillance + sa ligne du tableau Niveaux ;
   2. une bougie d'événement (± 1 bougie, près de son marqueur) → sa ligne du tableau Événements ;
   3. un rectangle de zone M visible → le passage du texte qui la cite.
   La cible défile au centre et est surlignée un instant.
