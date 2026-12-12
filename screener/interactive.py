@@ -1019,7 +1019,8 @@ summary{cursor:pointer}
 #nav button.on{border-color:var(--muted);background:var(--hl)}
 #sub{color:var(--muted);font-size:12.5px;margin:10px 0 0}
 .text h3{scroll-margin-top:48px}
-.text li,.text p{scroll-margin-top:var(--navh,110px)}
+.text li,.text p,.text .anc{scroll-margin-top:var(--navh,110px)}
+.text .anc{display:inline-block;width:0;height:1em;vertical-align:top}
 .slot{margin:6px 0 10px;overflow-x:auto}
 .macrofig{margin:8px 0 12px;padding:6px 6px 4px;border:1px solid var(--border);border-radius:6px;background:var(--bg)}
 .macrofig figcaption{font-size:11.5px;color:var(--muted);margin-top:2px}
@@ -1286,14 +1287,14 @@ function drawOverlay() {
         ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.setLineDash([]); };
       ctx.lineWidth = 1; hl(b.entry, tx, []); hl(b.stop, css('--down'), [4, 3]); hl(b.target, css('--up'), [4, 3]);
       if (b.key != null) { ctx.lineWidth = 0.8; hl(b.key, css('--down'), []); ctx.lineWidth = 1; }   // niveau clé du stop : trait fin rouge
-      // légendes au bord droit du graphe, à la hauteur du niveau : la boîte reste lisible
+      // légendes ancrées à la boîte, juste à droite de son bord droit, à la hauteur du niveau
       const lab = (v, dy, t, col) => { const y = Y(v); if (y == null) return; ctx.fillStyle = col;
-        ctx.textAlign = 'right'; ctx.fillText(t, plotW - 52, y + dy); ctx.textAlign = 'left'; };  // à gauche des étiquettes de niveau de l'axe
+        ctx.textAlign = 'left'; ctx.fillText(t, x1 + 6, y + dy); };
       // légendes à droite : nom de l'entrée + note et R, règle du stop, niveau visé
       if (b.name) lab(b.entry, sh ? 13 : -18, b.name, tx);
       lab(b.entry, sh ? (b.name ? 26 : 13) : -5, b.verd, css(b.red ? '--down' : '--up'));
-      if (b.rule) lab(b.stop, sh ? -4 : 12, b.rule, css('--down'));
-      if (b.tgt) lab(b.target, sh ? -4 : 12, b.tgt, css('--up'));
+      if (b.rule) lab(b.stop, 4, b.rule, css('--down'));
+      if (b.tgt) lab(b.target, 4, b.tgt, css('--up'));
     }
   }
   // niveau focalisé : bandeau
@@ -1370,7 +1371,7 @@ function setMode(m) {
       projSeries.push(ls);
     }
     // entrées : une colonne vide à droite des boîtes pour leurs légendes
-    chart.timeScale().setVisibleLogicalRange({from: N - 1 - P.back, to: N - 1 + (P.fut || D.proj.fut_n) + (mode === 'entries' ? 16 : 3)});
+    chart.timeScale().setVisibleLogicalRange({from: N - 1 - P.back, to: N - 1 + (P.fut || D.proj.fut_n) + (mode === 'entries' ? (window.matchMedia('(max-width: 900px)').matches ? 34 : 16) : 3)});
   } else initialView();
   syncProjBtns(); drawScLegend(); requestAnimationFrame(drawOverlay);
 }
@@ -1385,38 +1386,50 @@ function drawScLegend() {
   box.hidden = false;
   const btn = p => `<button data-sc="${esc(p.id)}" class="${mode !== 'entries' && hiddenIds.has(p.id) ? 'off' : ''}${solo === p.id ? ' on' : ''}"
     aria-pressed="${!hiddenIds.has(p.id)}">${esc(p.name || p.id)}</button>`;
-  box.innerHTML = (mode === 'entries' ? `<button data-sc="*" class="${solo ? '' : 'on'}">Toutes</button>` : '')
-    + P.paths.map(btn).join('');
+  box.innerHTML = P.paths.map(btn).join('');
+}
+function showOnly(id) {            // entrées : une seule affichée à la fois
+  solo = id; hiddenIds.clear();
+  (D.proj.entries.paths || []).forEach(p => { if (p.id !== id) hiddenIds.add(p.id); });
+  (D.proj.entries.boxes || []).forEach(b => { if (b.id !== id) hiddenIds.add(b.id); });
+  applyHidden();
 }
 function applyHidden() {
   for (const [id, se] of Object.entries(pathSeries)) se.applyOptions({visible: !hiddenIds.has(id)});
   drawScLegend(); requestAnimationFrame(drawOverlay);
 }
+// Sur téléphone, la page défile sous le graphe collé en haut : on décale de sa hauteur.
+function scrollToEl(el) {
+  if (window.matchMedia('(max-width: 900px)').matches) {
+    const top = el.getBoundingClientRect().top + window.scrollY - document.querySelector('.chartcol').offsetHeight - 8;
+    window.scrollTo({top, behavior: 'smooth'});
+  } else el.scrollIntoView({behavior: 'smooth', block: 'start'});
+}
 function goAnchor(id) {
   const a = document.getElementById('anc-' + id); if (!a) return false;
   const block = a.closest('li, p') || a; openFolds(block);
-  block.scrollIntoView({behavior: 'smooth', block: 'start'});            // début du paragraphe
+  scrollToEl(a);                                                        // au nom de l'entrée
   block.classList.add('flash'); setTimeout(() => block.classList.remove('flash'), 1600); return true;
 }
 function goSection(fig) {          // titre de la section qui contient la figure
   let n = document.querySelector(fig); while (n && n.tagName !== 'H3') n = n.previousElementSibling;
-  if (n) { openFolds(n); n.scrollIntoView({behavior: 'smooth', block: 'start'}); }
+  if (n) { openFolds(n); scrollToEl(n); }
 }
 $('#sclegend').addEventListener('click', ev => { const b = ev.target.closest('button[data-sc]'); if (!b) return;
   const id = b.dataset.sc, P = D.proj[mode];
   if (mode === 'entries') {
-    solo = (id === '*' || solo === id) ? null : id;
-    hiddenIds.clear(); if (solo) P.paths.forEach(p => { if (p.id !== solo) hiddenIds.add(p.id); });
-    applyHidden(); if (solo) goAnchor(solo); else goSection('figure.entriesfig');
+    showOnly(id); goAnchor(id);
   } else {
     if (hiddenIds.has(id)) hiddenIds.delete(id); else hiddenIds.add(id);
     applyHidden(); if (!hiddenIds.has(id)) goAnchor(id);
   }
 });
 $('#fcbtn').onclick = () => { solo = null; hiddenIds.clear(); setMode('forecast'); if (mode) goSection('figure.forecastfig'); };
-$('#enbtn').onclick = () => { solo = null; hiddenIds.clear(); setMode('entries'); if (mode) goSection('figure.entriesfig'); };
+$('#enbtn').onclick = () => { solo = null; hiddenIds.clear(); setMode('entries');
+  if (mode) { const first = (D.proj.entries.boxes[0] || {}).id; if (first) showOnly(first); if (!first || !goAnchor(first)) goSection('figure.entriesfig'); } };
 document.addEventListener('click', ev => { const b = ev.target.closest('.bigbtn'); if (!b) return;
-  if (mode !== b.dataset.mode) setMode(b.dataset.mode);
+  if (mode !== b.dataset.mode) { solo = null; hiddenIds.clear(); setMode(b.dataset.mode);
+    if (mode === 'entries' && D.proj.entries.boxes[0]) showOnly(D.proj.entries.boxes[0].id); }
   if (window.matchMedia('(max-width: 900px)').matches) window.scrollTo({top: 0, behavior: 'smooth'}); });
 syncProjBtns();
 $('#all').onclick = () => chart.timeScale().fitContent();

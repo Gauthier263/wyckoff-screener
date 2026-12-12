@@ -242,7 +242,7 @@ python -m screener.theory_table $SP/memo_theorie.html
 - Boutons « Scénarios » / « Entrées » (et « Voir en grand » sous les figures des sections 5 et 6) :
   trajets, boîtes risque/gain et repères de timing tracés sur le graphe principal.
   Niveaux décisifs et bandes prolongés dans la zone future ; légende : scénarios masquer /
-  afficher, entrées en sélection (une seule affichée) ; un clic fait défiler le texte jusqu'à
+  afficher, entrées en sélection (une seule affichée, la première par défaut) ; un clic fait défiler le texte jusqu'à
   l'ancre `{#ID}` de la puce correspondante.
 
 **Schémas de la section 1**
