@@ -408,7 +408,8 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
             return T(d.idxmin())
         return None
 
-    lv_out = [dict(id=lv["id"], price=float(lv["price"]), price_txt=_fmt_price(float(lv["price"])),
+    lv_out = [dict(id=lv["id"], tag=lv.get("tag") or lv["id"], price=float(lv["price"]),
+                   price_txt=_fmt_price(float(lv["price"])),
                    t0=lv_anchor(lv),
                    label=lv.get("label", ""), reason=lv.get("reason", ""), kind=lv["kind"],
                    color=KIND_COLOR.get(lv["kind"], KIND_COLOR["neutral"]))
@@ -419,7 +420,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
     ev_list = [ev_out(e) for e in events]
 
     refs = {lv["id"]: dict(type="level", color=lv["color"],
-                           chip=f'{lv["id"]} {lv["price_txt"]}') for lv in lv_out}
+                           chip=f'{lv["tag"]} {lv["price_txt"]}') for lv in lv_out}
     refs.update({z["id"]: dict(type="zone", color=z["color"],
                                chip=f'{z["id"]} {z["label"]}'.strip()) for z in zn_out})
     refs.update({e["id"]: dict(type="event", color=e["color"], chip=e["id"]) for e in ev_list})
@@ -438,6 +439,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
         subtitle=notes.get("subtitle", ""), footer=notes.get("footer", ""),
         page_title=notes.get("page_title", ""),
         proj=_projections(notes, df, T(df.index[-1]), step, {lv["id"]: lv for lv in lv_out}),
+        show_oi=bool(notes.get("oi_pane", False)),          # panneau OI retiré par défaut (12/12)
         text_html=render_text(text, refs, thumbs_on=bool(notes.get("thumbs", False))).replace(
             '<div class="slot" data-slot="macro"></div>', macro_svg(notes.get("macro"))).replace(
             '<div class="slot" data-slot="phase"></div>', phase_svg(notes.get("phase"))).replace(
@@ -644,10 +646,13 @@ def _projections(notes: dict, df: pd.DataFrame, last_t: int, step: int,
             if pts:
                 labels.append(dict(time=tt(round(float(pts[-1][0]))), text=tag, pos="aboveBar"))
             paths.append(dict(id=sc.get("id", ""), style=_LINE_STYLE.get(sc.get("style", "dash"), 2),
+                              name=" · ".join(x for x in (tag, sc.get("label", "")) if x),
                               muted=sc.get("style") == "long", data=series(pts, last),
                               labels=sorted(labels, key=lambda l: l["time"])))
             horizon = max([horizon] + [int(round(float(p[0]))) for p in pts])
         out["forecast"] = dict(paths=paths, back=int(fc.get("bars", 60)), fut=max(horizon, int(fc.get("fut", 0))),
+                               levels=[i for i in fc.get("extend", fc.get("levels", [])) if i in levels],
+                               bands=fc.get("bands", []),
                                marks=[dict(time=tt(round(float(m["at"]))), label=m.get("label", ""))
                                       for m in fc.get("marks", [])])
         horizon = max(horizon, int(fc.get("fut", 0)))
@@ -665,8 +670,11 @@ def _projections(notes: dict, df: pd.DataFrame, last_t: int, step: int,
                               tgt=f'cible {st.get("target_label", "")} {_sp(t)}'.replace("  ", " ")))
             if st.get("path"):
                 paths.append(dict(id=st.get("id", ""), style=2, muted=False,
+                                  name=f'{st.get("id", "")} {"short" if st["side"] == "short" else "long"} {_sp(e)}'.strip(),
                                   data=series(st["path"], last), labels=[]))
-        out["entries"] = dict(paths=paths, boxes=boxes, back=int(en.get("bars", 60)), fut=fut)
+        out["entries"] = dict(paths=paths, boxes=boxes, back=int(en.get("bars", 60)), fut=fut,
+                              levels=[i for i in en.get("extend", en.get("levels", [])) if i in levels],
+                              bands=en.get("bands", []))
         horizon = max(horizon, fut)
     out["fut_n"] = horizon
     out["future"] = [tt(k) for k in range(1, horizon + 1)]
@@ -750,7 +758,7 @@ def _mini_chart(df: pd.DataFrame, spec: dict, levels: dict[str, dict], extra: li
     for l in lv:
         y = Y(float(l["price"]))
         o.append(f'<line x1="{L}" x2="{R}" y1="{y:.1f}" y2="{y:.1f}" class="elvl"/>'
-                 f'<text x="{R + 4}" y="{y + 3:.1f}" class="elv">{html.escape(l["id"])} {_sp(float(l["price"]))}</text>')
+                 f'<text x="{R + 4}" y="{y + 3:.1f}" class="elv">{html.escape(l.get("tag") or l["id"])} {_sp(float(l["price"]))}</text>')
     o.append(f'<g clip-path="url(#clip-{cls})">')
     for i, (_, r) in enumerate(d.iterrows()):
         c = "eup" if r["close"] >= r["open"] else "edn"
@@ -954,6 +962,9 @@ header button:focus-visible,#nav button:focus-visible,.ref:focus-visible{outline
 #legend{position:absolute;left:10px;top:6px;z-index:4;font-size:12px;color:var(--muted);
   pointer-events:none;font-variant-numeric:tabular-nums}
 #legend b{color:var(--text);font-weight:600}
+#sclegend{position:absolute;left:10px;top:26px;z-index:5;display:flex;flex-wrap:wrap;gap:4px}
+#sclegend button{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:2px 8px;font-size:12px;cursor:pointer}
+#sclegend button.off{opacity:.45;text-decoration:line-through}
 aside{border-left:1px solid var(--border);background:var(--panel);overflow-y:auto;padding:4px 16px 24px}
 aside h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
   margin:18px 0 6px}
@@ -1092,7 +1103,7 @@ td.why details.evd>summary{color:var(--muted)}
         <button id="theme" title="Thème clair / sombre">◐</button>
       </div>
     </header>
-    <div id="chartwrap"><div id="chart"></div><canvas id="overlay"></canvas><div id="legend"></div></div>
+    <div id="chartwrap"><div id="chart"></div><canvas id="overlay"></canvas><div id="legend"></div><div id="sclegend" hidden></div></div>
   </div>
   <aside>
     <nav id="nav"></nav>
@@ -1146,7 +1157,7 @@ const vol = chart.addSeries(LW.HistogramSeries, {priceFormat: {type: 'volume'}, 
 const volMa = chart.addSeries(LW.LineSeries, {lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false}, 1);
 volMa.setData(D.vol_ma);
 let oiSeries = null;
-if (D.oi.length) {
+if (D.oi.length && D.show_oi) {
   oiSeries = chart.addSeries(LW.CandlestickSeries, {borderVisible: false, priceLineVisible: false,
     priceFormat: {type: 'price', precision: 3, minMove: 0.001}, title: 'OI ' + D.oi_unit}, 2);
   oiSeries.setData(D.oi);
@@ -1167,7 +1178,7 @@ function levelData(lv, a, b) {
 }
 for (const lv of D.levels) {
   const ls = chart.addSeries(LW.LineSeries, {color: lv.color, lineWidth: 1, lineStyle: LW.LineStyle.Dashed,
-    priceLineVisible: false, lastValueVisible: true, title: lv.id, crosshairMarkerVisible: false,
+    priceLineVisible: false, lastValueVisible: true, title: lv.tag, crosshairMarkerVisible: false,
     pointMarkersVisible: false, autoscaleInfoProvider: () => null, priceFormat}, 0);
   ls.setData(levelData(lv, D.candles[0].time, D.candles[D.candles.length - 1].time));
   plines[lv.id] = ls;
@@ -1233,8 +1244,15 @@ function drawOverlay() {
     for (const m of (P.marks || [])) { const x = ts.timeToCoordinate(m.time); if (x == null) continue;
       ctx.strokeStyle = mu; ctx.setLineDash([2, 4]); ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, bottom); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = mu; ctx.fillText(m.label, x + 3, 40); }
+      ctx.fillStyle = mu; ctx.fillText(m.label, x + 3, 64); }
+    for (const bd of (P.bands || [])) {
+      const xa = ts.timeToCoordinate(D.candles[N - 1].time), xb = ts.timeToCoordinate(D.proj.future[D.proj.future.length - 1]);
+      const ya = candles.priceToCoordinate(bd.hi), yb = candles.priceToCoordinate(bd.lo);
+      if (xa != null && xb != null && ya != null && yb != null) { ctx.fillStyle = 'rgba(239,83,80,.10)'; ctx.fillRect(xa, ya, xb - xa, yb - ya);
+        ctx.fillStyle = mu; ctx.fillText(bd.label || '', xa + 4, ya - 3); }
+    }
     for (const b of (P.boxes || [])) {
+      if (hiddenIds.has(b.id)) continue;
       const x0 = ts.timeToCoordinate(b.t0), x1 = ts.timeToCoordinate(b.t1); if (x0 == null || x1 == null) continue;
       const Y = v => candles.priceToCoordinate(v), sh = b.side === 'short';
       const box = (a, c, col) => { const y0 = Y(Math.max(a, c)), y1 = Y(Math.min(a, c)); if (y0 == null || y1 == null) return;
@@ -1294,7 +1312,7 @@ document.addEventListener('mouseover', ev => {
 $('#fit').onclick = () => { candles.applyOptions({autoscaleInfoProvider: undefined}); setFocus(null, false);
   if (mode) setMode(mode); else initialView(); };
 // ---------------- Trajets en grand (entrées / prospective) sur le graphe principal ----------------
-const projSeries = []; let futAxis = null;
+const projSeries = []; let futAxis = null; const hiddenIds = new Set(); let pathSeries = {};
 function clearProj() { projSeries.forEach(x => chart.removeSeries(x)); projSeries.length = 0;
   if (futAxis) { chart.removeSeries(futAxis); futAxis = null; } }
 function syncProjBtns() {
@@ -1303,12 +1321,18 @@ function syncProjBtns() {
     b.classList.toggle('on', mode === m); }
 }
 function setMode(m) {
-  mode = mode === m ? null : m; clearProj();
+  mode = mode === m ? null : m; clearProj(); pathSeries = {};
   if (mode && D.proj && D.proj[mode]) {
     const P = D.proj[mode];
     futAxis = chart.addSeries(LW.LineSeries, {lineVisible: false, priceLineVisible: false, lastValueVisible: false,
       crosshairMarkerVisible: false, pointMarkersVisible: false, autoscaleInfoProvider: () => null}, 0);
     futAxis.setData(D.proj.future.map(t => ({time: t})));
+    const tEnd = D.proj.future[D.proj.future.length - 1], tNow = D.candles[N - 1].time;
+    for (const id of (P.levels || [])) { const lv = D.levels.find(l => l.id === id); if (!lv) continue;
+      const ext = chart.addSeries(LW.LineSeries, {color: lv.color, lineWidth: 1, lineStyle: LW.LineStyle.Dashed,
+        priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, pointMarkersVisible: false,
+        autoscaleInfoProvider: () => null}, 0);
+      ext.setData([{time: tNow, value: lv.price}, {time: tEnd, value: lv.price}]); projSeries.push(ext); }
     for (const p of P.paths) {
       const ls = chart.addSeries(LW.LineSeries, {color: css(p.muted ? '--muted' : '--text'), lineWidth: 2,
         lineStyle: p.style, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
@@ -1316,12 +1340,25 @@ function setMode(m) {
       ls.setData(p.data);
       if (p.labels.length) LW.createSeriesMarkers(ls, p.labels.map(l => ({time: l.time, position: l.pos,
         color: css('--text'), shape: 'circle', size: 0.4, text: l.text})));
+      ls.applyOptions({visible: !hiddenIds.has(p.id)}); pathSeries[p.id] = ls;
       projSeries.push(ls);
     }
     chart.timeScale().setVisibleLogicalRange({from: N - 1 - P.back, to: N - 1 + (P.fut || D.proj.fut_n) + 3});
   } else initialView();
-  syncProjBtns(); requestAnimationFrame(drawOverlay);
+  syncProjBtns(); drawScLegend(); requestAnimationFrame(drawOverlay);
 }
+// Légende des trajets : un bouton par scénario / entrée pour le masquer ou l'afficher.
+function drawScLegend() {
+  const box = $('#sclegend'), P = mode && D.proj && D.proj[mode];
+  if (!P) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  box.innerHTML = P.paths.map(p => `<button data-sc="${esc(p.id)}" class="${hiddenIds.has(p.id) ? 'off' : ''}"
+    aria-pressed="${!hiddenIds.has(p.id)}">${esc(p.name || p.id)}</button>`).join('');
+}
+$('#sclegend').addEventListener('click', ev => { const b = ev.target.closest('button[data-sc]'); if (!b) return;
+  const id = b.dataset.sc; if (hiddenIds.has(id)) hiddenIds.delete(id); else hiddenIds.add(id);
+  if (pathSeries[id]) pathSeries[id].applyOptions({visible: !hiddenIds.has(id)});
+  drawScLegend(); requestAnimationFrame(drawOverlay); });
 $('#fcbtn').onclick = () => setMode('forecast');
 $('#enbtn').onclick = () => setMode('entries');
 document.addEventListener('click', ev => { const b = ev.target.closest('.bigbtn'); if (!b) return;
@@ -1383,6 +1420,7 @@ function goText(id) {
 function goRow(table, id) {
   setFocus(id, false);
   const row = document.querySelector(`${table} tr.row[data-ref="${CSS.escape(id)}"]`);
+  if (row) openFolds(row);
   if (row) { row.scrollIntoView({behavior: 'smooth', block: 'start'});
     row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 1600); }
 }
@@ -1418,7 +1456,7 @@ chart.subscribeClick(p => {
 
 // ---------------- Tables ----------------
 $('#levels tbody').innerHTML = D.levels.map(l => `<tr class="row" data-ref="${esc(l.id)}">
-  <td><button class="ref sq" data-ref="${esc(l.id)}">${esc(l.id)}</button> ${esc(l.label)}</td>
+  <td><button class="ref sq" data-ref="${esc(l.id)}">${esc(l.tag)}</button> ${esc(l.label)}</td>
   <td class="num"><b>${esc(l.price_txt)}</b></td><td class="why">${esc(l.reason)}</td></tr>`).join('')
   || '<tr><td colspan="3" class="why">—</td></tr>';
 if (D.zones.length) {
@@ -1479,7 +1517,7 @@ document.querySelectorAll('.thumb[data-zone]').forEach(box => {
   for (const lv of D.levels) if (lv.price >= lo - m && lv.price <= hi + m) {
     const d = levelData(lv, sub[0].time, sub[sub.length - 1].time); if (!d.length) continue;
     tc.addSeries(LW.LineSeries, {color: lv.color, lineWidth: 1, lineStyle: LW.LineStyle.Dashed, priceLineVisible: false,
-      lastValueVisible: false, crosshairMarkerVisible: false, pointMarkersVisible: false, title: lv.id,
+      lastValueVisible: false, crosshairMarkerVisible: false, pointMarkersVisible: false, title: lv.tag,
       autoscaleInfoProvider: () => null}).setData(d);
   }
   const ev = D.events.filter(e => e.time >= sub[0].time && e.time <= sub[sub.length - 1].time);

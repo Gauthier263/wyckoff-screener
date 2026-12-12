@@ -141,10 +141,10 @@ comportements de rendu que la page d'analyse ; seul le contenu est allégé.
 | `view` | `{"from": "JJ/MM HH:MM", "to": "JJ/MM HH:MM"}` | Vue initiale ≥ 80 bougies |
 | `macro` | `{"points": [{"date", "price", "label"}…], "lines": [{"price", "label"}], "caption"}` | Sommets / creux de la tendance primaire jusqu'au prix actuel (dernier point). Placé par `[[macro]]` en tête de la section 1 |
 | `phase` | `{"tf", "title", "points": [{"label", "price", "date"}…], "range": {"hi", "lo"}, "phases": [{"from", "to", "label"}], "caption"}` | Épisode Wyckoff à l'échelle intermédiaire ; `from`/`to` = indices de points ; dernier point = « ici ». Placé par `[[phase]]` à la fin de la section 1 |
-| `levels[]` | `id` N1…, `price`, `label`, `reason`, `kind`, `from` (optionnel) | `reason` obligatoire (pourquoi ce niveau). Ancrage du pointillé : voir §7 |
+| `levels[]` | `id` N1…, `tag` (événement qui cause le niveau : AR, UT, SC… ; affiché à la place de l'ID), `price`, `label`, `reason`, `kind`, `from` (optionnel) | `reason` obligatoire (pourquoi ce niveau). Ancrage du pointillé : voir §7 |
 | `zones[]` | `id` M1…, `from`, `to`, `label`, `reason`, `kind` | Un mouvement cité = une zone. `reason` chiffrée (prix %, OI %, liq, foule, volume) |
 | `events[]` | `id`, `name`, `time`, `where` (high/low), `kind`, `verdict`, `sense`, `theory_of` + `bias` **ou** `theory` ; pour un libellé maison : `full` + `naming` | Voir « Règles des événements » ci-dessous |
-| `forecast` | `{"bars", "fut", "range": [lo, hi], "levels", "bands", "marks": [{"at", "label"}], "scenarios": [{"id", "label", "prob", "style": "dash\|dot\|long\|solid", "points": [[décalage, prix, "étiquette"]…]}], "caption"}` | Graphe de la section 6 (`[[forecast]]`) : trajets Wyckoff depuis le dernier cours, flèches noires distinguées par le trait, repères de timing (multiples de la Phase A) ; `prob` = probabilité appréciée (non mesurée) ; horizon ~120 bougies ; tracé aussi en grand sur le graphe principal (bouton « Scénarios ») |
+| `forecast` | `{"bars", "fut", "range": [lo, hi], "levels", "bands", "marks": [{"at", "label"}], "scenarios": [{"id", "label", "prob", "style": "dash\|dot\|long\|solid", "points": [[décalage, prix, "étiquette"]…]}], "caption"}` | Graphe de la section 5 (`[[forecast]]`) : trajets Wyckoff depuis le dernier cours, flèches noires distinguées par le trait, repères de timing (multiples de la Phase A) ; `prob` = probabilité appréciée (non mesurée) ; horizon ~120 bougies ; tracé aussi en grand sur le graphe principal (bouton « Scénarios ») |
 | `entries` | `{"bars", "fut", "levels": [IDs], "bands": [{"lo", "hi", "label"}], "setups": [{"id", "side", "entry", "stop", "target", "verdict", "score", "r", "target_label", "path": [[décalage, prix]…]}], "caption"}` | Graphe de la section 6 (`[[entries]]`) : entrées **vertes** seulement, une flèche noire par scénario depuis le dernier cours ; point mort / partiel calculés |
 | `text` | Les sections, en mini-markdown | Voir §5 |
 | `footer` | La phrase « mémo théorie » propre à cette structure | Obligatoire |
@@ -187,10 +187,10 @@ page (titres, emplacement des schémas et des tableaux, navigation).
 ###+ Tierces : positionnement            replié ; synthèse en sens commun + « Lecture froide » (risque)
 ###+ 3. Note fractale                    replié ; échelle locale / échelles supérieures / confluence ou divergence
 ### 4. Synthèse                          visible ; séquence, scénarios, biais + conviction, verdict
-### 5. Entrées possibles                 [[entries]] + une puce par entrée verte
-### 6. Prospective Wyckoff               [[forecast]] + timing + une puce par scénario + « Ce qui départagera »
-### 7. Niveaux (justifiés)               [[levels]] (le tableau) + stop, cibles, invalidation
-### 8. Mouvements                        [[zones]]
+### 5. Prospective Wyckoff               [[forecast]] + timing + une puce par scénario + « Ce qui départagera »
+### 6. Entrées possibles                 [[entries]] + une puce par entrée verte
+###+ 7. Niveaux (justifiés)              replié ; [[levels]] (le tableau) + stop, cibles, invalidation
+###+ 8. Mouvements                       replié ; [[zones]]
 ```
 
 Les titres `###` deviennent la barre de navigation : garder des titres courts avant la
@@ -227,7 +227,8 @@ python -m screener.theory_table $SP/memo_theorie.html
 - Références et tableaux sans pastille de couleur (la couleur vit sur le graphe).
 
 **Graphe**
-- Lightweight Charts : prix / volume + vol MA / **OI coin en bougies**, même TF, zoom/pan.
+- Lightweight Charts : prix / volume + vol MA, même TF, zoom/pan. **Pas de panneau OI** depuis le 12/12
+  (`"oi_pane": true` dans les notes pour le remettre) ; le ΔOI reste dans le tableau et la légende.
 - **Panneau du cours agrandi**, volume et OI réduits (rapport 4.6 / 0.8 / 1.0).
 - **Pas de ligne pointillée du dernier prix** (seule l'étiquette d'axe reste).
 - Niveaux = **pointillés qui partent de leur bougie d'origine** (sommet ou creux), hors
@@ -240,6 +241,8 @@ python -m screener.theory_table $SP/memo_theorie.html
   toujours visible ; choix mémorisé par navigateur).
 - Boutons « Scénarios » / « Entrées » (et « Voir en grand » sous les figures des sections 5 et 6) :
   trajets, boîtes risque/gain et repères de timing tracés sur le graphe principal.
+  Niveaux décisifs et bandes prolongés dans la zone future ; légende cliquable pour masquer /
+  afficher chaque scénario ou entrée.
 
 **Schémas de la section 1**
 - **Schéma de tendance macro** (`[[macro]]`) : sommets / creux de la tendance primaire,
