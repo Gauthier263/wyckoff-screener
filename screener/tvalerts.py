@@ -8,7 +8,8 @@ alert() »). Aucun niveau à saisir.
 Format : ``WY1;TF=240;AR=48767;S1 short=50642-51100;Invalidation=51100>`` (cf. le script).
 Contenu, depuis les notes :
 - ``alerts.levels`` (IDs de niveaux ; défaut : ``entries.levels``) → niveaux franchis en clôture ;
-- ``alerts.zones`` ``[{"id", "lo", "hi"}]`` (défaut : ``zone`` des entrées vertes) → zones d'entrée ;
+- ``alerts.zones`` ``[{"id", "lo", "hi"}]`` (défaut : ``zone`` de chaque entrée, les rouges
+  marquées « rouge » dans le message) → zones d'entrée ;
 - ``alerts.rules`` ``[{"name", "price", "dir": "above"|"below"}]`` → 2 clôtures au-delà.
 """
 from __future__ import annotations
@@ -58,10 +59,11 @@ def alert_code(notes: dict, levels: dict[str, dict], timeframe: str) -> str:
         if lv:
             parts.append(f"{_name(lv.get('tag') or lv['id'])}={_px(lv['price'])}")
     zones = spec.get("zones")
-    if zones is None:
-        zones = [dict(id=f'{st.get("id", "")} {st.get("side", "")}'.strip(), lo=min(st["zone"]), hi=max(st["zone"]))
-                 for st in entries.get("setups", [])
-                 if st.get("zone") and not str(st.get("verdict", "")).upper().startswith("ROUGE")]
+    if zones is None:                      # toutes les entrées qui ont une zone ; les rouges marquées
+        zones = [dict(id=" ".join(x for x in (st.get("id", ""), st.get("side", ""),
+                                               "rouge" if str(st.get("verdict", "")).upper().startswith("ROUGE") else "") if x),
+                      lo=min(st["zone"]), hi=max(st["zone"]))
+                 for st in entries.get("setups", []) if st.get("zone")]
     for z in zones:
         parts.append(f"{_name(z['id'])}={_px(z['lo'])}-{_px(z['hi'])}")
     for r in spec.get("rules", []):
