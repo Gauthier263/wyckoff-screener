@@ -433,7 +433,10 @@ sans mémo théorie. Procédure :
    - `title` (en-tête canonique `ACTIF TF — séquence et dates`), `page_title` (nom court de
      l'onglet, 2-4 mots), `subtitle` (sources + fenêtre), `bias` (cadre pour la théorie auto),
      `view` (`from`/`to` en heure de Paris : fenêtre initiale ≥ 80 bougies), `footer` (phrase mémo théorie) ;
-   - `levels` `N1…` (prix + `reason` obligatoire ; le pointillé part de la bougie d'origine :
+   - `levels` `N1…` (prix + `reason` obligatoire + **`tag` = l'événement qui cause le niveau**
+     — « AR », « UT », « SC », « ST », « PS », « CP », « Milieu »… — affiché à la place de l'ID
+     sur le graphe, dans les tableaux et les références ; l'ID `N…` reste interne, 12/12 ;
+     le pointillé part de la bougie d'origine :
      auto = bougie dont le high/low vaut le prix, sinon `from` en heure de Paris ; aucune → toute la largeur), `zones` `M1…` (mouvements cités, de/à heure de Paris),
      `events` (id, `name`, `time` heure de Paris, `where`, `verdict` validé/ambigu/non validé/tentative,
      `sense` = colonne « Volume + OI = sens », `theory_of`/`bias` pour le mémo théorie auto) ;
@@ -474,7 +477,11 @@ sans mémo théorie. Procédure :
      **graphe principal** (boutons « Scénarios » / « Entrées » de l'en-tête, ou « Voir en grand »
      sous chaque figure) : zoom, défilement, temps futurs ; boîtes risque/gain et repères de
      timing dessinés en surimpression. **Zones M masquées par défaut** sur le graphe principal
-     (bouton « Afficher zones M »).
+     (bouton « Afficher zones M »). En vue « Scénarios » / « Entrées » (12/12) : les **niveaux
+     décisifs** des trajets (`levels` de la section, ou `extend`) et les bandes sont **prolongés**
+     dans la zone future ; une **légende cliquable masque / affiche chaque scénario** (et chaque
+     entrée). **Pas de panneau OI** sur le graphe interactif (12/12 ; `"oi_pane": true` pour le
+     remettre) : l'OI reste lu dans le tableau des événements (ΔOI), le texte et la légende.
 2. Générer : `python -m screener.interactive --symbol BTC/USDT --timeframe 2h --no-detect
    --notes notes.json --out <scratchpad>/page.html` (ΔOI coin par événement calculé auto,
    CLV/vol×/spread lus sur la barre, théorie depuis `Thresholds`).

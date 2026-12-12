@@ -286,3 +286,22 @@ def test_projections_on_main_chart_and_zones_hidden_by_default():
     assert build_model("X/USDT", "1h", df, notes={"text": "x"})["proj"] is None
     page = (Path(__file__).resolve().parents[1] / "screener" / "interactive.py").read_text()
     assert "let showZones = false;" in page
+
+
+def test_level_tags_oi_pane_off_and_extended_levels():
+    """Niveau nommé par l'événement qui le cause (`tag`) ; panneau OI retiré par défaut ;
+    niveaux décisifs prolongés et noms des trajets pour la légende masquer / afficher."""
+    df = _df()
+    notes = {"text": "Plafond {N3}.",
+             "levels": [{"id": "N3", "tag": "AR", "price": 103.0, "reason": "r"}],
+             "forecast": {"levels": ["N3"], "bands": [{"lo": 100, "hi": 101, "label": "Zone UT"}],
+                          "scenarios": [{"id": "B", "prob": "45 %", "label": "Redistribution",
+                                         "points": [[5, 98, ""]]}]}}
+    m = build_model("X/USDT", "1h", df, notes=notes)
+    lv = next(l for l in m["levels"] if l["id"] == "N3")
+    assert lv["tag"] == "AR" and ">AR 103" in m["text_html"]
+    assert m["show_oi"] is False
+    assert build_model("X/USDT", "1h", df, notes={**notes, "oi_pane": True})["show_oi"] is True
+    f = m["proj"]["forecast"]
+    assert f["levels"] == ["N3"] and f["bands"][0]["label"] == "Zone UT"
+    assert f["paths"][0]["name"] == "B 45 % · Redistribution"
