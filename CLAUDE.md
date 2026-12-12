@@ -124,6 +124,11 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   Paris), `add` / `close` / `attempts_today` (→ point « tentatives » du garde-fou) /
   `weekly_summary`. CLI `python -m screener.journal add|close|list|week`. **Versionné** dans le
   dépôt (public : choix de Gauthier, 23/11) → commit + push après chaque `add`/`close`.
+- `screener/tvalerts.py` + `tradingview/wyckoff_alertes.pine` — **alertes TradingView** (12/12) :
+  script Pine **fixe**, installé une fois ; à chaque analyse la page donne un **code d'alertes**
+  d'une ligne (`alert_code` : niveaux par `tag`, zones de toutes les entrées — rouges marquées —, règles « 2 clôtures »)
+  avec un bouton « Copier », à coller dans l'indicateur, puis **une seule alerte** à recréer
+  (« Tout appel de fonction alert() »). Pas d'API TradingView : rien n'est posé à sa place.
 - `screener/theory_table.py` — `build_theory_html` : mémo « Mémo théorie » (**HTML
   cliquable**) listant, pour accumulation ET distribution, le rôle de chaque événement et
   ses seuils de validité (vol×, spread ATR, clôture) **+ le comportement d'OI attendu**.
@@ -461,7 +466,9 @@ sans mémo théorie. Procédure :
      trajet supposé : décalage en bougies, prix) — **scénarios distincts**, pas un trajet
      enchaîné. **Pas d'entrées rouges** sur ce graphe ni dans la section (elles restent dans le
      tableau du fil). Sous le graphe : une puce par entrée verte (entrée, stop justifié, cible,
-     verdict, point mort, partiel, condition d'annulation). Écritures fines, sans gras ni halo ;
+     verdict, point mort, partiel, condition d'annulation), puis le bloc **`[[alerts]]`**
+     (alertes TradingView : `alerts.levels` / `alerts.zones` / `alerts.rules`, `zone` de chaque
+     entrée, vertes et rouges ; bouton « Copier le code d'alertes », script Pine replié). Écritures fines, sans gras ni halo ;
      ~60 bougies ; `range` = fenêtre de prix (les bougies hors cadre sont coupées).
    - `forecast` (section 5, prospective Wyckoff, validée le 11/12) : **plusieurs trajets
      possibles** depuis le dernier cours, chacun dans le respect d'un schéma Wyckoff (phases B →

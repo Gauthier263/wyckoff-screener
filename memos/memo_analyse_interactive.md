@@ -146,6 +146,7 @@ comportements de rendu que la page d'analyse ; seul le contenu est allégé.
 | `events[]` | `id`, `name`, `time`, `where` (high/low), `kind`, `verdict`, `sense`, `theory_of` + `bias` **ou** `theory` ; pour un libellé maison : `full` + `naming` | Voir « Règles des événements » ci-dessous |
 | `forecast` | `{"bars", "fut", "range": [lo, hi], "levels", "bands", "marks": [{"at", "label"}], "scenarios": [{"id", "label", "prob", "style": "dash\|dot\|long\|solid", "points": [[décalage, prix, "étiquette"]…]}], "caption"}` | Graphe de la section 5 (`[[forecast]]`) : trajets Wyckoff depuis le dernier cours, flèches noires distinguées par le trait, repères de timing (multiples de la Phase A) ; `prob` = probabilité appréciée (non mesurée) ; horizon ~120 bougies ; tracé aussi en grand sur le graphe principal (bouton « Scénarios ») |
 | `entries` | `{"bars", "fut", "levels": [IDs], "bands": [{"lo", "hi", "label"}], "atr", "setups": [{"id", "side", "entry", "stop", "target", "verdict", "score", "r", "name", "target_label", "stop_level", "box": [début, fin], "main_only", "path": [[décalage, prix]…]}], "caption"}` | Graphe de la section 6 (`[[entries]]`) : entrées **vertes** seulement, une flèche noire par scénario depuis le dernier cours ; point mort / partiel calculés |
+| `alerts` | `{"levels": [IDs], "zones": [{"id", "lo", "hi"}], "rules": [{"name", "price", "dir": "above\|below"}]}` ; défauts : `entries.levels` et `zone` de chaque entrée (rouges marquées « rouge ») | Bloc `[[alerts]]` (fin de la section 6) : code d'alertes TradingView + bouton « Copier » ; script Pine fixe replié (installation unique) |
 | `text` | Les sections, en mini-markdown | Voir §5 |
 | `footer` | La phrase « mémo théorie » propre à cette structure | Obligatoire |
 
@@ -188,7 +189,7 @@ page (titres, emplacement des schémas et des tableaux, navigation).
 ###+ 3. Note fractale                    replié ; échelle locale / échelles supérieures / confluence ou divergence
 ### 4. Synthèse                          visible ; séquence, scénarios, biais + conviction, verdict
 ### 5. Prospective Wyckoff               [[forecast]] + timing + une puce par scénario + « Ce qui départagera »
-### 6. Entrées possibles                 [[entries]] + une puce par entrée verte
+### 6. Entrées possibles                 [[entries]] + une puce par entrée (vertes, puis rouges) + [[alerts]]
 ###+ 7. Niveaux (justifiés)              replié ; [[levels]] (le tableau) + stop, cibles, invalidation
 ###+ 8. Mouvements                       replié ; [[zones]]
 ```
