@@ -480,7 +480,13 @@ sans mémo théorie. Procédure :
      (bouton « Afficher zones M »). En vue « Scénarios » / « Entrées » (12/12) : les **niveaux
      décisifs** des trajets (`levels` de la section, ou `extend`) et les bandes sont **prolongés**
      dans la zone future ; une **légende cliquable masque / affiche chaque scénario** (et chaque
-     entrée). **Pas de panneau OI** sur le graphe interactif (12/12 ; `"oi_pane": true` pour le
+     entrée). Boîtes d'entrée sur le graphe principal (12/12) : **seulement la note et le
+     multiple R** (pas de prix d'entrée, ni point mort ni partiel) ; le **niveau clé qui fixe le
+     stop** (`stop_level`, ex. UT) est tracé en trait plein et le stop porte sa règle (« stop =
+     UT + 0,5 ATR », `atr` de la section) ; les **entrées rouges** du tableau du fil y sont aussi
+     (`main_only: true` : graphe principal seulement, pas la figure de la section) ; `box` =
+     [début, fin] en bougies pour décaler les boîtes. Noms de niveaux = `tag` partout (cible
+     comprise), jamais N1…. **Pas de panneau OI** sur le graphe interactif (12/12 ; `"oi_pane": true` pour le
      remettre) : l'OI reste lu dans le tableau des événements (ΔOI), le texte et la légende.
 2. Générer : `python -m screener.interactive --symbol BTC/USDT --timeframe 2h --no-detect
    --notes notes.json --out <scratchpad>/page.html` (ΔOI coin par événement calculé auto,

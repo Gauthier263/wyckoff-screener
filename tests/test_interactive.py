@@ -305,3 +305,25 @@ def test_level_tags_oi_pane_off_and_extended_levels():
     f = m["proj"]["forecast"]
     assert f["levels"] == ["N3"] and f["bands"][0]["label"] == "Zone UT"
     assert f["paths"][0]["name"] == "B 45 % · Redistribution"
+
+
+def test_entry_boxes_key_level_rule_and_red_on_main_chart_only():
+    """Boîtes du graphe principal : niveau clé du stop + règle en ATR, note et R seuls ;
+    entrées rouges (`main_only`) sur le graphe principal mais pas sur la figure ; cible nommée
+    par le `tag` du niveau."""
+    df = _df()
+    notes = {"text": "[[entries]]",
+             "levels": [{"id": "N1", "tag": "UT", "price": 105.5, "reason": "r"},
+                        {"id": "N3", "tag": "AR", "price": 102.0, "reason": "r"}],
+             "entries": {"atr": 1.0, "fut": 12, "setups": [
+                 {"id": "S1", "side": "short", "entry": 105.0, "stop": 106.0, "target": 102.0,
+                  "verdict": "VERT", "score": "9/9", "r": "3 R", "target_label": "N3", "stop_level": "N1"},
+                 {"id": "R2", "side": "short", "entry": 103.0, "stop": 106.0, "target": 101.0,
+                  "verdict": "ROUGE", "r": "0,7 R", "stop_level": "N1", "main_only": True, "box": [1, 5]}]}}
+    m = build_model("X/USDT", "1h", df, notes=notes)
+    b1, b2 = m["proj"]["entries"]["boxes"]
+    assert b1["key"] == 105.5 and b1["key_tag"] == "UT" and b1["rule"] == "stop = UT + 0,5 ATR"
+    assert b1["verd"] == "VERT 9/9 · 3 R" and "head" not in b1 and b2["red"] is True
+    assert b2["t0"] == m["candles"][-1]["time"] + 3600
+    h = m["text_html"]
+    assert "cible AR" in h and "N3" not in h and "R2" not in h

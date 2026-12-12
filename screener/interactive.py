@@ -662,15 +662,25 @@ def _projections(notes: dict, df: pd.DataFrame, last_t: int, step: int,
         for st in en["setups"]:
             e, s_, t = float(st["entry"]), float(st["stop"]), float(st["target"])
             _, be, part = _risk_marks(st["side"], e, s_)
+            b0, b1 = st.get("box", [round(fut * 0.32), fut])
+            # niveau clé qui fixe le stop (invalidation) et règle de marge en ATR
+            kl = levels.get(st.get("stop_level", ""))
+            rule = ""
+            if kl:
+                gap = abs(s_ - float(kl["price"]))
+                rule = (f'stop = {kl["tag"]} {"+" if st["side"] == "short" else "−"} '
+                        + (f'{gap / float(en["atr"]):.1f}'.replace(".", ",") + " ATR" if en.get("atr") else _sp(gap)))
             boxes.append(dict(id=st.get("id", ""), side=st["side"], entry=e, stop=s_, target=t,
-                              be=be, part=part, t0=tt(round(fut * 0.32)), t1=tt(fut),
-                              head=f'{st.get("id", "")} {"SHORT" if st["side"] == "short" else "LONG"} {_sp(e)}'.strip(),
+                              be=be, part=part, t0=tt(b0), t1=tt(b1),
+                              red=str(st.get("verdict", "")).upper().startswith("ROUGE"),
+                              key=float(kl["price"]) if kl else None, key_tag=kl["tag"] if kl else "",
+                              key_color=kl["color"] if kl else "", rule=rule,
                               verd=" · ".join(x for x in (f'{st.get("verdict", "")} {st.get("score", "")}'.strip(),
-                                                          st.get("r", "")) if x),
-                              tgt=f'cible {st.get("target_label", "")} {_sp(t)}'.replace("  ", " ")))
+                                                          st.get("r", "")) if x)))
             if st.get("path"):
                 paths.append(dict(id=st.get("id", ""), style=2, muted=False,
-                                  name=f'{st.get("id", "")} {"short" if st["side"] == "short" else "long"} {_sp(e)}'.strip(),
+                                  name=f'{st.get("id", "")} {"short" if st["side"] == "short" else "long"} {_sp(e)}'.strip()
+                                  + (" · rouge" if str(st.get("verdict", "")).upper().startswith("ROUGE") else ""),
                                   data=series(st["path"], last), labels=[]))
         out["entries"] = dict(paths=paths, boxes=boxes, back=int(en.get("bars", 60)), fut=fut,
                               levels=[i for i in en.get("extend", en.get("levels", [])) if i in levels],
@@ -698,6 +708,12 @@ def _smooth_path(pts: list[tuple[float, float]]) -> str:
         c2 = (p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)
         d += f" C{c1[0]:.1f},{c1[1]:.1f} {c2[0]:.1f},{c2[1]:.1f} {p2[0]:.1f},{p2[1]:.1f}"
     return d
+
+
+def _lv_tag(levels: dict, ref: str) -> str:
+    """Nom affiché d'un niveau : son `tag` (événement qui le cause) si `ref` est un ID connu."""
+    lv = levels.get(ref)
+    return (lv.get("tag") or lv["id"]) if lv else ref
 
 
 def _sp(v: float) -> str:
@@ -786,7 +802,9 @@ def entries_svg(entries: dict | None, df: pd.DataFrame, levels: dict[str, dict])
     dernier cours. Seules les entrées des notes sont tracées (les rouges n'y sont pas mises)."""
     if not entries or not entries.get("setups"):
         return ""
-    setups = entries["setups"]
+    setups = [st for st in entries["setups"] if not st.get("main_only")]   # rouges : graphe principal seul
+    if not setups:
+        return ""
     extra = [float(st[k]) for st in setups for k in ("entry", "stop", "target")]
     o, X, Y, nb, fut, last, R = _mini_chart(df, entries, levels, extra, 60, 20, 440,
                                             "entries", "Entrées possibles")
@@ -809,7 +827,7 @@ def entries_svg(entries: dict | None, df: pd.DataFrame, levels: dict[str, dict])
         verd = " · ".join(x for x in (f'{st.get("verdict", "")} {st.get("score", "")}'.strip(), st.get("r", "")) if x)
         o += [tx(e, -15 if sh else 13, head, "ehead"), tx(e, -4 if sh else 24, verd, "everd"),
               tx(s_, -3 if sh else 10, f"stop {_sp(s_)}", "estopt"),
-              tx(t, 10 if sh else -3, f'cible {st.get("target_label", "")} {_sp(t)}'.replace("  ", " "), "etgtt"),
+              tx(t, 10 if sh else -3, f'cible {_lv_tag(levels, st.get("target_label", ""))} {_sp(t)}'.replace("  ", " "), "etgtt"),
               tx(be, -2, f"point mort {_sp(be)}", "emarkt", "start", xs + 3),
               tx(part, -2, f"partiel {_sp(part)}", "emarkt", "start", xs + 3)]
         pts = [(X(nb - 1), Y(last))] + [(X(nb - 1 + float(k)), Y(float(v))) for k, v in st.get("path", [])]
@@ -1261,13 +1279,11 @@ function drawOverlay() {
       const hl = (v, col, dash) => { const y = Y(v); if (y == null) return; ctx.strokeStyle = col; ctx.setLineDash(dash);
         ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.setLineDash([]); };
       ctx.lineWidth = 1; hl(b.entry, tx, []); hl(b.stop, css('--down'), [4, 3]); hl(b.target, css('--up'), [4, 3]);
-      hl(b.be, mu, [1, 3]); hl(b.part, mu, [1, 3]);
+      if (b.key != null) { ctx.lineWidth = 1.5; hl(b.key, b.key_color || mu, []); ctx.lineWidth = 1; }
       const lab = (v, dy, t, col, right) => { const y = Y(v); if (y == null) return; ctx.fillStyle = col;
         ctx.textAlign = right ? 'right' : 'left'; ctx.fillText(t, right ? x1 - 4 : x0 + 4, y + dy); ctx.textAlign = 'left'; };
-      lab(b.entry, sh ? -16 : 14, b.head, tx, true); lab(b.entry, sh ? -4 : 26, b.verd, css('--up'), true);
-      lab(b.stop, sh ? -4 : 13, 'stop ' + Math.round(b.stop).toLocaleString('fr-FR'), css('--down'), true);
-      lab(b.target, sh ? 13 : -4, b.tgt, css('--up'), true);
-      lab(b.be, -3, 'point mort', mu, false); lab(b.part, -3, 'partiel', mu, false);
+      lab(b.entry, sh ? 14 : -5, b.verd, css(b.red ? '--down' : '--up'), true);    // note et multiple R seulement
+      if (b.rule) { ctx.font = '10px sans-serif'; lab(b.stop, sh ? -4 : 12, b.rule, css('--down'), false); ctx.font = '11px sans-serif'; }  // pourquoi ce stop
     }
   }
   // niveau focalisé : bandeau
