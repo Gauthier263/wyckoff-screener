@@ -156,6 +156,8 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
         s = html.escape(s, quote=False)
         s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
         s = re.sub(r"\*([^*\s][^*]*?)\*", r"<em>\1</em>", s)
+        # ancre {#ID} : cible du défilement depuis la légende des scénarios / entrées
+        s = re.sub(r"\{#([A-Za-z0-9_-]+)\}", r'<span class="anc" id="anc-\1"></span>', s)
 
         def chip(m):
             rid = m.group(1)
@@ -662,15 +664,26 @@ def _projections(notes: dict, df: pd.DataFrame, last_t: int, step: int,
         for st in en["setups"]:
             e, s_, t = float(st["entry"]), float(st["stop"]), float(st["target"])
             _, be, part = _risk_marks(st["side"], e, s_)
+            b0, b1 = st.get("box", [round(fut * 0.32), fut])
+            # niveau clé qui fixe le stop (invalidation) et règle de marge en ATR
+            kl = levels.get(st.get("stop_level", ""))
+            rule = ""
+            if kl:
+                gap = abs(s_ - float(kl["price"]))
+                rule = (f'{kl["tag"]} {"+" if st["side"] == "short" else "−"} '
+                        + (f'{gap / float(en["atr"]):.1f}'.replace(".", ",") + " ATR" if en.get("atr") else _sp(gap)))
             boxes.append(dict(id=st.get("id", ""), side=st["side"], entry=e, stop=s_, target=t,
-                              be=be, part=part, t0=tt(round(fut * 0.32)), t1=tt(fut),
-                              head=f'{st.get("id", "")} {"SHORT" if st["side"] == "short" else "LONG"} {_sp(e)}'.strip(),
+                              be=be, part=part, t0=tt(b0), t1=tt(b1),
+                              red=str(st.get("verdict", "")).upper().startswith("ROUGE"),
+                              key=float(kl["price"]) if kl else None, key_tag=kl["tag"] if kl else "",
+                              key_color=kl["color"] if kl else "", rule=rule,
+                              name=st.get("name", ""), tgt=_lv_tag(levels, st.get("target_label", "")),
                               verd=" · ".join(x for x in (f'{st.get("verdict", "")} {st.get("score", "")}'.strip(),
-                                                          st.get("r", "")) if x),
-                              tgt=f'cible {st.get("target_label", "")} {_sp(t)}'.replace("  ", " ")))
+                                                          st.get("r", "")) if x)))
             if st.get("path"):
                 paths.append(dict(id=st.get("id", ""), style=2, muted=False,
-                                  name=f'{st.get("id", "")} {"short" if st["side"] == "short" else "long"} {_sp(e)}'.strip(),
+                                  name=f'{st.get("id", "")} {"short" if st["side"] == "short" else "long"} {_sp(e)}'.strip()
+                                  + (" · rouge" if str(st.get("verdict", "")).upper().startswith("ROUGE") else ""),
                                   data=series(st["path"], last), labels=[]))
         out["entries"] = dict(paths=paths, boxes=boxes, back=int(en.get("bars", 60)), fut=fut,
                               levels=[i for i in en.get("extend", en.get("levels", [])) if i in levels],
@@ -698,6 +711,12 @@ def _smooth_path(pts: list[tuple[float, float]]) -> str:
         c2 = (p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)
         d += f" C{c1[0]:.1f},{c1[1]:.1f} {c2[0]:.1f},{c2[1]:.1f} {p2[0]:.1f},{p2[1]:.1f}"
     return d
+
+
+def _lv_tag(levels: dict, ref: str) -> str:
+    """Nom affiché d'un niveau : son `tag` (événement qui le cause) si `ref` est un ID connu."""
+    lv = levels.get(ref)
+    return (lv.get("tag") or lv["id"]) if lv else ref
 
 
 def _sp(v: float) -> str:
@@ -786,7 +805,9 @@ def entries_svg(entries: dict | None, df: pd.DataFrame, levels: dict[str, dict])
     dernier cours. Seules les entrées des notes sont tracées (les rouges n'y sont pas mises)."""
     if not entries or not entries.get("setups"):
         return ""
-    setups = entries["setups"]
+    setups = [st for st in entries["setups"] if not st.get("main_only")]   # rouges : graphe principal seul
+    if not setups:
+        return ""
     extra = [float(st[k]) for st in setups for k in ("entry", "stop", "target")]
     o, X, Y, nb, fut, last, R = _mini_chart(df, entries, levels, extra, 60, 20, 440,
                                             "entries", "Entrées possibles")
@@ -809,7 +830,7 @@ def entries_svg(entries: dict | None, df: pd.DataFrame, levels: dict[str, dict])
         verd = " · ".join(x for x in (f'{st.get("verdict", "")} {st.get("score", "")}'.strip(), st.get("r", "")) if x)
         o += [tx(e, -15 if sh else 13, head, "ehead"), tx(e, -4 if sh else 24, verd, "everd"),
               tx(s_, -3 if sh else 10, f"stop {_sp(s_)}", "estopt"),
-              tx(t, 10 if sh else -3, f'cible {st.get("target_label", "")} {_sp(t)}'.replace("  ", " "), "etgtt"),
+              tx(t, 10 if sh else -3, f'cible {_lv_tag(levels, st.get("target_label", ""))} {_sp(t)}'.replace("  ", " "), "etgtt"),
               tx(be, -2, f"point mort {_sp(be)}", "emarkt", "start", xs + 3),
               tx(part, -2, f"partiel {_sp(part)}", "emarkt", "start", xs + 3)]
         pts = [(X(nb - 1), Y(last))] + [(X(nb - 1 + float(k)), Y(float(v))) for k, v in st.get("path", [])]
@@ -965,7 +986,9 @@ header button:focus-visible,#nav button:focus-visible,.ref:focus-visible{outline
 #sclegend{position:absolute;left:10px;top:26px;z-index:5;display:flex;flex-wrap:wrap;gap:4px}
 #sclegend button{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:2px 8px;font-size:12px;cursor:pointer}
 #sclegend button.off{opacity:.45;text-decoration:line-through}
+#sclegend button.on{background:var(--hl);border-color:var(--muted)}
 aside{border-left:1px solid var(--border);background:var(--panel);overflow-y:auto;padding:4px 16px 24px}
+#foot~.hint{margin-bottom:60vh}
 aside h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
   margin:18px 0 6px}
 .text h3{font-size:14px;margin:14px 0 4px}
@@ -996,6 +1019,8 @@ summary{cursor:pointer}
 #nav button.on{border-color:var(--muted);background:var(--hl)}
 #sub{color:var(--muted);font-size:12.5px;margin:10px 0 0}
 .text h3{scroll-margin-top:48px}
+.text li,.text p,.text .anc{scroll-margin-top:var(--navh,110px)}
+.text .anc{display:inline-block;width:0;height:1em;vertical-align:top}
 .slot{margin:6px 0 10px;overflow-x:auto}
 .macrofig{margin:8px 0 12px;padding:6px 6px 4px;border:1px solid var(--border);border-radius:6px;background:var(--bg)}
 .macrofig figcaption{font-size:11.5px;color:var(--muted);margin-top:2px}
@@ -1261,13 +1286,15 @@ function drawOverlay() {
       const hl = (v, col, dash) => { const y = Y(v); if (y == null) return; ctx.strokeStyle = col; ctx.setLineDash(dash);
         ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.setLineDash([]); };
       ctx.lineWidth = 1; hl(b.entry, tx, []); hl(b.stop, css('--down'), [4, 3]); hl(b.target, css('--up'), [4, 3]);
-      hl(b.be, mu, [1, 3]); hl(b.part, mu, [1, 3]);
-      const lab = (v, dy, t, col, right) => { const y = Y(v); if (y == null) return; ctx.fillStyle = col;
-        ctx.textAlign = right ? 'right' : 'left'; ctx.fillText(t, right ? x1 - 4 : x0 + 4, y + dy); ctx.textAlign = 'left'; };
-      lab(b.entry, sh ? -16 : 14, b.head, tx, true); lab(b.entry, sh ? -4 : 26, b.verd, css('--up'), true);
-      lab(b.stop, sh ? -4 : 13, 'stop ' + Math.round(b.stop).toLocaleString('fr-FR'), css('--down'), true);
-      lab(b.target, sh ? 13 : -4, b.tgt, css('--up'), true);
-      lab(b.be, -3, 'point mort', mu, false); lab(b.part, -3, 'partiel', mu, false);
+      if (b.key != null) { ctx.lineWidth = 0.8; hl(b.key, css('--down'), []); ctx.lineWidth = 1; }   // niveau clé du stop : trait fin rouge
+      // légendes ancrées à la boîte, juste à droite de son bord droit, à la hauteur du niveau
+      const lab = (v, dy, t, col) => { const y = Y(v); if (y == null) return; ctx.fillStyle = col;
+        ctx.textAlign = 'left'; ctx.fillText(t, x1 + 6, y + dy); };
+      // légendes à droite : nom de l'entrée + note et R, règle du stop, niveau visé
+      if (b.name) lab(b.entry, sh ? 13 : -18, b.name, tx);
+      lab(b.entry, sh ? (b.name ? 26 : 13) : -5, b.verd, css(b.red ? '--down' : '--up'));
+      if (b.rule) lab(b.stop, 4, b.rule, css('--down'));
+      if (b.tgt) lab(b.target, 4, b.tgt, css('--up'));
     }
   }
   // niveau focalisé : bandeau
@@ -1343,26 +1370,66 @@ function setMode(m) {
       ls.applyOptions({visible: !hiddenIds.has(p.id)}); pathSeries[p.id] = ls;
       projSeries.push(ls);
     }
-    chart.timeScale().setVisibleLogicalRange({from: N - 1 - P.back, to: N - 1 + (P.fut || D.proj.fut_n) + 3});
+    // entrées : une colonne vide à droite des boîtes pour leurs légendes
+    chart.timeScale().setVisibleLogicalRange({from: N - 1 - P.back, to: N - 1 + (P.fut || D.proj.fut_n) + (mode === 'entries' ? (window.matchMedia('(max-width: 900px)').matches ? 34 : 16) : 3)});
   } else initialView();
   syncProjBtns(); drawScLegend(); requestAnimationFrame(drawOverlay);
 }
 // Légende des trajets : un bouton par scénario / entrée pour le masquer ou l'afficher.
+// Entrées : un clic n'affiche que cette entrée (les autres disparaissent) ; « Toutes » les remet.
+// Scénarios : un clic masque / affiche le scénario. Dans les deux cas, le texte défile jusqu'au
+// paragraphe qui l'explique (ancre {#ID} dans les notes).
+let solo = null;
 function drawScLegend() {
   const box = $('#sclegend'), P = mode && D.proj && D.proj[mode];
   if (!P) { box.hidden = true; box.innerHTML = ''; return; }
   box.hidden = false;
-  box.innerHTML = P.paths.map(p => `<button data-sc="${esc(p.id)}" class="${hiddenIds.has(p.id) ? 'off' : ''}"
-    aria-pressed="${!hiddenIds.has(p.id)}">${esc(p.name || p.id)}</button>`).join('');
+  const btn = p => `<button data-sc="${esc(p.id)}" class="${mode !== 'entries' && hiddenIds.has(p.id) ? 'off' : ''}${solo === p.id ? ' on' : ''}"
+    aria-pressed="${!hiddenIds.has(p.id)}">${esc(p.name || p.id)}</button>`;
+  box.innerHTML = P.paths.map(btn).join('');
+}
+function showOnly(id) {            // entrées : une seule affichée à la fois
+  solo = id; hiddenIds.clear();
+  (D.proj.entries.paths || []).forEach(p => { if (p.id !== id) hiddenIds.add(p.id); });
+  (D.proj.entries.boxes || []).forEach(b => { if (b.id !== id) hiddenIds.add(b.id); });
+  applyHidden();
+}
+function applyHidden() {
+  for (const [id, se] of Object.entries(pathSeries)) se.applyOptions({visible: !hiddenIds.has(id)});
+  drawScLegend(); requestAnimationFrame(drawOverlay);
+}
+// Sur téléphone, la page défile sous le graphe collé en haut : on décale de sa hauteur.
+function scrollToEl(el) {
+  if (window.matchMedia('(max-width: 900px)').matches) {
+    const top = el.getBoundingClientRect().top + window.scrollY - document.querySelector('.chartcol').offsetHeight - 8;
+    window.scrollTo({top, behavior: 'smooth'});
+  } else el.scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+function goAnchor(id) {
+  const a = document.getElementById('anc-' + id); if (!a) return false;
+  const block = a.closest('li, p') || a; openFolds(block);
+  scrollToEl(a);                                                        // au nom de l'entrée
+  block.classList.add('flash'); setTimeout(() => block.classList.remove('flash'), 1600); return true;
+}
+function goSection(fig) {          // titre de la section qui contient la figure
+  let n = document.querySelector(fig); while (n && n.tagName !== 'H3') n = n.previousElementSibling;
+  if (n) { openFolds(n); scrollToEl(n); }
 }
 $('#sclegend').addEventListener('click', ev => { const b = ev.target.closest('button[data-sc]'); if (!b) return;
-  const id = b.dataset.sc; if (hiddenIds.has(id)) hiddenIds.delete(id); else hiddenIds.add(id);
-  if (pathSeries[id]) pathSeries[id].applyOptions({visible: !hiddenIds.has(id)});
-  drawScLegend(); requestAnimationFrame(drawOverlay); });
-$('#fcbtn').onclick = () => setMode('forecast');
-$('#enbtn').onclick = () => setMode('entries');
+  const id = b.dataset.sc, P = D.proj[mode];
+  if (mode === 'entries') {
+    showOnly(id); goAnchor(id);
+  } else {
+    if (hiddenIds.has(id)) hiddenIds.delete(id); else hiddenIds.add(id);
+    applyHidden(); if (!hiddenIds.has(id)) goAnchor(id);
+  }
+});
+$('#fcbtn').onclick = () => { solo = null; hiddenIds.clear(); setMode('forecast'); if (mode) goSection('figure.forecastfig'); };
+$('#enbtn').onclick = () => { solo = null; hiddenIds.clear(); setMode('entries');
+  if (mode) { const first = (D.proj.entries.boxes[0] || {}).id; if (first) showOnly(first); if (!first || !goAnchor(first)) goSection('figure.entriesfig'); } };
 document.addEventListener('click', ev => { const b = ev.target.closest('.bigbtn'); if (!b) return;
-  if (mode !== b.dataset.mode) setMode(b.dataset.mode);
+  if (mode !== b.dataset.mode) { solo = null; hiddenIds.clear(); setMode(b.dataset.mode);
+    if (mode === 'entries' && D.proj.entries.boxes[0]) showOnly(D.proj.entries.boxes[0].id); }
   if (window.matchMedia('(max-width: 900px)').matches) window.scrollTo({top: 0, behavior: 'smooth'}); });
 syncProjBtns();
 $('#all').onclick = () => chart.timeScale().fitContent();
@@ -1403,7 +1470,7 @@ function legend(t) {
 }
 chart.subscribeCrosshairMove(p => legend(p && p.time != null ? p.time : null));
 // Clic sur le graphe → la ligne correspondante du panneau :
-//  1) un pointillé de niveau (à ± 6 px, sur sa portion tracée) → sa ligne du tableau Niveaux ;
+//  1) la légende d'un niveau, à droite près de l'axe (pas le pointillé) → sa ligne du tableau Niveaux ;
 //  2) sinon une bougie d'événement (± 1 bougie, clic près de son marqueur) → sa ligne Événements ;
 //  3) sinon un rectangle de zone M (visible) → le passage du texte qui la cite.
 // Ouvre les blocs repliés (<details>) qui contiennent un élément visé.
@@ -1424,17 +1491,30 @@ function goRow(table, id) {
   if (row) { row.scrollIntoView({behavior: 'smooth', block: 'start'});
     row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 1600); }
 }
+// Niveaux : seul un clic sur leur légende à droite (étiquette du niveau près de l'axe des prix)
+// les met en surbrillance et amène le texte à leur ligne ; un clic sur le pointillé ne fait rien.
+function levelAtLegend(x, y) {
+  const plotW = el.clientWidth - chart.priceScale('right').width();
+  const h0 = chart.panes()[0] ? chart.panes()[0].getHeight() : el.clientHeight;
+  if (x < plotW - 70 || y > h0) return null;
+  let best = null;
+  for (const lv of D.levels) {
+    const ly = candles.priceToCoordinate(lv.price); if (ly == null) continue;
+    const d = Math.abs(ly - y); if (d <= 9 && (!best || d < best.d)) best = {lv, d};
+  }
+  return best && best.lv;
+}
+el.addEventListener('click', ev => {
+  const r = el.getBoundingClientRect(), lv = levelAtLegend(ev.clientX - r.left, ev.clientY - r.top);
+  if (lv) goRow('#levels', lv.id);
+});
+el.addEventListener('mousemove', ev => {
+  const r = el.getBoundingClientRect();
+  el.style.cursor = levelAtLegend(ev.clientX - r.left, ev.clientY - r.top) ? 'pointer' : '';
+});
 chart.subscribeClick(p => {
   if (!p || p.time == null) return;
-  if (p.point && p.paneIndex === 0) {
-    let lvBest = null;
-    for (const lv of D.levels) {
-      if (lv.t0 != null && p.time < lv.t0) continue;
-      const y = candles.priceToCoordinate(lv.price); if (y == null) continue;
-      const d = Math.abs(y - p.point.y); if (d <= 6 && (!lvBest || d < lvBest.d)) lvBest = {lv, d};
-    }
-    if (lvBest) { goRow('#levels', lvBest.lv.id); return; }
-  }
+  if (p.point && levelAtLegend(p.point.x, p.point.y)) return;   // clic sur une légende de niveau : traité à part
   const i = idxOf(p.time);
   let best = null;
   for (const e of D.events) {
@@ -1486,6 +1566,8 @@ const heads = [...document.querySelectorAll('.text h3')];
 heads.forEach((h, i) => { h.id = 'sec' + i; });
 $('#nav').innerHTML = heads.map((h, i) => `<button data-sec="${i}">${esc(h.textContent.split('(')[0].trim().slice(0, 30))}</button>`).join('');
 if (!heads.length) $('#nav').hidden = true;
+function setNavH() { document.documentElement.style.setProperty('--navh', ($('#nav').offsetHeight + 12) + 'px'); }
+setNavH(); window.addEventListener('resize', setNavH);
 $('#nav').addEventListener('click', ev => { const b = ev.target.closest('button[data-sec]'); if (!b) return;
   const h = document.getElementById('sec' + b.dataset.sec); openFolds(h);
   h.scrollIntoView({behavior: 'smooth', block: 'start'}); });

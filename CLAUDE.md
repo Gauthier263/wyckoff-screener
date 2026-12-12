@@ -96,9 +96,10 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   au repos (seul l'événement cliqué/survolé en reçoit un) ; bouton « Masquer / Afficher zones M »
   pour les rectangles des mouvements (zone cliquée toujours visible ; choix mémorisé par navigateur). Marqueurs d'événement = nom seul
   (pas de ×vol, lu dans le tableau). **Clic sur une bougie d'événement du graphe (± 1 bougie) →
-  défile jusqu'à sa ligne du tableau** (verdict + sens + théorie), surlignée brièvement. Idem **clic sur
-  un pointillé de niveau** (± 6 px, sur sa portion tracée ; prioritaire sur l'événement) → sa ligne
-  du tableau Niveaux. Contenu = structure détectée
+  défile jusqu'à sa ligne du tableau** (verdict + sens + théorie), surlignée brièvement. Niveaux : **seul un clic sur la
+  légende du niveau à droite** (étiquette près de l'axe des prix) le met en surbrillance et amène
+  le texte à sa ligne du tableau Niveaux ; un clic sur le pointillé au milieu du graphe ne fait
+  rien (12/12). Contenu = structure détectée
   (bornes auto `BH`/`BB`, événements par nom) **+ `notes` JSON** (niveaux `N1…`, zones/mouvements
   `M1…`, événements discrétionnaires, texte ; modèle **`examples/notes_btc_15m_reference.json`**, heures en
   heure de Paris). Sections `[[entries]]` (`entries_svg` : entrées possibles, boîtes risque/gain, flèches
@@ -480,7 +481,20 @@ sans mémo théorie. Procédure :
      (bouton « Afficher zones M »). En vue « Scénarios » / « Entrées » (12/12) : les **niveaux
      décisifs** des trajets (`levels` de la section, ou `extend`) et les bandes sont **prolongés**
      dans la zone future ; une **légende cliquable masque / affiche chaque scénario** (et chaque
-     entrée). **Pas de panneau OI** sur le graphe interactif (12/12 ; `"oi_pane": true` pour le
+     entrée). Boîtes d'entrée sur le graphe principal (12/12) : pas de prix d'entrée, ni point
+     mort ni partiel ; **légendes ancrées à la boîte, juste à droite de son bord droit**, à la hauteur de chaque niveau (colonne vide laissée après les boîtes) : sur la ligne d'entrée le **nom de l'entrée**
+     (`name`, ex. « Short sur un retest de la zone de l'UT ») + note et multiple R ; sur le stop
+     sa seule règle (« UT + 0,5 ATR », sans le mot « stop » ; `atr` de la section) ; sur la cible
+     le nom du niveau visé (`tag`, ex. « AR ») ; le **niveau clé qui fixe le stop**
+     (`stop_level`) en **trait fin rouge**. Les **entrées rouges** y sont aussi (`main_only:
+     true` : graphe principal seulement) et ont **leur paragraphe** dans la section 6 (pourquoi
+     elles sont rouges) ; `box` = [début, fin] en bougies pour décaler les boîtes. **Légende des
+     entrées = sélection** : **une seule entrée affichée à la fois, la première par défaut**
+     (pas de bouton « Toutes ») ; un clic en affiche une autre et le texte défile jusqu'au
+     **nom de l'entrée** (début de sa puce), y compris sur téléphone (sous le graphe collé) ; légende des scénarios = masquer / afficher, avec le
+     même défilement. Ancres : `{#S1}`, `{#B}`… en tête de la puce concernée. Le bouton
+     « Scénarios » (ou « Entrées ») amène le texte au début de sa section. Noms de niveaux = `tag` partout (cible
+     comprise), jamais N1…. **Pas de panneau OI** sur le graphe interactif (12/12 ; `"oi_pane": true` pour le
      remettre) : l'OI reste lu dans le tableau des événements (ΔOI), le texte et la légende.
 2. Générer : `python -m screener.interactive --symbol BTC/USDT --timeframe 2h --no-detect
    --notes notes.json --out <scratchpad>/page.html` (ΔOI coin par événement calculé auto,
