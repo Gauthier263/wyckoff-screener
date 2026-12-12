@@ -988,6 +988,7 @@ header button:focus-visible,#nav button:focus-visible,.ref:focus-visible{outline
 #sclegend button.off{opacity:.45;text-decoration:line-through}
 #sclegend button.on{background:var(--hl);border-color:var(--muted)}
 aside{border-left:1px solid var(--border);background:var(--panel);overflow-y:auto;padding:4px 16px 24px}
+#foot~.hint{margin-bottom:60vh}
 aside h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
   margin:18px 0 6px}
 .text h3{font-size:14px;margin:14px 0 4px}
@@ -1018,6 +1019,7 @@ summary{cursor:pointer}
 #nav button.on{border-color:var(--muted);background:var(--hl)}
 #sub{color:var(--muted);font-size:12.5px;margin:10px 0 0}
 .text h3{scroll-margin-top:48px}
+.text li,.text p{scroll-margin-top:var(--navh,110px)}
 .slot{margin:6px 0 10px;overflow-x:auto}
 .macrofig{margin:8px 0 12px;padding:6px 6px 4px;border:1px solid var(--border);border-radius:6px;background:var(--bg)}
 .macrofig figcaption{font-size:11.5px;color:var(--muted);margin-top:2px}
@@ -1284,13 +1286,14 @@ function drawOverlay() {
         ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.setLineDash([]); };
       ctx.lineWidth = 1; hl(b.entry, tx, []); hl(b.stop, css('--down'), [4, 3]); hl(b.target, css('--up'), [4, 3]);
       if (b.key != null) { ctx.lineWidth = 0.8; hl(b.key, css('--down'), []); ctx.lineWidth = 1; }   // niveau clé du stop : trait fin rouge
-      const lab = (v, dy, t, col, right) => { const y = Y(v); if (y == null) return; ctx.fillStyle = col;
-        ctx.textAlign = right ? 'right' : 'left'; ctx.fillText(t, right ? x1 - 4 : x0 + 4, y + dy); ctx.textAlign = 'left'; };
+      // légendes au bord droit du graphe, à la hauteur du niveau : la boîte reste lisible
+      const lab = (v, dy, t, col) => { const y = Y(v); if (y == null) return; ctx.fillStyle = col;
+        ctx.textAlign = 'right'; ctx.fillText(t, plotW - 52, y + dy); ctx.textAlign = 'left'; };  // à gauche des étiquettes de niveau de l'axe
       // légendes à droite : nom de l'entrée + note et R, règle du stop, niveau visé
-      if (b.name) lab(b.entry, sh ? 13 : -18, b.name, tx, true);
-      lab(b.entry, sh ? (b.name ? 26 : 13) : -5, b.verd, css(b.red ? '--down' : '--up'), true);
-      if (b.rule) lab(b.stop, sh ? -4 : 12, b.rule, css('--down'), true);
-      if (b.tgt) lab(b.target, sh ? -4 : 12, b.tgt, css('--up'), true);
+      if (b.name) lab(b.entry, sh ? 13 : -18, b.name, tx);
+      lab(b.entry, sh ? (b.name ? 26 : 13) : -5, b.verd, css(b.red ? '--down' : '--up'));
+      if (b.rule) lab(b.stop, sh ? -4 : 12, b.rule, css('--down'));
+      if (b.tgt) lab(b.target, sh ? -4 : 12, b.tgt, css('--up'));
     }
   }
   // niveau focalisé : bandeau
@@ -1366,7 +1369,8 @@ function setMode(m) {
       ls.applyOptions({visible: !hiddenIds.has(p.id)}); pathSeries[p.id] = ls;
       projSeries.push(ls);
     }
-    chart.timeScale().setVisibleLogicalRange({from: N - 1 - P.back, to: N - 1 + (P.fut || D.proj.fut_n) + 3});
+    // entrées : une colonne vide à droite des boîtes pour leurs légendes
+    chart.timeScale().setVisibleLogicalRange({from: N - 1 - P.back, to: N - 1 + (P.fut || D.proj.fut_n) + (mode === 'entries' ? 16 : 3)});
   } else initialView();
   syncProjBtns(); drawScLegend(); requestAnimationFrame(drawOverlay);
 }
@@ -1391,7 +1395,7 @@ function applyHidden() {
 function goAnchor(id) {
   const a = document.getElementById('anc-' + id); if (!a) return false;
   const block = a.closest('li, p') || a; openFolds(block);
-  block.scrollIntoView({behavior: 'smooth', block: 'center'});
+  block.scrollIntoView({behavior: 'smooth', block: 'start'});            // début du paragraphe
   block.classList.add('flash'); setTimeout(() => block.classList.remove('flash'), 1600); return true;
 }
 function goSection(fig) {          // titre de la section qui contient la figure
@@ -1536,6 +1540,8 @@ const heads = [...document.querySelectorAll('.text h3')];
 heads.forEach((h, i) => { h.id = 'sec' + i; });
 $('#nav').innerHTML = heads.map((h, i) => `<button data-sec="${i}">${esc(h.textContent.split('(')[0].trim().slice(0, 30))}</button>`).join('');
 if (!heads.length) $('#nav').hidden = true;
+function setNavH() { document.documentElement.style.setProperty('--navh', ($('#nav').offsetHeight + 12) + 'px'); }
+setNavH(); window.addEventListener('resize', setNavH);
 $('#nav').addEventListener('click', ev => { const b = ev.target.closest('button[data-sec]'); if (!b) return;
   const h = document.getElementById('sec' + b.dataset.sec); openFolds(h);
   h.scrollIntoView({behavior: 'smooth', block: 'start'}); });

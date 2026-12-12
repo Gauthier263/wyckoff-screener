@@ -481,7 +481,7 @@ sans mémo théorie. Procédure :
      décisifs** des trajets (`levels` de la section, ou `extend`) et les bandes sont **prolongés**
      dans la zone future ; une **légende cliquable masque / affiche chaque scénario** (et chaque
      entrée). Boîtes d'entrée sur le graphe principal (12/12) : pas de prix d'entrée, ni point
-     mort ni partiel ; **légendes à droite** : sur la ligne d'entrée le **nom de l'entrée**
+     mort ni partiel ; **légendes à droite du diagramme**, dans une colonne vide après les boîtes, à la hauteur de chaque niveau (la boîte reste lisible) : sur la ligne d'entrée le **nom de l'entrée**
      (`name`, ex. « Short sur un retest de la zone de l'UT ») + note et multiple R ; sur le stop
      sa seule règle (« UT + 0,5 ATR », sans le mot « stop » ; `atr` de la section) ; sur la cible
      le nom du niveau visé (`tag`, ex. « AR ») ; le **niveau clé qui fixe le stop**
@@ -489,7 +489,7 @@ sans mémo théorie. Procédure :
      true` : graphe principal seulement) et ont **leur paragraphe** dans la section 6 (pourquoi
      elles sont rouges) ; `box` = [début, fin] en bougies pour décaler les boîtes. **Légende des
      entrées = sélection** : un clic n'affiche que cette entrée (« Toutes » les remet) et le
-     texte défile jusqu'à son paragraphe ; légende des scénarios = masquer / afficher, avec le
+     texte défile jusqu'au **début** de son paragraphe ; légende des scénarios = masquer / afficher, avec le
      même défilement. Ancres : `{#S1}`, `{#B}`… en tête de la puce concernée. Le bouton
      « Scénarios » (ou « Entrées ») amène le texte au début de sa section. Noms de niveaux = `tag` partout (cible
      comprise), jamais N1…. **Pas de panneau OI** sur le graphe interactif (12/12 ; `"oi_pane": true` pour le
