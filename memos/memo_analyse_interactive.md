@@ -145,7 +145,7 @@ comportements de rendu que la page d'analyse ; seul le contenu est allégé.
 | `zones[]` | `id` M1…, `from`, `to`, `label`, `reason`, `kind` | Un mouvement cité = une zone. `reason` chiffrée (prix %, OI %, liq, foule, volume) |
 | `events[]` | `id`, `name`, `time`, `where` (high/low), `kind`, `verdict`, `sense`, `theory_of` + `bias` **ou** `theory` ; pour un libellé maison : `full` + `naming` | Voir « Règles des événements » ci-dessous |
 | `forecast` | `{"bars", "fut", "range": [lo, hi], "levels", "bands", "marks": [{"at", "label"}], "scenarios": [{"id", "label", "prob", "style": "dash\|dot\|long\|solid", "points": [[décalage, prix, "étiquette"]…]}], "caption"}` | Graphe de la section 5 (`[[forecast]]`) : trajets Wyckoff depuis le dernier cours, flèches noires distinguées par le trait, repères de timing (multiples de la Phase A) ; `prob` = probabilité appréciée (non mesurée) ; horizon ~120 bougies ; tracé aussi en grand sur le graphe principal (bouton « Scénarios ») |
-| `entries` | `{"bars", "fut", "levels": [IDs], "bands": [{"lo", "hi", "label"}], "atr", "setups": [{"id", "side", "entry", "stop", "target", "verdict", "score", "r", "target_label", "stop_level", "box": [début, fin], "main_only", "path": [[décalage, prix]…]}], "caption"}` | Graphe de la section 6 (`[[entries]]`) : entrées **vertes** seulement, une flèche noire par scénario depuis le dernier cours ; point mort / partiel calculés |
+| `entries` | `{"bars", "fut", "levels": [IDs], "bands": [{"lo", "hi", "label"}], "atr", "setups": [{"id", "side", "entry", "stop", "target", "verdict", "score", "r", "name", "target_label", "stop_level", "box": [début, fin], "main_only", "path": [[décalage, prix]…]}], "caption"}` | Graphe de la section 6 (`[[entries]]`) : entrées **vertes** seulement, une flèche noire par scénario depuis le dernier cours ; point mort / partiel calculés |
 | `text` | Les sections, en mini-markdown | Voir §5 |
 | `footer` | La phrase « mémo théorie » propre à cette structure | Obligatoire |
 
@@ -241,8 +241,9 @@ python -m screener.theory_table $SP/memo_theorie.html
   toujours visible ; choix mémorisé par navigateur).
 - Boutons « Scénarios » / « Entrées » (et « Voir en grand » sous les figures des sections 5 et 6) :
   trajets, boîtes risque/gain et repères de timing tracés sur le graphe principal.
-  Niveaux décisifs et bandes prolongés dans la zone future ; légende cliquable pour masquer /
-  afficher chaque scénario ou entrée.
+  Niveaux décisifs et bandes prolongés dans la zone future ; légende : scénarios masquer /
+  afficher, entrées en sélection (une seule affichée) ; un clic fait défiler le texte jusqu'à
+  l'ancre `{#ID}` de la puce correspondante.
 
 **Schémas de la section 1**
 - **Schéma de tendance macro** (`[[macro]]`) : sommets / creux de la tendance primaire,

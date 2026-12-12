@@ -156,6 +156,8 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
         s = html.escape(s, quote=False)
         s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
         s = re.sub(r"\*([^*\s][^*]*?)\*", r"<em>\1</em>", s)
+        # ancre {#ID} : cible du défilement depuis la légende des scénarios / entrées
+        s = re.sub(r"\{#([A-Za-z0-9_-]+)\}", r'<span class="anc" id="anc-\1"></span>', s)
 
         def chip(m):
             rid = m.group(1)
@@ -668,13 +670,14 @@ def _projections(notes: dict, df: pd.DataFrame, last_t: int, step: int,
             rule = ""
             if kl:
                 gap = abs(s_ - float(kl["price"]))
-                rule = (f'stop = {kl["tag"]} {"+" if st["side"] == "short" else "−"} '
+                rule = (f'{kl["tag"]} {"+" if st["side"] == "short" else "−"} '
                         + (f'{gap / float(en["atr"]):.1f}'.replace(".", ",") + " ATR" if en.get("atr") else _sp(gap)))
             boxes.append(dict(id=st.get("id", ""), side=st["side"], entry=e, stop=s_, target=t,
                               be=be, part=part, t0=tt(b0), t1=tt(b1),
                               red=str(st.get("verdict", "")).upper().startswith("ROUGE"),
                               key=float(kl["price"]) if kl else None, key_tag=kl["tag"] if kl else "",
                               key_color=kl["color"] if kl else "", rule=rule,
+                              name=st.get("name", ""), tgt=_lv_tag(levels, st.get("target_label", "")),
                               verd=" · ".join(x for x in (f'{st.get("verdict", "")} {st.get("score", "")}'.strip(),
                                                           st.get("r", "")) if x)))
             if st.get("path"):
@@ -983,6 +986,7 @@ header button:focus-visible,#nav button:focus-visible,.ref:focus-visible{outline
 #sclegend{position:absolute;left:10px;top:26px;z-index:5;display:flex;flex-wrap:wrap;gap:4px}
 #sclegend button{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:2px 8px;font-size:12px;cursor:pointer}
 #sclegend button.off{opacity:.45;text-decoration:line-through}
+#sclegend button.on{background:var(--hl);border-color:var(--muted)}
 aside{border-left:1px solid var(--border);background:var(--panel);overflow-y:auto;padding:4px 16px 24px}
 aside h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
   margin:18px 0 6px}
@@ -1279,11 +1283,14 @@ function drawOverlay() {
       const hl = (v, col, dash) => { const y = Y(v); if (y == null) return; ctx.strokeStyle = col; ctx.setLineDash(dash);
         ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.setLineDash([]); };
       ctx.lineWidth = 1; hl(b.entry, tx, []); hl(b.stop, css('--down'), [4, 3]); hl(b.target, css('--up'), [4, 3]);
-      if (b.key != null) { ctx.lineWidth = 1.5; hl(b.key, b.key_color || mu, []); ctx.lineWidth = 1; }
+      if (b.key != null) { ctx.lineWidth = 0.8; hl(b.key, css('--down'), []); ctx.lineWidth = 1; }   // niveau clé du stop : trait fin rouge
       const lab = (v, dy, t, col, right) => { const y = Y(v); if (y == null) return; ctx.fillStyle = col;
         ctx.textAlign = right ? 'right' : 'left'; ctx.fillText(t, right ? x1 - 4 : x0 + 4, y + dy); ctx.textAlign = 'left'; };
-      lab(b.entry, sh ? 14 : -5, b.verd, css(b.red ? '--down' : '--up'), true);    // note et multiple R seulement
-      if (b.rule) { ctx.font = '10px sans-serif'; lab(b.stop, sh ? -4 : 12, b.rule, css('--down'), false); ctx.font = '11px sans-serif'; }  // pourquoi ce stop
+      // légendes à droite : nom de l'entrée + note et R, règle du stop, niveau visé
+      if (b.name) lab(b.entry, sh ? 13 : -18, b.name, tx, true);
+      lab(b.entry, sh ? (b.name ? 26 : 13) : -5, b.verd, css(b.red ? '--down' : '--up'), true);
+      if (b.rule) lab(b.stop, sh ? -4 : 12, b.rule, css('--down'), true);
+      if (b.tgt) lab(b.target, sh ? -4 : 12, b.tgt, css('--up'), true);
     }
   }
   // niveau focalisé : bandeau
@@ -1364,19 +1371,46 @@ function setMode(m) {
   syncProjBtns(); drawScLegend(); requestAnimationFrame(drawOverlay);
 }
 // Légende des trajets : un bouton par scénario / entrée pour le masquer ou l'afficher.
+// Entrées : un clic n'affiche que cette entrée (les autres disparaissent) ; « Toutes » les remet.
+// Scénarios : un clic masque / affiche le scénario. Dans les deux cas, le texte défile jusqu'au
+// paragraphe qui l'explique (ancre {#ID} dans les notes).
+let solo = null;
 function drawScLegend() {
   const box = $('#sclegend'), P = mode && D.proj && D.proj[mode];
   if (!P) { box.hidden = true; box.innerHTML = ''; return; }
   box.hidden = false;
-  box.innerHTML = P.paths.map(p => `<button data-sc="${esc(p.id)}" class="${hiddenIds.has(p.id) ? 'off' : ''}"
-    aria-pressed="${!hiddenIds.has(p.id)}">${esc(p.name || p.id)}</button>`).join('');
+  const btn = p => `<button data-sc="${esc(p.id)}" class="${mode !== 'entries' && hiddenIds.has(p.id) ? 'off' : ''}${solo === p.id ? ' on' : ''}"
+    aria-pressed="${!hiddenIds.has(p.id)}">${esc(p.name || p.id)}</button>`;
+  box.innerHTML = (mode === 'entries' ? `<button data-sc="*" class="${solo ? '' : 'on'}">Toutes</button>` : '')
+    + P.paths.map(btn).join('');
+}
+function applyHidden() {
+  for (const [id, se] of Object.entries(pathSeries)) se.applyOptions({visible: !hiddenIds.has(id)});
+  drawScLegend(); requestAnimationFrame(drawOverlay);
+}
+function goAnchor(id) {
+  const a = document.getElementById('anc-' + id); if (!a) return false;
+  const block = a.closest('li, p') || a; openFolds(block);
+  block.scrollIntoView({behavior: 'smooth', block: 'center'});
+  block.classList.add('flash'); setTimeout(() => block.classList.remove('flash'), 1600); return true;
+}
+function goSection(fig) {          // titre de la section qui contient la figure
+  let n = document.querySelector(fig); while (n && n.tagName !== 'H3') n = n.previousElementSibling;
+  if (n) { openFolds(n); n.scrollIntoView({behavior: 'smooth', block: 'start'}); }
 }
 $('#sclegend').addEventListener('click', ev => { const b = ev.target.closest('button[data-sc]'); if (!b) return;
-  const id = b.dataset.sc; if (hiddenIds.has(id)) hiddenIds.delete(id); else hiddenIds.add(id);
-  if (pathSeries[id]) pathSeries[id].applyOptions({visible: !hiddenIds.has(id)});
-  drawScLegend(); requestAnimationFrame(drawOverlay); });
-$('#fcbtn').onclick = () => setMode('forecast');
-$('#enbtn').onclick = () => setMode('entries');
+  const id = b.dataset.sc, P = D.proj[mode];
+  if (mode === 'entries') {
+    solo = (id === '*' || solo === id) ? null : id;
+    hiddenIds.clear(); if (solo) P.paths.forEach(p => { if (p.id !== solo) hiddenIds.add(p.id); });
+    applyHidden(); if (solo) goAnchor(solo); else goSection('figure.entriesfig');
+  } else {
+    if (hiddenIds.has(id)) hiddenIds.delete(id); else hiddenIds.add(id);
+    applyHidden(); if (!hiddenIds.has(id)) goAnchor(id);
+  }
+});
+$('#fcbtn').onclick = () => { solo = null; hiddenIds.clear(); setMode('forecast'); if (mode) goSection('figure.forecastfig'); };
+$('#enbtn').onclick = () => { solo = null; hiddenIds.clear(); setMode('entries'); if (mode) goSection('figure.entriesfig'); };
 document.addEventListener('click', ev => { const b = ev.target.closest('.bigbtn'); if (!b) return;
   if (mode !== b.dataset.mode) setMode(b.dataset.mode);
   if (window.matchMedia('(max-width: 900px)').matches) window.scrollTo({top: 0, behavior: 'smooth'}); });
