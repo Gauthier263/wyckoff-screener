@@ -200,7 +200,7 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
         line = raw.strip()
         if not line:
             flush()
-        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast)\]\]", line):
+        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast|alerts)\]\]", line):
             flush()
             out.append(f'<div class="slot" data-slot="{line[2:-2]}"></div>')
         elif m := re.fullmatch(r"\[\[fold:\s*(.+?)\]\]", line):
@@ -448,7 +448,9 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
             '<div class="slot" data-slot="entries"></div>',
             entries_svg(notes.get("entries"), df, {lv["id"]: lv for lv in lv_out})).replace(
             '<div class="slot" data-slot="forecast"></div>',
-            forecast_svg(notes.get("forecast"), df, {lv["id"]: lv for lv in lv_out})),
+            forecast_svg(notes.get("forecast"), df, {lv["id"]: lv for lv in lv_out})).replace(
+            '<div class="slot" data-slot="alerts"></div>',
+            alerts_html(notes, {lv["id"]: lv for lv in lv_out}, timeframe)),
     )
 
 
@@ -711,6 +713,38 @@ def _smooth_path(pts: list[tuple[float, float]]) -> str:
         c2 = (p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)
         d += f" C{c1[0]:.1f},{c1[1]:.1f} {c2[0]:.1f},{c2[1]:.1f} {p2[0]:.1f},{p2[1]:.1f}"
     return d
+
+
+def alerts_html(notes: dict, levels: dict[str, dict], timeframe: str) -> str:
+    """Bloc « Alertes TradingView » (ligne `[[alerts]]`) : bouton qui copie le code d'alertes de
+    l'analyse (à coller dans l'indicateur fixe), et, replié, le script Pine à installer une fois."""
+    from .tvalerts import alert_code, pine_script
+    code = alert_code(notes, levels, timeframe)
+    if not code:
+        return ""
+    try:
+        pine = pine_script()
+    except OSError:
+        pine = ""
+    out = ['<div class="tvalerts">',
+           '<div class="tvrow"><button class="tvcopy" data-copy="tv-code">Copier le code d\'alertes</button>'
+           '<span class="tvok" aria-live="polite"></span></div>',
+           f'<code class="tvcode">{html.escape(code)}</code>',
+           f'<textarea id="tv-code" class="tvsrc" readonly hidden>{html.escape(code)}</textarea>',
+           '<p class="tvhow">Dans TradingView (même depuis le téléphone) : paramètres de l\'indicateur '
+           '« Wyckoff – alertes de l\'analyse » → coller dans « Code d\'alertes » → recréer une seule '
+           'alerte, condition = l\'indicateur, déclencheur « Tout appel de fonction alert() ».</p>']
+    if pine:
+        out += ['<details><summary>Installation unique du script (depuis un ordinateur)</summary>',
+                '<ol><li>Copier le script, ouvrir l\'éditeur Pine de TradingView, coller, enregistrer.</li>'
+                '<li>« Ajouter au graphe » sur BTCUSDT, dans l\'unité de temps de l\'analyse.</li>'
+                '<li>Ensuite, à chaque analyse : seulement le code ci-dessus.</li></ol>',
+                '<button class="tvcopy" data-copy="tv-pine">Copier le script Pine</button>'
+                '<span class="tvok" aria-live="polite"></span>',
+                f'<textarea id="tv-pine" class="tvsrc" readonly hidden>{html.escape(pine)}</textarea>',
+                '</details>']
+    out.append('</div>')
+    return "".join(out)
 
 
 def _lv_tag(levels: dict, ref: str) -> str:
@@ -1077,6 +1111,13 @@ svg.forecast .fdot{fill:var(--text)}
 svg.forecast .flab{fill:var(--text);font-size:9px}
 svg.forecast .fid{fill:var(--text);font-size:11px;font-weight:700}
 svg.forecast .fmark{stroke:var(--muted);stroke-dasharray:1 3}
+.tvalerts{margin:8px 0 12px;padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg)}
+.tvrow{display:flex;gap:8px;align-items:center}
+.tvcopy{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12.5px;cursor:pointer}
+.tvok{color:var(--up);font-size:12px}
+.tvcode{display:block;margin:6px 0;padding:6px 8px;background:var(--panel);border-radius:4px;font-size:11.5px;word-break:break-all;user-select:all}
+.tvhow{font-size:12px;color:var(--muted);margin:4px 0}
+.tvalerts ol{font-size:12px;color:var(--muted);padding-left:18px;margin:4px 0}
 .bigbtn{display:block;margin:6px 0 2px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer}
 header button.on{background:var(--hl);border-color:var(--muted)}
 details.fold{margin:6px 0 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg);padding:2px 10px}
@@ -1427,6 +1468,21 @@ $('#sclegend').addEventListener('click', ev => { const b = ev.target.closest('bu
 $('#fcbtn').onclick = () => { solo = null; hiddenIds.clear(); setMode('forecast'); if (mode) goSection('figure.forecastfig'); };
 $('#enbtn').onclick = () => { solo = null; hiddenIds.clear(); setMode('entries');
   if (mode) { const first = (D.proj.entries.boxes[0] || {}).id; if (first) showOnly(first); if (!first || !goAnchor(first)) goSection('figure.entriesfig'); } };
+// Copie du code d'alertes / du script Pine (presse-papiers, avec repli pour iPhone et iframes).
+function copyText(t) {
+  const fallback = () => { const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+    ta.setSelectionRange(0, t.length); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta); return ok; };
+  if (navigator.clipboard && window.isSecureContext)
+    return navigator.clipboard.writeText(t).then(() => true, () => fallback());
+  return Promise.resolve(fallback());
+}
+document.addEventListener('click', ev => { const b = ev.target.closest('.tvcopy'); if (!b) return;
+  const src = document.getElementById(b.dataset.copy); if (!src) return;
+  const ok = b.nextElementSibling && b.nextElementSibling.classList.contains('tvok') ? b.nextElementSibling : null;
+  copyText(src.value).then(r => { if (ok) { ok.textContent = r ? 'Copié' : 'Copie impossible : sélectionner le code à la main'; setTimeout(() => ok.textContent = '', 2500); } });
+});
 document.addEventListener('click', ev => { const b = ev.target.closest('.bigbtn'); if (!b) return;
   if (mode !== b.dataset.mode) { solo = null; hiddenIds.clear(); setMode(b.dataset.mode);
     if (mode === 'entries' && D.proj.entries.boxes[0]) showOnly(D.proj.entries.boxes[0].id); }

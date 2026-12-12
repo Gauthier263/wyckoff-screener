@@ -334,3 +334,15 @@ def test_text_anchor_for_legend_scroll():
     from screener.interactive import render_text
     h = render_text("- {#S1}**S1, short** : texte", {})
     assert '<span class="anc" id="anc-S1"></span><strong>S1, short</strong>' in h
+
+
+def test_alerts_block_with_copy_buttons():
+    """[[alerts]] : code d'alertes + bouton Copier + script Pine replié (installation unique)."""
+    df = _df()
+    notes = {"text": "[[alerts]]",
+             "levels": [{"id": "N3", "tag": "AR", "price": 103.0, "reason": "r"}],
+             "alerts": {"levels": ["N3"], "rules": [{"name": "Invalidation", "price": 105, "dir": "above"}]}}
+    h = build_model("X/USDT", "4h", df, notes=notes)["text_html"]
+    assert 'data-copy="tv-code"' in h and "WY1;TF=240;AR=103;Invalidation=105&gt;" in h
+    assert 'id="tv-pine"' in h and "//@version=5" in h
+    assert build_model("X/USDT", "4h", df, notes={"text": "[[alerts]]"})["text_html"] == ""
