@@ -1022,7 +1022,7 @@ _TEMPLATE = r"""<!doctype html>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
   font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-.app{display:grid;grid-template-columns:minmax(0,1fr) 500px;height:100vh}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 560px;height:100vh}
 .chartcol{position:relative;display:flex;flex-direction:column;min-width:0}
 header{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;padding:10px 14px;
   border-bottom:1px solid var(--border)}
@@ -1169,7 +1169,7 @@ td.why details.evd>summary{color:var(--muted)}
   header{padding:6px 10px;gap:6px}
   header h1{font-size:13px}
   header .meta{display:none}
-  #chartwrap{flex:none;min-height:0;height:48vh}
+  #chartwrap{flex:none;min-height:0;height:42vh}
   #legend{font-size:10.5px;right:60px}
   aside{border-left:0;border-top:1px solid var(--border);padding:4px 16px 24px}
   #nav{position:static}
@@ -1546,20 +1546,12 @@ try { const t = localStorage.getItem('wy-theme'); if (t) document.documentElemen
 
 // ---------------- Légende (crosshair) + lien bougie → ligne ----------------
 const evByTime = Object.fromEntries(D.events.map(e => [e.time, e]));
-const volByTime = Object.fromEntries(D.volume.map(v => [v.time, v.value]));
-const maByTime = Object.fromEntries(D.vol_ma.map(v => [v.time, v.value]));
-const oiByTime = Object.fromEntries(D.oi.map(o => [o.time, o]));
 function legend(t) {
   const c = t != null ? D.candles[idxOf(t)] : D.candles[N - 1];
-  const v = volByTime[c.time], ma = maByTime[c.time], o = oiByTime[c.time];
-  const chg = ((c.close - c.open) / c.open * 100);
-  let s = `<b>${D.symbol} ${D.timeframe}</b> O <b>${fmt(c.open)}</b> H <b>${fmt(c.high)}</b> L <b>${fmt(c.low)}</b> C <b>${fmt(c.close)}</b> `
-        + `<span style="color:${chg >= 0 ? css('--up') : css('--down')}">${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%</span>`;
-  if (v != null) s += ` · vol <b>${fmt(v, 0)}</b>${ma ? ` (×${(v / ma).toFixed(2)})` : ''}`;
-  if (o) s += ` · OI Δ <b>${((o.close - o.open) / o.open * 100).toFixed(2)}%</b>`;
+  // légende réduite au symbole et à l'unité de temps (13/12) : OHLC, volume et OI se lisent
+  // dans le tableau des événements et le texte
+  $('#legend').innerHTML = `<b>${D.symbol} ${D.timeframe}</b>`;
   const e = evByTime[c.time];
-  if (e) s += ` · événement <b>${esc(e.id)}</b>`;
-  $('#legend').innerHTML = s;
   document.querySelectorAll('tr.row[data-ref]').forEach(n => n.classList.toggle('on', !!e && n.dataset.ref === e.id));
 }
 chart.subscribeCrosshairMove(p => legend(p && p.time != null ? p.time : null));

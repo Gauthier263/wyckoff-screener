@@ -505,7 +505,7 @@ sans mémo théorie. Procédure :
      **nom de l'entrée** (début de sa puce), y compris sur téléphone (sous le graphe collé) ; légende des scénarios = masquer / afficher, avec le
      même défilement. Ancres : `{#S1}`, `{#L1}`, `{#B}`… en tête de la puce concernée. Le bouton
      « Scénarios » (ou « Entrées ») amène le texte au début de sa section. Noms de niveaux = `tag` partout (cible
-     comprise), jamais N1…. **Pas de panneau OI** sur le graphe interactif (12/12 ; `"oi_pane": true` pour le
+     comprise), jamais N1…. **Légende du graphe = « BTC/USDT 4h » seul** (13/12 : ni OHLC, ni volume, ni ΔOI, ni événement) ; graphe un peu réduit (téléphone 42 vh, colonne texte 560 px sur ordinateur). **Pas de panneau OI** sur le graphe interactif (12/12 ; `"oi_pane": true` pour le
      remettre) : l'OI reste lu dans le tableau des événements (ΔOI), le texte et la légende.
 2. Générer : `python -m screener.interactive --symbol BTC/USDT --timeframe 2h --no-detect
    --notes notes.json --out <scratchpad>/page.html` (ΔOI coin par événement calculé auto,
