@@ -503,7 +503,7 @@ sans mémo théorie. Procédure :
      entrées = sélection** : **une seule entrée affichée à la fois, la première par défaut**
      (pas de bouton « Toutes ») ; un clic en affiche une autre et le texte défile jusqu'au
      **nom de l'entrée** (début de sa puce), y compris sur téléphone (sous le graphe collé) ; légende des scénarios = masquer / afficher, avec le
-     même défilement. Ancres : `{#S1}`, `{#B}`… en tête de la puce concernée. Le bouton
+     même défilement. Ancres : `{#S1}`, `{#L1}`, `{#B}`… en tête de la puce concernée. Le bouton
      « Scénarios » (ou « Entrées ») amène le texte au début de sa section. Noms de niveaux = `tag` partout (cible
      comprise), jamais N1…. **Pas de panneau OI** sur le graphe interactif (12/12 ; `"oi_pane": true` pour le
      remettre) : l'OI reste lu dans le tableau des événements (ΔOI), le texte et la légende.
@@ -577,6 +577,9 @@ quoi faire à quel prix**. Modèle : réponses « Analyse BTC 4h » des 09, 10 e
 | Short sur un retour à 48 767 : 48 600 | au-dessus de l'UT | 46 067 | **ROUGE** : 0,82 R |
 
 Règles du tableau :
+- **Noms des entrées** (Gauthier, 13/12) : **S** = short, **L** = long ; **1** = verte au garde-fou
+  (recommandée), **2** = rouge (rang 2, moins recommandée) : S1, L1, S2, L2. Mêmes noms partout (page, légende,
+  onglets, code d'alertes, fil). Plusieurs entrées de même sens et même rang : S1a, S1b.
 - **Plage et ATR** = ceux de l'unité de structure (A8) ; tentatives lues au journal du jour.
 - **Quatre lignes en général** : les deux entrées aux **bornes** de la plage (short en haut, long
   en bas), puis les **entrées tentantes au milieu** (sur l'événement du jour, sur le niveau qui
