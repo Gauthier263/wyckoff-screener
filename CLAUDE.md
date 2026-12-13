@@ -468,7 +468,7 @@ sans mémo théorie. Procédure :
      trajet supposé : décalage en bougies, prix) — **scénarios distincts**, pas un trajet
      enchaîné. **Pas d'entrées rouges** sur ce graphe ni dans la section (elles restent dans le
      tableau du fil). Sous le graphe : une puce par entrée verte (entrée, stop justifié, cible,
-     verdict, point mort, partiel, condition d'annulation), puis le bloc **`[[alerts]]`**
+     verdict, point mort, partiel, condition d'annulation), chacune suivie de **deux blocs repliés** (13/12) : « pourquoi cette entrée » (rouges : pourquoi elle tente, pourquoi elle est rouge) et « conditions de validation et d'invalidation » ; puis, dans un bloc replié **« Alertes TradingView »**, le paragraphe des alertes et le bloc **`[[alerts]]`**
      (alertes TradingView : `alerts.levels` / `alerts.zones` / `alerts.rules`, `zone` de chaque
      entrée, vertes et rouges ; bouton « Copier le code d'alertes », script Pine replié). Écritures fines, sans gras ni halo ;
      ~60 bougies ; `range` = fenêtre de prix (les bougies hors cadre sont coupées).
@@ -480,7 +480,7 @@ sans mémo théorie. Procédure :
      durée de Phase B (2×, 3×, 4× la Phase A, heuristique classique non mesurée) ; horizon ≈ 60
      bougies. Sous le graphe : une puce par scénario (déroulé daté en heure de Paris, seuils
      vol× / OI attendus à chaque étape, objectif), puis « Ce qui départagera ». Hypothèses, pas
-     prévisions : le dire. **Trois scénarios**, chacun avec une **probabilité** (`prob`, ex.
+     prévisions : le dire. **Traits fins** ; **seul le premier scénario (le principal) est affiché par défaut**, les autres via la légende (figure de la section et graphe principal, 13/12). **Trois scénarios**, chacun avec une **probabilité** (`prob`, ex.
      « 45 % » ; appréciation, non mesurée — le dire), affichée au bout de sa flèche et dans sa
      puce. **Horizon long : ~120 bougies** (20 jours en 4h), repères 2×, 3×, 4×, 6× la Phase A.
    - **Voir en grand** (11/12) : les trajets des sections 5 et 6 (prospective, entrées) se tracent aussi sur le

@@ -257,6 +257,9 @@ def test_folds_and_forecast_section():
     assert svg.count('class="fpath') == 2 and "f-dash" in svg and "f-dot" in svg
     assert "ST-B" in svg and "SOW" in svg and "SOS" in svg and "3×A" in svg
     assert 'clip-path="url(#clip-forecast)"' in svg
+    # seul le premier scénario est affiché par défaut ; légende pour afficher les autres (13/12)
+    assert '<g class="fsc" data-id="B">' in svg and '<g class="fsc off" data-id="A">' in svg
+    assert 'data-fsc="B" aria-pressed="true"' in svg and 'data-fsc="A" class="off" aria-pressed="false"' in svg
     assert forecast_svg(None, df, {}) == ""
 
 

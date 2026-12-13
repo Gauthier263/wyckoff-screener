@@ -902,9 +902,9 @@ def forecast_svg(fc: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> 
         x = X(nb - 1 + float(m["at"]))
         o.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="24" y2="436" class="fmark"/>'
                  f'<text x="{x + 2:.1f}" y="40" class="eax">{html.escape(m.get("label", ""))}</text>')
-    for s in sc:
+    for i, s in enumerate(sc):
         pts = [(X(nb - 1), Y(last))] + [(X(nb - 1 + float(p[0])), Y(float(p[1]))) for p in s["points"]]
-        o.append(f'<g class="fsc" data-id="{html.escape(s.get("id", ""))}">'
+        o.append(f'<g class="fsc{"" if i == 0 else " off"}" data-id="{html.escape(s.get("id", ""))}">'
                  f'<path d="{_smooth_path(pts)}" class="fpath f-{html.escape(s.get("style", "dash"))}" '
                  f'marker-end="url(#arr-forecast)"/>')
         for k, ((x, y), p) in enumerate(zip(pts[1:], s["points"]), start=1):
@@ -920,7 +920,12 @@ def forecast_svg(fc: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> 
     o.append(f'<text x="{X(nb - 1) - 4:.1f}" y="{Y(last) - 6:.1f}" class="elast" text-anchor="end">{_sp(last)}</text>')
     o.append("</svg>")
     cap = fc.get("caption")
-    return (f'<figure class="macrofig forecastfig">{"".join(o)}'
+    # légende : un bouton par scénario ; seul le premier est affiché par défaut
+    leg = "".join(f'<button data-fsc="{html.escape(s.get("id", ""))}"'
+                  f'{"" if i == 0 else " class=\"off\""} aria-pressed="{str(i == 0).lower()}">'
+                  f'{html.escape(" ".join(x for x in (s.get("id", ""), s.get("label", ""), s.get("prob", "")) if x))}</button>'
+                  for i, s in enumerate(sc))
+    return (f'<figure class="macrofig forecastfig"><div class="fclegend">{leg}</div>{"".join(o)}'
             + (f"<figcaption>{html.escape(cap)}</figcaption>" if cap else "")
             + '<button class="bigbtn" data-mode="forecast">Voir en grand sur le graphe principal</button></figure>')
 
@@ -1106,12 +1111,16 @@ svg.entries .emarkt{fill:var(--muted);font-size:9px}
 svg.entries .epath{fill:none;stroke:var(--text);stroke-width:1.6;stroke-dasharray:6 4}
 .earh{fill:var(--text)}
 svg.entries .elast,svg.forecast .elast{fill:var(--text);font-size:10px}
-svg.forecast .fpath{fill:none;stroke:var(--text);stroke-width:1.6}
+svg.forecast .fpath{fill:none;stroke:var(--text);stroke-width:1}
+svg.forecast g.fsc.off{display:none}
+.fclegend{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 4px}
+.fclegend button{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:2px 8px;font-size:12px;cursor:pointer}
+.fclegend button.off{opacity:.45;text-decoration:line-through}
 svg.forecast .f-solid{stroke-dasharray:none} svg.forecast .f-dash{stroke-dasharray:6 4}
 svg.forecast .f-dot{stroke-dasharray:1.5 3} svg.forecast .f-long{stroke-dasharray:12 4 2 4;stroke:var(--muted)}
 svg.forecast .fdot{fill:var(--text)}
 svg.forecast .flab{fill:var(--text);font-size:9px}
-svg.forecast .fid{fill:var(--text);font-size:11px;font-weight:700}
+svg.forecast .fid{fill:var(--text);font-size:11px}
 svg.forecast .fmark{stroke:var(--muted);stroke-dasharray:1 3}
 .tvalerts{margin:8px 0 12px;padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg)}
 .tvrow{display:flex;gap:8px;align-items:center}
@@ -1404,7 +1413,7 @@ function setMode(m) {
         autoscaleInfoProvider: () => null}, 0);
       ext.setData([{time: tNow, value: lv.price}, {time: tEnd, value: lv.price}]); projSeries.push(ext); }
     for (const p of P.paths) {
-      const ls = chart.addSeries(LW.LineSeries, {color: css(p.muted ? '--muted' : '--text'), lineWidth: 2,
+      const ls = chart.addSeries(LW.LineSeries, {color: css(p.muted ? '--muted' : '--text'), lineWidth: mode === 'forecast' ? 1 : 2,
         lineStyle: p.style, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
         pointMarkersVisible: false, priceFormat}, 0);
       ls.setData(p.data);
@@ -1419,8 +1428,8 @@ function setMode(m) {
   syncProjBtns(); drawScLegend(); requestAnimationFrame(drawOverlay);
 }
 // Légende des trajets : un bouton par scénario / entrée pour le masquer ou l'afficher.
-// Entrées : un clic n'affiche que cette entrée (les autres disparaissent) ; « Toutes » les remet.
-// Scénarios : un clic masque / affiche le scénario. Dans les deux cas, le texte défile jusqu'au
+// Entrées : un clic n'affiche que cette entrée (les autres disparaissent).
+// Scénarios : seul le premier est affiché à l'ouverture ; un clic masque / affiche un scénario. Dans les deux cas, le texte défile jusqu'au
 // paragraphe qui l'explique (ancre {#ID} dans les notes).
 let solo = null;
 function drawScLegend() {
@@ -1467,7 +1476,17 @@ $('#sclegend').addEventListener('click', ev => { const b = ev.target.closest('bu
     applyHidden(); if (!hiddenIds.has(id)) goAnchor(id);
   }
 });
-$('#fcbtn').onclick = () => { solo = null; hiddenIds.clear(); setMode('forecast'); if (mode) goSection('figure.forecastfig'); };
+function fcFirstOnly() {           // scénarios : seul le premier est affiché à l'ouverture
+  (D.proj.forecast.paths || []).slice(1).forEach(p => hiddenIds.add(p.id)); applyHidden();
+}
+$('#fcbtn').onclick = () => { solo = null; hiddenIds.clear(); setMode('forecast');
+  if (mode) { fcFirstOnly(); goSection('figure.forecastfig'); } };
+// Légende du graphe de la section 5 : masquer / afficher chaque scénario.
+document.addEventListener('click', ev => { const b = ev.target.closest('.fclegend button[data-fsc]'); if (!b) return;
+  const fig = b.closest('figure'), g = fig && fig.querySelector(`g.fsc[data-id="${b.dataset.fsc}"]`); if (!g) return;
+  const shown = !g.classList.toggle('off'); b.classList.toggle('off', !shown); b.setAttribute('aria-pressed', String(shown));
+  if (shown) goAnchor(b.dataset.fsc);
+});
 $('#enbtn').onclick = () => { solo = null; hiddenIds.clear(); setMode('entries');
   if (mode) { const first = (D.proj.entries.boxes[0] || {}).id; if (first) showOnly(first); if (!first || !goAnchor(first)) goSection('figure.entriesfig'); } };
 // Copie du code d'alertes / du script Pine (presse-papiers, avec repli pour iPhone et iframes).
@@ -1487,7 +1506,8 @@ document.addEventListener('click', ev => { const b = ev.target.closest('.tvcopy'
 });
 document.addEventListener('click', ev => { const b = ev.target.closest('.bigbtn'); if (!b) return;
   if (mode !== b.dataset.mode) { solo = null; hiddenIds.clear(); setMode(b.dataset.mode);
-    if (mode === 'entries' && D.proj.entries.boxes[0]) showOnly(D.proj.entries.boxes[0].id); }
+    if (mode === 'entries' && D.proj.entries.boxes[0]) showOnly(D.proj.entries.boxes[0].id);
+    if (mode === 'forecast') fcFirstOnly(); }
   if (window.matchMedia('(max-width: 900px)').matches) window.scrollTo({top: 0, behavior: 'smooth'}); });
 syncProjBtns();
 $('#all').onclick = () => chart.timeScale().fitContent();
