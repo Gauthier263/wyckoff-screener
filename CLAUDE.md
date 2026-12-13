@@ -468,7 +468,7 @@ sans mémo théorie. Procédure :
      trajet supposé : décalage en bougies, prix) — **scénarios distincts**, pas un trajet
      enchaîné. **Pas d'entrées rouges** sur ce graphe ni dans la section (elles restent dans le
      tableau du fil). Sous le graphe : une puce par entrée verte (entrée, stop justifié, cible,
-     verdict, point mort, partiel, condition d'annulation), chacune suivie de **deux blocs repliés** (13/12) : « pourquoi cette entrée » (rouges : pourquoi elle tente, pourquoi elle est rouge) et « conditions de validation et d'invalidation » ; puis, dans un bloc replié **« Alertes TradingView »**, le paragraphe des alertes et le bloc **`[[alerts]]`**
+     verdict, point mort, partiel, condition d'annulation), chacune suivie de **deux blocs repliés sans cadre** (`[[fold.plain: …]]`, 13/12) : « pourquoi cette entrée » (rouges : pourquoi elle tente, pourquoi elle est rouge) et « conditions de validation et d'invalidation » ; puis, dans un bloc replié sans cadre **« Alertes TradingView »**, le paragraphe des alertes et le bloc **`[[alerts]]`**
      (alertes TradingView : `alerts.levels` / `alerts.zones` / `alerts.rules`, `zone` de chaque
      entrée, vertes et rouges ; bouton « Copier le code d'alertes », script Pine replié). Écritures fines, sans gras ni halo ;
      ~60 bougies ; `range` = fenêtre de prix (les bougies hors cadre sont coupées).

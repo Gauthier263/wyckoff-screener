@@ -246,6 +246,7 @@ def test_folds_and_forecast_section():
     from screener.interactive import forecast_svg, render_text
     h = render_text("### 1. A\n[[fold: Détail]]\n- x\n[[/fold]]\n[[phase]]\n###+ Tierces\n- y\n### 4. S\n- z", {})
     assert '<details class="fold"><summary>Détail</summary>' in h
+    assert '<details class="fold plain"><summary>Alertes</summary>' in render_text("[[fold.plain: Alertes]]\n- a\n[[/fold]]", {})
     assert '<details class="fold sec"><summary><h3>Tierces</h3>' in h
     assert h.index("Tierces") < h.index("</details>", h.index("Tierces")) < h.index("4. S")
     assert "<details" not in h[h.index("4. S"):]
