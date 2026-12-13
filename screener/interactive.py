@@ -282,10 +282,12 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
             close_cell()
             close_sec()
             title = line.lstrip("#")
+            sub_part = len(line) - len(title) >= 4         # « ####+ » = sous-partie repliée (13/12)
             seen.clear()                                   # nouvelle section : prix rappelés
             if title.startswith("+"):                      # « ###+ Titre » = section repliée
-                out.append(f'<details class="fold sec"><summary><h3>{inline(title[1:].strip())}</h3>'
-                           f'</summary><div class="foldbody">')
+                tag = "h4" if sub_part else "h3"
+                out.append(f'<details class="fold sec{" subsec" if sub_part else ""}"><summary>'
+                           f'<{tag}>{inline(title[1:].strip())}</{tag}></summary><div class="foldbody">')
                 sec_open = True
             else:
                 out.append(f"<h3>{inline(title.strip())}</h3>")
@@ -1236,15 +1238,20 @@ details.fold>summary{cursor:pointer;color:var(--muted);font-weight:400;font-size
 details.fold.sec{margin:20px 0 8px;padding-top:10px;border-top:1px solid var(--border)}
 details.fold.sec>summary{color:var(--muted)}
 details.fold.sec>summary h3{display:inline;margin:0;padding:0;border:0;font-size:17px;color:var(--muted)}
+/* sous-parties repliées d'une section (« ####+ », ex. tierces, note fractale) : petites (13/12) */
+details.fold.sec.subsec{margin:4px 0 6px;padding-top:0;border-top:0}
+details.fold.sec.subsec>summary h4{display:inline;margin:0;font-size:13px;font-weight:400;color:var(--muted)}
 details.fold[open]>.foldbody{border-left:2px solid var(--border);padding-left:10px;margin-left:3px}
 details.fold .foldbody{padding:0 0 6px}
 details.fold.plain{border:none;background:transparent;padding:0;margin:2px 0 4px}
 .vspace{height:14px}
 /* cellules : un modèle unique pour scénarios, entrées, figures, alertes (13/12) */
-.cell,details.fcell{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px 12px;margin:8px 0 10px}
-.cell.sub{background:var(--panel);margin:8px 0 4px;padding:6px 10px}
-.cell .ch{font-weight:650;font-size:14.5px;line-height:1.35;margin:0 0 4px}
-.cell.sub .ch{font-size:14px}
+/* blocs de scénario / d'entrée : pleine largeur, séparés par un filet ; titre encadré cliquable (13/12) */
+.cell,details.fcell{border-top:1px solid var(--border);padding:8px 0 2px;margin:6px 0 4px}
+.cell.sub{border-top:1px dashed var(--border);margin:8px 0 0;padding:6px 0 0}
+.cell .ch{display:inline-block;font-weight:650;line-height:1.35;margin:0 0 4px;background:var(--bg);
+  border:1px solid var(--border);border-radius:5px;padding:1px 8px;cursor:pointer}
+.cell .ch:hover{background:var(--hl)}
 .cell>details.fold{margin:0;border-top:1px solid var(--border)}
 .cell>p+details.fold{margin-top:6px}
 details.fcell>summary{color:var(--text);font-weight:650;font-size:14.5px}
@@ -1595,6 +1602,24 @@ $('#sclegend').addEventListener('click', ev => { const b = ev.target.closest('bu
   } else {
     if (hiddenIds.has(id)) hiddenIds.delete(id); else hiddenIds.add(id);
     applyHidden(); if (!hiddenIds.has(id)) goAnchor(id);
+  }
+});
+// Clic sur le titre d'un scénario ou d'une entrée dans le texte : il s'affiche sur le graphe (13/12).
+// Scénario : seul ce trajet (ou sa famille : D → D1 + D2) ; entrée : seule cette entrée.
+document.addEventListener('click', ev => {
+  const h = ev.target.closest('.text .cell .ch'); if (!h || ev.target.closest('.ref')) return;
+  const a = h.querySelector('.anc'); if (!a || !D.proj) return;
+  const id = a.id.slice(4), P = D.proj;
+  const paths = (P.forecast && P.forecast.paths) || [];
+  const hit = paths.filter(q => q.id === id || (id.length === 1 && String(q.id).charAt(0) === id && String(q.id).length > 1));
+  if (hit.length) {
+    if (mode !== 'forecast') { solo = null; hiddenIds.clear(); setMode('forecast'); }
+    paths.forEach(q => { if (hit.includes(q)) hiddenIds.delete(q.id); else hiddenIds.add(q.id); });
+    applyHidden(); return;
+  }
+  if (((P.entries && P.entries.boxes) || []).some(b => b.id === id)) {
+    if (mode !== 'entries') { solo = null; hiddenIds.clear(); setMode('entries'); }
+    showOnly(id);
   }
 });
 function fcFirstOnly() {           // scénarios : seule la famille du premier (D1, D2…) à l'ouverture

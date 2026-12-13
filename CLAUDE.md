@@ -452,19 +452,23 @@ sans mémo théorie. Procédure :
      bloc replié, `###+ Titre` = section repliée, fermés par défaut ; **un seul système de titres et de
      cellules** (13/12, taille et interligne du texte inchangés) : titres de section 17 px avec filet (sections
      repliées : même titre, en gris), onglets en texte normal gris, filet à gauche d'un onglet ouvert ; chaque
-     puce `{#ID}**Titre** …` (scénario, entrée) devient une **cellule** (titre en en-tête, onglets
-     `[[fold.plain]]` qui suivent à l'intérieur ; sous-scénario indenté = sous-cellule) ; `[[fold.cell: …]]` =
-     bloc présenté en cellule (Alertes TradingView) ; puces indentées = **vraies sous-listes** ; tableau des
+     puce `{#ID}**Titre** …` (scénario, entrée) devient un **bloc pleine largeur** séparé par un filet (pas de
+     cellule encadrée, qui réduisait la largeur), titre encadré au-dessus ; **un clic sur ce titre l'affiche sur le
+     graphe** (scénario seul ou sa famille D → D1 + D2 ; entrée seule) ; onglets `[[fold.plain]]` qui suivent
+     dans le bloc ; sous-scénario indenté = sous-bloc (filet en tirets) ; `[[fold.cell: …]]` = même présentation
+     (Alertes TradingView) ; `####+ Titre` = **sous-partie repliée** en petit (tierces, note fractale, sous la
+     section 2) ; puces indentées = **vraies sous-listes** ; tableau des
      événements sur téléphone : « Détail » au bout de la ligne du verdict ; `[[space]]` = une ligne d'espace : avant la première entrée, avant chaque entrée verte suivante, avant « Entrées secondaires » et
      avant / après le bloc « Alertes TradingView ») :
      `### 1. Contexte macro (top-down)` — `[[fold: …]]` autour de `[[macro]]` + puces (tendance
      primaire → ce qui a changé), puis `[[phase]]` **toujours visible** ;
      `### 2. Lecture événement par événement` — **directement** `[[events]]` (pas de phrase des
      seuils : ils sont dans « Théorie »), puis `[[fold: Lecture des mouvements (M1 à Mn)]]` ;
-     `###+ Tierces : CVD / absorption`, `###+ Tierces : positionnement`, `###+ 3. Note fractale`
-     (repliées) ; `### 4. Synthèse` (visible) ; `### 5. Prospective Wyckoff` (`[[forecast]]`) ;
-     `### 6. Entrées possibles` (`[[entries]]`) ; `###+ 7. Niveaux (justifiés)` (`[[levels]]`,
-     replié) ; `###+ 8. Mouvements` (`[[zones]]`, replié) — ordre et pliage revus le 12/12. Dans le tableau des événements, seule la ligne de
+     `####+ Tierces : CVD / absorption`, `####+ Tierces : positionnement`, `####+ Note fractale`
+     (sous-parties repliées de la section 2, sans numéro, 13/12) ; `### 3. Synthèse` (visible) ;
+     `### 4. Prospective Wyckoff` (`[[forecast]]`, **sans légende sous le graphe**, 13/12) ;
+     `### 5. Entrées possibles` (`[[entries]]`) ; `###+ 6. Niveaux (justifiés)` (`[[levels]]`,
+     replié) ; `###+ 7. Mouvements` (`[[zones]]`, replié) — ordre et pliage revus le 12/12, renumérotés le 13/12. Dans le tableau des événements, seule la ligne de
      verdict reste visible ; le texte (sens, pourquoi ce nom, théorie) est replié sous « Détail ».
      Références `{N1}`, `{M2}`, `{SOW}`.
    - `entries` (section 6, validée par Gauthier le 11/12) : **depuis le 13/12, plus de figure dans le texte** —
