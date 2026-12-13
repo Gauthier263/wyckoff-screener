@@ -189,7 +189,12 @@ page (titres, emplacement des schémas et des tableaux, navigation).
 ###+ 3. Note fractale                    replié ; échelle locale / échelles supérieures / confluence ou divergence
 ### 4. Synthèse                          visible ; séquence, scénarios, biais + conviction, verdict
 ### 5. Prospective Wyckoff               [[forecast]] + timing + une puce par scénario + « Ce qui départagera »
-### 6. Entrées possibles                 [[entries]] + une puce par entrée (vertes, puis rouges) + [[alerts]]
+                                         (graphe : traits fins, seule la famille du 1er scénario affichée (D1, D2), légende pour les autres ;
+                                         noms D / B / A + chiffre de variante — 13/12)
+### 6. Entrées possibles                 [[entries]] (bouton seul, pas de figure — 13/12) + une puce par entrée (vertes, puis rouges), chacune suivie de
+                                         deux [[fold.plain]] (sans cadre) : « S1 — pourquoi cette entrée » (noms : S/L = short/long, 1 = vert, 2 = rouge) (rouges : « pourquoi elle tente,
+                                         pourquoi elle est rouge ») et « Sx — conditions de validation et d'invalidation » ;
+                                         puis [[fold.plain: Alertes TradingView]] (paragraphe + [[alerts]]) — 13/12
 ###+ 7. Niveaux (justifiés)              replié ; [[levels]] (le tableau) + stop, cibles, invalidation
 ###+ 8. Mouvements                       replié ; [[zones]]
 ```

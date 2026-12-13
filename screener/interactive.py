@@ -203,11 +203,17 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
         elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast|alerts)\]\]", line):
             flush()
             out.append(f'<div class="slot" data-slot="{line[2:-2]}"></div>')
-        elif m := re.fullmatch(r"\[\[fold:\s*(.+?)\]\]", line):
-            # bloc dépliable, fermé par défaut, jusqu'à [[/fold]] (ou au titre suivant)
+        elif line == "[[space]]":
+            # espace vertical d'une ligne (autour des blocs d'entrée et des alertes : 13/12)
+            flush()
+            out.append('<div class="vspace"></div>')
+        elif m := re.fullmatch(r"\[\[fold(\.plain)?:\s*(.+?)\]\]", line):
+            # bloc dépliable, fermé par défaut, jusqu'à [[/fold]] (ou au titre suivant) ;
+            # `[[fold.plain: …]]` = même bloc sans cadre ni fond (entrées, alertes : 13/12)
             flush()
             close_fold()
-            out.append(f'<details class="fold"><summary>{inline(m.group(1))}</summary>'
+            cls = "fold plain" if m.group(1) else "fold"
+            out.append(f'<details class="{cls}"><summary>{inline(m.group(2))}</summary>'
                        f'<div class="foldbody">')
             fold_open = True
         elif line == "[[/fold]]":
@@ -446,7 +452,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
             '<div class="slot" data-slot="macro"></div>', macro_svg(notes.get("macro"))).replace(
             '<div class="slot" data-slot="phase"></div>', phase_svg(notes.get("phase"))).replace(
             '<div class="slot" data-slot="entries"></div>',
-            entries_svg(notes.get("entries"), df, {lv["id"]: lv for lv in lv_out})).replace(
+            entries_slot(notes.get("entries"), df, {lv["id"]: lv for lv in lv_out})).replace(
             '<div class="slot" data-slot="forecast"></div>',
             forecast_svg(notes.get("forecast"), df, {lv["id"]: lv for lv in lv_out})).replace(
             '<div class="slot" data-slot="alerts"></div>',
@@ -733,7 +739,9 @@ def alerts_html(notes: dict, levels: dict[str, dict], timeframe: str) -> str:
            f'<textarea id="tv-code" class="tvsrc" readonly hidden>{html.escape(code)}</textarea>',
            '<p class="tvhow">Dans TradingView (même depuis le téléphone) : paramètres de l\'indicateur '
            '« Wyckoff – alertes de l\'analyse » → coller dans « Code d\'alertes » → recréer une seule '
-           'alerte, condition = l\'indicateur, déclencheur « Tout appel de fonction alert() ».</p>']
+           'alerte, condition = l\'indicateur, déclencheur « Tout appel de fonction alert() ». Une notification « Alertes actives » '
+           'arrive aussitôt et liste les zones surveillées : si elle manque ou si une zone n\'y est pas, '
+           'l\'alerte tourne sur un ancien code (la supprimer et la recréer).</p>']
     if pine:
         out += ['<details><summary>Installation unique du script (depuis un ordinateur)</summary>',
                 '<ol><li>Copier le script, ouvrir l\'éditeur Pine de TradingView, coller, enregistrer.</li>'
@@ -823,6 +831,18 @@ def _mini_chart(df: pd.DataFrame, spec: dict, levels: dict[str, dict], extra: li
     return o, X, Y, nb, fut, last, R
 
 
+def entries_slot(entries: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> str:
+    """Ligne `[[entries]]` : par défaut, un simple bouton qui trace les entrées sur le graphe
+    principal (Gauthier, 13/12 : la figure de la section faisait doublon). `"figure": true` dans
+    `entries` remet la figure statique (`entries_svg`)."""
+    if not entries or not entries.get("setups"):
+        return ""
+    if entries.get("figure"):
+        return entries_svg(entries, df, levels)
+    return ('<div class="entriesfig"><button class="bigbtn" data-mode="entries">'
+            'Afficher les entrées sur le graphe principal</button></div>')
+
+
 def entries_svg(entries: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> str:
     """Graphe des entrées possibles (ligne `[[entries]]`, section « Entrées possibles »).
 
@@ -900,9 +920,13 @@ def forecast_svg(fc: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> 
         x = X(nb - 1 + float(m["at"]))
         o.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="24" y2="436" class="fmark"/>'
                  f'<text x="{x + 2:.1f}" y="40" class="eax">{html.escape(m.get("label", ""))}</text>')
-    for s in sc:
+    # affiché par défaut : la famille du premier scénario (même lettre : D1, D2…), les autres
+    # via la légende (13/12)
+    fam = str(sc[0].get("id", ""))[:1]
+    shown = [str(s.get("id", ""))[:1] == fam for s in sc]
+    for i, s in enumerate(sc):
         pts = [(X(nb - 1), Y(last))] + [(X(nb - 1 + float(p[0])), Y(float(p[1]))) for p in s["points"]]
-        o.append(f'<g class="fsc" data-id="{html.escape(s.get("id", ""))}">'
+        o.append(f'<g class="fsc{"" if shown[i] else " off"}" data-id="{html.escape(s.get("id", ""))}">'
                  f'<path d="{_smooth_path(pts)}" class="fpath f-{html.escape(s.get("style", "dash"))}" '
                  f'marker-end="url(#arr-forecast)"/>')
         for k, ((x, y), p) in enumerate(zip(pts[1:], s["points"]), start=1):
@@ -918,7 +942,12 @@ def forecast_svg(fc: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> 
     o.append(f'<text x="{X(nb - 1) - 4:.1f}" y="{Y(last) - 6:.1f}" class="elast" text-anchor="end">{_sp(last)}</text>')
     o.append("</svg>")
     cap = fc.get("caption")
-    return (f'<figure class="macrofig forecastfig">{"".join(o)}'
+    # légende : un bouton par scénario ; seule la famille du premier est affichée par défaut
+    leg = "".join(f'<button data-fsc="{html.escape(s.get("id", ""))}"'
+                  f'{"" if shown[i] else " class=\"off\""} aria-pressed="{str(shown[i]).lower()}">'
+                  f'{html.escape(" ".join(x for x in (s.get("id", ""), s.get("label", ""), s.get("prob", "")) if x))}</button>'
+                  for i, s in enumerate(sc))
+    return (f'<figure class="macrofig forecastfig"><div class="fclegend">{leg}</div>{"".join(o)}'
             + (f"<figcaption>{html.escape(cap)}</figcaption>" if cap else "")
             + '<button class="bigbtn" data-mode="forecast">Voir en grand sur le graphe principal</button></figure>')
 
@@ -1001,7 +1030,7 @@ _TEMPLATE = r"""<!doctype html>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
   font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-.app{display:grid;grid-template-columns:minmax(0,1fr) 500px;height:100vh}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 560px;height:100vh}
 .chartcol{position:relative;display:flex;flex-direction:column;min-width:0}
 header{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;padding:10px 14px;
   border-bottom:1px solid var(--border)}
@@ -1104,12 +1133,16 @@ svg.entries .emarkt{fill:var(--muted);font-size:9px}
 svg.entries .epath{fill:none;stroke:var(--text);stroke-width:1.6;stroke-dasharray:6 4}
 .earh{fill:var(--text)}
 svg.entries .elast,svg.forecast .elast{fill:var(--text);font-size:10px}
-svg.forecast .fpath{fill:none;stroke:var(--text);stroke-width:1.6}
+svg.forecast .fpath{fill:none;stroke:var(--text);stroke-width:1}
+svg.forecast g.fsc.off{display:none}
+.fclegend{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 4px}
+.fclegend button{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:2px 8px;font-size:12px;cursor:pointer}
+.fclegend button.off{opacity:.45;text-decoration:line-through}
 svg.forecast .f-solid{stroke-dasharray:none} svg.forecast .f-dash{stroke-dasharray:6 4}
 svg.forecast .f-dot{stroke-dasharray:1.5 3} svg.forecast .f-long{stroke-dasharray:12 4 2 4;stroke:var(--muted)}
 svg.forecast .fdot{fill:var(--text)}
 svg.forecast .flab{fill:var(--text);font-size:9px}
-svg.forecast .fid{fill:var(--text);font-size:11px;font-weight:700}
+svg.forecast .fid{fill:var(--text);font-size:11px}
 svg.forecast .fmark{stroke:var(--muted);stroke-dasharray:1 3}
 .tvalerts{margin:8px 0 12px;padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg)}
 .tvrow{display:flex;gap:8px;align-items:center}
@@ -1120,10 +1153,16 @@ svg.forecast .fmark{stroke:var(--muted);stroke-dasharray:1 3}
 .tvalerts ol{font-size:12px;color:var(--muted);padding-left:18px;margin:4px 0}
 .bigbtn{display:block;margin:6px 0 2px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer}
 header button.on{background:var(--hl);border-color:var(--muted)}
-details.fold{margin:6px 0 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg);padding:2px 10px}
+details.fold{margin:4px 0 8px;border:none;background:transparent;padding:0}
 details.fold>summary{cursor:pointer;color:var(--text);font-weight:600;font-size:13px;padding:5px 0}
 details.fold.sec>summary h3{display:inline;margin:0;font-size:14px}
 details.fold .foldbody{padding:0 0 6px}
+details.fold.plain{border:none;background:transparent;padding:0;margin:2px 0 4px}
+.vspace{height:14px}
+/* titre de scénario / d'entrée (texte en gras juste après une ancre {#ID}) : encadré (13/12) */
+.anc+strong{background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:1px 6px;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+details.fold.plain>summary{padding:3px 0}
 td.why details.evd>summary{color:var(--muted)}
 #events td:nth-child(2){white-space:nowrap}
 #foot{margin:14px 0 0;padding:8px 10px;border:1px solid var(--border);border-radius:6px;
@@ -1142,7 +1181,7 @@ td.why details.evd>summary{color:var(--muted)}
   header{padding:6px 10px;gap:6px}
   header h1{font-size:13px}
   header .meta{display:none}
-  #chartwrap{flex:none;min-height:0;height:48vh}
+  #chartwrap{flex:none;min-height:0;height:42vh}
   #legend{font-size:10.5px;right:60px}
   aside{border-left:0;border-top:1px solid var(--border);padding:4px 16px 24px}
   #nav{position:static}
@@ -1402,7 +1441,7 @@ function setMode(m) {
         autoscaleInfoProvider: () => null}, 0);
       ext.setData([{time: tNow, value: lv.price}, {time: tEnd, value: lv.price}]); projSeries.push(ext); }
     for (const p of P.paths) {
-      const ls = chart.addSeries(LW.LineSeries, {color: css(p.muted ? '--muted' : '--text'), lineWidth: 2,
+      const ls = chart.addSeries(LW.LineSeries, {color: css(p.muted ? '--muted' : '--text'), lineWidth: mode === 'forecast' ? 1 : 2,
         lineStyle: p.style, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
         pointMarkersVisible: false, priceFormat}, 0);
       ls.setData(p.data);
@@ -1417,8 +1456,8 @@ function setMode(m) {
   syncProjBtns(); drawScLegend(); requestAnimationFrame(drawOverlay);
 }
 // Légende des trajets : un bouton par scénario / entrée pour le masquer ou l'afficher.
-// Entrées : un clic n'affiche que cette entrée (les autres disparaissent) ; « Toutes » les remet.
-// Scénarios : un clic masque / affiche le scénario. Dans les deux cas, le texte défile jusqu'au
+// Entrées : un clic n'affiche que cette entrée (les autres disparaissent).
+// Scénarios : seul le premier est affiché à l'ouverture ; un clic masque / affiche un scénario. Dans les deux cas, le texte défile jusqu'au
 // paragraphe qui l'explique (ancre {#ID} dans les notes).
 let solo = null;
 function drawScLegend() {
@@ -1465,9 +1504,20 @@ $('#sclegend').addEventListener('click', ev => { const b = ev.target.closest('bu
     applyHidden(); if (!hiddenIds.has(id)) goAnchor(id);
   }
 });
-$('#fcbtn').onclick = () => { solo = null; hiddenIds.clear(); setMode('forecast'); if (mode) goSection('figure.forecastfig'); };
+function fcFirstOnly() {           // scénarios : seule la famille du premier (D1, D2…) à l'ouverture
+  const ps = D.proj.forecast.paths || [], fam = ps.length ? String(ps[0].id).charAt(0) : '';
+  ps.forEach(p => { if (String(p.id).charAt(0) !== fam) hiddenIds.add(p.id); }); applyHidden();
+}
+$('#fcbtn').onclick = () => { solo = null; hiddenIds.clear(); setMode('forecast');
+  if (mode) { fcFirstOnly(); goSection('figure.forecastfig'); } };
+// Légende du graphe de la section 5 : masquer / afficher chaque scénario.
+document.addEventListener('click', ev => { const b = ev.target.closest('.fclegend button[data-fsc]'); if (!b) return;
+  const fig = b.closest('figure'), g = fig && fig.querySelector(`g.fsc[data-id="${b.dataset.fsc}"]`); if (!g) return;
+  const shown = !g.classList.toggle('off'); b.classList.toggle('off', !shown); b.setAttribute('aria-pressed', String(shown));
+  if (shown) goAnchor(b.dataset.fsc);
+});
 $('#enbtn').onclick = () => { solo = null; hiddenIds.clear(); setMode('entries');
-  if (mode) { const first = (D.proj.entries.boxes[0] || {}).id; if (first) showOnly(first); if (!first || !goAnchor(first)) goSection('figure.entriesfig'); } };
+  if (mode) { const first = (D.proj.entries.boxes[0] || {}).id; if (first) showOnly(first); if (!first || !goAnchor(first)) goSection('.entriesfig'); } };
 // Copie du code d'alertes / du script Pine (presse-papiers, avec repli pour iPhone et iframes).
 function copyText(t) {
   const fallback = () => { const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', '');
@@ -1485,7 +1535,8 @@ document.addEventListener('click', ev => { const b = ev.target.closest('.tvcopy'
 });
 document.addEventListener('click', ev => { const b = ev.target.closest('.bigbtn'); if (!b) return;
   if (mode !== b.dataset.mode) { solo = null; hiddenIds.clear(); setMode(b.dataset.mode);
-    if (mode === 'entries' && D.proj.entries.boxes[0]) showOnly(D.proj.entries.boxes[0].id); }
+    if (mode === 'entries' && D.proj.entries.boxes[0]) showOnly(D.proj.entries.boxes[0].id);
+    if (mode === 'forecast') fcFirstOnly(); }
   if (window.matchMedia('(max-width: 900px)').matches) window.scrollTo({top: 0, behavior: 'smooth'}); });
 syncProjBtns();
 $('#all').onclick = () => chart.timeScale().fitContent();
@@ -1508,20 +1559,12 @@ try { const t = localStorage.getItem('wy-theme'); if (t) document.documentElemen
 
 // ---------------- Légende (crosshair) + lien bougie → ligne ----------------
 const evByTime = Object.fromEntries(D.events.map(e => [e.time, e]));
-const volByTime = Object.fromEntries(D.volume.map(v => [v.time, v.value]));
-const maByTime = Object.fromEntries(D.vol_ma.map(v => [v.time, v.value]));
-const oiByTime = Object.fromEntries(D.oi.map(o => [o.time, o]));
 function legend(t) {
   const c = t != null ? D.candles[idxOf(t)] : D.candles[N - 1];
-  const v = volByTime[c.time], ma = maByTime[c.time], o = oiByTime[c.time];
-  const chg = ((c.close - c.open) / c.open * 100);
-  let s = `<b>${D.symbol} ${D.timeframe}</b> O <b>${fmt(c.open)}</b> H <b>${fmt(c.high)}</b> L <b>${fmt(c.low)}</b> C <b>${fmt(c.close)}</b> `
-        + `<span style="color:${chg >= 0 ? css('--up') : css('--down')}">${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%</span>`;
-  if (v != null) s += ` · vol <b>${fmt(v, 0)}</b>${ma ? ` (×${(v / ma).toFixed(2)})` : ''}`;
-  if (o) s += ` · OI Δ <b>${((o.close - o.open) / o.open * 100).toFixed(2)}%</b>`;
+  // légende réduite au symbole et à l'unité de temps (13/12) : OHLC, volume et OI se lisent
+  // dans le tableau des événements et le texte
+  $('#legend').innerHTML = `<b>${D.symbol} ${D.timeframe}</b>`;
   const e = evByTime[c.time];
-  if (e) s += ` · événement <b>${esc(e.id)}</b>`;
-  $('#legend').innerHTML = s;
   document.querySelectorAll('tr.row[data-ref]').forEach(n => n.classList.toggle('on', !!e && n.dataset.ref === e.id));
 }
 chart.subscribeCrosshairMove(p => legend(p && p.time != null ? p.time : null));

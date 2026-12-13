@@ -128,7 +128,9 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   script Pine **fixe**, installé une fois ; à chaque analyse la page donne un **code d'alertes**
   d'une ligne (`alert_code` : niveaux par `tag`, zones de toutes les entrées — rouges marquées —, règles « 2 clôtures »)
   avec un bouton « Copier », à coller dans l'indicateur, puis **une seule alerte** à recréer
-  (« Tout appel de fonction alert() »). Pas d'API TradingView : rien n'est posé à sa place.
+  (« Tout appel de fonction alert() »). À la création / sauvegarde, l'alerte envoie une
+  notification de contrôle « Alertes actives » (niveaux, zones, règles qu'elle surveille ; TF différente
+  signalée) : une zone absente = alerte sur un ancien code. Pas d'API TradingView : rien n'est posé à sa place.
 - `screener/theory_table.py` — `build_theory_html` : mémo « Mémo théorie » (**HTML
   cliquable**) listant, pour accumulation ET distribution, le rôle de chaque événement et
   ses seuils de validité (vol×, spread ATR, clôture) **+ le comportement d'OI attendu**.
@@ -447,7 +449,9 @@ sans mémo théorie. Procédure :
      `events` (id, `name`, `time` heure de Paris, `where`, `verdict` validé/ambigu/non validé/tentative,
      `sense` = colonne « Volume + OI = sens », `theory_of`/`bias` pour le mémo théorie auto) ;
    - `text` (ordre et pliage validés par Gauthier le 11/12 ; `[[fold: titre]]`…`[[/fold]]` =
-     bloc replié, `###+ Titre` = section repliée, fermés par défaut) :
+     bloc replié, `###+ Titre` = section repliée, fermés par défaut ; **aucun bloc replié n'a de cadre** ;
+     **titres de scénario et d'entrée** (gras juste après une ancre `{#ID}`) **encadrés**, 13/12 ; `[[space]]` = une ligne d'espace : avant la première entrée, avant chaque entrée verte suivante, avant « Entrées secondaires » et
+     avant / après le bloc « Alertes TradingView ») :
      `### 1. Contexte macro (top-down)` — `[[fold: …]]` autour de `[[macro]]` + puces (tendance
      primaire → ce qui a changé), puis `[[phase]]` **toujours visible** ;
      `### 2. Lecture événement par événement` — **directement** `[[events]]` (pas de phrase des
@@ -458,7 +462,9 @@ sans mémo théorie. Procédure :
      replié) ; `###+ 8. Mouvements` (`[[zones]]`, replié) — ordre et pliage revus le 12/12. Dans le tableau des événements, seule la ligne de
      verdict reste visible ; le texte (sens, pourquoi ce nom, théorie) est replié sous « Détail ».
      Références `{N1}`, `{M2}`, `{SOW}`.
-   - `entries` (section 6, validée par Gauthier le 11/12) : graphe des **entrées vertes** du
+   - `entries` (section 6, validée par Gauthier le 11/12) : **depuis le 13/12, plus de figure dans le texte** —
+     `[[entries]]` n'affiche qu'un bouton qui trace les entrées sur le graphe principal (`"figure": true`
+     remet la figure ci-après). Figure (opt-in) : graphe des **entrées vertes** du
      garde-fou — dernières bougies + zone « hypothèses », niveaux N cités, bande pour une zone
      de niveaux serrés (ex. zone UT), et pour chaque entrée une **boîte risque (rouge) / gain
      (vert)** avec entrée, stop, cible, verdict + note + R, point mort (+1 R) et partiel (+2 R)
@@ -466,7 +472,7 @@ sans mémo théorie. Procédure :
      trajet supposé : décalage en bougies, prix) — **scénarios distincts**, pas un trajet
      enchaîné. **Pas d'entrées rouges** sur ce graphe ni dans la section (elles restent dans le
      tableau du fil). Sous le graphe : une puce par entrée verte (entrée, stop justifié, cible,
-     verdict, point mort, partiel, condition d'annulation), puis le bloc **`[[alerts]]`**
+     verdict, point mort, partiel, condition d'annulation), chacune suivie de **deux blocs repliés sans cadre** (`[[fold.plain: …]]`, 13/12) : « pourquoi cette entrée » (rouges : pourquoi elle tente, pourquoi elle est rouge) et « conditions de validation et d'invalidation » ; puis, dans un bloc replié sans cadre **« Alertes TradingView »**, le paragraphe des alertes et le bloc **`[[alerts]]`**
      (alertes TradingView : `alerts.levels` / `alerts.zones` / `alerts.rules`, `zone` de chaque
      entrée, vertes et rouges ; bouton « Copier le code d'alertes », script Pine replié). Écritures fines, sans gras ni halo ;
      ~60 bougies ; `range` = fenêtre de prix (les bougies hors cadre sont coupées).
@@ -478,7 +484,7 @@ sans mémo théorie. Procédure :
      durée de Phase B (2×, 3×, 4× la Phase A, heuristique classique non mesurée) ; horizon ≈ 60
      bougies. Sous le graphe : une puce par scénario (déroulé daté en heure de Paris, seuils
      vol× / OI attendus à chaque étape, objectif), puis « Ce qui départagera ». Hypothèses, pas
-     prévisions : le dire. **Trois scénarios**, chacun avec une **probabilité** (`prob`, ex.
+     prévisions : le dire. **Traits fins** ; **seule la famille du premier scénario (le principal, ex. D1 + D2) est affichée par défaut**, les autres via la légende (figure de la section et graphe principal, 13/12). **Noms des scénarios** (Gauthier, 13/12) : **D** = distribution / redistribution, **A** = accumulation, **B** = Phase B prolongée ; un chiffre pour les **variantes** d'un même scénario (D1 = redistribution par le bas, depuis le test en cours ; D2 = par le haut, après un UTAD dans la zone de la borne haute), quand le lieu du piège n'est pas tranché. **Trois scénarios** (variantes comprises dans la probabilité de leur scénario), chacun avec une **probabilité** (`prob`, ex.
      « 45 % » ; appréciation, non mesurée — le dire), affichée au bout de sa flèche et dans sa
      puce. **Horizon long : ~120 bougies** (20 jours en 4h), repères 2×, 3×, 4×, 6× la Phase A.
    - **Voir en grand** (11/12) : les trajets des sections 5 et 6 (prospective, entrées) se tracent aussi sur le
@@ -499,9 +505,9 @@ sans mémo théorie. Procédure :
      entrées = sélection** : **une seule entrée affichée à la fois, la première par défaut**
      (pas de bouton « Toutes ») ; un clic en affiche une autre et le texte défile jusqu'au
      **nom de l'entrée** (début de sa puce), y compris sur téléphone (sous le graphe collé) ; légende des scénarios = masquer / afficher, avec le
-     même défilement. Ancres : `{#S1}`, `{#B}`… en tête de la puce concernée. Le bouton
+     même défilement. Ancres : `{#S1}`, `{#L1}`, `{#B}`… en tête de la puce concernée. Le bouton
      « Scénarios » (ou « Entrées ») amène le texte au début de sa section. Noms de niveaux = `tag` partout (cible
-     comprise), jamais N1…. **Pas de panneau OI** sur le graphe interactif (12/12 ; `"oi_pane": true` pour le
+     comprise), jamais N1…. **Légende du graphe = « BTC/USDT 4h » seul** (13/12 : ni OHLC, ni volume, ni ΔOI, ni événement) ; graphe un peu réduit (téléphone 42 vh, colonne texte 560 px sur ordinateur). **Pas de panneau OI** sur le graphe interactif (12/12 ; `"oi_pane": true` pour le
      remettre) : l'OI reste lu dans le tableau des événements (ΔOI), le texte et la légende.
 2. Générer : `python -m screener.interactive --symbol BTC/USDT --timeframe 2h --no-detect
    --notes notes.json --out <scratchpad>/page.html` (ΔOI coin par événement calculé auto,
@@ -573,6 +579,9 @@ quoi faire à quel prix**. Modèle : réponses « Analyse BTC 4h » des 09, 10 e
 | Short sur un retour à 48 767 : 48 600 | au-dessus de l'UT | 46 067 | **ROUGE** : 0,82 R |
 
 Règles du tableau :
+- **Noms des entrées** (Gauthier, 13/12) : **S** = short, **L** = long ; **1** = verte au garde-fou
+  (recommandée), **2** = rouge (rang 2, moins recommandée) : S1, L1, S2, L2. Mêmes noms partout (page, légende,
+  onglets, code d'alertes, fil). Plusieurs entrées de même sens et même rang : S1a, S1b.
 - **Plage et ATR** = ceux de l'unité de structure (A8) ; tentatives lues au journal du jour.
 - **Quatre lignes en général** : les deux entrées aux **bornes** de la plage (short en haut, long
   en bas), puis les **entrées tentantes au milieu** (sur l'événement du jour, sur le niveau qui
