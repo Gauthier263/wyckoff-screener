@@ -450,7 +450,7 @@ sans mémo théorie. Procédure :
      `sense` = colonne « Volume + OI = sens », `theory_of`/`bias` pour le mémo théorie auto) ;
    - `text` (ordre et pliage validés par Gauthier le 11/12 ; `[[fold: titre]]`…`[[/fold]]` =
      bloc replié, `###+ Titre` = section repliée, fermés par défaut ; **aucun bloc replié n'a de cadre** ;
-     **titres de scénario et d'entrée** (gras juste après une ancre `{#ID}`) **encadrés**, 13/12 ; `[[space]]` = une ligne d'espace : avant chaque entrée (sauf la première d'un groupe) et
+     **titres de scénario et d'entrée** (gras juste après une ancre `{#ID}`) **encadrés**, 13/12 ; `[[space]]` = une ligne d'espace : avant la première entrée, avant chaque entrée verte suivante, avant « Entrées secondaires » et
      avant / après le bloc « Alertes TradingView ») :
      `### 1. Contexte macro (top-down)` — `[[fold: …]]` autour de `[[macro]]` + puces (tendance
      primaire → ce qui a changé), puis `[[phase]]` **toujours visible** ;
