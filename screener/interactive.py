@@ -1145,11 +1145,14 @@ svg.forecast .fmark{stroke:var(--muted);stroke-dasharray:1 3}
 .tvalerts ol{font-size:12px;color:var(--muted);padding-left:18px;margin:4px 0}
 .bigbtn{display:block;margin:6px 0 2px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer}
 header button.on{background:var(--hl);border-color:var(--muted)}
-details.fold{margin:6px 0 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg);padding:2px 10px}
+details.fold{margin:4px 0 8px;border:none;background:transparent;padding:0}
 details.fold>summary{cursor:pointer;color:var(--text);font-weight:600;font-size:13px;padding:5px 0}
 details.fold.sec>summary h3{display:inline;margin:0;font-size:14px}
 details.fold .foldbody{padding:0 0 6px}
 details.fold.plain{border:none;background:transparent;padding:0;margin:2px 0 4px}
+/* titre de scénario / d'entrée (texte en gras juste après une ancre {#ID}) : encadré (13/12) */
+.anc+strong{background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:1px 6px;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
 details.fold.plain>summary{padding:3px 0}
 td.why details.evd>summary{color:var(--muted)}
 #events td:nth-child(2){white-space:nowrap}
