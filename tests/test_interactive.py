@@ -225,7 +225,7 @@ def test_entries_section_boxes_arrows_and_risk_marks():
     df = _df()
     notes = {"text": "### 6. Entrées possibles\n[[entries]]",
              "levels": [{"id": "N3", "price": float(df["high"].max()), "reason": "r"}],
-             "entries": {"bars": 20, "fut": 12, "levels": ["N3"],
+             "entries": {"figure": True, "bars": 20, "fut": 12, "levels": ["N3"],
                          "bands": [{"lo": 100.0, "hi": 101.0, "label": "Zone UT"}],
                          "setups": [{"id": "S1", "side": "short", "entry": 105.0, "stop": 106.0,
                                      "target": 102.0, "verdict": "VERT", "score": "9/9", "r": "3 R",
@@ -238,6 +238,10 @@ def test_entries_section_boxes_arrows_and_risk_marks():
     assert "S1 SHORT 105" in h and "VERT 9/9 · 3 R" in h and "point mort 104" in h
     assert "Zone UT" in h and "N3 " in h
     assert entries_svg(None, df, {}) == "" and entries_svg({"setups": []}, df, {}) == ""
+    # par défaut (13/12) : pas de figure, seulement le bouton vers le graphe principal
+    del notes["entries"]["figure"]
+    h2 = build_model("X/USDT", "4h", df, notes=notes)["text_html"]
+    assert 'class="entries"' not in h2 and 'data-mode="entries"' in h2 and 'class="entriesfig"' in h2
 
 
 def test_folds_and_forecast_section():
@@ -319,7 +323,7 @@ def test_entry_boxes_key_level_rule_and_red_on_main_chart_only():
     notes = {"text": "[[entries]]",
              "levels": [{"id": "N1", "tag": "UT", "price": 105.5, "reason": "r"},
                         {"id": "N3", "tag": "AR", "price": 102.0, "reason": "r"}],
-             "entries": {"atr": 1.0, "fut": 12, "setups": [
+             "entries": {"figure": True, "atr": 1.0, "fut": 12, "setups": [
                  {"id": "S1", "side": "short", "entry": 105.0, "stop": 106.0, "target": 102.0,
                   "verdict": "VERT", "score": "9/9", "r": "3 R", "target_label": "N3", "stop_level": "N1", "name": "Short sur retest"},
                  {"id": "R2", "side": "short", "entry": 103.0, "stop": 106.0, "target": 101.0,

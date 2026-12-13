@@ -190,7 +190,7 @@ page (titres, emplacement des schémas et des tableaux, navigation).
 ### 4. Synthèse                          visible ; séquence, scénarios, biais + conviction, verdict
 ### 5. Prospective Wyckoff               [[forecast]] + timing + une puce par scénario + « Ce qui départagera »
                                          (graphe : traits fins, seul le 1er scénario affiché, légende pour les autres — 13/12)
-### 6. Entrées possibles                 [[entries]] + une puce par entrée (vertes, puis rouges), chacune suivie de
+### 6. Entrées possibles                 [[entries]] (bouton seul, pas de figure — 13/12) + une puce par entrée (vertes, puis rouges), chacune suivie de
                                          deux [[fold.plain]] (sans cadre) : « Sx — pourquoi cette entrée » (rouges : « pourquoi elle tente,
                                          pourquoi elle est rouge ») et « Sx — conditions de validation et d'invalidation » ;
                                          puis [[fold.plain: Alertes TradingView]] (paragraphe + [[alerts]]) — 13/12

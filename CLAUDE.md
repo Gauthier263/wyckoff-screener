@@ -460,7 +460,9 @@ sans mémo théorie. Procédure :
      replié) ; `###+ 8. Mouvements` (`[[zones]]`, replié) — ordre et pliage revus le 12/12. Dans le tableau des événements, seule la ligne de
      verdict reste visible ; le texte (sens, pourquoi ce nom, théorie) est replié sous « Détail ».
      Références `{N1}`, `{M2}`, `{SOW}`.
-   - `entries` (section 6, validée par Gauthier le 11/12) : graphe des **entrées vertes** du
+   - `entries` (section 6, validée par Gauthier le 11/12) : **depuis le 13/12, plus de figure dans le texte** —
+     `[[entries]]` n'affiche qu'un bouton qui trace les entrées sur le graphe principal (`"figure": true`
+     remet la figure ci-après). Figure (opt-in) : graphe des **entrées vertes** du
      garde-fou — dernières bougies + zone « hypothèses », niveaux N cités, bande pour une zone
      de niveaux serrés (ex. zone UT), et pour chaque entrée une **boîte risque (rouge) / gain
      (vert)** avec entrée, stop, cible, verdict + note + R, point mort (+1 R) et partiel (+2 R)

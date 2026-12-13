@@ -448,7 +448,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
             '<div class="slot" data-slot="macro"></div>', macro_svg(notes.get("macro"))).replace(
             '<div class="slot" data-slot="phase"></div>', phase_svg(notes.get("phase"))).replace(
             '<div class="slot" data-slot="entries"></div>',
-            entries_svg(notes.get("entries"), df, {lv["id"]: lv for lv in lv_out})).replace(
+            entries_slot(notes.get("entries"), df, {lv["id"]: lv for lv in lv_out})).replace(
             '<div class="slot" data-slot="forecast"></div>',
             forecast_svg(notes.get("forecast"), df, {lv["id"]: lv for lv in lv_out})).replace(
             '<div class="slot" data-slot="alerts"></div>',
@@ -825,6 +825,18 @@ def _mini_chart(df: pd.DataFrame, spec: dict, levels: dict[str, dict], extra: li
                  f'height="{max(yb - yt, 1):.1f}" class="{c}f"/>')
     o.append("</g>")
     return o, X, Y, nb, fut, last, R
+
+
+def entries_slot(entries: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> str:
+    """Ligne `[[entries]]` : par défaut, un simple bouton qui trace les entrées sur le graphe
+    principal (Gauthier, 13/12 : la figure de la section faisait doublon). `"figure": true` dans
+    `entries` remet la figure statique (`entries_svg`)."""
+    if not entries or not entries.get("setups"):
+        return ""
+    if entries.get("figure"):
+        return entries_svg(entries, df, levels)
+    return ('<div class="entriesfig"><button class="bigbtn" data-mode="entries">'
+            'Afficher les entrées sur le graphe principal</button></div>')
 
 
 def entries_svg(entries: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> str:
@@ -1492,7 +1504,7 @@ document.addEventListener('click', ev => { const b = ev.target.closest('.fclegen
   if (shown) goAnchor(b.dataset.fsc);
 });
 $('#enbtn').onclick = () => { solo = null; hiddenIds.clear(); setMode('entries');
-  if (mode) { const first = (D.proj.entries.boxes[0] || {}).id; if (first) showOnly(first); if (!first || !goAnchor(first)) goSection('figure.entriesfig'); } };
+  if (mode) { const first = (D.proj.entries.boxes[0] || {}).id; if (first) showOnly(first); if (!first || !goAnchor(first)) goSection('.entriesfig'); } };
 // Copie du code d'alertes / du script Pine (presse-papiers, avec repli pour iPhone et iframes).
 function copyText(t) {
   const fallback = () => { const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', '');
