@@ -89,7 +89,7 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   autonome (Lightweight Charts de TradingView **inliné**, `screener/vendor/`, hors-ligne) avec
   cours / volume (+ vol MA) / OI en 3 panneaux synchronisés, **même TF**, heure de Paris (CET/CEST), zoom/pan ;
   à côté, le **texte de l'analyse** + tables niveaux / mouvements / événements. Les références
-  `{ID}` du texte deviennent des **références cliquables** (étiquettes neutres, sans pastille de couleur) (clic → le graphe s'y recentre et
+  `{ID}` du texte deviennent des **références cliquables** (13/12 : **texte souligné en pointillé, sans cadre** ; un niveau porte son prix à sa 1re mention dans la section, son nom seul ensuite) (clic → le graphe s'y recentre et
   surligne ; survol d'une bougie d'événement → sa ligne s'allume). Vignettes zoomées sous les zones `{M…}`
   **désactivées par défaut** (Gauthier : le graphe principal suffit ; clic sur `{M…}` → le graphe
   s'y recentre) ; réactivables avec `"thumbs": true` dans les notes. Pas de traits verticaux d'événement
@@ -440,7 +440,8 @@ sans mémo théorie. Procédure :
    `notes.json` sur le modèle **`examples/notes_btc_15m_reference.json`** (référence actuelle) :
    - `title` (en-tête canonique `ACTIF TF — séquence et dates`), `page_title` (nom court de
      l'onglet, 2-4 mots), `subtitle` (sources + fenêtre), `bias` (cadre pour la théorie auto),
-     `view` (`from`/`to` en heure de Paris : fenêtre initiale ≥ 80 bougies), `footer` (phrase mémo théorie) ;
+     `view` (`from`/`to` en heure de Paris : fenêtre initiale ≥ 80 bougies), `footer` (phrase mémo théorie :
+     **non affichée sur la page** depuis le 13/12, elle sert au fil ; plus de ligne d'aide « Clic sur une référence… ») ;
    - `levels` `N1…` (prix + `reason` obligatoire + **`tag` = l'événement qui cause le niveau**
      — « AR », « UT », « SC », « ST », « PS », « CP », « Milieu »… — affiché à la place de l'ID
      sur le graphe, dans les tableaux et les références ; l'ID `N…` reste interne, 12/12 ;
@@ -449,17 +450,27 @@ sans mémo théorie. Procédure :
      `events` (id, `name`, `time` heure de Paris, `where`, `verdict` validé/ambigu/non validé/tentative,
      `sense` = colonne « Volume + OI = sens », `theory_of`/`bias` pour le mémo théorie auto) ;
    - `text` (ordre et pliage validés par Gauthier le 11/12 ; `[[fold: titre]]`…`[[/fold]]` =
-     bloc replié, `###+ Titre` = section repliée, fermés par défaut ; **aucun bloc replié n'a de cadre** ;
-     **titres de scénario et d'entrée** (gras juste après une ancre `{#ID}`) **encadrés**, 13/12 ; `[[space]]` = une ligne d'espace : avant la première entrée, avant chaque entrée verte suivante, avant « Entrées secondaires » et
+     bloc replié, `###+ Titre` = section repliée, fermés par défaut ; **un seul système de titres et de
+     cellules** (13/12) : titres de section 17 px avec filet (sections
+     repliées : même titre, en gris), onglets en texte normal gris, filet à gauche d'un onglet ouvert ; chaque
+     puce `{#ID}**Titre** …` (scénario, entrée) devient un **bloc pleine largeur** séparé par un filet (pas de
+     cellule encadrée, qui réduisait la largeur), titre encadré au-dessus ; **un clic sur ce titre l'affiche sur le
+     graphe** (scénario seul ou sa famille D → D1 + D2 ; entrée seule) ; onglets `[[fold.plain]]` qui suivent
+     dans le bloc ; sous-scénario indenté = sous-bloc (filet en tirets) ; `[[fold.cell: …]]` = même présentation
+     (Alertes TradingView) ; `####+ Titre` = **sous-partie repliée** en petit (tierces, note fractale, sous la
+     section 2) ; puces indentées = **vraies sous-listes** ; tableau des
+     événements : « Détail » sous la ligne du verdict ; **verdicts sans gras, en couleur** (validé vert,
+     ambigu ambre, non validé rouge, provisoire / tentative gris) ; texte de l'analyse à 13 px ; `[[space]]` = une ligne d'espace : avant la première entrée, avant chaque entrée verte suivante, avant « Entrées secondaires » et
      avant / après le bloc « Alertes TradingView ») :
      `### 1. Contexte macro (top-down)` — `[[fold: …]]` autour de `[[macro]]` + puces (tendance
      primaire → ce qui a changé), puis `[[phase]]` **toujours visible** ;
      `### 2. Lecture événement par événement` — **directement** `[[events]]` (pas de phrase des
      seuils : ils sont dans « Théorie »), puis `[[fold: Lecture des mouvements (M1 à Mn)]]` ;
-     `###+ Tierces : CVD / absorption`, `###+ Tierces : positionnement`, `###+ 3. Note fractale`
-     (repliées) ; `### 4. Synthèse` (visible) ; `### 5. Prospective Wyckoff` (`[[forecast]]`) ;
-     `### 6. Entrées possibles` (`[[entries]]`) ; `###+ 7. Niveaux (justifiés)` (`[[levels]]`,
-     replié) ; `###+ 8. Mouvements` (`[[zones]]`, replié) — ordre et pliage revus le 12/12. Dans le tableau des événements, seule la ligne de
+     `####+ Tierces : CVD / absorption`, `####+ Tierces : positionnement`, `####+ Note fractale`
+     (sous-parties repliées de la section 2, sans numéro, 13/12) ; `### 3. Synthèse` (visible) ;
+     `### 4. Prospective Wyckoff` (`[[fold: Graphe des scénarios]]` + `[[forecast]]` + `[[/fold]]` : graphe **replié** par défaut, **sans légende sous le graphe**, 13/12) ;
+     `### 5. Entrées possibles` (`[[entries]]`) ; `###+ 6. Niveaux (justifiés)` (`[[levels]]`,
+     replié) ; `###+ 7. Mouvements` (`[[zones]]`, replié) — ordre et pliage revus le 12/12, renumérotés le 13/12. Dans le tableau des événements, seule la ligne de
      verdict reste visible ; le texte (sens, pourquoi ce nom, théorie) est replié sous « Détail ».
      Références `{N1}`, `{M2}`, `{SOW}`.
    - `entries` (section 6, validée par Gauthier le 11/12) : **depuis le 13/12, plus de figure dans le texte** —
@@ -484,7 +495,7 @@ sans mémo théorie. Procédure :
      durée de Phase B (2×, 3×, 4× la Phase A, heuristique classique non mesurée) ; horizon ≈ 60
      bougies. Sous le graphe : une puce par scénario (déroulé daté en heure de Paris, seuils
      vol× / OI attendus à chaque étape, objectif), puis « Ce qui départagera ». Hypothèses, pas
-     prévisions : le dire. **Traits fins** ; **seule la famille du premier scénario (le principal, ex. D1 + D2) est affichée par défaut**, les autres via la légende (figure de la section et graphe principal, 13/12). **Noms des scénarios** (Gauthier, 13/12) : **D** = distribution / redistribution, **A** = accumulation, **B** = Phase B prolongée ; un chiffre pour les **variantes** d'un même scénario (D1 = redistribution par le bas, depuis le test en cours ; D2 = par le haut, après un UTAD dans la zone de la borne haute), quand le lieu du piège n'est pas tranché. **Trois scénarios** (variantes comprises dans la probabilité de leur scénario), chacun avec une **probabilité** (`prob`, ex.
+     prévisions : le dire. **Traits fins** ; **seule la famille du premier scénario (le principal, ex. D1 + D2) est affichée par défaut**, les autres via la légende (figure de la section et graphe principal, 13/12). **Noms des scénarios** (Gauthier, 13/12) : **D** = distribution / redistribution, **A** = accumulation, **B** = Phase B prolongée ; un chiffre pour les **sous-scénarios** d'un même scénario (ex. D1 = redistribution par le bas, depuis le test en cours ; D2 = par le haut, après un UTAD dans la zone de la borne haute), quand le lieu du piège n'est pas tranché. **Rédaction** (13/12) : une puce pour le **scénario principal** (cadre commun, étapes, cibles, confirmation, probabilité en %) puis, en sous-puces, la **déclinaison de chaque sous-scénario** avec sa **part de la probabilité du scénario** en fraction (« 2/3 de D », ≈ % total entre parenthèses) et **pourquoi il est plus ou moins probable** ; sous-scénario le plus probable en premier. **Pas de paragraphe d'introduction** en tête des sections 5 et 6 (noms, nombre de trajets, « hypothèses, pas prévisions », mode d'emploi des boutons : retirés le 13/12) ; la section 5 commence par le timing, la section 6 par le garde-fou. **Prendre du recul à chaque mise à jour** : réévaluer probabilités et ordre sur les données les plus récentes (bougie close), et dire ce qui a changé. **Légende des scénarios courte** (`legend` par scénario, 13/12) : « D2 45 % · 2/3 haut », « D1 45 % · 1/3 bas », « B 35 % Phase B prolong. », « A 20 % Accu. ». **Trois scénarios** (sous-scénarios compris dans la probabilité de leur scénario), chacun avec une **probabilité** (`prob`, ex.
      « 45 % » ; appréciation, non mesurée — le dire), affichée au bout de sa flèche et dans sa
      puce. **Horizon long : ~120 bougies** (20 jours en 4h), repères 2×, 3×, 4×, 6× la Phase A.
    - **Voir en grand** (11/12) : les trajets des sections 5 et 6 (prospective, entrées) se tracent aussi sur le

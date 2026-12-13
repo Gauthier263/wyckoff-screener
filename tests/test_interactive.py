@@ -89,8 +89,12 @@ def test_render_text_escapes_and_neutral_refs():
             "SC": dict(type="event", color="#000", chip="SC")}
     h = render_text("<b>x</b> **gras** {N1} {SC}\n- item {SC}", refs)
     assert "&lt;b&gt;" in h and "<strong>gras</strong>" in h
-    assert h.count('class="ref"') == 3 and "<li>" in h
+    assert h.count('class="ref tx"') == 3 and "<li>" in h
     assert "<i></i>" not in h and "--c:" not in h          # aucune pastille de couleur
+    # niveau : prix à la 1re mention de la section, nom seul ensuite ; rappelé après un titre (13/12)
+    refs2 = {"N1": dict(type="level", color="#000", chip="AR 48 767", tag="AR")}
+    h2 = render_text("{N1} puis {N1}\n### 2. Suite\n{N1}", refs2)
+    assert h2.count(">AR 48 767<") == 2 and h2.count(">AR<") == 1
 
 
 def test_html_is_self_contained(tmp_path):
@@ -345,8 +349,15 @@ def test_entry_boxes_key_level_rule_and_red_on_main_chart_only():
 def test_text_anchor_for_legend_scroll():
     """{#ID} dans le texte → ancre ciblée par la légende des scénarios / entrées."""
     from screener.interactive import render_text
-    h = render_text("- {#S1}**S1, short** : texte", {})
-    assert '<span class="anc" id="anc-S1"></span><strong>S1, short</strong>' in h
+    h = render_text("- {#S1}**S1, short** : texte", {}).replace("\n", "")
+    assert '<div class="cell"><div class="ch"><span class="anc" id="anc-S1"></span>S1, short</div>' in h
+    # cellule (13/12) : onglets dedans, sous-scénario en sous-cellule, fin à la puce ordinaire ;
+    # puces indentées ordinaires = vraie sous-liste
+    h2 = render_text("- {#D}**D** : a\n  - {#D2}**D2** : b\n[[fold.plain: Pourquoi]]\n- x\n[[/fold]]\n"
+                     "- **Ce qui départagera** :\n  - un\n  - deux\n[[fold.cell: Alertes]]\n[[/fold]]", {}).replace("\n", "")
+    assert h2.index('<div class="cell sub">') < h2.index('<details class="fold plain">') < h2.index("Ce qui")
+    assert h2.count('<div class="cell') == 2 and '<ul class="sub"><li>un</li><li>deux</li></ul>' in h2
+    assert '<details class="fold plain fcell">' in h2
 
 
 def test_alerts_block_with_copy_buttons():

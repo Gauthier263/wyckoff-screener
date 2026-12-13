@@ -142,6 +142,7 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
     est visible juste sous la phrase, sans aller le chercher sur le graphe."""
     thumbed: set[str] = set()
     found: list[str] = []
+    seen: set[str] = set()          # niveaux déjà cités dans la section (prix à la 1re mention)
 
     def thumbs() -> str:
         if not thumbs_on:                                  # défaut : graphe principal seul
@@ -166,22 +167,73 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
                 return m.group(0)
             if r["type"] == "zone":
                 found.append(rid)
-            # référence neutre : aucune pastille de couleur (la couleur vit sur le graphe)
-            return (f'<button class="ref" data-ref="{html.escape(rid)}">'
-                    f'{html.escape(r["chip"])}</button>')
+            # référence neutre et discrète (13/12) : texte souligné en pointillé, sans cadre ;
+            # un niveau porte son prix à sa première mention dans la section, son nom ensuite
+            label = r["chip"]
+            if r["type"] == "level" and r.get("tag"):
+                label = r["chip"] if rid not in seen else r["tag"]
+                seen.add(rid)
+            return (f'<button class="ref tx" data-ref="{html.escape(rid)}">'
+                    f'{html.escape(label)}</button>')
         return _REF.sub(chip, s)
 
-    out, para, items = [], [], []
+    out, para, items = [], [], []        # items : (sous-puce ?, texte)
 
     def flush():
         if para:
             out.append(f"<p>{inline(' '.join(para))}</p>{thumbs()}")
             para.clear()
         if items:
-            out.append("<ul>" + "".join(f"<li>{inline(i)}{thumbs()}</li>" for i in items) + "</ul>")
+            # vraies sous-listes (13/12) : une puce indentée se range sous la puce qui précède
+            html_, open_li, open_sub = ["<ul>"], False, False
+            for sub, txt in items:
+                if sub and open_li:
+                    if not open_sub:
+                        html_.append('<ul class="sub">')
+                        open_sub = True
+                    html_.append(f"<li>{inline(txt)}{thumbs()}</li>")
+                    continue
+                if open_sub:
+                    html_.append("</ul>")
+                    open_sub = False
+                if open_li:
+                    html_.append("</li>")
+                html_.append(f"<li>{inline(txt)}{thumbs()}")
+                open_li = True
+            if open_sub:
+                html_.append("</ul>")
+            if open_li:
+                html_.append("</li>")
+            out.append("".join(html_) + "</ul>")
             items.clear()
 
     sec_open, fold_open = False, False                     # section repliée / bloc replié
+    cell_open, sub_open = False, False                     # cellule de scénario / d'entrée (13/12)
+
+    def close_cell():
+        nonlocal cell_open, sub_open
+        if sub_open:
+            out.append("</div>")
+            sub_open = False
+        if cell_open:
+            out.append("</div>")
+            cell_open = False
+
+    def open_cell(anchor: str, title: str, rest: str, sub: bool):
+        """Cellule : en-tête = titre du scénario / de l'entrée, corps = le reste de la puce."""
+        nonlocal cell_open, sub_open
+        if sub and cell_open:
+            if sub_open:
+                out.append("</div>")
+            out.append('<div class="cell sub">')
+            sub_open = True
+        else:
+            close_cell()
+            out.append('<div class="cell">')
+            cell_open = True
+        rest = re.sub(r"^:\s*", "", rest)               # le « : » suivait le titre devenu en-tête
+        out.append(f'<div class="ch"><span class="anc" id="anc-{html.escape(anchor)}"></span>'
+                   f'{inline(title)}</div>' + (f"<p>{inline(rest)}</p>" if rest else ""))
 
     def close_fold():
         nonlocal fold_open
@@ -206,13 +258,19 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
         elif line == "[[space]]":
             # espace vertical d'une ligne (autour des blocs d'entrée et des alertes : 13/12)
             flush()
+            if not fold_open:
+                close_cell()
             out.append('<div class="vspace"></div>')
-        elif m := re.fullmatch(r"\[\[fold(\.plain)?:\s*(.+?)\]\]", line):
+        elif m := re.fullmatch(r"\[\[fold(\.plain|\.cell)?:\s*(.+?)\]\]", line):
             # bloc dépliable, fermé par défaut, jusqu'à [[/fold]] (ou au titre suivant) ;
-            # `[[fold.plain: …]]` = même bloc sans cadre ni fond (entrées, alertes : 13/12)
+            # `[[fold.plain: …]]` = même bloc sans cadre ni fond (entrées : 13/12) ; dans une
+            # cellule ouverte, il en devient un onglet ; `[[fold.cell: …]]` = bloc présenté
+            # comme une cellule (alertes TradingView)
             flush()
             close_fold()
-            cls = "fold plain" if m.group(1) else "fold"
+            if m.group(1) == ".cell":
+                close_cell()
+            cls = {".plain": "fold plain", ".cell": "fold plain fcell"}.get(m.group(1), "fold")
             out.append(f'<details class="{cls}"><summary>{inline(m.group(2))}</summary>'
                        f'<div class="foldbody">')
             fold_open = True
@@ -221,11 +279,15 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
             close_fold()
         elif line.startswith("#"):
             flush()
+            close_cell()
             close_sec()
             title = line.lstrip("#")
+            sub_part = len(line) - len(title) >= 4         # « ####+ » = sous-partie repliée (13/12)
+            seen.clear()                                   # nouvelle section : prix rappelés
             if title.startswith("+"):                      # « ###+ Titre » = section repliée
-                out.append(f'<details class="fold sec"><summary><h3>{inline(title[1:].strip())}</h3>'
-                           f'</summary><div class="foldbody">')
+                tag = "h4" if sub_part else "h3"
+                out.append(f'<details class="fold sec{" subsec" if sub_part else ""}"><summary>'
+                           f'<{tag}>{inline(title[1:].strip())}</{tag}></summary><div class="foldbody">')
                 sec_open = True
             else:
                 out.append(f"<h3>{inline(title.strip())}</h3>")
@@ -234,12 +296,25 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
             if para:
                 out.append(f"<p>{inline(' '.join(para))}</p>{thumbs()}")
                 para.clear()
-            items.append(line[2:])
+            sub = raw[:1] in (" ", "\t")                  # puce indentée = sous-puce
+            m = re.match(r"\{#([A-Za-z0-9_-]+)\}\*\*(.+?)\*\*\s*(.*)$", line[2:])
+            if m and not fold_open:
+                # puce de scénario / d'entrée ({#ID}**Titre** …) : une cellule, titre en en-tête
+                flush()
+                open_cell(m.group(1), m.group(2), m.group(3), sub)
+                continue
+            if cell_open and not fold_open and not sub:
+                flush()
+                close_cell()                               # puce ordinaire : fin de la cellule
+            items.append((sub, line[2:]))
         else:
             if items:
                 flush()
+            if cell_open and not fold_open:
+                close_cell()
             para.append(line)
     flush()
+    close_cell()
     close_sec()
     return "\n".join(out)
 
@@ -428,7 +503,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
     ev_list = [ev_out(e) for e in events]
 
     refs = {lv["id"]: dict(type="level", color=lv["color"],
-                           chip=f'{lv["tag"]} {lv["price_txt"]}') for lv in lv_out}
+                           chip=f'{lv["tag"]} {lv["price_txt"]}', tag=lv["tag"]) for lv in lv_out}
     refs.update({z["id"]: dict(type="zone", color=z["color"],
                                chip=f'{z["id"]} {z["label"]}'.strip()) for z in zn_out})
     refs.update({e["id"]: dict(type="event", color=e["color"], chip=e["id"]) for e in ev_list})
@@ -656,7 +731,8 @@ def _projections(notes: dict, df: pd.DataFrame, last_t: int, step: int,
             if pts:
                 labels.append(dict(time=tt(round(float(pts[-1][0]))), text=tag, pos="aboveBar"))
             paths.append(dict(id=sc.get("id", ""), style=_LINE_STYLE.get(sc.get("style", "dash"), 2),
-                              name=" · ".join(x for x in (tag, sc.get("label", "")) if x),
+                              # légende courte si `legend` (13/12, ex. « D2 45 % · 2/3 haut »)
+                              name=sc.get("legend") or " · ".join(x for x in (tag, sc.get("label", "")) if x),
                               muted=sc.get("style") == "long", data=series(pts, last),
                               labels=sorted(labels, key=lambda l: l["time"])))
             horizon = max([horizon] + [int(round(float(p[0]))) for p in pts])
@@ -945,7 +1021,7 @@ def forecast_svg(fc: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> 
     # légende : un bouton par scénario ; seule la famille du premier est affichée par défaut
     leg = "".join(f'<button data-fsc="{html.escape(s.get("id", ""))}"'
                   f'{"" if shown[i] else " class=\"off\""} aria-pressed="{str(shown[i]).lower()}">'
-                  f'{html.escape(" ".join(x for x in (s.get("id", ""), s.get("label", ""), s.get("prob", "")) if x))}</button>'
+                  f'{html.escape(s.get("legend") or " ".join(x for x in (s.get("id", ""), s.get("label", ""), s.get("prob", "")) if x))}</button>'
                   for i, s in enumerate(sc))
     return (f'<figure class="macrofig forecastfig"><div class="fclegend">{leg}</div>{"".join(o)}'
             + (f"<figcaption>{html.escape(cap)}</figcaption>" if cap else "")
@@ -1051,10 +1127,11 @@ header button:focus-visible,#nav button:focus-visible,.ref:focus-visible{outline
 #sclegend button.off{opacity:.45;text-decoration:line-through}
 #sclegend button.on{background:var(--hl);border-color:var(--muted)}
 aside{border-left:1px solid var(--border);background:var(--panel);overflow-y:auto;padding:4px 16px 24px}
-#foot~.hint{margin-bottom:60vh}
+#foot~.tailspace{margin-bottom:60vh}
 aside h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
   margin:18px 0 6px}
-.text h3{font-size:14px;margin:14px 0 4px}
+.text h3{font-size:17px;line-height:1.3;margin:20px 0 8px;padding-top:10px;border-top:1px solid var(--border)}
+.text{font-size:13px}
 .text p,.text li{margin:4px 0}
 .text ul{padding-left:18px;margin:4px 0}
 table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
@@ -1074,6 +1151,10 @@ summary{cursor:pointer}
   background:var(--panel);color:var(--text);border-radius:5px;text-decoration:underline dotted;
   padding:0 6px;margin:0 1px;font:600 12.5px/1.6 inherit;cursor:pointer;white-space:nowrap}
 .ref:hover,.ref.on{background:var(--hl);border-color:var(--muted)}
+/* références dans le texte : discrètes (13/12) */
+.ref.tx{display:inline;border:0;background:none;padding:0;margin:0;font:inherit;color:inherit;
+  text-decoration:underline dotted;text-underline-offset:3px;text-decoration-color:var(--muted);border-radius:3px}
+.ref.tx:hover,.ref.tx.on{background:var(--hl)}
 .hint{color:var(--muted);font-size:12px;margin:8px 0 0}
 #nav{position:sticky;top:0;z-index:6;display:flex;flex-wrap:wrap;gap:4px;padding:8px 0;
   background:var(--panel);border-bottom:1px solid var(--border)}
@@ -1085,7 +1166,7 @@ summary{cursor:pointer}
 .text li,.text p,.text .anc{scroll-margin-top:var(--navh,110px)}
 .text .anc{display:inline-block;width:0;height:1em;vertical-align:top}
 .slot{margin:6px 0 10px;overflow-x:auto}
-.macrofig{margin:8px 0 12px;padding:6px 6px 4px;border:1px solid var(--border);border-radius:6px;background:var(--bg)}
+.macrofig{margin:8px 0 12px;padding:8px 8px 6px;border:1px solid var(--border);border-radius:10px;background:var(--bg)}
 .macrofig figcaption{font-size:11.5px;color:var(--muted);margin-top:2px}
 svg.macro{width:100%;height:auto;display:block}
 svg.macro .mup{stroke:var(--up);stroke-width:2.2}
@@ -1095,7 +1176,9 @@ svg.macro .mpt{fill:var(--text)}
 svg.macro .mnow{fill:var(--bg);stroke:var(--text);stroke-width:2}
 svg.macro .mtxt{fill:var(--text);font-size:10.5px;font-weight:600}
 svg.macro .mdate,svg.macro .mlab{fill:var(--muted);font-size:9.5px}
-td.vd{font-weight:600}
+td.vd{font-weight:400}
+/* verdicts : couleur selon le verdict, sans gras (13/12) */
+.v-ok{color:var(--up)}.v-amb{color:#b7791f}.v-no{color:var(--down)}.v-pend{color:var(--muted)}
 td.why .full{display:block;color:var(--text);font-weight:600;margin-bottom:2px}
 td.why .vd-m{display:none}
 .figttl{font-size:12px;font-weight:600;color:var(--text);margin:0 0 2px}
@@ -1154,11 +1237,29 @@ svg.forecast .fmark{stroke:var(--muted);stroke-dasharray:1 3}
 .bigbtn{display:block;margin:6px 0 2px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer}
 header button.on{background:var(--hl);border-color:var(--muted)}
 details.fold{margin:4px 0 8px;border:none;background:transparent;padding:0}
-details.fold>summary{cursor:pointer;color:var(--text);font-weight:600;font-size:13px;padding:5px 0}
-details.fold.sec>summary h3{display:inline;margin:0;font-size:14px}
+details.fold>summary{cursor:pointer;color:var(--muted);font-weight:400;font-size:13px;padding:5px 0}
+/* sections repliées : même titre que les sections visibles, en gris (13/12) */
+details.fold.sec{margin:20px 0 8px;padding-top:10px;border-top:1px solid var(--border)}
+details.fold.sec>summary{color:var(--muted)}
+details.fold.sec>summary h3{display:inline;margin:0;padding:0;border:0;font-size:17px;color:var(--muted)}
+/* sous-parties repliées d'une section (« ####+ », ex. tierces, note fractale) : petites (13/12) */
+details.fold.sec.subsec{margin:4px 0 6px;padding-top:0;border-top:0}
+details.fold.sec.subsec>summary h4{display:inline;margin:0;font-size:13px;font-weight:400;color:var(--muted)}
+details.fold[open]>.foldbody{border-left:2px solid var(--border);padding-left:10px;margin-left:3px}
 details.fold .foldbody{padding:0 0 6px}
 details.fold.plain{border:none;background:transparent;padding:0;margin:2px 0 4px}
 .vspace{height:14px}
+/* cellules : un modèle unique pour scénarios, entrées, figures, alertes (13/12) */
+/* blocs de scénario / d'entrée : pleine largeur, séparés par un filet ; titre encadré cliquable (13/12) */
+.cell,details.fcell{border-top:1px solid var(--border);padding:8px 0 2px;margin:6px 0 4px}
+.cell.sub{border-top:1px dashed var(--border);margin:8px 0 0;padding:6px 0 0}
+.cell .ch{display:inline-block;font-weight:650;line-height:1.35;margin:0 0 4px;background:var(--bg);
+  border:1px solid var(--border);border-radius:5px;padding:1px 8px;cursor:pointer}
+.cell .ch:hover{background:var(--hl)}
+.cell>details.fold{margin:0;border-top:1px solid var(--border)}
+.cell>p+details.fold{margin-top:6px}
+details.fcell>summary{color:var(--text);font-weight:650;font-size:14.5px}
+.text ul.sub{list-style:none;padding-left:12px;margin:4px 0 2px;border-left:2px solid var(--border)}
 /* titre de scénario / d'entrée (texte en gras juste après une ancre {#ID}) : encadré (13/12) */
 .anc+strong{background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:1px 6px;
   -webkit-box-decoration-break:clone;box-decoration-break:clone}
@@ -1187,7 +1288,7 @@ td.why details.evd>summary{color:var(--muted)}
   #nav{position:static}
   /* tableau événements : le verdict passe dans la ligne de détail pour tenir en largeur */
   #events th:last-child, #events td.vd{display:none}
-  td.why .vd-m{display:block;color:var(--text);font-weight:700;margin-bottom:2px}
+  td.why .vd-m{display:block;font-weight:400;margin-bottom:2px}
   #events{font-size:11.5px}
   #events td, #events th{padding:4px 2px}
   #events tr.row,#levels tr.row{scroll-margin-top:calc(48vh + 60px)}
@@ -1216,8 +1317,7 @@ td.why details.evd>summary{color:var(--muted)}
     <h2>Analyse</h2>
     <div class="text" id="text"></div>
     <div id="foot" hidden></div>
-    <p class="hint">Clic sur une référence → le graphe s'y place. Survol d'une bougie
-      d'événement → sa ligne s'allume.</p>
+    <div class="tailspace"></div>
     <h2 id="lh">Niveaux</h2>
     <table id="levels"><thead><tr><th>Niveau</th><th class="num">Prix</th><th>Pourquoi ce niveau</th></tr></thead><tbody></tbody></table>
     <h2 id="zh">Mouvements</h2>
@@ -1239,7 +1339,7 @@ const fmt = (v, p) => v == null ? '—' : Number(v).toLocaleString('fr-FR', {max
 $('#meta').textContent = `dernier ${D.last_txt} @ ${D.last_time} (${D.tz})`;
 $('#text').innerHTML = D.text_html;
 if (D.subtitle) $('#sub').textContent = D.subtitle; else $('#sub').hidden = true;
-if (D.footer) { $('#foot').textContent = D.footer; $('#foot').hidden = false; }
+// la phrase du mémo théorie (`footer`) reste dans le fil, pas sur la page (13/12)
 
 // ---------------- Graphe ----------------
 const el = $('#chart');
@@ -1487,12 +1587,15 @@ function scrollToEl(el) {
 }
 function goAnchor(id) {
   const a = document.getElementById('anc-' + id); if (!a) return false;
-  const block = a.closest('li, p') || a; openFolds(block);
+  const block = a.closest('.cell, li, p') || a; openFolds(block);
   scrollToEl(a);                                                        // au nom de l'entrée
   block.classList.add('flash'); setTimeout(() => block.classList.remove('flash'), 1600); return true;
 }
 function goSection(fig) {          // titre de la section qui contient la figure
-  let n = document.querySelector(fig); while (n && n.tagName !== 'H3') n = n.previousElementSibling;
+  let n = document.querySelector(fig);
+  // la figure peut être dans un onglet replié : remonter au bloc de premier niveau du texte
+  while (n && n.parentElement && !n.parentElement.classList.contains('text')) n = n.parentElement;
+  while (n && n.tagName !== 'H3') n = n.previousElementSibling;
   if (n) { openFolds(n); scrollToEl(n); }
 }
 $('#sclegend').addEventListener('click', ev => { const b = ev.target.closest('button[data-sc]'); if (!b) return;
@@ -1502,6 +1605,24 @@ $('#sclegend').addEventListener('click', ev => { const b = ev.target.closest('bu
   } else {
     if (hiddenIds.has(id)) hiddenIds.delete(id); else hiddenIds.add(id);
     applyHidden(); if (!hiddenIds.has(id)) goAnchor(id);
+  }
+});
+// Clic sur le titre d'un scénario ou d'une entrée dans le texte : il s'affiche sur le graphe (13/12).
+// Scénario : seul ce trajet (ou sa famille : D → D1 + D2) ; entrée : seule cette entrée.
+document.addEventListener('click', ev => {
+  const h = ev.target.closest('.text .cell .ch'); if (!h || ev.target.closest('.ref')) return;
+  const a = h.querySelector('.anc'); if (!a || !D.proj) return;
+  const id = a.id.slice(4), P = D.proj;
+  const paths = (P.forecast && P.forecast.paths) || [];
+  const hit = paths.filter(q => q.id === id || (id.length === 1 && String(q.id).charAt(0) === id && String(q.id).length > 1));
+  if (hit.length) {
+    if (mode !== 'forecast') { solo = null; hiddenIds.clear(); setMode('forecast'); }
+    paths.forEach(q => { if (hit.includes(q)) hiddenIds.delete(q.id); else hiddenIds.add(q.id); });
+    applyHidden(); return;
+  }
+  if (((P.entries && P.entries.boxes) || []).some(b => b.id === id)) {
+    if (mode !== 'entries') { solo = null; hiddenIds.clear(); setMode('entries'); }
+    showOnly(id);
   }
 });
 function fcFirstOnly() {           // scénarios : seule la famille du premier (D1, D2…) à l'ouverture
@@ -1643,6 +1764,13 @@ if (D.zones.length) {
     <td><button class="ref zn" data-ref="${esc(z.id)}">${esc(z.id)}</button></td>
     <td class="why">${esc(z.span)}</td><td>${esc(z.label)}${z.reason ? `<div class="why">${esc(z.reason)}</div>` : ''}</td></tr>`).join('');
 } else { $('#zones').style.display = 'none'; $('#zh').style.display = 'none'; }
+function vcls(v) {                 // couleur du verdict : validé / ambigu / non validé / en attente
+  v = String(v || '').toLowerCase();
+  if (v.startsWith('non valid')) return 'v-no';
+  if (v.startsWith('valid')) return 'v-ok';
+  if (v.startsWith('ambigu')) return 'v-amb';
+  return 'v-pend';
+}
 $('#events tbody').innerHTML = D.events.map(e => `<tr class="row" data-ref="${esc(e.id)}">
   <td><button class="ref dot" data-ref="${esc(e.id)}">${esc(e.id)}</button></td>
   <td class="num">${esc(e.price_txt)}</td>
@@ -1650,8 +1778,8 @@ $('#events tbody').innerHTML = D.events.map(e => `<tr class="row" data-ref="${es
   <td class="num">${e.spread_atr != null ? e.spread_atr.toFixed(2) + ' ATR' : '—'}</td>
   <td class="num">${e.clv != null ? 'CLV ' + e.clv.toFixed(2) : '—'}</td>
   <td class="num">${e.oi_chg != null ? (e.oi_chg > 0 ? '+' : '') + e.oi_chg.toFixed(2) + ' %' : '—'}</td>
-  <td class="vd">${esc(e.verdict || '')}</td></tr>
-  ${(e.full || e.sense || e.why || e.theory || e.naming) ? `<tr data-ref="${esc(e.id)}" class="row"><td colspan="7" class="why">${e.verdict ? `<span class="vd-m">Verdict : ${esc(e.verdict)}</span>` : ''}<details class="evd"><summary>Détail</summary>${e.full ? `<span class="full">${esc(e.id)} : ${esc(e.full)}</span>` : ''}${esc(e.sense || e.why)}
+  <td class="vd ${vcls(e.verdict)}">${esc(e.verdict || '')}</td></tr>
+  ${(e.full || e.sense || e.why || e.theory || e.naming) ? `<tr data-ref="${esc(e.id)}" class="row"><td colspan="7" class="why">${e.verdict ? `<span class="vd-m">Verdict : <span class="${vcls(e.verdict)}">${esc(e.verdict)}</span></span>` : ''}<details class="evd"><summary>Détail</summary>${e.full ? `<span class="full">${esc(e.id)} : ${esc(e.full)}</span>` : ''}${esc(e.sense || e.why)}
     ${e.naming ? `<details><summary>Pourquoi ce nom</summary>${esc(e.naming)}</details>` : ''}
     ${e.theory ? `<details><summary>Théorie</summary>${esc(e.theory)}</details>` : ''}</details></td></tr>` : ''}`).join('')
   || '<tr><td colspan="7" class="why">—</td></tr>';
