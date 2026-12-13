@@ -203,6 +203,10 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
         elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast|alerts)\]\]", line):
             flush()
             out.append(f'<div class="slot" data-slot="{line[2:-2]}"></div>')
+        elif line == "[[space]]":
+            # espace vertical d'une ligne (autour des blocs d'entrée et des alertes : 13/12)
+            flush()
+            out.append('<div class="vspace"></div>')
         elif m := re.fullmatch(r"\[\[fold(\.plain)?:\s*(.+?)\]\]", line):
             # bloc dépliable, fermé par défaut, jusqu'à [[/fold]] (ou au titre suivant) ;
             # `[[fold.plain: …]]` = même bloc sans cadre ni fond (entrées, alertes : 13/12)
@@ -1150,6 +1154,7 @@ details.fold>summary{cursor:pointer;color:var(--text);font-weight:600;font-size:
 details.fold.sec>summary h3{display:inline;margin:0;font-size:14px}
 details.fold .foldbody{padding:0 0 6px}
 details.fold.plain{border:none;background:transparent;padding:0;margin:2px 0 4px}
+.vspace{height:14px}
 /* titre de scénario / d'entrée (texte en gras juste après une ancre {#ID}) : encadré (13/12) */
 .anc+strong{background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:1px 6px;
   -webkit-box-decoration-break:clone;box-decoration-break:clone}
