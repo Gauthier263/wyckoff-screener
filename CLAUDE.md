@@ -468,7 +468,7 @@ sans mémo théorie. Procédure :
      seuils : ils sont dans « Théorie »), puis `[[fold: Lecture des mouvements (M1 à Mn)]]` ;
      `####+ Tierces : CVD / absorption`, `####+ Tierces : positionnement`, `####+ Note fractale`
      (sous-parties repliées de la section 2, sans numéro, 13/12) ; `### 3. Synthèse` (visible) ;
-     `### 4. Prospective Wyckoff` (`[[forecast]]`, **sans légende sous le graphe**, 13/12) ;
+     `### 4. Prospective Wyckoff` (`[[fold: Graphe des scénarios]]` + `[[forecast]]` + `[[/fold]]` : graphe **replié** par défaut, **sans légende sous le graphe**, 13/12) ;
      `### 5. Entrées possibles` (`[[entries]]`) ; `###+ 6. Niveaux (justifiés)` (`[[levels]]`,
      replié) ; `###+ 7. Mouvements` (`[[zones]]`, replié) — ordre et pliage revus le 12/12, renumérotés le 13/12. Dans le tableau des événements, seule la ligne de
      verdict reste visible ; le texte (sens, pourquoi ce nom, théorie) est replié sous « Détail ».

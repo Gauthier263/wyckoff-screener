@@ -1592,7 +1592,10 @@ function goAnchor(id) {
   block.classList.add('flash'); setTimeout(() => block.classList.remove('flash'), 1600); return true;
 }
 function goSection(fig) {          // titre de la section qui contient la figure
-  let n = document.querySelector(fig); while (n && n.tagName !== 'H3') n = n.previousElementSibling;
+  let n = document.querySelector(fig);
+  // la figure peut être dans un onglet replié : remonter au bloc de premier niveau du texte
+  while (n && n.parentElement && !n.parentElement.classList.contains('text')) n = n.parentElement;
+  while (n && n.tagName !== 'H3') n = n.previousElementSibling;
   if (n) { openFolds(n); scrollToEl(n); }
 }
 $('#sclegend').addEventListener('click', ev => { const b = ev.target.closest('button[data-sc]'); if (!b) return;
