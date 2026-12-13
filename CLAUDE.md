@@ -451,7 +451,7 @@ sans mémo théorie. Procédure :
      `sense` = colonne « Volume + OI = sens », `theory_of`/`bias` pour le mémo théorie auto) ;
    - `text` (ordre et pliage validés par Gauthier le 11/12 ; `[[fold: titre]]`…`[[/fold]]` =
      bloc replié, `###+ Titre` = section repliée, fermés par défaut ; **un seul système de titres et de
-     cellules** (13/12, taille et interligne du texte inchangés) : titres de section 17 px avec filet (sections
+     cellules** (13/12) : titres de section 17 px avec filet (sections
      repliées : même titre, en gris), onglets en texte normal gris, filet à gauche d'un onglet ouvert ; chaque
      puce `{#ID}**Titre** …` (scénario, entrée) devient un **bloc pleine largeur** séparé par un filet (pas de
      cellule encadrée, qui réduisait la largeur), titre encadré au-dessus ; **un clic sur ce titre l'affiche sur le
@@ -459,7 +459,8 @@ sans mémo théorie. Procédure :
      dans le bloc ; sous-scénario indenté = sous-bloc (filet en tirets) ; `[[fold.cell: …]]` = même présentation
      (Alertes TradingView) ; `####+ Titre` = **sous-partie repliée** en petit (tierces, note fractale, sous la
      section 2) ; puces indentées = **vraies sous-listes** ; tableau des
-     événements sur téléphone : « Détail » au bout de la ligne du verdict ; `[[space]]` = une ligne d'espace : avant la première entrée, avant chaque entrée verte suivante, avant « Entrées secondaires » et
+     événements : « Détail » sous la ligne du verdict ; **verdicts sans gras, en couleur** (validé vert,
+     ambigu ambre, non validé rouge, provisoire / tentative gris) ; texte de l'analyse à 13 px ; `[[space]]` = une ligne d'espace : avant la première entrée, avant chaque entrée verte suivante, avant « Entrées secondaires » et
      avant / après le bloc « Alertes TradingView ») :
      `### 1. Contexte macro (top-down)` — `[[fold: …]]` autour de `[[macro]]` + puces (tendance
      primaire → ce qui a changé), puis `[[phase]]` **toujours visible** ;
