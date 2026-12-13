@@ -1131,6 +1131,7 @@ aside{border-left:1px solid var(--border);background:var(--panel);overflow-y:aut
 aside h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
   margin:18px 0 6px}
 .text h3{font-size:17px;line-height:1.3;margin:20px 0 8px;padding-top:10px;border-top:1px solid var(--border)}
+.text{font-size:13px}
 .text p,.text li{margin:4px 0}
 .text ul{padding-left:18px;margin:4px 0}
 table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
@@ -1175,7 +1176,9 @@ svg.macro .mpt{fill:var(--text)}
 svg.macro .mnow{fill:var(--bg);stroke:var(--text);stroke-width:2}
 svg.macro .mtxt{fill:var(--text);font-size:10.5px;font-weight:600}
 svg.macro .mdate,svg.macro .mlab{fill:var(--muted);font-size:9.5px}
-td.vd{font-weight:600}
+td.vd{font-weight:400}
+/* verdicts : couleur selon le verdict, sans gras (13/12) */
+.v-ok{color:var(--up)}.v-amb{color:#b7791f}.v-no{color:var(--down)}.v-pend{color:var(--muted)}
 td.why .full{display:block;color:var(--text);font-weight:600;margin-bottom:2px}
 td.why .vd-m{display:none}
 .figttl{font-size:12px;font-weight:600;color:var(--text);margin:0 0 2px}
@@ -1285,10 +1288,7 @@ td.why details.evd>summary{color:var(--muted)}
   #nav{position:static}
   /* tableau événements : le verdict passe dans la ligne de détail pour tenir en largeur */
   #events th:last-child, #events td.vd{display:none}
-  td.why .vd-m{display:inline;color:var(--text);font-weight:700;margin-right:8px}
-  /* « Détail » au bout de la ligne du verdict tant qu'il est fermé (13/12) */
-  td.why details.evd:not([open]),td.why details.evd:not([open])>summary{display:inline}
-  td.why details.evd:not([open])>summary::before{content:"▸ ";color:var(--muted)}
+  td.why .vd-m{display:block;font-weight:400;margin-bottom:2px}
   #events{font-size:11.5px}
   #events td, #events th{padding:4px 2px}
   #events tr.row,#levels tr.row{scroll-margin-top:calc(48vh + 60px)}
@@ -1761,6 +1761,13 @@ if (D.zones.length) {
     <td><button class="ref zn" data-ref="${esc(z.id)}">${esc(z.id)}</button></td>
     <td class="why">${esc(z.span)}</td><td>${esc(z.label)}${z.reason ? `<div class="why">${esc(z.reason)}</div>` : ''}</td></tr>`).join('');
 } else { $('#zones').style.display = 'none'; $('#zh').style.display = 'none'; }
+function vcls(v) {                 // couleur du verdict : validé / ambigu / non validé / en attente
+  v = String(v || '').toLowerCase();
+  if (v.startsWith('non valid')) return 'v-no';
+  if (v.startsWith('valid')) return 'v-ok';
+  if (v.startsWith('ambigu')) return 'v-amb';
+  return 'v-pend';
+}
 $('#events tbody').innerHTML = D.events.map(e => `<tr class="row" data-ref="${esc(e.id)}">
   <td><button class="ref dot" data-ref="${esc(e.id)}">${esc(e.id)}</button></td>
   <td class="num">${esc(e.price_txt)}</td>
@@ -1768,8 +1775,8 @@ $('#events tbody').innerHTML = D.events.map(e => `<tr class="row" data-ref="${es
   <td class="num">${e.spread_atr != null ? e.spread_atr.toFixed(2) + ' ATR' : '—'}</td>
   <td class="num">${e.clv != null ? 'CLV ' + e.clv.toFixed(2) : '—'}</td>
   <td class="num">${e.oi_chg != null ? (e.oi_chg > 0 ? '+' : '') + e.oi_chg.toFixed(2) + ' %' : '—'}</td>
-  <td class="vd">${esc(e.verdict || '')}</td></tr>
-  ${(e.full || e.sense || e.why || e.theory || e.naming) ? `<tr data-ref="${esc(e.id)}" class="row"><td colspan="7" class="why">${e.verdict ? `<span class="vd-m">Verdict : ${esc(e.verdict)}</span>` : ''}<details class="evd"><summary>Détail</summary>${e.full ? `<span class="full">${esc(e.id)} : ${esc(e.full)}</span>` : ''}${esc(e.sense || e.why)}
+  <td class="vd ${vcls(e.verdict)}">${esc(e.verdict || '')}</td></tr>
+  ${(e.full || e.sense || e.why || e.theory || e.naming) ? `<tr data-ref="${esc(e.id)}" class="row"><td colspan="7" class="why">${e.verdict ? `<span class="vd-m">Verdict : <span class="${vcls(e.verdict)}">${esc(e.verdict)}</span></span>` : ''}<details class="evd"><summary>Détail</summary>${e.full ? `<span class="full">${esc(e.id)} : ${esc(e.full)}</span>` : ''}${esc(e.sense || e.why)}
     ${e.naming ? `<details><summary>Pourquoi ce nom</summary>${esc(e.naming)}</details>` : ''}
     ${e.theory ? `<details><summary>Théorie</summary>${esc(e.theory)}</details>` : ''}</details></td></tr>` : ''}`).join('')
   || '<tr><td colspan="7" class="why">—</td></tr>';
