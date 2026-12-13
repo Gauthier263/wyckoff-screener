@@ -89,7 +89,7 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   autonome (Lightweight Charts de TradingView **inliné**, `screener/vendor/`, hors-ligne) avec
   cours / volume (+ vol MA) / OI en 3 panneaux synchronisés, **même TF**, heure de Paris (CET/CEST), zoom/pan ;
   à côté, le **texte de l'analyse** + tables niveaux / mouvements / événements. Les références
-  `{ID}` du texte deviennent des **références cliquables** (étiquettes neutres, sans pastille de couleur) (clic → le graphe s'y recentre et
+  `{ID}` du texte deviennent des **références cliquables** (13/12 : **texte souligné en pointillé, sans cadre** ; un niveau porte son prix à sa 1re mention dans la section, son nom seul ensuite) (clic → le graphe s'y recentre et
   surligne ; survol d'une bougie d'événement → sa ligne s'allume). Vignettes zoomées sous les zones `{M…}`
   **désactivées par défaut** (Gauthier : le graphe principal suffit ; clic sur `{M…}` → le graphe
   s'y recentre) ; réactivables avec `"thumbs": true` dans les notes. Pas de traits verticaux d'événement

@@ -142,6 +142,7 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
     est visible juste sous la phrase, sans aller le chercher sur le graphe."""
     thumbed: set[str] = set()
     found: list[str] = []
+    seen: set[str] = set()          # niveaux déjà cités dans la section (prix à la 1re mention)
 
     def thumbs() -> str:
         if not thumbs_on:                                  # défaut : graphe principal seul
@@ -166,9 +167,14 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
                 return m.group(0)
             if r["type"] == "zone":
                 found.append(rid)
-            # référence neutre : aucune pastille de couleur (la couleur vit sur le graphe)
-            return (f'<button class="ref" data-ref="{html.escape(rid)}">'
-                    f'{html.escape(r["chip"])}</button>')
+            # référence neutre et discrète (13/12) : texte souligné en pointillé, sans cadre ;
+            # un niveau porte son prix à sa première mention dans la section, son nom ensuite
+            label = r["chip"]
+            if r["type"] == "level" and r.get("tag"):
+                label = r["chip"] if rid not in seen else r["tag"]
+                seen.add(rid)
+            return (f'<button class="ref tx" data-ref="{html.escape(rid)}">'
+                    f'{html.escape(label)}</button>')
         return _REF.sub(chip, s)
 
     out, para, items = [], [], []
@@ -223,6 +229,7 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
             flush()
             close_sec()
             title = line.lstrip("#")
+            seen.clear()                                   # nouvelle section : prix rappelés
             if title.startswith("+"):                      # « ###+ Titre » = section repliée
                 out.append(f'<details class="fold sec"><summary><h3>{inline(title[1:].strip())}</h3>'
                            f'</summary><div class="foldbody">')
@@ -428,7 +435,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
     ev_list = [ev_out(e) for e in events]
 
     refs = {lv["id"]: dict(type="level", color=lv["color"],
-                           chip=f'{lv["tag"]} {lv["price_txt"]}') for lv in lv_out}
+                           chip=f'{lv["tag"]} {lv["price_txt"]}', tag=lv["tag"]) for lv in lv_out}
     refs.update({z["id"]: dict(type="zone", color=z["color"],
                                chip=f'{z["id"]} {z["label"]}'.strip()) for z in zn_out})
     refs.update({e["id"]: dict(type="event", color=e["color"], chip=e["id"]) for e in ev_list})
@@ -1074,6 +1081,10 @@ summary{cursor:pointer}
   background:var(--panel);color:var(--text);border-radius:5px;text-decoration:underline dotted;
   padding:0 6px;margin:0 1px;font:600 12.5px/1.6 inherit;cursor:pointer;white-space:nowrap}
 .ref:hover,.ref.on{background:var(--hl);border-color:var(--muted)}
+/* références dans le texte : discrètes (13/12) */
+.ref.tx{display:inline;border:0;background:none;padding:0;margin:0;font:inherit;color:inherit;
+  text-decoration:underline dotted;text-underline-offset:3px;text-decoration-color:var(--muted);border-radius:3px}
+.ref.tx:hover,.ref.tx.on{background:var(--hl)}
 .hint{color:var(--muted);font-size:12px;margin:8px 0 0}
 #nav{position:sticky;top:0;z-index:6;display:flex;flex-wrap:wrap;gap:4px;padding:8px 0;
   background:var(--panel);border-bottom:1px solid var(--border)}

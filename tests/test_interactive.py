@@ -89,8 +89,12 @@ def test_render_text_escapes_and_neutral_refs():
             "SC": dict(type="event", color="#000", chip="SC")}
     h = render_text("<b>x</b> **gras** {N1} {SC}\n- item {SC}", refs)
     assert "&lt;b&gt;" in h and "<strong>gras</strong>" in h
-    assert h.count('class="ref"') == 3 and "<li>" in h
+    assert h.count('class="ref tx"') == 3 and "<li>" in h
     assert "<i></i>" not in h and "--c:" not in h          # aucune pastille de couleur
+    # niveau : prix à la 1re mention de la section, nom seul ensuite ; rappelé après un titre (13/12)
+    refs2 = {"N1": dict(type="level", color="#000", chip="AR 48 767", tag="AR")}
+    h2 = render_text("{N1} puis {N1}\n### 2. Suite\n{N1}", refs2)
+    assert h2.count(">AR 48 767<") == 2 and h2.count(">AR<") == 1
 
 
 def test_html_is_self_contained(tmp_path):
