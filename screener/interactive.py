@@ -177,17 +177,63 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
                     f'{html.escape(label)}</button>')
         return _REF.sub(chip, s)
 
-    out, para, items = [], [], []
+    out, para, items = [], [], []        # items : (sous-puce ?, texte)
 
     def flush():
         if para:
             out.append(f"<p>{inline(' '.join(para))}</p>{thumbs()}")
             para.clear()
         if items:
-            out.append("<ul>" + "".join(f"<li>{inline(i)}{thumbs()}</li>" for i in items) + "</ul>")
+            # vraies sous-listes (13/12) : une puce indentée se range sous la puce qui précède
+            html_, open_li, open_sub = ["<ul>"], False, False
+            for sub, txt in items:
+                if sub and open_li:
+                    if not open_sub:
+                        html_.append('<ul class="sub">')
+                        open_sub = True
+                    html_.append(f"<li>{inline(txt)}{thumbs()}</li>")
+                    continue
+                if open_sub:
+                    html_.append("</ul>")
+                    open_sub = False
+                if open_li:
+                    html_.append("</li>")
+                html_.append(f"<li>{inline(txt)}{thumbs()}")
+                open_li = True
+            if open_sub:
+                html_.append("</ul>")
+            if open_li:
+                html_.append("</li>")
+            out.append("".join(html_) + "</ul>")
             items.clear()
 
     sec_open, fold_open = False, False                     # section repliée / bloc replié
+    cell_open, sub_open = False, False                     # cellule de scénario / d'entrée (13/12)
+
+    def close_cell():
+        nonlocal cell_open, sub_open
+        if sub_open:
+            out.append("</div>")
+            sub_open = False
+        if cell_open:
+            out.append("</div>")
+            cell_open = False
+
+    def open_cell(anchor: str, title: str, rest: str, sub: bool):
+        """Cellule : en-tête = titre du scénario / de l'entrée, corps = le reste de la puce."""
+        nonlocal cell_open, sub_open
+        if sub and cell_open:
+            if sub_open:
+                out.append("</div>")
+            out.append('<div class="cell sub">')
+            sub_open = True
+        else:
+            close_cell()
+            out.append('<div class="cell">')
+            cell_open = True
+        rest = re.sub(r"^:\s*", "", rest)               # le « : » suivait le titre devenu en-tête
+        out.append(f'<div class="ch"><span class="anc" id="anc-{html.escape(anchor)}"></span>'
+                   f'{inline(title)}</div>' + (f"<p>{inline(rest)}</p>" if rest else ""))
 
     def close_fold():
         nonlocal fold_open
@@ -212,13 +258,19 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
         elif line == "[[space]]":
             # espace vertical d'une ligne (autour des blocs d'entrée et des alertes : 13/12)
             flush()
+            if not fold_open:
+                close_cell()
             out.append('<div class="vspace"></div>')
-        elif m := re.fullmatch(r"\[\[fold(\.plain)?:\s*(.+?)\]\]", line):
+        elif m := re.fullmatch(r"\[\[fold(\.plain|\.cell)?:\s*(.+?)\]\]", line):
             # bloc dépliable, fermé par défaut, jusqu'à [[/fold]] (ou au titre suivant) ;
-            # `[[fold.plain: …]]` = même bloc sans cadre ni fond (entrées, alertes : 13/12)
+            # `[[fold.plain: …]]` = même bloc sans cadre ni fond (entrées : 13/12) ; dans une
+            # cellule ouverte, il en devient un onglet ; `[[fold.cell: …]]` = bloc présenté
+            # comme une cellule (alertes TradingView)
             flush()
             close_fold()
-            cls = "fold plain" if m.group(1) else "fold"
+            if m.group(1) == ".cell":
+                close_cell()
+            cls = {".plain": "fold plain", ".cell": "fold plain fcell"}.get(m.group(1), "fold")
             out.append(f'<details class="{cls}"><summary>{inline(m.group(2))}</summary>'
                        f'<div class="foldbody">')
             fold_open = True
@@ -227,6 +279,7 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
             close_fold()
         elif line.startswith("#"):
             flush()
+            close_cell()
             close_sec()
             title = line.lstrip("#")
             seen.clear()                                   # nouvelle section : prix rappelés
@@ -241,12 +294,25 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
             if para:
                 out.append(f"<p>{inline(' '.join(para))}</p>{thumbs()}")
                 para.clear()
-            items.append(line[2:])
+            sub = raw[:1] in (" ", "\t")                  # puce indentée = sous-puce
+            m = re.match(r"\{#([A-Za-z0-9_-]+)\}\*\*(.+?)\*\*\s*(.*)$", line[2:])
+            if m and not fold_open:
+                # puce de scénario / d'entrée ({#ID}**Titre** …) : une cellule, titre en en-tête
+                flush()
+                open_cell(m.group(1), m.group(2), m.group(3), sub)
+                continue
+            if cell_open and not fold_open and not sub:
+                flush()
+                close_cell()                               # puce ordinaire : fin de la cellule
+            items.append((sub, line[2:]))
         else:
             if items:
                 flush()
+            if cell_open and not fold_open:
+                close_cell()
             para.append(line)
     flush()
+    close_cell()
     close_sec()
     return "\n".join(out)
 
@@ -1061,7 +1127,7 @@ aside{border-left:1px solid var(--border);background:var(--panel);overflow-y:aut
 #foot~.hint{margin-bottom:60vh}
 aside h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
   margin:18px 0 6px}
-.text h3{font-size:14px;margin:14px 0 4px}
+.text h3{font-size:17px;line-height:1.3;margin:20px 0 8px;padding-top:10px;border-top:1px solid var(--border)}
 .text p,.text li{margin:4px 0}
 .text ul{padding-left:18px;margin:4px 0}
 table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
@@ -1096,7 +1162,7 @@ summary{cursor:pointer}
 .text li,.text p,.text .anc{scroll-margin-top:var(--navh,110px)}
 .text .anc{display:inline-block;width:0;height:1em;vertical-align:top}
 .slot{margin:6px 0 10px;overflow-x:auto}
-.macrofig{margin:8px 0 12px;padding:6px 6px 4px;border:1px solid var(--border);border-radius:6px;background:var(--bg)}
+.macrofig{margin:8px 0 12px;padding:8px 8px 6px;border:1px solid var(--border);border-radius:10px;background:var(--bg)}
 .macrofig figcaption{font-size:11.5px;color:var(--muted);margin-top:2px}
 svg.macro{width:100%;height:auto;display:block}
 svg.macro .mup{stroke:var(--up);stroke-width:2.2}
@@ -1165,11 +1231,24 @@ svg.forecast .fmark{stroke:var(--muted);stroke-dasharray:1 3}
 .bigbtn{display:block;margin:6px 0 2px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer}
 header button.on{background:var(--hl);border-color:var(--muted)}
 details.fold{margin:4px 0 8px;border:none;background:transparent;padding:0}
-details.fold>summary{cursor:pointer;color:var(--text);font-weight:600;font-size:13px;padding:5px 0}
-details.fold.sec>summary h3{display:inline;margin:0;font-size:14px}
+details.fold>summary{cursor:pointer;color:var(--muted);font-weight:400;font-size:13px;padding:5px 0}
+/* sections repliées : même titre que les sections visibles, en gris (13/12) */
+details.fold.sec{margin:20px 0 8px;padding-top:10px;border-top:1px solid var(--border)}
+details.fold.sec>summary{color:var(--muted)}
+details.fold.sec>summary h3{display:inline;margin:0;padding:0;border:0;font-size:17px;color:var(--muted)}
+details.fold[open]>.foldbody{border-left:2px solid var(--border);padding-left:10px;margin-left:3px}
 details.fold .foldbody{padding:0 0 6px}
 details.fold.plain{border:none;background:transparent;padding:0;margin:2px 0 4px}
 .vspace{height:14px}
+/* cellules : un modèle unique pour scénarios, entrées, figures, alertes (13/12) */
+.cell,details.fcell{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px 12px;margin:8px 0 10px}
+.cell.sub{background:var(--panel);margin:8px 0 4px;padding:6px 10px}
+.cell .ch{font-weight:650;font-size:14.5px;line-height:1.35;margin:0 0 4px}
+.cell.sub .ch{font-size:14px}
+.cell>details.fold{margin:0;border-top:1px solid var(--border)}
+.cell>p+details.fold{margin-top:6px}
+details.fcell>summary{color:var(--text);font-weight:650;font-size:14.5px}
+.text ul.sub{list-style:none;padding-left:12px;margin:4px 0 2px;border-left:2px solid var(--border)}
 /* titre de scénario / d'entrée (texte en gras juste après une ancre {#ID}) : encadré (13/12) */
 .anc+strong{background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:1px 6px;
   -webkit-box-decoration-break:clone;box-decoration-break:clone}
@@ -1198,7 +1277,10 @@ td.why details.evd>summary{color:var(--muted)}
   #nav{position:static}
   /* tableau événements : le verdict passe dans la ligne de détail pour tenir en largeur */
   #events th:last-child, #events td.vd{display:none}
-  td.why .vd-m{display:block;color:var(--text);font-weight:700;margin-bottom:2px}
+  td.why .vd-m{display:inline;color:var(--text);font-weight:700;margin-right:8px}
+  /* « Détail » au bout de la ligne du verdict tant qu'il est fermé (13/12) */
+  td.why details.evd:not([open]),td.why details.evd:not([open])>summary{display:inline}
+  td.why details.evd:not([open])>summary::before{content:"▸ ";color:var(--muted)}
   #events{font-size:11.5px}
   #events td, #events th{padding:4px 2px}
   #events tr.row,#levels tr.row{scroll-margin-top:calc(48vh + 60px)}
@@ -1498,7 +1580,7 @@ function scrollToEl(el) {
 }
 function goAnchor(id) {
   const a = document.getElementById('anc-' + id); if (!a) return false;
-  const block = a.closest('li, p') || a; openFolds(block);
+  const block = a.closest('.cell, li, p') || a; openFolds(block);
   scrollToEl(a);                                                        // au nom de l'entrée
   block.classList.add('flash'); setTimeout(() => block.classList.remove('flash'), 1600); return true;
 }

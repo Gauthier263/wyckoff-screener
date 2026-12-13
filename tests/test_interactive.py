@@ -349,8 +349,15 @@ def test_entry_boxes_key_level_rule_and_red_on_main_chart_only():
 def test_text_anchor_for_legend_scroll():
     """{#ID} dans le texte → ancre ciblée par la légende des scénarios / entrées."""
     from screener.interactive import render_text
-    h = render_text("- {#S1}**S1, short** : texte", {})
-    assert '<span class="anc" id="anc-S1"></span><strong>S1, short</strong>' in h
+    h = render_text("- {#S1}**S1, short** : texte", {}).replace("\n", "")
+    assert '<div class="cell"><div class="ch"><span class="anc" id="anc-S1"></span>S1, short</div>' in h
+    # cellule (13/12) : onglets dedans, sous-scénario en sous-cellule, fin à la puce ordinaire ;
+    # puces indentées ordinaires = vraie sous-liste
+    h2 = render_text("- {#D}**D** : a\n  - {#D2}**D2** : b\n[[fold.plain: Pourquoi]]\n- x\n[[/fold]]\n"
+                     "- **Ce qui départagera** :\n  - un\n  - deux\n[[fold.cell: Alertes]]\n[[/fold]]", {}).replace("\n", "")
+    assert h2.index('<div class="cell sub">') < h2.index('<details class="fold plain">') < h2.index("Ce qui")
+    assert h2.count('<div class="cell') == 2 and '<ul class="sub"><li>un</li><li>deux</li></ul>' in h2
+    assert '<details class="fold plain fcell">' in h2
 
 
 def test_alerts_block_with_copy_buttons():

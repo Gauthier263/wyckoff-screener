@@ -449,8 +449,13 @@ sans mémo théorie. Procédure :
      `events` (id, `name`, `time` heure de Paris, `where`, `verdict` validé/ambigu/non validé/tentative,
      `sense` = colonne « Volume + OI = sens », `theory_of`/`bias` pour le mémo théorie auto) ;
    - `text` (ordre et pliage validés par Gauthier le 11/12 ; `[[fold: titre]]`…`[[/fold]]` =
-     bloc replié, `###+ Titre` = section repliée, fermés par défaut ; **aucun bloc replié n'a de cadre** ;
-     **titres de scénario et d'entrée** (gras juste après une ancre `{#ID}`) **encadrés**, 13/12 ; `[[space]]` = une ligne d'espace : avant la première entrée, avant chaque entrée verte suivante, avant « Entrées secondaires » et
+     bloc replié, `###+ Titre` = section repliée, fermés par défaut ; **un seul système de titres et de
+     cellules** (13/12, taille et interligne du texte inchangés) : titres de section 17 px avec filet (sections
+     repliées : même titre, en gris), onglets en texte normal gris, filet à gauche d'un onglet ouvert ; chaque
+     puce `{#ID}**Titre** …` (scénario, entrée) devient une **cellule** (titre en en-tête, onglets
+     `[[fold.plain]]` qui suivent à l'intérieur ; sous-scénario indenté = sous-cellule) ; `[[fold.cell: …]]` =
+     bloc présenté en cellule (Alertes TradingView) ; puces indentées = **vraies sous-listes** ; tableau des
+     événements sur téléphone : « Détail » au bout de la ligne du verdict ; `[[space]]` = une ligne d'espace : avant la première entrée, avant chaque entrée verte suivante, avant « Entrées secondaires » et
      avant / après le bloc « Alertes TradingView ») :
      `### 1. Contexte macro (top-down)` — `[[fold: …]]` autour de `[[macro]]` + puces (tendance
      primaire → ce qui a changé), puis `[[phase]]` **toujours visible** ;
