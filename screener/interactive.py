@@ -731,7 +731,8 @@ def _projections(notes: dict, df: pd.DataFrame, last_t: int, step: int,
             if pts:
                 labels.append(dict(time=tt(round(float(pts[-1][0]))), text=tag, pos="aboveBar"))
             paths.append(dict(id=sc.get("id", ""), style=_LINE_STYLE.get(sc.get("style", "dash"), 2),
-                              name=" · ".join(x for x in (tag, sc.get("label", "")) if x),
+                              # légende courte si `legend` (13/12, ex. « D2 45 % · 2/3 haut »)
+                              name=sc.get("legend") or " · ".join(x for x in (tag, sc.get("label", "")) if x),
                               muted=sc.get("style") == "long", data=series(pts, last),
                               labels=sorted(labels, key=lambda l: l["time"])))
             horizon = max([horizon] + [int(round(float(p[0]))) for p in pts])
@@ -1020,7 +1021,7 @@ def forecast_svg(fc: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> 
     # légende : un bouton par scénario ; seule la famille du premier est affichée par défaut
     leg = "".join(f'<button data-fsc="{html.escape(s.get("id", ""))}"'
                   f'{"" if shown[i] else " class=\"off\""} aria-pressed="{str(shown[i]).lower()}">'
-                  f'{html.escape(" ".join(x for x in (s.get("id", ""), s.get("label", ""), s.get("prob", "")) if x))}</button>'
+                  f'{html.escape(s.get("legend") or " ".join(x for x in (s.get("id", ""), s.get("label", ""), s.get("prob", "")) if x))}</button>'
                   for i, s in enumerate(sc))
     return (f'<figure class="macrofig forecastfig"><div class="fclegend">{leg}</div>{"".join(o)}'
             + (f"<figcaption>{html.escape(cap)}</figcaption>" if cap else "")
@@ -1126,7 +1127,7 @@ header button:focus-visible,#nav button:focus-visible,.ref:focus-visible{outline
 #sclegend button.off{opacity:.45;text-decoration:line-through}
 #sclegend button.on{background:var(--hl);border-color:var(--muted)}
 aside{border-left:1px solid var(--border);background:var(--panel);overflow-y:auto;padding:4px 16px 24px}
-#foot~.hint{margin-bottom:60vh}
+#foot~.tailspace{margin-bottom:60vh}
 aside h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
   margin:18px 0 6px}
 .text h3{font-size:17px;line-height:1.3;margin:20px 0 8px;padding-top:10px;border-top:1px solid var(--border)}
@@ -1316,8 +1317,7 @@ td.why details.evd>summary{color:var(--muted)}
     <h2>Analyse</h2>
     <div class="text" id="text"></div>
     <div id="foot" hidden></div>
-    <p class="hint">Clic sur une référence → le graphe s'y place. Survol d'une bougie
-      d'événement → sa ligne s'allume.</p>
+    <div class="tailspace"></div>
     <h2 id="lh">Niveaux</h2>
     <table id="levels"><thead><tr><th>Niveau</th><th class="num">Prix</th><th>Pourquoi ce niveau</th></tr></thead><tbody></tbody></table>
     <h2 id="zh">Mouvements</h2>
@@ -1339,7 +1339,7 @@ const fmt = (v, p) => v == null ? '—' : Number(v).toLocaleString('fr-FR', {max
 $('#meta').textContent = `dernier ${D.last_txt} @ ${D.last_time} (${D.tz})`;
 $('#text').innerHTML = D.text_html;
 if (D.subtitle) $('#sub').textContent = D.subtitle; else $('#sub').hidden = true;
-if (D.footer) { $('#foot').textContent = D.footer; $('#foot').hidden = false; }
+// la phrase du mémo théorie (`footer`) reste dans le fil, pas sur la page (13/12)
 
 // ---------------- Graphe ----------------
 const el = $('#chart');
