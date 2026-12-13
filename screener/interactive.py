@@ -920,9 +920,13 @@ def forecast_svg(fc: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> 
         x = X(nb - 1 + float(m["at"]))
         o.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="24" y2="436" class="fmark"/>'
                  f'<text x="{x + 2:.1f}" y="40" class="eax">{html.escape(m.get("label", ""))}</text>')
+    # affiché par défaut : la famille du premier scénario (même lettre : D1, D2…), les autres
+    # via la légende (13/12)
+    fam = str(sc[0].get("id", ""))[:1]
+    shown = [str(s.get("id", ""))[:1] == fam for s in sc]
     for i, s in enumerate(sc):
         pts = [(X(nb - 1), Y(last))] + [(X(nb - 1 + float(p[0])), Y(float(p[1]))) for p in s["points"]]
-        o.append(f'<g class="fsc{"" if i == 0 else " off"}" data-id="{html.escape(s.get("id", ""))}">'
+        o.append(f'<g class="fsc{"" if shown[i] else " off"}" data-id="{html.escape(s.get("id", ""))}">'
                  f'<path d="{_smooth_path(pts)}" class="fpath f-{html.escape(s.get("style", "dash"))}" '
                  f'marker-end="url(#arr-forecast)"/>')
         for k, ((x, y), p) in enumerate(zip(pts[1:], s["points"]), start=1):
@@ -938,9 +942,9 @@ def forecast_svg(fc: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> 
     o.append(f'<text x="{X(nb - 1) - 4:.1f}" y="{Y(last) - 6:.1f}" class="elast" text-anchor="end">{_sp(last)}</text>')
     o.append("</svg>")
     cap = fc.get("caption")
-    # légende : un bouton par scénario ; seul le premier est affiché par défaut
+    # légende : un bouton par scénario ; seule la famille du premier est affichée par défaut
     leg = "".join(f'<button data-fsc="{html.escape(s.get("id", ""))}"'
-                  f'{"" if i == 0 else " class=\"off\""} aria-pressed="{str(i == 0).lower()}">'
+                  f'{"" if shown[i] else " class=\"off\""} aria-pressed="{str(shown[i]).lower()}">'
                   f'{html.escape(" ".join(x for x in (s.get("id", ""), s.get("label", ""), s.get("prob", "")) if x))}</button>'
                   for i, s in enumerate(sc))
     return (f'<figure class="macrofig forecastfig"><div class="fclegend">{leg}</div>{"".join(o)}'
@@ -1500,8 +1504,9 @@ $('#sclegend').addEventListener('click', ev => { const b = ev.target.closest('bu
     applyHidden(); if (!hiddenIds.has(id)) goAnchor(id);
   }
 });
-function fcFirstOnly() {           // scénarios : seul le premier est affiché à l'ouverture
-  (D.proj.forecast.paths || []).slice(1).forEach(p => hiddenIds.add(p.id)); applyHidden();
+function fcFirstOnly() {           // scénarios : seule la famille du premier (D1, D2…) à l'ouverture
+  const ps = D.proj.forecast.paths || [], fam = ps.length ? String(ps[0].id).charAt(0) : '';
+  ps.forEach(p => { if (String(p.id).charAt(0) !== fam) hiddenIds.add(p.id); }); applyHidden();
 }
 $('#fcbtn').onclick = () => { solo = null; hiddenIds.clear(); setMode('forecast');
   if (mode) { fcFirstOnly(); goSection('figure.forecastfig'); } };

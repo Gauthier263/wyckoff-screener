@@ -484,7 +484,7 @@ sans mémo théorie. Procédure :
      durée de Phase B (2×, 3×, 4× la Phase A, heuristique classique non mesurée) ; horizon ≈ 60
      bougies. Sous le graphe : une puce par scénario (déroulé daté en heure de Paris, seuils
      vol× / OI attendus à chaque étape, objectif), puis « Ce qui départagera ». Hypothèses, pas
-     prévisions : le dire. **Traits fins** ; **seul le premier scénario (le principal) est affiché par défaut**, les autres via la légende (figure de la section et graphe principal, 13/12). **Trois scénarios**, chacun avec une **probabilité** (`prob`, ex.
+     prévisions : le dire. **Traits fins** ; **seule la famille du premier scénario (le principal, ex. D1 + D2) est affichée par défaut**, les autres via la légende (figure de la section et graphe principal, 13/12). **Noms des scénarios** (Gauthier, 13/12) : **D** = distribution / redistribution, **A** = accumulation, **B** = Phase B prolongée ; un chiffre pour les **variantes** d'un même scénario (D1 = redistribution par le bas, depuis le test en cours ; D2 = par le haut, après un UTAD dans la zone de la borne haute), quand le lieu du piège n'est pas tranché. **Trois scénarios** (variantes comprises dans la probabilité de leur scénario), chacun avec une **probabilité** (`prob`, ex.
      « 45 % » ; appréciation, non mesurée — le dire), affichée au bout de sa flèche et dans sa
      puce. **Horizon long : ~120 bougies** (20 jours en 4h), repères 2×, 3×, 4×, 6× la Phase A.
    - **Voir en grand** (11/12) : les trajets des sections 5 et 6 (prospective, entrées) se tracent aussi sur le

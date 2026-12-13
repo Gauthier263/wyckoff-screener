@@ -266,6 +266,10 @@ def test_folds_and_forecast_section():
     # seul le premier scénario est affiché par défaut ; légende pour afficher les autres (13/12)
     assert '<g class="fsc" data-id="B">' in svg and '<g class="fsc off" data-id="A">' in svg
     assert 'data-fsc="B" aria-pressed="true"' in svg and 'data-fsc="A" class="off" aria-pressed="false"' in svg
+    fc2 = {**fc, "scenarios": [{"id": "D1", "points": [[5, 98, ""]]}, {"id": "D2", "points": [[5, 104, ""]]},
+                               {"id": "B", "points": [[5, 100, ""]]}]}
+    svg2 = forecast_svg(fc2, df, {})
+    assert '<g class="fsc" data-id="D2">' in svg2 and '<g class="fsc off" data-id="B">' in svg2
     assert forecast_svg(None, df, {}) == ""
 
 
