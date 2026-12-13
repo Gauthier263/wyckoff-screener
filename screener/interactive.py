@@ -733,7 +733,9 @@ def alerts_html(notes: dict, levels: dict[str, dict], timeframe: str) -> str:
            f'<textarea id="tv-code" class="tvsrc" readonly hidden>{html.escape(code)}</textarea>',
            '<p class="tvhow">Dans TradingView (même depuis le téléphone) : paramètres de l\'indicateur '
            '« Wyckoff – alertes de l\'analyse » → coller dans « Code d\'alertes » → recréer une seule '
-           'alerte, condition = l\'indicateur, déclencheur « Tout appel de fonction alert() ».</p>']
+           'alerte, condition = l\'indicateur, déclencheur « Tout appel de fonction alert() ». Une notification « Alertes actives » '
+           'arrive aussitôt et liste les zones surveillées : si elle manque ou si une zone n\'y est pas, '
+           'l\'alerte tourne sur un ancien code (la supprimer et la recréer).</p>']
     if pine:
         out += ['<details><summary>Installation unique du script (depuis un ordinateur)</summary>',
                 '<ol><li>Copier le script, ouvrir l\'éditeur Pine de TradingView, coller, enregistrer.</li>'

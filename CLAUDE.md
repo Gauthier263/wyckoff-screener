@@ -128,7 +128,9 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   script Pine **fixe**, installé une fois ; à chaque analyse la page donne un **code d'alertes**
   d'une ligne (`alert_code` : niveaux par `tag`, zones de toutes les entrées — rouges marquées —, règles « 2 clôtures »)
   avec un bouton « Copier », à coller dans l'indicateur, puis **une seule alerte** à recréer
-  (« Tout appel de fonction alert() »). Pas d'API TradingView : rien n'est posé à sa place.
+  (« Tout appel de fonction alert() »). À la création / sauvegarde, l'alerte envoie une
+  notification de contrôle « Alertes actives » (niveaux, zones, règles qu'elle surveille ; TF différente
+  signalée) : une zone absente = alerte sur un ancien code. Pas d'API TradingView : rien n'est posé à sa place.
 - `screener/theory_table.py` — `build_theory_html` : mémo « Mémo théorie » (**HTML
   cliquable**) listant, pour accumulation ET distribution, le rôle de chaque événement et
   ses seuils de validité (vol×, spread ATR, clôture) **+ le comportement d'OI attendu**.

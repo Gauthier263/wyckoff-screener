@@ -30,5 +30,6 @@ def test_pine_script_parses_the_same_format():
     pine = PINE_PATH.read_text(encoding="utf-8")
     assert pine.startswith("//@version=5")
     for frag in ('input.text_area', 'str.split(code, ";")', 'k == "TF"', 'str.endswith(v, ">")',
-                 'str.contains(v, "-")', "alert.freq_once_per_bar_close", "alert.freq_once_per_bar)"):
+                 'str.contains(v, "-")', "alert.freq_once_per_bar_close", "alert.freq_once_per_bar)",
+                 "barstate.isrealtime and not armed", "Alertes actives"):
         assert frag in pine

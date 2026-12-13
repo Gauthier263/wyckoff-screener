@@ -7,6 +7,8 @@
 // « Code d'alertes » de l'indicateur, puis recréer UNE alerte :
 //   Condition = « Wyckoff – alertes de l'analyse », déclencheur « Tout appel de fonction alert() ».
 // (Une alerte garde les réglages de sa création : la recréer après chaque nouveau code.)
+// Contrôle : dès qu'une alerte est créée ou sauvegardée, elle envoie une notification
+// « Alertes actives » qui liste les niveaux, zones et règles qu'elle surveille.
 //
 // Format du code (une ligne, séparateur « ; ») :
 //   WY1;TF=240;AR=48767;ST=40833;S1 short=50642-51100;Invalidation=51100>;Confirmation=40833<
@@ -68,6 +70,20 @@ if barstate.islast and not drawn
         label.new(bar_index, high, "Analyse en " + tfCode + " : mets le graphe dans cette unité de temps", style = label.style_label_down, color = color.orange, textcolor = color.white)
 
 // ---- Alertes ----
+// contrôle : une notification à la première mise à jour en temps réel (création / sauvegarde
+// de l'alerte) qui liste ce que l'alerte surveille → vérifie le code et la réception.
+var bool armed = false
+if barstate.isrealtime and not armed
+    armed := true
+    msg = syminfo.ticker + " – Alertes actives (" + timeframe.period + ")"
+    msg += array.size(lvName) > 0 ? " · niveaux : " + array.join(lvName, ", ") : " · aucun niveau"
+    msg += array.size(zName) > 0 ? " · zones : " + array.join(zName, ", ") : " · aucune zone"
+    if array.size(rName) > 0
+        msg += " · règles : " + array.join(rName, ", ")
+    if tfCode != "" and timeframe.period != tfCode
+        msg += " · ATTENTION : analyse en " + tfCode + ", alerte en " + timeframe.period
+    alert(msg, alert.freq_once_per_bar)
+
 prevHigh   = high[1]
 prevLow    = low[1]
 prevClose  = close[1]
