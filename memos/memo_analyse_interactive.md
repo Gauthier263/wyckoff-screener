@@ -220,6 +220,8 @@ python -m screener.theory_table $SP/memo_theorie.html
 - **Un seul coup d'œil** : une capture Playwright desktop (pas d'erreur console) + un contrôle à
   400 px de large (pas de débordement), puis une passe de corrections ; pas de boucle.
 - Publier avec l'outil Artifact (`icon: chart` au premier publish, `description` d'une phrase).
+- Archiver le `notes.json` dans `analyses/<actif>_<tf>/AAAA-MM-JJ_HHMM.json` (heure de Paris des
+  données ; une correction écrase son fichier), puis commit + push avec la publication (14/12).
   Envoyer `memo_theorie.html` avec SendUserFile.
 
 ---

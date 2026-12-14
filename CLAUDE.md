@@ -541,7 +541,12 @@ sans mémo théorie. Procédure :
 2. Générer : `python -m screener.interactive --symbol BTC/USDT --timeframe 2h --no-detect
    --notes notes.json --out <scratchpad>/page.html` (ΔOI coin par événement calculé auto,
    CLV/vol×/spread lus sur la barre, théorie depuis `Thresholds`).
-3. **Publier en Artifact** (lien claude.ai) et livrer aussi `memo_theorie.html` (SendUserFile).
+3. **Archiver les notes** (Gauthier, 14/12) : copier le `notes.json` de chaque analyse dans
+   `analyses/<actif>_<tf>/AAAA-MM-JJ_HHMM.json` (heure de Paris des données, ex.
+   `analyses/btc_4h/2026-12-14_1050.json`), une correction de la même analyse écrasant son fichier,
+   puis **commit + push en même temps que la publication de la page** (dépôt public : rien de
+   personnel ni de secret dans les notes).
+   **Publier en Artifact** (lien claude.ai) et livrer aussi `memo_theorie.html` (SendUserFile).
    Le PNG n'est pas requis (le graphe interactif le remplace). Dans le fil, répondre court :
    le lien de la page + 2-3 lignes (biais, signal attendu) + le mémo joint ; le détail est
    dans la page. Une analyse suivante = **nouvelle page** (nouveau fichier) ; une correction
