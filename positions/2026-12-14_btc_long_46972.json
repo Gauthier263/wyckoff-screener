@@ -5,7 +5,7 @@
  "symbol": "BTC/USDT",
  "label": "BTCUSDT.P",
  "side": "long",
- "title": "Long BTC 46 972 (scalp)",
+ "title": "Long BTC 46 972 (scalp, clôturé)",
  "entry": 46972.5,
  "entry_at": "2026-12-14 17:00",
  "stop_init": 46950,
@@ -16,10 +16,11 @@
    "why": "stop de scalp quasi au point mort (22 points). L'invalidation réelle du long est 46 600 (bas du jour absorbé)"
   }
  ],
- "updated": "2026-12-14 17:20",
+ "updated": "2026-12-14 17:28",
  "structure": "Unité de structure : 2h (ATR 483 ; plage 45 649–48 745 = 6,4 ATR, 39 bougies). Niveau < 483 points = interne, ne pas trader seul.",
  "context": "Cadre : fiche 4h du 14/12 13h05 (analyses/btc_4h/2026-12-14_1305.json) : unité 4h (ATR 660 ; plage 40 833–51 100 = 15,5 ATR). SC 42 000 (04/12), ST 40 833 (plus-bas du cycle), AR 48 767, UT 51 100 ; D 55 % (3/4 par le bas), B 25 %, A 20 %, conviction faible.",
  "reading": [
+  "Position clôturée au stop 46 950 à 17h26 CET : −22 points, −1 R. Le rebond a calé à 47 273 à 17h18, 7 points sous le TP1 et sous 47 301 (haut de 16h) : un plus-haut plus bas, comme un LPSY.",
   "Garde-fou à l'entrée : ROUGE (6/9). En défaut : le cadre (2h et 4h baissiers, long hors borne), la position (43 % de la plage, le quart bas est attendu) et le stop (22 points = 0,05 ATR 2h, dans le bruit des bougies 1 minute).",
   "Raison du long : 46 600 (bas du jour) absorbé à l'ouverture US. Volume ×3,2, spot acheteur (+283 puis +414 BTC), puis rebond à 47 301 où des shorts sortent ou sont liquidés (35 BTC).",
   "La bougie 4h de 13h a clôturé à 47 001, sous 47 127 (bas de la nuit) : la cassure du matin tient encore en 4h. Le long joue un rebond dans une plage au cadre baissier.",
@@ -550,11 +551,20 @@
    "at": "2026-12-14 17:00",
    "text": "Entrée long 46 972",
    "kind": "entry"
+  },
+  {
+   "at": "2026-12-14 17:26",
+   "text": "Stop 46 950 (−1 R)",
+   "kind": "exit"
   }
  ],
  "risk_notes": [
   "Stop 46 950 : 22 points sous l'entrée, soit 0,05 ATR 2h. Une bougie 1 minute fait souvent 50 à 100 points : ce stop est un point mort, il sautera sur un simple bruit. C'est un choix de scalp, pas une invalidation.",
   "Si tu veux laisser respirer le trade : 46 340 (46 600 moins 0,5 ATR 2h). Le risque monte alors à 632 points, et le gain/risque à TP2 tombe à 0,65 R : le scalp ne vaut plus la peine.",
   "C'est le 2e trade du jour, mais le 1er dans le sens long : le point « tentatives » est vert. Pas de renfort."
- ]
+ ],
+ "exit": {
+  "at": "2026-12-14 17:26",
+  "price": 46950
+ }
 }
