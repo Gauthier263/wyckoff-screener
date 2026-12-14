@@ -582,14 +582,26 @@ quoi faire à quel prix**. Modèle : réponses « Analyse BTC 4h » des 09, 10 e
 
 **Tableau garde-fou des entrées possibles** (A1, calculé avec `guard.check_trade`) :
 
-| Entrée | Stop | Cible | Garde-fou |
+| Entrée | Stop → cible | Garde-fou | Probabilités |
 |---|---|---|---|
-| Short sur un retest de 50 642–51 100 (zone de l'UT) : 50 900 | 51 700 | 48 767 | **VERT (9/9)**, 2,67 R |
-| Long dans la zone du plancher : 41 800, seulement sur un test à volume sec ou un spring repris | 40 200 | 46 067 | **VERT (9/9)**, 2,67 R |
-| Long sur l'absorption T3 : 46 300 | 45 050 | 48 767 | **ROUGE** : milieu de plage, 1,97 R |
-| Short sur un retour à 48 767 : 48 600 | au-dessus de l'UT | 46 067 | **ROUGE** : 0,82 R |
+| S1 : short sur un retest de 50 642–51 100 (zone de l'UT), 50 900 | 51 450 → 48 767 | **VERT (9/9)**, 3,88 R | déclenchement ≈ 25 %, réussite ≈ 65 %, espérance +2,2 R |
+| L1 : long dans la zone du plancher, 41 800, seulement sur un test à volume sec ou un spring repris | 40 500 → 46 067 | **VERT (9/9)**, 3,28 R | ≈ 40 %, ≈ 55 %, +1,4 R |
+| S1b : short sur le LPSY après un SOW (stratégique), 45 900 | 46 400 → 42 000 | **ORANGE (8/9) une fois le SOW acquis**, 7,8 R | ≈ 40 %, ≈ 60 %, +4,3 R |
+| L2 : long sur l'absorption T3, 46 300 | 45 300 → 48 767 | **ROUGE** : milieu de plage, 2,47 R | ≈ 90 %, ≈ 15 %, −0,5 R |
 
 Règles du tableau :
+- **Probabilités de chaque entrée** (Gauthier, 14/12) : **déclenchement** (le prix atteint la zone ET les
+  conditions d'entrée sont remplies), **réussite si déclenchée** (cible avant stop) et **espérance** =
+  réussite × R − (1 − réussite). Appréciations **dérivées des scénarios** (somme des probabilités des
+  scénarios dont le trajet déclenche l'entrée ; part de ceux où elle réussit), non mesurées : le dire.
+  Dans la page, une ligne « Probabilités » sous chaque entrée, et le détail par scénario dans l'onglet
+  « pourquoi ».
+- **Deux familles d'entrées** (14/12) : les entrées de **borne** (sûres : S1, L1…) et les entrées
+  **stratégiques** qui suivent le schéma Wyckoff du scénario principal et s'activent après un
+  événement de confirmation (short sur le **LPSY après un SOW**, long sur le **LPS après un SOS**,
+  short sur l'échec d'un **UTAD**…). Garde-fou calculé avec le cadre que cet événement installe
+  (`frame_bias` bear / bull) ; nom S1b / L1b (même sens, même rang) ; `cond` (« si SOW ») ajouté au
+  nom de la zone dans le code d'alertes. Les classer avec les autres par espérance et probabilité.
 - **Noms des entrées** (Gauthier, 13/12) : **S** = short, **L** = long ; **1** = verte au garde-fou
   (recommandée), **2** = rouge (rang 2, moins recommandée) : S1, L1, S2, L2. Mêmes noms partout (page, légende,
   onglets, code d'alertes, fil). Plusieurs entrées de même sens et même rang : S1a, S1b.
