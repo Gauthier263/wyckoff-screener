@@ -605,6 +605,10 @@ Règles du tableau :
 - **Noms des entrées** (Gauthier, 13/12) : **S** = short, **L** = long ; **1** = verte au garde-fou
   (recommandée), **2** = rouge (rang 2, moins recommandée) : S1, L1, S2, L2. Mêmes noms partout (page, légende,
   onglets, code d'alertes, fil). Plusieurs entrées de même sens et même rang : S1a, S1b.
+- **Ordre** (14/12) : **shorts d'abord, puis longs**, chacun par rang (S1, S1b, S2, puis L1, L1b, L2), dans le
+  tableau du fil, dans la section 5 de la page (sous-titres « Shorts » / « Longs », sans phrase
+  d'introduction de groupe) et dans la légende du graphe. **Boutons de la légende = identifiant seul**
+  (S1, S1b, L2…).
 - **Plage et ATR** = ceux de l'unité de structure (A8) ; tentatives lues au journal du jour.
 - **Quatre lignes en général** : les deux entrées aux **bornes** de la plage (short en haut, long
   en bas), puis les **entrées tentantes au milieu** (sur l'événement du jour, sur le niveau qui
