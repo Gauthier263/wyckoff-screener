@@ -370,3 +370,16 @@ def test_alerts_block_with_copy_buttons():
     assert 'data-copy="tv-code"' in h and "WY1;TF=240;AR=103;Invalidation=105&gt;" in h
     assert 'id="tv-pine"' in h and "//@version=5" in h
     assert build_model("X/USDT", "4h", df, notes={"text": "[[alerts]]"})["text_html"] == ""
+
+
+def test_entries_legend_short_names_and_shorts_first():
+    """Légende des entrées : identifiant seul ; shorts d'abord, puis longs (14/12)."""
+    df = _df()
+    notes = {"entries": {"setups": [
+        {"id": "L1", "side": "long", "entry": 95.0, "stop": 94.0, "target": 98.0, "path": [[2, 96.0]]},
+        {"id": "S1", "side": "short", "entry": 105.0, "stop": 106.0, "target": 102.0, "path": [[2, 104.0]]},
+        {"id": "S2", "side": "short", "entry": 103.0, "stop": 106.0, "target": 101.0, "verdict": "ROUGE",
+         "path": [[2, 102.0]]}]}}
+    p = build_model("X/USDT", "1h", df, notes=notes)["proj"]["entries"]
+    assert [q["name"] for q in p["paths"]] == ["S1", "S2", "L1"]
+    assert [b["id"] for b in p["boxes"]] == ["S1", "S2", "L1"]
