@@ -5,7 +5,7 @@
  "symbol": "BTC/USDT",
  "label": "BTCUSDT.P",
  "side": "short",
- "title": "Short BTC 47 600",
+ "title": "Short BTC 47 600 (clôturé)",
  "entry": 47600,
  "entry_at": "2026-12-14 08:30",
  "stop_init": 48100,
@@ -21,10 +21,11 @@
    "why": "quasi point mort, au-dessus de T1 47 405 (bas de la plage du week-end, perdu cette nuit) + ≈ 0,5 ATR 2h"
   }
  ],
- "updated": "2026-12-14 16:45",
+ "updated": "2026-12-14 17:20",
  "structure": "Unité de structure : 2h (ATR 513 ; plage 45 649–48 745 = 6,0 ATR, 35 bougies). Niveau < 513 points = interne, ne pas trader seul.",
  "context": "Cadre : fiche 4h du 14/12 13h05 (analyses/btc_4h/2026-12-14_1305.json) : unité 4h (ATR 660 ; plage 40 833–51 100 = 15,5 ATR). SC 42 000 (04/12), ST 40 833 (plus-bas du cycle), AR 48 767, UT 51 100 ; D 55 % (3/4 par le bas), B 25 %, A 20 %, conviction faible.",
  "reading": [
+  "Position clôturée à 47 170 à 16h42 CET, +430 points, +0,86 R. Sortie discrétionnaire, avant le signal prévu (2 clôtures 1h au-dessus de 47 405), sur le rebond de l'ouverture US. Leçon au journal (n° 1).",
   "15h30 (ouverture US) : nouveau plus-bas à 46 600, sous la mèche de 12h30. Volume ×3,24, CLV 0,15, 25 BTC de longs liquidés. Mais le spot achète (+283 BTC) pendant que le perp vend peu (−95) : la vente est absorbée.",
   "16h : rebond à 47 301, clôture 47 173 (CLV 0,81), volume ×3,10. Delta perp +1 424 avec OI coin −0,17 % et 35 BTC de shorts liquidés : des shorts sortent au marché ou sont liquidés. Le spot achète fort (+414 BTC) : la hausse n'est pas qu'un squeeze, elle est menée par le spot.",
   "Bougie 4h de 13h (provisoire, close à 17h) : 47 144, CLV 0,78, volume ×1,56, OI coin +0,62 %, delta spot +1 188 et perp +1 055. Si elle clôture au-dessus de 47 127, la cassure du matin est annulée : un aller-retour, signal de réévaluation du cadre.",
@@ -694,6 +695,11 @@
    "at": "2026-12-14 16:00",
    "text": "Rebond 47 301",
    "kind": "info"
+  },
+  {
+   "at": "2026-12-14 16:42",
+   "text": "Sortie 47 170 (+0,86 R)",
+   "kind": "exit"
   }
  ],
  "risk_notes": [
@@ -701,5 +707,9 @@
   "Garder ou encaisser à 47 144 ? Encaisser maintenant = +0,91 R. Garder la tranche TP1 = 45 % × 3,0 R − 55 % × 0,1 R ≈ +1,3 R (appréciation), ou +0,9 R sur la base au hasard (33 %). Pas d'avantage à sortir avant le signal : le stop à −0,1 R rend l'attente presque gratuite.",
   "Ce que l'attente coûte vraiment : le gain latent (+0,9 R), pas le capital. La sortie se décide à 47 405 (alerte 1), pas avant.",
   "Pas de renfort : le cours remonte vers la zone d'entrée avec un spot acheteur."
- ]
+ ],
+ "exit": {
+  "at": "2026-12-14 16:42",
+  "price": 47170
+ }
 }

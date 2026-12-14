@@ -107,14 +107,17 @@ def build_position_model(spec: dict, frames: dict[str, pd.DataFrame],
         scen.append(dict(sc, path=[[_sec(t), float(p)] for t, p in sc.get("path", [])],
                          marks=[[_sec(t), txt] for t, txt in sc.get("marks", [])]))
     horizon = max([p[0] for s in scen for p in s["path"]] or [clock.wall_sec(frames[small].index[-1])])
+    pnl_px = float(spec["exit"]["price"]) if spec.get("exit") else price
     hist = [dict(h, label=clock.fmt(clock.parse(h["at"], 2026), "%d/%m %Hh%M")) for h in spec.get("prob_history", [])]
     return {
         "title": spec.get("title", ""), "label": spec.get("label", spec["symbol"]), "side": side,
         "entry": entry, "entry_time": _sec(spec["entry_at"]), "entry_at": spec["entry_at"],
         "stop_init": stop_init, "risk": risk, "stops": stops, "stop_now": stop_now,
         "price": price, "price_at": clock.fmt(frames[small].index[-1], "%d/%m %Hh%M"),
-        "pnl_pts": round((entry - price) if side == "short" else (price - entry)),
-        "pnl_r": round(r_multiple(side, entry, stop_init, price), 2),
+        # position clôturée (« exit » dans la fiche) : le résultat se lit au prix de sortie
+        "closed": bool(spec.get("exit")), "exit": spec.get("exit"),
+        "pnl_pts": round((entry - pnl_px) if side == "short" else (pnl_px - entry)),
+        "pnl_r": round(r_multiple(side, entry, stop_init, pnl_px), 2),
         "stop_r": round(r_multiple(side, entry, stop_init, stop_now), 2),
         "tps": tps, "levels": spec.get("levels", []), "scenarios": scen, "horizon": horizon,
         "prob_history": hist, "signals": spec.get("signals", []), "alerts": spec.get("alerts", []),
@@ -289,11 +292,11 @@ const sc = id => scById[id]?.color || `var(--${id})`;  // couleur de la fiche, s
 
 /* ---------- en-tête ---------- */
 $('#sub').textContent = `${D.label} · mis à jour le ${D.updated.slice(8, 10)}/${D.updated.slice(5, 7)} ${D.updated.slice(11)} (heure de Paris) · ${D.structure}`;
-const nextTp = D.tps.find(t => (D.side === 'short' ? t.price < D.price : t.price > D.price));
+const nextTp = D.closed ? null : D.tps.find(t => (D.side === 'short' ? t.price < D.price : t.price > D.price));
 $('#tiles').innerHTML = [
   ['Cours', fmt(D.price), D.price_at + ' (Paris)'],
-  ['Gain latent', fr(D.pnl_r, 2) + ' R', `${D.pnl_pts >= 0 ? '+' : '−'}${fmt(Math.abs(D.pnl_pts))} points · 1 R = ${fmt(D.risk)}`],
-  ['Stop actuel', fmt(D.stop_now), `si touché : ${fr(D.stop_r, 2)} R`],
+  [D.closed ? `Résultat (clôturé le ${D.exit.at.slice(8, 10)}/${D.exit.at.slice(5, 7)} ${D.exit.at.slice(11)} à ${fmt(D.exit.price)})` : 'Gain latent', fr(D.pnl_r, 2) + ' R', `${D.pnl_pts >= 0 ? '+' : '−'}${fmt(Math.abs(D.pnl_pts))} points · 1 R = ${fmt(D.risk)}`],
+  [D.closed ? 'Dernier stop' : 'Stop actuel', fmt(D.stop_now), `si touché : ${fr(D.stop_r, 2)} R`],
   ['Prochain palier', nextTp ? fmt(nextTp.price) : '—', nextTp ? `${nextTp.id} · ${fr(nextTp.r)} R · à ${fmt(Math.abs(D.price - nextTp.price))} points` : ''],
   ['Scénario en tête', D.scenarios.length ? `${D.scenarios[0].id} ${D.scenarios[0].prob} %` : '—', D.scenarios[0]?.name || '']
 ].map(([a, b, c], i) => `<div class="tile"><span>${a}</span><b class="${i === 1 ? (D.pnl_pts >= 0 ? 'g' : 'r') : ''}">${b}</b><span>${c}</span></div>`).join('');
@@ -355,8 +358,12 @@ function draw() {
     mk.sort((a, b) => a.time - b.time); LW.createSeriesMarkers(ls, mk);
   }
   // faits de marché : numéro seul sur le graphe (le texte est dans « Historique de cette position »)
-  const em = state.ev ? D.events.map(e => ({time: snap(e.time), position: e.kind === 'stop' ? 'aboveBar' : (e.kind === 'entry' ? 'aboveBar' : 'belowBar'),
-    color: e.kind === 'stop' ? lossC : (e.kind === 'entry' ? css('--ink') || '#000' : mutC), shape: e.kind === 'entry' ? 'arrowDown' : 'circle',
+  // entrée et sortie : flèche dans le sens de l'ordre (vente = au-dessus, vers le bas ; achat = en dessous, vers le haut)
+  const sells = e => (e.kind === 'entry') === (D.side === 'short');
+  const em = state.ev ? D.events.map(e => ({time: snap(e.time),
+    position: e.kind === 'stop' ? (D.side === 'short' ? 'aboveBar' : 'belowBar') : (['entry', 'exit'].includes(e.kind) ? (sells(e) ? 'aboveBar' : 'belowBar') : 'belowBar'),
+    color: e.kind === 'stop' ? lossC : (['entry', 'exit'].includes(e.kind) ? css('--ink') || '#000' : mutC),
+    shape: ['entry', 'exit'].includes(e.kind) ? (sells(e) ? 'arrowDown' : 'arrowUp') : 'circle',
     text: e.kind === 'info' ? String(infoNum.get(e)) : e.text})) : [];
   // repère sur la bougie qui a créé chaque niveau clé (plus-bas ou plus-haut égal au prix)
   if (state.key) for (const l of D.levels.filter(l => l.key)) {
