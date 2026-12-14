@@ -171,6 +171,7 @@ _TEMPLATE = r"""<!DOCTYPE html>
  --alert:#b07a00}
 :root,:root[data-theme]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;overflow-x:clip}
 main{max-width:1240px;margin:0 auto;padding:12px 16px 60px}
 h1{font-size:30px;line-height:1.1;margin:6px 0 2px}
@@ -219,7 +220,7 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 svg text{fill:var(--ink);font-size:12px}
 svg .mut{fill:var(--mut)}
 details summary{cursor:pointer;color:var(--mut)}
-@media(max-width:600px){h1{font-size:24px}.chartbox{height:56vh}.tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tile{padding:6px 8px}.tile b{font-size:17px}.tile:nth-child(5){display:none}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.tile span:last-child{display:none}.tile span{font-size:13px}#layers{flex-wrap:nowrap;overflow-x:auto}#layers button{flex:none}.orow{grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.4em;font-size:13px}
+@media(max-width:600px){h1{font-size:24px}.chartbox{height:56vh}.tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tile{padding:6px 8px}.tile b{font-size:17px}.tile:nth-child(5){display:none}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.tile span:last-child{display:none}.tile span{font-size:13px}#tb{flex-wrap:nowrap;overflow-x:auto}#tb>span{flex:none;flex-wrap:nowrap}#tb button{flex:none}.orow{grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.4em;font-size:13px}
  table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 html{scroll-behavior:smooth;scroll-padding-top:56px}
@@ -234,8 +235,8 @@ html{scroll-behavior:smooth;scroll-padding-top:56px}
 <div class="tiles" id="tiles"></div>
 
 <section id="graphe">
-<div class="bar-row" id="tfs"></div>
-<div class="bar-row" id="layers"></div>
+<div class="bar-row" id="tb"><span id="tfs" class="bar-row" style="margin:0"></span><span id="layers" class="bar-row" style="margin:0"></span><button id="more" aria-pressed="false">Plus</button></div>
+<div class="bar-row" id="layers2" hidden></div>
 <div class="chartbox"><div id="ch" style="position:absolute;inset:0"></div><canvas id="ov"></canvas></div>
 <p class="mut sm" id="chnote"></p>
 <h3>Lecture à froid</h3><ul id="reading"></ul>
@@ -321,13 +322,17 @@ const state = store.get('layers', {}); LAYERS.forEach(l => { if (!(l.id in state
 // scénarios exclusifs : au plus un affiché (un ancien choix « plusieurs » garde le premier)
 { let seen = false; for (const l of LAYERS) if (l.scen) { if (state[l.id] && !seen) seen = true; else state[l.id] = false; } }
 $('#tfs').innerHTML = Object.keys(D.candles).map(k => `<button data-tf="${k}" aria-pressed="${k === tf}">${TFL[k] || k}</button>`).join('');
-$('#layers').innerHTML = LAYERS.map(l => `<button data-ly="${l.id}" aria-pressed="${!!state[l.id]}"><span class="sw" style="border-color:${l.color || `var(${l.c})`};border-top-style:${l.scen && l.scen.dash ? 'dashed' : 'solid'}"></span>${esc(l.label)}</button>`).join('');
+const btn = l => `<button data-ly="${l.id}" aria-pressed="${!!state[l.id]}"><span class="sw" style="border-color:${l.color || `var(${l.c})`};border-top-style:${l.scen && l.scen.dash ? 'dashed' : 'solid'}"></span>${esc(l.label)}</button>`;
+const MAIN = l => ['pos', 'tp'].includes(l.id) || l.scen;
+$('#layers').innerHTML = LAYERS.filter(MAIN).map(btn).join('');
+$('#layers2').innerHTML = LAYERS.filter(l => !MAIN(l)).map(btn).join('');
+$('#more').onclick = () => { const h = $('#layers2'); h.hidden = !h.hidden; $('#more').setAttribute('aria-pressed', !h.hidden); };
 
 let chart, cs, vs, lines = {}, ser = {}, marks;
 const infoNum = new Map(); D.events.filter(e => e.kind === 'info').sort((a, b) => a.time - b.time).forEach((e, i) => infoNum.set(e, i + 1));
 const snap = t => { const b = D.candles[tf][0].time, st = D.tf_sec[tf]; return b + Math.floor((t - b) / st) * st; };  // grille des bougies (heure de Paris)
-function priceLine(layer, price, color, title, style = 2, width = 1) {
-  (lines[layer] ||= []).push(cs.createPriceLine({price, color, lineWidth: width, lineStyle: style, axisLabelVisible: true, title}));
+function priceLine(layer, price, color, title, style = 2, width = 1, axis = true) {
+  (lines[layer] ||= []).push(cs.createPriceLine({price, color, lineWidth: width, lineStyle: style, axisLabelVisible: axis, title}));
 }
 function draw() {
   const vr = chart.timeScale().getVisibleLogicalRange();
@@ -335,15 +340,14 @@ function draw() {
   for (const k in ser) chart.removeSeries(ser[k]); ser = {};
   const lossC = col('--loss'), gainC = col('--gain'), mutC = col('--mut');
   if (state.pos) {
-    priceLine('pos', D.entry, mutC, 'Entrée', 0, 2);
-    priceLine('pos', D.stop_now, lossC, 'Stop', 0, 2);
-    if (D.stop_init !== D.stop_now) priceLine('pos', D.stop_init, lossC, 'Stop initial', 1, 1);
+    priceLine('pos', D.entry, mutC, 'Entrée', 0, 1);
+    priceLine('pos', D.stop_now, lossC, 'Stop', 0, 1);
   }
   // TP : simples traits dans la boîte de la position (dessinés dans overlay), sans chiffre
   // niveaux clés de la position ("key": true) : affichés par défaut, en trait plein
-  if (state.key) D.levels.filter(l => l.key).forEach(l => priceLine('key', l.price, col('--ink'), l.tag, 0, 1));
+  if (state.key) D.levels.filter(l => l.key).forEach(l => priceLine('key', l.price, mutC, '', 1, 1, false));
   for (const [ly, tfs] of [['l2h', ['2h', '30m']], ['l4h', ['4h']], ['l1D', ['1D', '1W']]]) if (state[ly])
-    D.levels.filter(l => tfs.includes(l.tf) && !(state.key && l.key)).forEach(l => priceLine(ly, l.price, col('--' + ly), l.tag, 3, 1));
+    D.levels.filter(l => tfs.includes(l.tf) && !(state.key && l.key)).forEach(l => priceLine(ly, l.price, col('--' + ly), '', 3, 1, false));
   if (state.al) D.alerts.forEach(a => {
     if (a.kind === 'zone') { priceLine('al', a.hi, col('--alert'), `Alerte ${a.n} haut`, 1); priceLine('al', a.lo, col('--alert'), `Alerte ${a.n} bas`, 1); }
     else priceLine('al', a.price, col('--alert'), `Alerte ${a.n} · ${a.tf}`, 1);
@@ -354,23 +358,23 @@ function draw() {
     const ls = chart.addSeries(LW.LineSeries, {color: sCol, lineWidth: 2, lineStyle: s.dash || 0, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, title: ''});
     ls.setData(pts); ser[s.id] = ls;
     const at = x => pts.find(p => p.time === x);
-    const mk = s.marks.map(([t, txt]) => ({time: snap(t), position: 'atPriceMiddle', price: at(snap(t))?.value, color: sCol, shape: 'circle', text: `${s.id} ${txt}`, size: 0.6}))
+    const mk = s.marks.map(([t, txt]) => ({time: snap(t), position: 'atPriceMiddle', price: at(snap(t))?.value, color: sCol, shape: 'circle', text: txt, size: 0.6}))
       .filter(m => m.price != null);
-    const end = pts[pts.length - 1]; if (end && !mk.some(m => m.time === end.time)) mk.push({time: end.time, position: 'atPriceMiddle', price: end.value, color: sCol, shape: 'circle', text: `${s.id} ${s.prob} %`, size: 0.6});
     mk.sort((a, b) => a.time - b.time); LW.createSeriesMarkers(ls, mk);
   }
   // faits de marché : numéro seul sur le graphe (le texte est dans « Historique de cette position »)
   // entrée et sortie : flèche dans le sens de l'ordre (vente = au-dessus, vers le bas ; achat = en dessous, vers le haut)
   const sells = e => (e.kind === 'entry') === (D.side === 'short');
-  const em = state.ev ? D.events.map(e => ({time: snap(e.time),
+  const em = state.ev ? D.events.filter(e => e.kind !== 'info' || tf === '30m').map(e => ({time: snap(e.time),
     position: e.kind === 'stop' ? (D.side === 'short' ? 'aboveBar' : 'belowBar') : (['entry', 'exit'].includes(e.kind) ? (sells(e) ? 'aboveBar' : 'belowBar') : 'belowBar'),
     color: e.kind === 'stop' ? lossC : (['entry', 'exit'].includes(e.kind) ? css('--ink') || '#000' : mutC),
     shape: ['entry', 'exit'].includes(e.kind) ? (sells(e) ? 'arrowDown' : 'arrowUp') : 'circle',
-    text: e.kind === 'info' ? String(infoNum.get(e)) : e.text})) : [];
+    size: e.kind === 'info' ? 0.6 : 1,
+    text: e.kind === 'info' ? String(infoNum.get(e)) : ({entry: 'Entrée', exit: 'Sortie', stop: ''}[e.kind] ?? e.text)})) : [];
   // repère sur la bougie qui a créé chaque niveau clé (plus-bas ou plus-haut égal au prix)
   if (state.key) for (const l of D.levels.filter(l => l.key)) {
     const lowSide = l.side !== 'high', b = D.candles[tf].find(c => Math.abs((lowSide ? c.low : c.high) - l.price) < 1);
-    if (b) em.push({time: b.time, position: lowSide ? 'belowBar' : 'aboveBar', color: col('--ink'), shape: lowSide ? 'arrowUp' : 'arrowDown', text: l.tag});
+    if (b) em.push({time: b.time, position: lowSide ? 'belowBar' : 'aboveBar', color: mutC, shape: lowSide ? 'arrowUp' : 'arrowDown', size: 0.6, text: ''});
   }
   em.sort((a, b) => a.time - b.time); marks.setMarkers(em);
   if (vr) { chart.timeScale().setVisibleLogicalRange(vr); requestAnimationFrame(() => chart.timeScale().setVisibleLogicalRange(vr)); }
@@ -380,16 +384,16 @@ function build() {
   if (chart) chart.remove(); lines = {}; ser = {};
   const el = $('#ch');
   chart = LW.createChart(el, {autoSize: true, layout: {background: {color: css('--bg') ? col('--bg') : '#fff'}, textColor: col('--mut'), attributionLogo: false, fontSize: 11},
-    grid: {vertLines: {visible: false}, horzLines: {color: col('--grid')}}, rightPriceScale: {borderVisible: false},
+    grid: {vertLines: {visible: false}, horzLines: {visible: false}}, rightPriceScale: {borderVisible: false},
     timeScale: {timeVisible: tf !== '1d', borderVisible: false, rightOffset: 4}, crosshair: {mode: 0},
     localization: {priceFormatter: p => fmt(p), locale: 'fr-FR'}});
   cs = chart.addSeries(LW.CandlestickSeries, {upColor: css('--up'), downColor: css('--down'), wickUpColor: css('--up'), wickDownColor: css('--down'), borderVisible: false, priceLineVisible: false});
   vs = chart.addSeries(LW.HistogramSeries, {priceScaleId: 'v', priceFormat: {type: 'volume'}, lastValueVisible: false, priceLineVisible: false});
-  chart.priceScale('v').applyOptions({scaleMargins: {top: 0.84, bottom: 0}});
+  chart.priceScale('v').applyOptions({scaleMargins: {top: 0.9, bottom: 0}});
   const c = D.candles[tf], step = D.tf_sec[tf], ws = [];
   for (let t = c[c.length - 1].time + step; t <= snap(D.horizon) + 3 * step; t += step) ws.push({time: t});
   cs.setData([...c, ...ws]);
-  vs.setData(c.map(b => ({time: b.time, value: b.v, color: b.close >= b.open ? 'rgba(38,166,154,.35)' : 'rgba(239,83,80,.35)'})));
+  vs.setData(c.map(b => ({time: b.time, value: b.v, color: b.close >= b.open ? 'rgba(38,166,154,.22)' : 'rgba(239,83,80,.22)'})));
   marks = LW.createSeriesMarkers(cs, []);
   draw();
   const n = c.length, back = {'30m': 110, '4h': 70, '1d': 60}[tf] || 100, fwd = {'30m': 70, '4h': 50, '1d': 12}[tf] || 30;
@@ -398,20 +402,33 @@ function build() {
   chart.timeScale().subscribeVisibleLogicalRangeChange(() => requestAnimationFrame(overlay));
   $('#chnote').textContent = `Bougies ${TFL[tf]} en heure de Paris. Trajets des scénarios = hypothèses datées, pas des prévisions.`;
 }
+function visibleLevels() {
+  const out = [], mutC = col('--mut');
+  if (state.key) D.levels.filter(l => l.key).forEach(l => out.push({price: l.price, tag: l.tag, color: mutC}));
+  for (const [ly, tfs] of [['l2h', ['2h', '30m']], ['l4h', ['4h']], ['l1D', ['1D', '1W']]]) if (state[ly])
+    D.levels.filter(l => tfs.includes(l.tf) && !(state.key && l.key)).forEach(l => out.push({price: l.price, tag: l.tag, color: col('--' + ly)}));
+  return out;
+}
 function overlay() {
   const cv = $('#ov'), box = $('#ch'), w = box.clientWidth, h = box.clientHeight, dpr = window.devicePixelRatio || 1;
   cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + 'px'; cv.style.height = h + 'px';
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-  if ((!state.pos && !state.tp) || !chart) return;
+  if (!chart) return;
+  { const g2 = g, yl = p => cs.priceToCoordinate(p), xr = chart.timeScale().width() - 6;
+    g2.font = '11px -apple-system,BlinkMacSystemFont,sans-serif'; g2.textAlign = 'right'; g2.textBaseline = 'bottom';
+    // noms empilés sans chevauchement (12 px au moins entre deux noms)
+    const lab = visibleLevels().map(l => ({...l, y: yl(l.price)})).filter(l => l.y != null).sort((p, q) => p.y - q.y);
+    let last = -1e9; for (const l of lab) { const yy = Math.max(l.y - 2, last + 12); last = yy; g2.fillStyle = l.color; g2.fillText(l.tag, xr, yy); }
+    g2.textAlign = 'start'; }
+  if (!state.pos && !state.tp) return;
   const ts = chart.timeScale(); let x0 = ts.timeToCoordinate(snap(D.entry_time));
   if (x0 == null) x0 = 0; const x1 = ts.width();
   const y = p => cs.priceToCoordinate(p);
   const rect = (a, b, fill) => { const ya = y(a), yb = y(b); if (ya == null || yb == null) return; g.fillStyle = fill; g.fillRect(x0, Math.min(ya, yb), x1 - x0, Math.abs(yb - ya)); };
   if (state.pos) {
-    rect(D.entry, D.stop_now, 'rgba(239,83,80,.16)');
+    rect(D.entry, D.stop_now, 'rgba(239,83,80,.12)');
     const tp2 = D.tps[1] || D.tps[0], tpf = D.tps.filter(t => t.size > 0).slice(-1)[0];
-    if (tp2) rect(D.entry, tp2.price, 'rgba(38,166,154,.16)');
-    if (tpf && tp2 && tpf !== tp2) rect(tp2.price, tpf.price, 'rgba(38,166,154,.07)');
+    if (tp2) rect(D.entry, tp2.price, 'rgba(38,166,154,.10)');
   }
   if (state.tp) {
     g.strokeStyle = col('--gain'); g.lineWidth = 1.5; g.setLineDash([6, 4]);

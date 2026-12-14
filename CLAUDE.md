@@ -135,7 +135,10 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   (`journal/trades.csv`). Graphe (14/12) : **TP = simples traits dans la boîte de la position**, sans chiffre
   ni ligne sur toute la largeur ; **un seul scénario affiché à la fois** (le principal par défaut, un clic
   sur un autre le remplace) ; couche « Niveaux clés » (`key: true`) visible par défaut, faits de marché
-  numérotés. Préférences : **visuel d'abord** (graphe et diagrammes plutôt que texte),
+  numérotés (30m seulement). **Graphe allégé** (14/12) : une seule rangée de boutons (unité de temps,
+  Position, TP, scénarios ; le reste derrière « Plus »), entrée et stop en traits fins, plus de ligne
+  « stop initial », niveaux en pointillé gris avec leur nom écrit au bout (pas d'étiquette sur l'axe),
+  marqueurs courts (« Entrée », « Sortie »), volume discret, pas de grille. Préférences : **visuel d'abord** (graphe et diagrammes plutôt que texte),
   **TP agressifs** (runner qu'on laisse courir quand la structure le justifie) mais **risque jamais
   négligé** (stops suiveurs à chaque palier). Mise à jour = éditer la fiche (stop dans `stops`, ligne
   dans `prob_history`, événements, TP exécutés) → `python -m screener.position --spec … --out …` →
