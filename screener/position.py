@@ -307,6 +307,7 @@ const LAYERS = [
   {id: 'pos', label: 'Position', on: true, c: '--loss'},
   {id: 'tp', label: 'TP', on: true, c: '--gain'},
   {id: 'ev', label: 'Événements', on: true, c: '--mut'},
+  {id: 'key', label: 'Niveaux clés', on: true, c: '--ink'},
   ...D.scenarios.map(s => ({id: 'sc' + s.id, label: `${s.id} ${s.prob} %`, on: true, color: sc(s.id), scen: s})),
   {id: 'l2h', label: 'Niveaux 2h', on: false, c: '--l2h'},
   {id: 'l4h', label: 'Niveaux 4h', on: false, c: '--l4h'},
@@ -334,8 +335,10 @@ function draw() {
     if (D.stop_init !== D.stop_now) priceLine('pos', D.stop_init, lossC, 'Stop initial', 1, 1);
   }
   if (state.tp) D.tps.forEach(t => priceLine('tp', t.price, gainC, `${t.id}${t.size ? ' ' + t.size + ' %' : ''} · ${fr(t.r)} R`, 2, 1));
+  // niveaux clés de la position ("key": true) : affichés par défaut, en trait plein
+  if (state.key) D.levels.filter(l => l.key).forEach(l => priceLine('key', l.price, col('--ink'), l.tag, 0, 1));
   for (const [ly, tfs] of [['l2h', ['2h', '30m']], ['l4h', ['4h']], ['l1D', ['1D', '1W']]]) if (state[ly])
-    D.levels.filter(l => tfs.includes(l.tf)).forEach(l => priceLine(ly, l.price, col('--' + ly), l.tag, 3, 1));
+    D.levels.filter(l => tfs.includes(l.tf) && !(state.key && l.key)).forEach(l => priceLine(ly, l.price, col('--' + ly), l.tag, 3, 1));
   if (state.al) D.alerts.forEach(a => {
     if (a.kind === 'zone') { priceLine('al', a.hi, col('--alert'), `Alerte ${a.n} haut`, 1); priceLine('al', a.lo, col('--alert'), `Alerte ${a.n} bas`, 1); }
     else priceLine('al', a.price, col('--alert'), `Alerte ${a.n} · ${a.tf}`, 1);
@@ -355,6 +358,11 @@ function draw() {
   const em = state.ev ? D.events.map(e => ({time: snap(e.time), position: e.kind === 'stop' ? 'aboveBar' : (e.kind === 'entry' ? 'aboveBar' : 'belowBar'),
     color: e.kind === 'stop' ? lossC : (e.kind === 'entry' ? css('--ink') || '#000' : mutC), shape: e.kind === 'entry' ? 'arrowDown' : 'circle',
     text: e.kind === 'info' ? String(infoNum.get(e)) : e.text})) : [];
+  // repère sur la bougie qui a créé chaque niveau clé (plus-bas ou plus-haut égal au prix)
+  if (state.key) for (const l of D.levels.filter(l => l.key)) {
+    const lowSide = l.side !== 'high', b = D.candles[tf].find(c => Math.abs((lowSide ? c.low : c.high) - l.price) < 1);
+    if (b) em.push({time: b.time, position: lowSide ? 'belowBar' : 'aboveBar', color: col('--ink'), shape: lowSide ? 'arrowUp' : 'arrowDown', text: l.tag});
+  }
   em.sort((a, b) => a.time - b.time); marks.setMarkers(em);
   if (vr) { chart.timeScale().setVisibleLogicalRange(vr); requestAnimationFrame(() => chart.timeScale().setVisibleLogicalRange(vr)); }
   overlay();

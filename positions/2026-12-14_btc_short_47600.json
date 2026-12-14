@@ -18,7 +18,7 @@
   {
    "at": "2026-12-14 10:40",
    "price": 47650,
-   "why": "quasi point mort, au-dessus de T1 47 405 (base cassée, retestée par le dessous à l'entrée)"
+   "why": "quasi point mort, au-dessus de T1 47 405 (bas de la plage du week-end, perdu cette nuit) + ≈ 0,5 ATR 2h"
   }
  ],
  "updated": "2026-12-14 16:45",
@@ -118,15 +118,17 @@
   },
   {
    "tf": "2h",
-   "tag": "T1",
+   "tag": "T1 · base 13/12",
    "price": 47405,
-   "reason": "base du 12-13/12 cassée puis retestée par le dessous à l'entrée"
+   "reason": "plus-bas du 13/12 00h, bas de la plage 30m du week-end (nom donné par l'analyse 30m : T = test). Perdu vers 04h le 14/12, devenu résistance. Une clôture 1h au-dessus avec OI coin en hausse = spring de la base : sortie",
+   "key": true
   },
   {
    "tf": "2h",
    "tag": "Bas de la nuit",
    "price": 47127,
-   "reason": "plus-bas du 14/12 03h, cassé à 09h : résistance"
+   "reason": "plus-bas du 14/12 03h, cassé à 09h : résistance",
+   "key": true
   },
   {
    "tf": "2h",
@@ -150,13 +152,15 @@
    "tf": "4h",
    "tag": "CP",
    "price": 46067,
-   "reason": "creux plus haut du 07/12 13h, retesté le 08/12 (fiche 4h)"
+   "reason": "creux plus haut du 07/12 13h, retesté le 08/12 (fiche 4h)",
+   "key": true
   },
   {
    "tf": "4h",
    "tag": "T3",
    "price": 45649,
-   "reason": "plus-bas du 11/12 16h, aussitôt repris : borne basse de la plage 2h (fiche 4h)"
+   "reason": "plus-bas du 11/12 16h, aussitôt repris : borne basse de la plage 2h (fiche 4h)",
+   "key": true
   },
   {
    "tf": "4h",
@@ -198,7 +202,8 @@
    "tf": "2h",
    "tag": "Bas du jour",
    "price": 46600,
-   "reason": "plus-bas de 15h30 (ouverture US, volume ×3,2), aussitôt repris : vente absorbée, spot acheteur"
+   "reason": "plus-bas de 15h30 (ouverture US, volume ×3,2), aussitôt repris : vente absorbée, spot acheteur",
+   "key": true
   }
  ],
  "answer": {
@@ -535,7 +540,7 @@
    "name": "Sortie spring T1",
    "price": 47405,
    "dir": "above",
-   "where": "2 clôtures 1h au-dessus de 47 405 (T1)",
+   "where": "2 clôtures 1h au-dessus de 47 405 (T1, base 13/12)",
    "check": "OI coin en hausse ? delta perp positif ?",
    "action": "Si oui : tout couper (spring sur T1). Sinon laisser le stop 47 650 faire."
   },

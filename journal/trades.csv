@@ -1,2 +1,2 @@
 id,actif,sens,entree_at,entree,stop,taille,cible,sortie_at,sortie,pts,r,garde_fou,raison,lecon
-1,BTCUSDT.P,short,2026-12-14 08:30,47600,48100,,46100,,,,,"rouge (6/9) : position 63 %, stop 0,40 ATR 2h et collé au plus-haut 24 h, 1,32 R","short sur retest de T1 47 405 par le dessous (plan S2), sous le rejet de 07h 47 667 ; stop abaissé à 47 650 à 10h40 ; TP 25/25/50 (46 100, 45 700, runner)",
+1,BTCUSDT.P,short,2026-12-14 08:30,47600,48100,,46100,,,,,"rouge (6/9) : position 63 %, stop 0,40 ATR 2h et collé au plus-haut 24 h, 1,32 R","short au retour dans la zone 47 150–47 667 autour de T1 47 405 (bas de la plage du week-end, perdu cette nuit ; plan S2), sous le rejet de 07h 47 667 ; stop abaissé à 47 650 à 10h40 ; TP 25/25/50 (46 100, 45 700, runner)",
