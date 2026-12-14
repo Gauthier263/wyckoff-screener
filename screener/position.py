@@ -318,6 +318,7 @@ $('#tfs').innerHTML = Object.keys(D.candles).map(k => `<button data-tf="${k}" ar
 $('#layers').innerHTML = LAYERS.map(l => `<button data-ly="${l.id}" aria-pressed="${!!state[l.id]}"><span class="sw" style="border-color:${l.color || `var(${l.c})`};border-top-style:${l.scen && l.scen.dash ? 'dashed' : 'solid'}"></span>${esc(l.label)}</button>`).join('');
 
 let chart, cs, vs, lines = {}, ser = {}, marks;
+const infoNum = new Map(); D.events.filter(e => e.kind === 'info').sort((a, b) => a.time - b.time).forEach((e, i) => infoNum.set(e, i + 1));
 const snap = t => { const b = D.candles[tf][0].time, st = D.tf_sec[tf]; return b + Math.floor((t - b) / st) * st; };  // grille des bougies (heure de Paris)
 function priceLine(layer, price, color, title, style = 2, width = 1) {
   (lines[layer] ||= []).push(cs.createPriceLine({price, color, lineWidth: width, lineStyle: style, axisLabelVisible: true, title}));
@@ -350,8 +351,10 @@ function draw() {
     const end = pts[pts.length - 1]; if (end && !mk.some(m => m.time === end.time)) mk.push({time: end.time, position: 'atPriceMiddle', price: end.value, color: sCol, shape: 'circle', text: `${s.id} ${s.prob} %`, size: 0.6});
     mk.sort((a, b) => a.time - b.time); LW.createSeriesMarkers(ls, mk);
   }
+  // faits de marché : numéro seul sur le graphe (le texte est dans « Historique de cette position »)
   const em = state.ev ? D.events.map(e => ({time: snap(e.time), position: e.kind === 'stop' ? 'aboveBar' : (e.kind === 'entry' ? 'aboveBar' : 'belowBar'),
-    color: e.kind === 'stop' ? lossC : (e.kind === 'entry' ? css('--ink') || '#000' : mutC), shape: e.kind === 'entry' ? 'arrowDown' : 'circle', text: e.text})) : [];
+    color: e.kind === 'stop' ? lossC : (e.kind === 'entry' ? css('--ink') || '#000' : mutC), shape: e.kind === 'entry' ? 'arrowDown' : 'circle',
+    text: e.kind === 'info' ? String(infoNum.get(e)) : e.text})) : [];
   em.sort((a, b) => a.time - b.time); marks.setMarkers(em);
   if (vr) { chart.timeScale().setVisibleLogicalRange(vr); requestAnimationFrame(() => chart.timeScale().setVisibleLogicalRange(vr)); }
   overlay();
@@ -494,7 +497,7 @@ const jcols = [['id', 'N°'], ['sens', 'Sens'], ['entree_at', 'Entrée le'], ['e
 const jv = (r, k) => { const v = r[k]; if (v == null || v === '') return k === 'sortie' && r.id == D.journal_id ? 'ouverte' : ''; return typeof v === 'number' ? (k === 'r' ? fr(v, 2) : (k === 'id' ? v : fmt(v))) : esc(v); };
 $('#jtab').innerHTML = '<thead><tr>' + jcols.map(c => `<th>${c[1]}</th>`).join('') + '</tr></thead><tbody>' +
   (D.journal.length ? D.journal.map(r => `<tr>${jcols.map(c => `<td class="${['raison', 'lecon', 'garde_fou'].includes(c[0]) ? 'sm' : 'n'}">${jv(r, c[0])}</td>`).join('')}</tr>`).join('') : '<tr><td colspan="12" class="mut">Journal vide</td></tr>') + '</tbody>';
-const evs = [...D.stops.map(s => ({at: s.at, text: `Stop à ${fmt(s.price)}`, why: s.why})), ...D.events.filter(e => e.kind !== 'stop').map(e => ({at: e.at, text: e.text, why: ''}))].sort((a, b) => a.at < b.at ? -1 : 1);
+const evs = [...D.stops.map(s => ({at: s.at, text: `Stop à ${fmt(s.price)}`, why: s.why})), ...D.events.filter(e => e.kind !== 'stop').map(e => ({at: e.at, text: (e.kind === 'info' ? `(${infoNum.get(e)}) ` : '') + e.text, why: ''}))].sort((a, b) => a.at < b.at ? -1 : 1);
 $('#evtab').innerHTML = '<thead><tr><th>Heure (Paris)</th><th>Fait</th><th>Raison</th></tr></thead><tbody>' + evs.map(e => `<tr><td class="n">${esc(e.at.slice(8, 10) + '/' + e.at.slice(5, 7) + ' ' + e.at.slice(11))}</td><td>${esc(e.text)}</td><td class="sm">${esc(e.why)}</td></tr>`).join('') + '</tbody>';
 
 /* thème clair imposé (fond blanc), quel que soit le thème du visualiseur */

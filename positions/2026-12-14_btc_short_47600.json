@@ -21,15 +21,15 @@
    "why": "quasi point mort, au-dessus de T1 47 405 (base cassée, retestée par le dessous à l'entrée)"
   }
  ],
- "updated": "2026-12-14 13:05",
+ "updated": "2026-12-14 16:45",
  "structure": "Unité de structure : 2h (ATR 513 ; plage 45 649–48 745 = 6,0 ATR, 35 bougies). Niveau < 513 points = interne, ne pas trader seul.",
  "context": "Cadre : fiche 4h du 14/12 13h05 (analyses/btc_4h/2026-12-14_1305.json) : unité 4h (ATR 660 ; plage 40 833–51 100 = 15,5 ATR). SC 42 000 (04/12), ST 40 833 (plus-bas du cycle), AR 48 767, UT 51 100 ; D 55 % (3/4 par le bas), B 25 %, A 20 %, conviction faible.",
  "reading": [
-  "Clôture 4h de 13h (bougie 09h–13h) : 46 893, sous 47 127 (plus-bas de la nuit). La cassure du matin est acceptée en 4h. Volume ×1,01, CLV 0,28, spread 1,08 ATR : pas de volume de SOW (seuil ×1,3).",
-  "Dans cette bougie : delta perp −4 739 BTC à OI coin plat (−0,05 %), 103 BTC de longs liquidés contre 7 de shorts. Des longs sortent ou sont liquidés, et autant de shorts ouvrent au perp (rotation). Le spot achète un peu (+116 BTC). Funding légèrement positif.",
-  "12h30 : mèche à 46 691 (plus-bas du jour) aussitôt reprise, avec 32 BTC de longs liquidés. Comptes long à 67,6 % : la foule reste longue, carburant d'une cassure.",
-  "Cadre 4h (13h05) inchangé : D 55 % (3/4 par le bas), B 25 %, A 20 %, conviction faible. Le prochain endroit qui décide est 46 067–45 649 (CP–T3) : un SOW y active S1b de la fiche 4h (le même mouvement que notre runner) ; une absorption y relance B ou A.",
-  "Lecture froide : un rebond vers 47 127–47 405 reste possible (spot acheteur, mèche reprise). Dans D, c'est un LPSY : pas de sortie tant que 47 405 n'est pas repris en clôture 1h avec l'OI coin en hausse."
+  "15h30 (ouverture US) : nouveau plus-bas à 46 600, sous la mèche de 12h30. Volume ×3,24, CLV 0,15, 25 BTC de longs liquidés. Mais le spot achète (+283 BTC) pendant que le perp vend peu (−95) : la vente est absorbée.",
+  "16h : rebond à 47 301, clôture 47 173 (CLV 0,81), volume ×3,10. Delta perp +1 424 avec OI coin −0,17 % et 35 BTC de shorts liquidés : des shorts sortent au marché ou sont liquidés. Le spot achète fort (+414 BTC) : la hausse n'est pas qu'un squeeze, elle est menée par le spot.",
+  "Bougie 4h de 13h (provisoire, close à 17h) : 47 144, CLV 0,78, volume ×1,56, OI coin +0,62 %, delta spot +1 188 et perp +1 055. Si elle clôture au-dessus de 47 127, la cassure du matin est annulée : un aller-retour, signal de réévaluation du cadre.",
+  "Comptes long de 67,6 % à 69,4 % depuis 13h : de nouveaux longs entrent. Dans le cadre D, c'est la demande qu'un LPSY piège sous 47 405 ; dans B, c'est la plage qui tient.",
+  "Lecture froide : le short est fragilisé. Deux tests sous 46 700 absorbés à fort volume, spot acheteur, shorts du matin qui sortent. Ce qui le maintient : le cours reste sous T1 47 405 et sous le stop 47 650 ; aucune clôture 1h au-dessus de 47 405."
  ],
  "tps": [
   {
@@ -39,8 +39,8 @@
    "level": "CP",
    "why": "juste avant 46 067 (CP, creux plus haut du 07/12 : premier support structurel sur le chemin)",
    "then": "stop à 47 150 (au-dessus de 47 127, plus-bas de la nuit devenu résistance) : +0,9 R garanti sur le reste",
-   "p": 70,
-   "p_rw": 53
+   "p": 45,
+   "p_rw": 33
   },
   {
    "id": "TP2",
@@ -49,8 +49,8 @@
    "level": "T3",
    "why": "juste avant 45 649 (T3, plus-bas du 11/12 : borne basse de la plage 2h)",
    "then": "stop du runner à 46 350 (CP + 0,5 ATR 2h ; cohérent avec le stop 46 400 de S1b de la fiche 4h) : +2,5 R garanti",
-   "p": 60,
-   "p_rw": 42
+   "p": 38,
+   "p_rw": 26
   },
   {
    "id": "TP3",
@@ -59,8 +59,8 @@
    "level": "Base post-SC",
    "why": "juste avant 42 939–43 060 (base 4h des 05-06/12 après le SC)",
    "then": "stop à 45 050 (au-dessus de 44 998, plus-haut du rebond du 05/12) : +5,1 R garanti",
-   "p": 40,
-   "p_rw": 18,
+   "p": 25,
+   "p_rw": 11,
    "cond": "runner : seulement après une clôture 4h sous 45 649 avec OI coin en hausse"
   },
   {
@@ -70,8 +70,8 @@
    "level": "SC",
    "why": "juste avant 42 000 (SC du 04/12) : TP final du scénario A",
    "then": "scénario A : tout sortir. Scénario D : garder ce dernier quart, stop à 43 200",
-   "p": 30,
-   "p_rw": 15,
+   "p": 18,
+   "p_rw": 9,
    "cond": "runner"
   },
   {
@@ -81,8 +81,8 @@
    "level": "ST",
    "why": "juste avant 40 833 (ST, plus-bas du cycle, plancher du range 1D) : extension du scénario D1",
    "then": "stop à 42 100 ; ne viser 38 700 que sur une clôture 1D sous 40 833",
-   "p": 17,
-   "p_rw": 12,
+   "p": 11,
+   "p_rw": 8,
    "cond": "scénario D1 seulement, le dernier quart s'il n'est pas sorti en TP4"
   },
   {
@@ -92,8 +92,8 @@
    "level": "Bas 2024",
    "why": "juste avant 38 555 (plus-bas hebdo du 22/01/2024, base de la consolidation de début 2024)",
    "then": "fin du trade",
-   "p": 8,
-   "p_rw": 9,
+   "p": 5,
+   "p_rw": 6,
    "cond": "scénario D1, après une clôture 1D sous 40 833"
   }
  ],
@@ -197,8 +197,8 @@
   {
    "tf": "2h",
    "tag": "Bas du jour",
-   "price": 46691,
-   "reason": "mèche de 12h30, aussitôt reprise (longs liquidés)"
+   "price": 46600,
+   "reason": "plus-bas de 15h30 (ouverture US, volume ×3,2), aussitôt repris : vente absorbée, spot acheteur"
   }
  ],
  "answer": {
@@ -227,9 +227,55 @@
  },
  "scenarios": [
   {
+   "id": "B",
+   "name": "Phase B prolongée",
+   "prob": 35,
+   "color": "#257de0",
+   "tp_final": 45700,
+   "dash": 0,
+   "trigger": "45 649 tient (ou une cassure est reprise en clôture 1h, spring) ; OI coin stable ou en baisse, delta perp qui redevient positif.",
+   "plan": "TP1 puis TP2 si touchés ; runner sorti au stop suiveur 46 350 ou 47 150.",
+   "path": [
+    [
+     "2026-12-14 16:30",
+     47144
+    ],
+    [
+     "2026-12-14 22:00",
+     47350
+    ],
+    [
+     "2026-12-15 10:00",
+     46200
+    ],
+    [
+     "2026-12-16 02:00",
+     45750
+    ],
+    [
+     "2026-12-17 06:00",
+     47100
+    ],
+    [
+     "2026-12-19 00:00",
+     48300
+    ]
+   ],
+   "marks": [
+    [
+     "2026-12-16 02:00",
+     "Test T3"
+    ],
+    [
+     "2026-12-19 00:00",
+     "Retour haut de plage"
+    ]
+   ]
+  },
+  {
    "id": "D1",
    "name": "Redistribution par le bas (SOW)",
-   "prob": 41,
+   "prob": 32,
    "color": "#ec4647",
    "tp_final": 40900,
    "dash": 2,
@@ -237,8 +283,8 @@
    "plan": "Runner gardé : TP3 43 100 sur un quart ; TP4 annulé, le dernier quart vise 40 900 (stop 43 200), puis 38 700 sur une clôture 1D sous 40 833.",
    "path": [
     [
-     "2026-12-14 13:00",
-     46832
+     "2026-12-14 16:30",
+     47144
     ],
     [
      "2026-12-14 20:00",
@@ -297,55 +343,9 @@
    ]
   },
   {
-   "id": "B",
-   "name": "Phase B prolongée",
-   "prob": 25,
-   "color": "#257de0",
-   "tp_final": 45700,
-   "dash": 0,
-   "trigger": "45 649 tient (ou une cassure est reprise en clôture 1h, spring) ; OI coin stable ou en baisse, delta perp qui redevient positif.",
-   "plan": "TP1 puis TP2 si touchés ; runner sorti au stop suiveur 46 350 ou 47 150.",
-   "path": [
-    [
-     "2026-12-14 13:00",
-     46832
-    ],
-    [
-     "2026-12-14 22:00",
-     47350
-    ],
-    [
-     "2026-12-15 10:00",
-     46200
-    ],
-    [
-     "2026-12-16 02:00",
-     45750
-    ],
-    [
-     "2026-12-17 06:00",
-     47100
-    ],
-    [
-     "2026-12-19 00:00",
-     48300
-    ]
-   ],
-   "marks": [
-    [
-     "2026-12-16 02:00",
-     "Test T3"
-    ],
-    [
-     "2026-12-19 00:00",
-     "Retour haut de plage"
-    ]
-   ]
-  },
-  {
    "id": "A",
    "name": "Accumulation : test du bas 1D",
-   "prob": 20,
+   "prob": 18,
    "color": "#008a17",
    "dash": 1,
    "tp_final": 42100,
@@ -353,8 +353,8 @@
    "plan": "TP3 puis TP4 = sortie totale à 42 100. Ne pas tenir le runner dans la zone du SC.",
    "path": [
     [
-     "2026-12-14 13:00",
-     46832
+     "2026-12-14 16:30",
+     47144
     ],
     [
      "2026-12-15 02:00",
@@ -403,7 +403,7 @@
   {
    "id": "D2",
    "name": "Redistribution par le haut (UTAD)",
-   "prob": 14,
+   "prob": 15,
    "color": "#b0353a",
    "dash": 3,
    "tp_final": 47650,
@@ -411,8 +411,8 @@
    "plan": "Stop 47 650 touché (−0,1 R). Reprendre le short sur l'UTAD : S1 de la fiche 4h (50 900, stop 51 450).",
    "path": [
     [
-     "2026-12-14 13:00",
-     46832
+     "2026-12-14 16:30",
+     47144
     ],
     [
      "2026-12-15 08:00",
@@ -475,6 +475,14 @@
    "B": 25,
    "A": 20,
    "note": "clôture 4h sous 47 127 sans volume de SOW (×1,01) ; rotation au perp (−4 739 BTC à OI plat, 103 BTC de longs liquidés), spot légèrement acheteur : inchangé, comme la fiche 4h"
+  },
+  {
+   "at": "2026-12-14 16:45",
+   "D1": 32,
+   "D2": 15,
+   "B": 35,
+   "A": 18,
+   "note": "ouverture US : 46 600 absorbé (×3,2, spot acheteur), rebond à 47 301 où des shorts sortent ; B passe devant D1. Provisoire : la fiche 4h (13h05) ne voit pas encore ce mouvement"
   }
  ],
  "signals": [
@@ -588,10 +596,20 @@
    "tf": "1h",
    "kind": "level",
    "name": "Bas du jour",
-   "price": 46691,
-   "where": "46 691 (bas du jour, mèche de 12h30) franchi",
-   "check": "Clôture 1h dessous avec OI coin ↑ et delta perp − = shorts d'initiative, D1 avance. Reprise au-dessus = la mèche tient, rebond (LPSY ou B).",
+   "price": 46600,
+   "where": "46 600 (bas du jour, ouverture US) franchi",
+   "check": "Clôture 1h dessous avec OI coin ↑ et delta perp − = shorts d'initiative, D1 reprend la main. Sinon, un 3e test absorbé renforce B.",
    "action": "Rien à changer : les ordres TP1 et TP2 travaillent. Pas de renfort."
+  },
+  {
+   "n": 8,
+   "tf": "4h",
+   "kind": "level",
+   "name": "Bas de la nuit",
+   "price": 47127,
+   "where": "47 127 (plus-bas de la nuit, cassé ce matin) franchi en clôture 4h",
+   "check": "Clôture 4h au-dessus = cassure du matin annulée (aller-retour) : B gagne, le cadre est à re-questionner. Avec OI coin ↑ et spot acheteur : nouveaux longs, piège possible sous 47 405 (LPSY de D1).",
+   "action": "Pas de sortie sur cette seule clôture : la sortie reste sur 2 clôtures 1h au-dessus de 47 405 avec OI coin ↑ (alerte 1). Demander une mise à jour."
   }
  ],
  "outcomes": [
@@ -661,11 +679,22 @@
    "at": "2026-12-14 13:00",
    "text": "Clôture 4h 46 893",
    "kind": "info"
+  },
+  {
+   "at": "2026-12-14 15:30",
+   "text": "Plus-bas 46 600 absorbé",
+   "kind": "info"
+  },
+  {
+   "at": "2026-12-14 16:00",
+   "text": "Rebond 47 301",
+   "kind": "info"
   }
  ],
  "risk_notes": [
-  "Stop 47 650 : 245 points au-dessus de T1 47 405, soit 0,48 ATR 2h (seuil 0,5) : limite, acceptable car le risque n'est plus que −0,1 R. Inchangé à 13h : le rebond possible vers 47 127–47 405 reste sous le stop.",
-  "Pas de renfort : ce serait une 2e tentative au milieu de la plage, sans shorts d'initiative.",
-  "Lundi : les volumes de la semaine reprennent ; la cassure de 47 127 s'est faite à l'ouverture européenne, pas sur un carnet mince."
+  "Stop 47 650 : 245 points au-dessus de T1 47 405, soit 0,48 ATR 2h (seuil 0,5). Ne pas le resserrer : un LPSY vient souvent toucher T1, et un stop collé serait balayé (leçon du 22/11).",
+  "Garder ou encaisser à 47 144 ? Encaisser maintenant = +0,91 R. Garder la tranche TP1 = 45 % × 3,0 R − 55 % × 0,1 R ≈ +1,3 R (appréciation), ou +0,9 R sur la base au hasard (33 %). Pas d'avantage à sortir avant le signal : le stop à −0,1 R rend l'attente presque gratuite.",
+  "Ce que l'attente coûte vraiment : le gain latent (+0,9 R), pas le capital. La sortie se décide à 47 405 (alerte 1), pas avant.",
+  "Pas de renfort : le cours remonte vers la zone d'entrée avec un spot acheteur."
  ]
 }
