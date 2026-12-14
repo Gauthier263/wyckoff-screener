@@ -107,7 +107,7 @@ def build_position_model(spec: dict, frames: dict[str, pd.DataFrame],
         scen.append(dict(sc, path=[[_sec(t), float(p)] for t, p in sc.get("path", [])],
                          marks=[[_sec(t), txt] for t, txt in sc.get("marks", [])]))
     horizon = max([p[0] for s in scen for p in s["path"]] or [clock.wall_sec(frames[small].index[-1])])
-    hist = [dict(h, label=clock.fmt(clock.parse(h["at"], 2026), "%d/%m %Hh")) for h in spec.get("prob_history", [])]
+    hist = [dict(h, label=clock.fmt(clock.parse(h["at"], 2026), "%d/%m %Hh%M")) for h in spec.get("prob_history", [])]
     return {
         "title": spec.get("title", ""), "label": spec.get("label", spec["symbol"]), "side": side,
         "entry": entry, "entry_time": _sec(spec["entry_at"]), "entry_at": spec["entry_at"],

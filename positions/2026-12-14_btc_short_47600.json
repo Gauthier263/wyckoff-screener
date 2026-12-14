@@ -21,14 +21,15 @@
    "why": "quasi point mort, au-dessus de T1 47 405 (base cassée, retestée par le dessous à l'entrée)"
   }
  ],
- "updated": "2026-12-14 13:00",
+ "updated": "2026-12-14 13:05",
  "structure": "Unité de structure : 2h (ATR 513 ; plage 45 649–48 745 = 6,0 ATR, 35 bougies). Niveau < 513 points = interne, ne pas trader seul.",
- "context": "Cadre : fiche 4h du 14/12 10h50 (analyses/btc_4h/2026-12-14_1050.json) : unité 4h (ATR 660 ; plage 40 833–51 100 = 15,5 ATR). SC 42 000 (04/12), ST 40 833 (plus-bas du cycle), AR 48 767, UT 51 100 ; D 55 % (3/4 par le bas), B 25 %, A 20 %.",
+ "context": "Cadre : fiche 4h du 14/12 13h05 (analyses/btc_4h/2026-12-14_1305.json) : unité 4h (ATR 660 ; plage 40 833–51 100 = 15,5 ATR). SC 42 000 (04/12), ST 40 833 (plus-bas du cycle), AR 48 767, UT 51 100 ; D 55 % (3/4 par le bas), B 25 %, A 20 %, conviction faible.",
  "reading": [
-  "Cadre 4h (10h50) : D 55 %, dont 3/4 par le bas (D1) ; la nuit, premiers shorts d'initiative (03h30 : OI coin +0,52 %). La position s'aligne sur ce cadre ; ma page de 11h donnait B en tête, sur la seule lecture 30m.",
-  "10h30–13h : compression entre 46 691 et 47 013. À 12h30, mèche à 46 691 (nouveau plus-bas, 32 BTC de longs liquidés) aussitôt reprise : clôture au plus-haut (CLV 0,95), volume ×1,09.",
-  "OI coin +0,48 % (104 546 → 105 046 BTC) à prix plat, comptes long de 67,1 % à 67,9 %, delta spot positif à chaque bougie (+14 à +51 BTC), delta perp légèrement négatif (−247 à 12h30). Des longs ouvrent sur le creux et le spot achète : la demande absorbe sur la base du samedi.",
-  "Lecture froide : à court terme, un rebond vers 47 127–47 405 est possible. Dans le cadre D, ce rebond est un LPSY : il ne justifie pas de sortir tant que 47 405 n'est pas repris avec l'OI coin en hausse. Ces nouveaux longs (67,9 % des comptes) sont aussi le carburant d'une cassure de 46 691."
+  "Clôture 4h de 13h (bougie 09h–13h) : 46 893, sous 47 127 (plus-bas de la nuit). La cassure du matin est acceptée en 4h. Volume ×1,01, CLV 0,28, spread 1,08 ATR : pas de volume de SOW (seuil ×1,3).",
+  "Dans cette bougie : delta perp −4 739 BTC à OI coin plat (−0,05 %), 103 BTC de longs liquidés contre 7 de shorts. Des longs sortent ou sont liquidés, et autant de shorts ouvrent au perp (rotation). Le spot achète un peu (+116 BTC). Funding légèrement positif.",
+  "12h30 : mèche à 46 691 (plus-bas du jour) aussitôt reprise, avec 32 BTC de longs liquidés. Comptes long à 67,6 % : la foule reste longue, carburant d'une cassure.",
+  "Cadre 4h (13h05) inchangé : D 55 % (3/4 par le bas), B 25 %, A 20 %, conviction faible. Le prochain endroit qui décide est 46 067–45 649 (CP–T3) : un SOW y active S1b de la fiche 4h (le même mouvement que notre runner) ; une absorption y relance B ou A.",
+  "Lecture froide : un rebond vers 47 127–47 405 reste possible (spot acheteur, mèche reprise). Dans D, c'est un LPSY : pas de sortie tant que 47 405 n'est pas repris en clôture 1h avec l'OI coin en hausse."
  ],
  "tps": [
   {
@@ -39,7 +40,7 @@
    "why": "juste avant 46 067 (CP, creux plus haut du 07/12 : premier support structurel sur le chemin)",
    "then": "stop à 47 150 (au-dessus de 47 127, plus-bas de la nuit devenu résistance) : +0,9 R garanti sur le reste",
    "p": 70,
-   "p_rw": 44
+   "p_rw": 53
   },
   {
    "id": "TP2",
@@ -49,7 +50,7 @@
    "why": "juste avant 45 649 (T3, plus-bas du 11/12 : borne basse de la plage 2h)",
    "then": "stop du runner à 46 350 (CP + 0,5 ATR 2h ; cohérent avec le stop 46 400 de S1b de la fiche 4h) : +2,5 R garanti",
    "p": 60,
-   "p_rw": 35
+   "p_rw": 42
   },
   {
    "id": "TP3",
@@ -59,7 +60,7 @@
    "why": "juste avant 42 939–43 060 (base 4h des 05-06/12 après le SC)",
    "then": "stop à 45 050 (au-dessus de 44 998, plus-haut du rebond du 05/12) : +5,1 R garanti",
    "p": 40,
-   "p_rw": 15,
+   "p_rw": 18,
    "cond": "runner : seulement après une clôture 4h sous 45 649 avec OI coin en hausse"
   },
   {
@@ -70,7 +71,7 @@
    "why": "juste avant 42 000 (SC du 04/12) : TP final du scénario A",
    "then": "scénario A : tout sortir. Scénario D : garder ce dernier quart, stop à 43 200",
    "p": 30,
-   "p_rw": 12,
+   "p_rw": 15,
    "cond": "runner"
   },
   {
@@ -81,7 +82,7 @@
    "why": "juste avant 40 833 (ST, plus-bas du cycle, plancher du range 1D) : extension du scénario D1",
    "then": "stop à 42 100 ; ne viser 38 700 que sur une clôture 1D sous 40 833",
    "p": 17,
-   "p_rw": 10,
+   "p_rw": 12,
    "cond": "scénario D1 seulement, le dernier quart s'il n'est pas sorti en TP4"
   },
   {
@@ -92,7 +93,7 @@
    "why": "juste avant 38 555 (plus-bas hebdo du 22/01/2024, base de la consolidation de début 2024)",
    "then": "fin du trade",
    "p": 8,
-   "p_rw": 8,
+   "p_rw": 9,
    "cond": "scénario D1, après une clôture 1D sous 40 833"
   }
  ],
@@ -237,7 +238,7 @@
    "path": [
     [
      "2026-12-14 13:00",
-     46973
+     46832
     ],
     [
      "2026-12-14 20:00",
@@ -307,7 +308,7 @@
    "path": [
     [
      "2026-12-14 13:00",
-     46973
+     46832
     ],
     [
      "2026-12-14 22:00",
@@ -353,7 +354,7 @@
    "path": [
     [
      "2026-12-14 13:00",
-     46973
+     46832
     ],
     [
      "2026-12-15 02:00",
@@ -411,7 +412,7 @@
    "path": [
     [
      "2026-12-14 13:00",
-     46973
+     46832
     ],
     [
      "2026-12-15 08:00",
@@ -466,6 +467,14 @@
    "B": 25,
    "A": 20,
    "note": "alignement sur la fiche 4h de 10h50 (D 55 % : 3/4 par le bas, 1/4 par le haut) ; absorption à 46 691 = rebond possible, lu comme LPSY dans D1"
+  },
+  {
+   "at": "2026-12-14 13:05",
+   "D1": 41,
+   "D2": 14,
+   "B": 25,
+   "A": 20,
+   "note": "clôture 4h sous 47 127 sans volume de SOW (×1,01) ; rotation au perp (−4 739 BTC à OI plat, 103 BTC de longs liquidés), spot légèrement acheteur : inchangé, comme la fiche 4h"
   }
  ],
  "signals": [
@@ -573,6 +582,16 @@
    "where": "40 833 (ST, plus-bas du cycle) franchi",
    "check": "Clôture 1D sous 40 833 ?",
    "action": "Viser 38 700, stop à 42 100."
+  },
+  {
+   "n": 7,
+   "tf": "1h",
+   "kind": "level",
+   "name": "Bas du jour",
+   "price": 46691,
+   "where": "46 691 (bas du jour, mèche de 12h30) franchi",
+   "check": "Clôture 1h dessous avec OI coin ↑ et delta perp − = shorts d'initiative, D1 avance. Reprise au-dessus = la mèche tient, rebond (LPSY ou B).",
+   "action": "Rien à changer : les ordres TP1 et TP2 travaillent. Pas de renfort."
   }
  ],
  "outcomes": [
@@ -636,6 +655,11 @@
   {
    "at": "2026-12-14 12:30",
    "text": "Mèche 46 691 reprise",
+   "kind": "info"
+  },
+  {
+   "at": "2026-12-14 13:00",
+   "text": "Clôture 4h 46 893",
    "kind": "info"
   }
  ],
