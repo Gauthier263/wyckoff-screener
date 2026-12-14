@@ -159,14 +159,14 @@ _TEMPLATE = r"""<!DOCTYPE html>
 <title>__TITLE__</title>
 <meta name="claude:search" content="Page de gestion d'une position de trading : graphe en chandeliers avec entrée, stop, paliers de prise de profit, niveaux par unité de temps et trajets de scénarios à afficher ou masquer ; échelle des TP, probabilités des scénarios, alertes et journal des positions en annexe. Tableau de bord de suivi de trade, plan de sortie.">
 <style>
-:root{color-scheme:light dark;
- --bg:light-dark(#ffffff,#12151b);--ink:light-dark(#16181d,#e9ecf1);--mut:light-dark(#5d6573,#9aa3b2);
- --line:light-dark(#e2e5ea,#2a303b);--soft:light-dark(#f4f6f8,#1a1f27);--grid:light-dark(#eef0f3,#1e232c);
- --up:#26a69a;--down:#ef5350;--gain:light-dark(#0a7d36,#3fbf6a);--loss:light-dark(#c62828,#f06262);
- --B:light-dark(#257de0,#338ced);--D:light-dark(#ec4647,#eb6263);--A:light-dark(#008a17,#0aac23);
- --l2h:light-dark(#6a4ce2,#9887ef);--l4h:light-dark(#f47230,#e76624);--l1D:light-dark(#0b8f74,#00a888);--l1W:light-dark(#0b8f74,#00a888);
- --alert:light-dark(#b07a00,#d28e05)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;
+ --bg:#ffffff;--ink:#16181d;--mut:#5d6573;
+ --line:#e2e5ea;--soft:#f4f6f8;--grid:#eef0f3;
+ --up:#26a69a;--down:#ef5350;--gain:#0a7d36;--loss:#c62828;
+ --B:#257de0;--D:#ec4647;--A:#008a17;
+ --l2h:#6a4ce2;--l4h:#f47230;--l1D:#0b8f74;--l1W:#0b8f74;
+ --alert:#b07a00}
+:root,:root[data-theme]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;overflow-x:clip}
 main{max-width:1240px;margin:0 auto;padding:12px 16px 60px}
@@ -496,8 +496,7 @@ $('#jtab').innerHTML = '<thead><tr>' + jcols.map(c => `<th>${c[1]}</th>`).join('
 const evs = [...D.stops.map(s => ({at: s.at, text: `Stop à ${fmt(s.price)}`, why: s.why})), ...D.events.filter(e => e.kind !== 'stop').map(e => ({at: e.at, text: e.text, why: ''}))].sort((a, b) => a.at < b.at ? -1 : 1);
 $('#evtab').innerHTML = '<thead><tr><th>Heure (Paris)</th><th>Fait</th><th>Raison</th></tr></thead><tbody>' + evs.map(e => `<tr><td class="n">${esc(e.at.slice(8, 10) + '/' + e.at.slice(5, 7) + ' ' + e.at.slice(11))}</td><td>${esc(e.text)}</td><td class="sm">${esc(e.why)}</td></tr>`).join('') + '</tbody>';
 
-/* thème du visualiseur */
-new MutationObserver(() => { build(); ladder(); hist(); }).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+/* thème clair imposé (fond blanc), quel que soit le thème du visualiseur */
 }
 </script>
 </body>
