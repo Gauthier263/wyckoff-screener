@@ -124,6 +124,24 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   Paris), `add` / `close` / `attempts_today` (→ point « tentatives » du garde-fou) /
   `weekly_summary`. CLI `python -m screener.journal add|close|list|week`. **Versionné** dans le
   dépôt (public : choix de Gauthier, 23/11) → commit + push après chaque `add`/`close`.
+- `screener/position.py` — **page de gestion d'une position** (14/12, demande de Gauthier : « on
+  utilisera cet artifact pour les prochaines positions »). Une position = une **fiche JSON** dans
+  `positions/` (modèle `positions/2026-12-14_btc_short_47600.json`, heures de Paris) → page autonome :
+  graphe 30m / 4h / 1D avec couches à afficher / masquer (position + boîtes risque/gain, TP, niveaux
+  2h / 4h / 1D·1W, alertes, trajets des scénarios, événements), réponse « TP final plus bas ? »,
+  échelle des TP × niveaux multi-TF (diagramme), probabilités des scénarios + **historique à chaque mise
+  à jour** (`prob_history`), signaux qui les font bouger, résultat en R par trajectoire, alertes
+  numérotées (où / vérifier / action) + **un code TradingView par unité de temps**, annexe **journal**
+  (`journal/trades.csv`). Préférences : **visuel d'abord** (graphe et diagrammes plutôt que texte),
+  **TP agressifs** (runner qu'on laisse courir quand la structure le justifie) mais **risque jamais
+  négligé** (stops suiveurs à chaque palier). Mise à jour = éditer la fiche (stop dans `stops`, ligne
+  dans `prob_history`, événements, TP exécutés) → `python -m screener.position --spec … --out …` →
+  republier le **même** artifact (lien dans `page` de la fiche). Nouvelle position = nouvelle fiche,
+  nouvel artifact. Probabilités = appréciation non mesurée (le dire), avec la base d'une marche
+  aléatoire (`p_rw`) en regard pour rester froid.
+  **Journal remis à zéro le 14/12** (choix de Gauthier) : les trades du 22/11 sont dans
+  `journal/archive/trades_2026-11-22.csv` ; le short 47 600 du 14/12 est le n° 1. Le journal est
+  republié dans la page à chaque mise à jour.
 - `screener/tvalerts.py` + `tradingview/wyckoff_alertes.pine` — **alertes TradingView** (12/12) :
   script Pine **fixe**, installé une fois ; à chaque analyse la page donne un **code d'alertes**
   d'une ligne (`alert_code` : niveaux par `tag`, zones de toutes les entrées — rouges marquées —, règles « 2 clôtures »)
@@ -727,6 +745,7 @@ pip install -r requirements.txt
 python -m screener.cli --timeframe 4h --bias both
 python -m screener.cli --timeframe 1h --symbols BTC/USDT --window --chart   # séquence + PNG (fenêtre défaut 60)
 python -m screener.interactive --symbol BTC/USDT --timeframe 2h --no-detect --notes examples/notes_btc_2h_canonique.json --out page.html  # analyse interactive (défaut)
+python -m screener.position --spec positions/2026-12-14_btc_short_47600.json --out page.html  # gestion de position
 python -m screener.optimize --timeframe 1h --metric robust   # ou --walk 4
 pytest -q
 ```
