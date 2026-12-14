@@ -41,8 +41,9 @@ def test_model_and_page(tmp_path):
     assert m["price"] == float(frames["30m"]["close"].iloc[-1])
     assert set(m["codes"]) == {"1h", "4h"}
     assert sum(s["prob"] for s in m["scenarios"]) == 100
-    # trajets en heure de Paris (CET = UTC+1) : 11h00 Paris = 10h00 UTC
-    assert m["scenarios"][0]["path"][0][0] == int(pd.Timestamp("2026-12-14 11:00Z").timestamp())
+    # trajets : heure de Paris saisie = heure « murale » étiquetée UTC pour le graphe
+    t0 = spec["scenarios"][0]["path"][0][0]
+    assert m["scenarios"][0]["path"][0][0] == int(pd.Timestamp(t0 + "Z").timestamp())
     out = build_position_html(m, str(tmp_path / "p.html"))
     page = Path(out).read_text(encoding="utf-8")
     assert "__DATA__" not in page and "LightweightCharts" in page and "Short BTC 47 600" in page

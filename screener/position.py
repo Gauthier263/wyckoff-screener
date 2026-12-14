@@ -285,7 +285,7 @@ const col = n => { const el = document.createElement('i'); el.style.color = `var
 const store = {get(k, d) { try { const v = localStorage.getItem('pos:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('pos:' + k, JSON.stringify(v)); } catch (e) {} }};
 const scById = Object.fromEntries(D.scenarios.map(s => [s.id, s]));
-const sc = id => `var(--${id})`;
+const sc = id => scById[id]?.color || `var(--${id})`;  // couleur de la fiche, sinon variable CSS
 
 /* ---------- en-tête ---------- */
 $('#sub').textContent = `${D.label} · mis à jour le ${D.updated.slice(8, 10)}/${D.updated.slice(5, 7)} ${D.updated.slice(11)} (heure de Paris) · ${D.structure}`;
@@ -307,7 +307,7 @@ const LAYERS = [
   {id: 'pos', label: 'Position', on: true, c: '--loss'},
   {id: 'tp', label: 'TP', on: true, c: '--gain'},
   {id: 'ev', label: 'Événements', on: true, c: '--mut'},
-  ...D.scenarios.map(s => ({id: 'sc' + s.id, label: `${s.id} ${s.prob} %`, on: true, c: '--' + s.id, scen: s})),
+  ...D.scenarios.map(s => ({id: 'sc' + s.id, label: `${s.id} ${s.prob} %`, on: true, color: sc(s.id), scen: s})),
   {id: 'l2h', label: 'Niveaux 2h', on: false, c: '--l2h'},
   {id: 'l4h', label: 'Niveaux 4h', on: false, c: '--l4h'},
   {id: 'l1D', label: 'Niveaux 1D · 1W', on: false, c: '--l1D'},
@@ -315,7 +315,7 @@ const LAYERS = [
 ];
 const state = store.get('layers', {}); LAYERS.forEach(l => { if (!(l.id in state)) state[l.id] = l.on; });
 $('#tfs').innerHTML = Object.keys(D.candles).map(k => `<button data-tf="${k}" aria-pressed="${k === tf}">${TFL[k] || k}</button>`).join('');
-$('#layers').innerHTML = LAYERS.map(l => `<button data-ly="${l.id}" aria-pressed="${!!state[l.id]}"><span class="sw" style="border-color:var(${l.c});border-top-style:${l.scen && l.scen.dash ? 'dashed' : 'solid'}"></span>${esc(l.label)}</button>`).join('');
+$('#layers').innerHTML = LAYERS.map(l => `<button data-ly="${l.id}" aria-pressed="${!!state[l.id]}"><span class="sw" style="border-color:${l.color || `var(${l.c})`};border-top-style:${l.scen && l.scen.dash ? 'dashed' : 'solid'}"></span>${esc(l.label)}</button>`).join('');
 
 let chart, cs, vs, lines = {}, ser = {}, marks;
 const snap = t => { const b = D.candles[tf][0].time, st = D.tf_sec[tf]; return b + Math.floor((t - b) / st) * st; };  // grille des bougies (heure de Paris)
@@ -341,12 +341,13 @@ function draw() {
   });
   for (const s of D.scenarios) if (state['sc' + s.id]) {
     const pts = []; for (const [t, p] of s.path) { const x = snap(t); if (pts.length && pts[pts.length - 1].time >= x) continue; pts.push({time: x, value: p}); }
-    const ls = chart.addSeries(LW.LineSeries, {color: col('--' + s.id), lineWidth: 2, lineStyle: s.dash || 0, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, title: ''});
+    const sCol = s.color || col('--' + s.id);
+    const ls = chart.addSeries(LW.LineSeries, {color: sCol, lineWidth: 2, lineStyle: s.dash || 0, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, title: ''});
     ls.setData(pts); ser[s.id] = ls;
     const at = x => pts.find(p => p.time === x);
-    const mk = s.marks.map(([t, txt]) => ({time: snap(t), position: 'atPriceMiddle', price: at(snap(t))?.value, color: col('--' + s.id), shape: 'circle', text: `${s.id} ${txt}`, size: 0.6}))
+    const mk = s.marks.map(([t, txt]) => ({time: snap(t), position: 'atPriceMiddle', price: at(snap(t))?.value, color: sCol, shape: 'circle', text: `${s.id} ${txt}`, size: 0.6}))
       .filter(m => m.price != null);
-    const end = pts[pts.length - 1]; if (end && !mk.some(m => m.time === end.time)) mk.push({time: end.time, position: 'atPriceMiddle', price: end.value, color: col('--' + s.id), shape: 'circle', text: `${s.id} ${s.prob} %`, size: 0.6});
+    const end = pts[pts.length - 1]; if (end && !mk.some(m => m.time === end.time)) mk.push({time: end.time, position: 'atPriceMiddle', price: end.value, color: sCol, shape: 'circle', text: `${s.id} ${s.prob} %`, size: 0.6});
     mk.sort((a, b) => a.time - b.time); LW.createSeriesMarkers(ls, mk);
   }
   const em = state.ev ? D.events.map(e => ({time: snap(e.time), position: e.kind === 'stop' ? 'aboveBar' : (e.kind === 'entry' ? 'aboveBar' : 'belowBar'),
