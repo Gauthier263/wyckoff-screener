@@ -766,9 +766,11 @@ def _projections(notes: dict, df: pd.DataFrame, last_t: int, step: int,
                                                           st.get("r", "")) if x)))
             if st.get("path"):
                 paths.append(dict(id=st.get("id", ""), style=2, muted=False,
-                                  name=f'{st.get("id", "")} {"short" if st["side"] == "short" else "long"} {_sp(e)}'.strip()
-                                  + (" · rouge" if str(st.get("verdict", "")).upper().startswith("ROUGE") else ""),
+                                  name=st.get("id", ""),          # légende courte : S1, S1b, L1… (14/12)
                                   data=series(st["path"], last), labels=[]))
+        side_of = {st.get("id", ""): st.get("side") for st in en.get("setups", [])}
+        paths.sort(key=lambda q: side_of.get(q["id"]) != "short")      # shorts d'abord (14/12)
+        boxes.sort(key=lambda q: side_of.get(q.get("id")) != "short")
         out["entries"] = dict(paths=paths, boxes=boxes, back=int(en.get("bars", 60)), fut=fut,
                               levels=[i for i in en.get("extend", en.get("levels", [])) if i in levels],
                               bands=en.get("bands", []))

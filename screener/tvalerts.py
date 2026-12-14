@@ -60,8 +60,10 @@ def alert_code(notes: dict, levels: dict[str, dict], timeframe: str) -> str:
             parts.append(f"{_name(lv.get('tag') or lv['id'])}={_px(lv['price'])}")
     zones = spec.get("zones")
     if zones is None:                      # toutes les entrées qui ont une zone ; les rouges marquées
+        # « cond » (entrée stratégique conditionnelle) s'ajoute au nom : « S1b short si SOW »
         zones = [dict(id=" ".join(x for x in (st.get("id", ""), st.get("side", ""),
-                                               "rouge" if str(st.get("verdict", "")).upper().startswith("ROUGE") else "") if x),
+                                               "rouge" if str(st.get("verdict", "")).upper().startswith("ROUGE") else "",
+                                               st.get("cond", "")) if x),
                       lo=min(st["zone"]), hi=max(st["zone"]))
                  for st in entries.get("setups", []) if st.get("zone")]
     for z in zones:

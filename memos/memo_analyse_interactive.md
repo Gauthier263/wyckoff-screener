@@ -194,7 +194,8 @@ page (titres, emplacement des schémas et des tableaux, navigation).
 ### 6. Entrées possibles                 [[entries]] (bouton seul, pas de figure — 13/12) + une puce par entrée (vertes, puis rouges), chacune suivie de
                                          deux [[fold.plain]] (sans cadre) : « S1 — pourquoi cette entrée » (noms : S/L = short/long, 1 = vert, 2 = rouge) (rouges : « pourquoi elle tente,
                                          pourquoi elle est rouge ») et « Sx — conditions de validation et d'invalidation » ;
-                                         puis [[fold.cell: Alertes TradingView]] (paragraphe + [[alerts]]) — 13/12
+                                         chaque puce avec une ligne « Probabilités » (déclenchement, réussite, espérance) ; puis un bloc
+                                         « Entrées stratégiques, conditionnelles » (S1b, L1b…) ; puis [[fold.cell: Alertes TradingView]] (paragraphe + [[alerts]]) — 13/12
 ###+ 7. Niveaux (justifiés)              replié ; [[levels]] (le tableau) + stop, cibles, invalidation
 ###+ 8. Mouvements                       replié ; [[zones]]
 ```

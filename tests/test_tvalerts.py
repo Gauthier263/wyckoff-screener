@@ -33,3 +33,10 @@ def test_pine_script_parses_the_same_format():
                  'str.contains(v, "-")', "alert.freq_once_per_bar_close", "alert.freq_once_per_bar)",
                  "barstate.isrealtime and not armed", "Alertes actives"):
         assert frag in pine
+
+
+def test_alert_code_conditional_entry_name():
+    """Entrée stratégique conditionnelle : la condition apparaît dans le nom de la zone (14/12)."""
+    notes = {"entries": {"setups": [{"id": "S1b", "side": "short", "verdict": "ORANGE", "cond": "si SOW",
+                                     "zone": [45649, 46067]}]}}
+    assert "S1b short si SOW=45649-46067" in alert_code(notes, {}, "4h")
