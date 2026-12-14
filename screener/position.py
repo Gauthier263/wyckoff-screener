@@ -190,6 +190,8 @@ button{font:inherit;font-size:14px;min-height:36px;padding:4px 11px;border-radiu
 button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 button:focus-visible{outline:2px solid var(--B);outline-offset:2px}
 button .sw{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+#tip{position:absolute;z-index:6;max-width:270px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.14);padding:8px 10px;font-size:13px;line-height:1.4;pointer-events:none}
+#tip b{display:block;margin-bottom:2px}#tip span{color:var(--mut);font-size:12px}
 .chartbox{position:relative;height:62vh;min-height:380px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 #ov{position:absolute;inset:0;pointer-events:none;z-index:3}
 .answer{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
@@ -237,7 +239,7 @@ html{scroll-behavior:smooth;scroll-padding-top:56px}
 <section id="graphe">
 <div class="bar-row" id="tb"><span id="tfs" class="bar-row" style="margin:0"></span><span id="layers" class="bar-row" style="margin:0"></span><button id="more" aria-pressed="false">Plus</button></div>
 <div class="bar-row" id="layers2" hidden></div>
-<div class="chartbox"><div id="ch" style="position:absolute;inset:0"></div><canvas id="ov"></canvas></div>
+<div class="chartbox"><div id="ch" style="position:absolute;inset:0"></div><canvas id="ov"></canvas><div id="tip" hidden></div></div>
 <p class="mut sm" id="chnote"></p>
 <h3>Lecture à froid</h3><ul id="reading"></ul>
 </section>
@@ -311,7 +313,6 @@ const LAYERS = [
   {id: 'pos', label: 'Position', on: true, c: '--loss'},
   {id: 'tp', label: 'TP', on: true, c: '--gain'},
   {id: 'ev', label: 'Événements', on: true, c: '--mut'},
-  {id: 'key', label: 'Niveaux clés', on: true, c: '--ink'},
   ...D.scenarios.map((s, i) => ({id: 'sc' + s.id, label: `${s.id} ${s.prob} %`, on: i === 0, color: sc(s.id), scen: s})),
   {id: 'l2h', label: 'Niveaux 2h', on: false, c: '--l2h'},
   {id: 'l4h', label: 'Niveaux 4h', on: false, c: '--l4h'},
@@ -329,7 +330,8 @@ $('#layers2').innerHTML = LAYERS.filter(l => !MAIN(l)).map(btn).join('');
 $('#more').onclick = () => { const h = $('#layers2'); h.hidden = !h.hidden; $('#more').setAttribute('aria-pressed', !h.hidden); };
 
 let chart, cs, vs, lines = {}, ser = {}, marks;
-const infoNum = new Map(); D.events.filter(e => e.kind === 'info').sort((a, b) => a.time - b.time).forEach((e, i) => infoNum.set(e, i + 1));
+// initiales d'un fait de marché : « short » de la fiche, sinon premières lettres des mots du texte
+const ini = e => e.short || e.text.split(/\s+/).filter(w => /^\p{L}/u.test(w)).slice(0, 2).map(w => w[0].toUpperCase()).join('');
 const snap = t => { const b = D.candles[tf][0].time, st = D.tf_sec[tf]; return b + Math.floor((t - b) / st) * st; };  // grille des bougies (heure de Paris)
 function priceLine(layer, price, color, title, style = 2, width = 1, axis = true) {
   (lines[layer] ||= []).push(cs.createPriceLine({price, color, lineWidth: width, lineStyle: style, axisLabelVisible: axis, title}));
@@ -340,14 +342,11 @@ function draw() {
   for (const k in ser) chart.removeSeries(ser[k]); ser = {};
   const lossC = col('--loss'), gainC = col('--gain'), mutC = col('--mut');
   if (state.pos) {
-    priceLine('pos', D.entry, mutC, 'Entrée', 0, 1);
-    priceLine('pos', D.stop_now, lossC, 'Stop', 0, 1);
   }
   // TP : simples traits dans la boîte de la position (dessinés dans overlay), sans chiffre
   // niveaux clés de la position ("key": true) : affichés par défaut, en trait plein
-  if (state.key) D.levels.filter(l => l.key).forEach(l => priceLine('key', l.price, mutC, '', 1, 1, false));
   for (const [ly, tfs] of [['l2h', ['2h', '30m']], ['l4h', ['4h']], ['l1D', ['1D', '1W']]]) if (state[ly])
-    D.levels.filter(l => tfs.includes(l.tf) && !(state.key && l.key)).forEach(l => priceLine(ly, l.price, col('--' + ly), '', 3, 1, false));
+    D.levels.filter(l => tfs.includes(l.tf)).forEach(l => priceLine(ly, l.price, col('--' + ly), '', 3, 1, false));
   if (state.al) D.alerts.forEach(a => {
     if (a.kind === 'zone') { priceLine('al', a.hi, col('--alert'), `Alerte ${a.n} haut`, 1); priceLine('al', a.lo, col('--alert'), `Alerte ${a.n} bas`, 1); }
     else priceLine('al', a.price, col('--alert'), `Alerte ${a.n} · ${a.tf}`, 1);
@@ -370,12 +369,7 @@ function draw() {
     color: e.kind === 'stop' ? lossC : (['entry', 'exit'].includes(e.kind) ? css('--ink') || '#000' : mutC),
     shape: ['entry', 'exit'].includes(e.kind) ? (sells(e) ? 'arrowDown' : 'arrowUp') : 'circle',
     size: e.kind === 'info' ? 0.6 : 1,
-    text: e.kind === 'info' ? String(infoNum.get(e)) : ({entry: 'Entrée', exit: 'Sortie', stop: ''}[e.kind] ?? e.text)})) : [];
-  // repère sur la bougie qui a créé chaque niveau clé (plus-bas ou plus-haut égal au prix)
-  if (state.key) for (const l of D.levels.filter(l => l.key)) {
-    const lowSide = l.side !== 'high', b = D.candles[tf].find(c => Math.abs((lowSide ? c.low : c.high) - l.price) < 1);
-    if (b) em.push({time: b.time, position: lowSide ? 'belowBar' : 'aboveBar', color: mutC, shape: lowSide ? 'arrowUp' : 'arrowDown', size: 0.6, text: ''});
-  }
+    text: e.kind === 'info' ? ini(e) : ({entry: 'Entrée', exit: 'Sortie', stop: 'St'}[e.kind] ?? e.text)})) : [];
   em.sort((a, b) => a.time - b.time); marks.setMarkers(em);
   if (vr) { chart.timeScale().setVisibleLogicalRange(vr); requestAnimationFrame(() => chart.timeScale().setVisibleLogicalRange(vr)); }
   overlay();
@@ -400,14 +394,29 @@ function build() {
   const setView = () => chart.timeScale().setVisibleLogicalRange({from: n - back, to: n + fwd});
   setView(); requestAnimationFrame(setView); window._pos = {chart, cs};
   chart.timeScale().subscribeVisibleLogicalRangeChange(() => requestAnimationFrame(overlay));
+  chart.subscribeClick(showTip);
   $('#chnote').textContent = `Bougies ${TFL[tf]} en heure de Paris. Trajets des scénarios = hypothèses datées, pas des prévisions.`;
 }
 function visibleLevels() {
   const out = [], mutC = col('--mut');
-  if (state.key) D.levels.filter(l => l.key).forEach(l => out.push({price: l.price, tag: l.tag, color: mutC}));
   for (const [ly, tfs] of [['l2h', ['2h', '30m']], ['l4h', ['4h']], ['l1D', ['1D', '1W']]]) if (state[ly])
-    D.levels.filter(l => tfs.includes(l.tf) && !(state.key && l.key)).forEach(l => out.push({price: l.price, tag: l.tag, color: col('--' + ly)}));
+    D.levels.filter(l => tfs.includes(l.tf)).forEach(l => out.push({price: l.price, tag: l.tag, color: col('--' + ly)}));
   return out;
+}
+// bulle : clic sur la bougie d'un événement (± 1 bougie) → heure, nom et explication
+function showTip(param) {
+  const tip = $('#tip'); tip.hidden = true;
+  if (!state.ev || !param || param.time == null || !param.point) return;
+  const st = D.tf_sec[tf];
+  const ev = D.events.filter(e => e.kind !== 'info' || tf === '30m')
+    .map(e => ({e, d: Math.abs(snap(e.time) - param.time)})).filter(x => x.d <= st).sort((a, b) => a.d - b.d)[0];
+  if (!ev) return;
+  const e = ev.e, stopWhy = e.kind === 'stop' ? (D.stops.find(s => s.at === e.at)?.why || '') : '';
+  tip.innerHTML = `<span>${esc(e.at.slice(8, 10) + '/' + e.at.slice(5, 7) + ' ' + e.at.slice(11))} CET${e.kind === 'info' ? ' · ' + esc(ini(e)) : ''}</span><b>${esc(e.text)}</b>${esc(e.detail || stopWhy)}`;
+  tip.hidden = false;
+  const box = $('#ch'), w = box.clientWidth, h = box.clientHeight;
+  const x = Math.min(Math.max(param.point.x + 12, 4), w - tip.offsetWidth - 4), y = Math.min(Math.max(param.point.y - tip.offsetHeight - 12, 4), h - tip.offsetHeight - 4);
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
 }
 function overlay() {
   const cv = $('#ov'), box = $('#ch'), w = box.clientWidth, h = box.clientHeight, dpr = window.devicePixelRatio || 1;
@@ -429,6 +438,9 @@ function overlay() {
     rect(D.entry, D.stop_now, 'rgba(239,83,80,.12)');
     const tp2 = D.tps[1] || D.tps[0], tpf = D.tps.filter(t => t.size > 0).slice(-1)[0];
     if (tp2) rect(D.entry, tp2.price, 'rgba(38,166,154,.10)');
+    // entrée (gris) et stop (rouge) : traits dans la boîte seulement, sans chiffre
+    for (const [p, c] of [[D.entry, col('--mut')], [D.stop_now, col('--loss')]]) { const yy = y(p); if (yy == null) continue;
+      g.strokeStyle = c; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x0, yy); g.lineTo(x1, yy); g.stroke(); }
   }
   if (state.tp) {
     g.strokeStyle = col('--gain'); g.lineWidth = 1.5; g.setLineDash([6, 4]);
@@ -543,7 +555,7 @@ const jcols = [['id', 'N°'], ['sens', 'Sens'], ['entree_at', 'Entrée le'], ['e
 const jv = (r, k) => { const v = r[k]; if (v == null || v === '') return k === 'sortie' && r.id == D.journal_id ? 'ouverte' : ''; return typeof v === 'number' ? (k === 'r' ? fr(v, 2) : (k === 'id' ? v : fmt(v))) : esc(v); };
 $('#jtab').innerHTML = '<thead><tr>' + jcols.map(c => `<th>${c[1]}</th>`).join('') + '</tr></thead><tbody>' +
   (D.journal.length ? D.journal.map(r => `<tr>${jcols.map(c => `<td class="${['raison', 'lecon', 'garde_fou'].includes(c[0]) ? 'sm' : 'n'}">${jv(r, c[0])}</td>`).join('')}</tr>`).join('') : '<tr><td colspan="12" class="mut">Journal vide</td></tr>') + '</tbody>';
-const evs = [...D.stops.map(s => ({at: s.at, text: `Stop à ${fmt(s.price)}`, why: s.why})), ...D.events.filter(e => e.kind !== 'stop').map(e => ({at: e.at, text: (e.kind === 'info' ? `(${infoNum.get(e)}) ` : '') + e.text, why: ''}))].sort((a, b) => a.at < b.at ? -1 : 1);
+const evs = [...D.stops.map(s => ({at: s.at, text: `Stop à ${fmt(s.price)}`, why: s.why})), ...D.events.filter(e => e.kind !== 'stop').map(e => ({at: e.at, text: (e.kind === 'info' ? `(${ini(e)}) ` : '') + e.text, why: e.detail || ''}))].sort((a, b) => a.at < b.at ? -1 : 1);
 $('#evtab').innerHTML = '<thead><tr><th>Heure (Paris)</th><th>Fait</th><th>Raison</th></tr></thead><tbody>' + evs.map(e => `<tr><td class="n">${esc(e.at.slice(8, 10) + '/' + e.at.slice(5, 7) + ' ' + e.at.slice(11))}</td><td>${esc(e.text)}</td><td class="sm">${esc(e.why)}</td></tr>`).join('') + '</tbody>';
 
 /* thème clair imposé (fond blanc), quel que soit le thème du visualiseur */

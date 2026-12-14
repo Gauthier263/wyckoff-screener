@@ -93,15 +93,13 @@
    "tf": "2h",
    "tag": "T1 · base 13/12",
    "price": 47405,
-   "reason": "plus-bas du 13/12 00h, bas de la plage 30m du week-end (nom donné par l'analyse 30m : T = test). Perdu vers 04h le 14/12, devenu résistance. Une clôture 1h au-dessus avec OI coin en hausse = spring de la base : sortie",
-   "key": true
+   "reason": "plus-bas du 13/12 00h, bas de la plage 30m du week-end (nom donné par l'analyse 30m : T = test). Perdu vers 04h le 14/12, devenu résistance. Une clôture 1h au-dessus avec OI coin en hausse = spring de la base : sortie"
   },
   {
    "tf": "2h",
    "tag": "Bas de la nuit",
    "price": 47127,
-   "reason": "plus-bas du 14/12 03h, cassé à 09h : résistance",
-   "key": true
+   "reason": "plus-bas du 14/12 03h, cassé à 09h : résistance"
   },
   {
    "tf": "2h",
@@ -125,15 +123,13 @@
    "tf": "4h",
    "tag": "CP",
    "price": 46067,
-   "reason": "creux plus haut du 07/12 13h, retesté le 08/12 (fiche 4h)",
-   "key": true
+   "reason": "creux plus haut du 07/12 13h, retesté le 08/12 (fiche 4h)"
   },
   {
    "tf": "4h",
    "tag": "T3",
    "price": 45649,
-   "reason": "plus-bas du 11/12 16h, aussitôt repris : borne basse de la plage 2h (fiche 4h)",
-   "key": true
+   "reason": "plus-bas du 11/12 16h, aussitôt repris : borne basse de la plage 2h (fiche 4h)"
   },
   {
    "tf": "4h",
@@ -175,8 +171,7 @@
    "tf": "2h",
    "tag": "Bas du jour",
    "price": 46600,
-   "reason": "plus-bas de 15h30 (ouverture US, volume ×3,2), aussitôt repris : vente absorbée, spot acheteur",
-   "key": true
+   "reason": "plus-bas de 15h30 (ouverture US, volume ×3,2), aussitôt repris : vente absorbée, spot acheteur"
   }
  ],
  "answer": {
@@ -550,12 +545,16 @@
   {
    "at": "2026-12-14 17:00",
    "text": "Entrée long 46 972",
-   "kind": "entry"
+   "kind": "entry",
+   "short": "E",
+   "detail": "Long scalp à 46 972 sur l'absorption de 46 600 (spot acheteur, shorts liquidés au rebond). Stop 46 950 au point mort. Garde-fou rouge (6/9)."
   },
   {
    "at": "2026-12-14 17:26",
    "text": "Stop 46 950 (−1 R)",
-   "kind": "exit"
+   "kind": "exit",
+   "short": "S",
+   "detail": "Stop 46 950 touché : −22 points, −1 R. Le rebond a calé à 47 273 à 17h18, 7 points sous le TP1, sous le haut de 16h."
   }
  ],
  "risk_notes": [

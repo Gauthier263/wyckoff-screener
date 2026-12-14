@@ -121,15 +121,13 @@
    "tf": "2h",
    "tag": "T1 · base 13/12",
    "price": 47405,
-   "reason": "plus-bas du 13/12 00h, bas de la plage 30m du week-end (nom donné par l'analyse 30m : T = test). Perdu vers 04h le 14/12, devenu résistance. Une clôture 1h au-dessus avec OI coin en hausse = spring de la base : sortie",
-   "key": true
+   "reason": "plus-bas du 13/12 00h, bas de la plage 30m du week-end (nom donné par l'analyse 30m : T = test). Perdu vers 04h le 14/12, devenu résistance. Une clôture 1h au-dessus avec OI coin en hausse = spring de la base : sortie"
   },
   {
    "tf": "2h",
    "tag": "Bas de la nuit",
    "price": 47127,
-   "reason": "plus-bas du 14/12 03h, cassé à 09h : résistance",
-   "key": true
+   "reason": "plus-bas du 14/12 03h, cassé à 09h : résistance"
   },
   {
    "tf": "2h",
@@ -153,15 +151,13 @@
    "tf": "4h",
    "tag": "CP",
    "price": 46067,
-   "reason": "creux plus haut du 07/12 13h, retesté le 08/12 (fiche 4h)",
-   "key": true
+   "reason": "creux plus haut du 07/12 13h, retesté le 08/12 (fiche 4h)"
   },
   {
    "tf": "4h",
    "tag": "T3",
    "price": 45649,
-   "reason": "plus-bas du 11/12 16h, aussitôt repris : borne basse de la plage 2h (fiche 4h)",
-   "key": true
+   "reason": "plus-bas du 11/12 16h, aussitôt repris : borne basse de la plage 2h (fiche 4h)"
   },
   {
    "tf": "4h",
@@ -203,8 +199,7 @@
    "tf": "2h",
    "tag": "Bas du jour",
    "price": 46600,
-   "reason": "plus-bas de 15h30 (ouverture US, volume ×3,2), aussitôt repris : vente absorbée, spot acheteur",
-   "key": true
+   "reason": "plus-bas de 15h30 (ouverture US, volume ×3,2), aussitôt repris : vente absorbée, spot acheteur"
   }
  ],
  "answer": {
@@ -659,47 +654,65 @@
   {
    "at": "2026-12-14 08:30",
    "text": "Entrée short 47 600",
-   "kind": "entry"
+   "kind": "entry",
+   "short": "E",
+   "detail": "Short à 47 600, au retour dans la zone 47 150–47 667 autour de T1 47 405, sous le rejet de 07h (47 667). Stop initial 48 100. Garde-fou rouge (6/9)."
   },
   {
    "at": "2026-12-14 09:00",
    "text": "Cassure 47 127",
-   "kind": "info"
+   "kind": "info",
+   "short": "Cas",
+   "detail": "Cassure de 47 127 (plus-bas de la nuit). Clôture 47 093, delta perp −1 236, OI coin −0,53 % : des longs sortent, pas de nouveaux shorts."
   },
   {
    "at": "2026-12-14 09:30",
    "text": "Absorption 46 854",
-   "kind": "info"
+   "kind": "info",
+   "short": "Abs",
+   "detail": "Absorption sur la base du samedi : delta perp −2 805 à OI stable, mèche à 46 854 reprise. Des acheteurs passifs prennent la vente."
   },
   {
    "at": "2026-12-14 10:40",
    "text": "Stop 47 650",
-   "kind": "stop"
+   "kind": "stop",
+   "short": "St",
+   "detail": "Stop abaissé à 47 650, quasi au point mort (−0,1 R si touché), au-dessus de T1 47 405."
   },
   {
    "at": "2026-12-14 12:30",
    "text": "Mèche 46 691 reprise",
-   "kind": "info"
+   "kind": "info",
+   "short": "Mè",
+   "detail": "Mèche à 46 691, nouveau plus-bas du jour, aussitôt reprise : 32 BTC de longs liquidés, clôture au plus-haut (CLV 0,95)."
   },
   {
    "at": "2026-12-14 13:00",
    "text": "Clôture 4h 46 893",
-   "kind": "info"
+   "kind": "info",
+   "short": "C4h",
+   "detail": "Clôture 4h à 46 893, sous 47 127 : la cassure du matin tient en 4h. Volume ×1,01, pas de SOW ; delta perp −4 739 à OI plat : rotation, des longs sortent et des shorts ouvrent."
   },
   {
    "at": "2026-12-14 15:30",
    "text": "Plus-bas 46 600 absorbé",
-   "kind": "info"
+   "kind": "info",
+   "short": "PB",
+   "detail": "Ouverture US : plus-bas à 46 600, volume ×3,24. Le spot achète (+283) pendant que le perp vend peu (−95) : la vente est absorbée."
   },
   {
    "at": "2026-12-14 16:00",
    "text": "Rebond 47 301",
-   "kind": "info"
+   "kind": "info",
+   "short": "Reb",
+   "detail": "Rebond à 47 301 (volume ×3,10). Delta perp +1 424, OI coin −0,17 %, 35 BTC de shorts liquidés : des shorts sortent. Le spot achète fort (+414)."
   },
   {
    "at": "2026-12-14 16:42",
    "text": "Sortie 47 170 (+0,86 R)",
-   "kind": "exit"
+   "kind": "exit",
+   "short": "S",
+   "detail": "Sortie à 47 170, +430 points, +0,86 R. Sortie discrétionnaire avant le signal prévu (2 clôtures 1h au-dessus de 47 405)."
   }
  ],
  "risk_notes": [

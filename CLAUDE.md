@@ -134,11 +134,13 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   numérotées (où / vérifier / action) + **un code TradingView par unité de temps**, annexe **journal**
   (`journal/trades.csv`). Graphe (14/12) : **TP = simples traits dans la boîte de la position**, sans chiffre
   ni ligne sur toute la largeur ; **un seul scénario affiché à la fois** (le principal par défaut, un clic
-  sur un autre le remplace) ; couche « Niveaux clés » (`key: true`) visible par défaut, faits de marché
-  numérotés (30m seulement). **Graphe allégé** (14/12) : une seule rangée de boutons (unité de temps,
-  Position, TP, scénarios ; le reste derrière « Plus »), entrée et stop en traits fins, plus de ligne
-  « stop initial », niveaux en pointillé gris avec leur nom écrit au bout (pas d'étiquette sur l'axe),
-  marqueurs courts (« Entrée », « Sortie »), volume discret, pas de grille. Préférences : **visuel d'abord** (graphe et diagrammes plutôt que texte),
+  sur un autre le remplace) ; **entrée et stop aussi en traits dans la boîte**, sans chiffre ; pas de
+  couche « niveaux clés » sur le graphe (les niveaux restent dans les couches 2h / 4h / 1D, derrière
+  « Plus », et dans l'échelle des TP) ; **faits de marché = initiales** (`short` de l'événement, ex.
+  « Abs », « C4h » ; 30m seulement) et **un clic sur un événement ouvre une bulle** (heure, nom,
+  `detail`). **Graphe allégé** (14/12) : une seule rangée de boutons (unité de temps, Position, TP,
+  scénarios ; le reste derrière « Plus »), plus de ligne « stop initial », niveaux en pointillé avec
+  leur nom écrit au bout (pas d'étiquette sur l'axe), marqueurs courts, volume discret, pas de grille. Préférences : **visuel d'abord** (graphe et diagrammes plutôt que texte),
   **TP agressifs** (runner qu'on laisse courir quand la structure le justifie) mais **risque jamais
   négligé** (stops suiveurs à chaque palier). Mise à jour = éditer la fiche (stop dans `stops`, ligne
   dans `prob_history`, événements, TP exécutés) → `python -m screener.position --spec … --out …` →
