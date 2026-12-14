@@ -311,13 +311,15 @@ const LAYERS = [
   {id: 'tp', label: 'TP', on: true, c: '--gain'},
   {id: 'ev', label: 'Événements', on: true, c: '--mut'},
   {id: 'key', label: 'Niveaux clés', on: true, c: '--ink'},
-  ...D.scenarios.map(s => ({id: 'sc' + s.id, label: `${s.id} ${s.prob} %`, on: true, color: sc(s.id), scen: s})),
+  ...D.scenarios.map((s, i) => ({id: 'sc' + s.id, label: `${s.id} ${s.prob} %`, on: i === 0, color: sc(s.id), scen: s})),
   {id: 'l2h', label: 'Niveaux 2h', on: false, c: '--l2h'},
   {id: 'l4h', label: 'Niveaux 4h', on: false, c: '--l4h'},
   {id: 'l1D', label: 'Niveaux 1D · 1W', on: false, c: '--l1D'},
   {id: 'al', label: 'Alertes', on: false, c: '--alert'},
 ];
 const state = store.get('layers', {}); LAYERS.forEach(l => { if (!(l.id in state)) state[l.id] = l.on; });
+// scénarios exclusifs : au plus un affiché (un ancien choix « plusieurs » garde le premier)
+{ let seen = false; for (const l of LAYERS) if (l.scen) { if (state[l.id] && !seen) seen = true; else state[l.id] = false; } }
 $('#tfs').innerHTML = Object.keys(D.candles).map(k => `<button data-tf="${k}" aria-pressed="${k === tf}">${TFL[k] || k}</button>`).join('');
 $('#layers').innerHTML = LAYERS.map(l => `<button data-ly="${l.id}" aria-pressed="${!!state[l.id]}"><span class="sw" style="border-color:${l.color || `var(${l.c})`};border-top-style:${l.scen && l.scen.dash ? 'dashed' : 'solid'}"></span>${esc(l.label)}</button>`).join('');
 
@@ -337,7 +339,7 @@ function draw() {
     priceLine('pos', D.stop_now, lossC, 'Stop', 0, 2);
     if (D.stop_init !== D.stop_now) priceLine('pos', D.stop_init, lossC, 'Stop initial', 1, 1);
   }
-  if (state.tp) D.tps.forEach(t => priceLine('tp', t.price, gainC, `${t.id}${t.size ? ' ' + t.size + ' %' : ''} · ${fr(t.r)} R`, 2, 1));
+  // TP : simples traits dans la boîte de la position (dessinés dans overlay), sans chiffre
   // niveaux clés de la position ("key": true) : affichés par défaut, en trait plein
   if (state.key) D.levels.filter(l => l.key).forEach(l => priceLine('key', l.price, col('--ink'), l.tag, 0, 1));
   for (const [ly, tfs] of [['l2h', ['2h', '30m']], ['l4h', ['4h']], ['l1D', ['1D', '1W']]]) if (state[ly])
@@ -400,20 +402,32 @@ function overlay() {
   const cv = $('#ov'), box = $('#ch'), w = box.clientWidth, h = box.clientHeight, dpr = window.devicePixelRatio || 1;
   cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + 'px'; cv.style.height = h + 'px';
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-  if (!state.pos || !chart) return;
+  if ((!state.pos && !state.tp) || !chart) return;
   const ts = chart.timeScale(); let x0 = ts.timeToCoordinate(snap(D.entry_time));
   if (x0 == null) x0 = 0; const x1 = ts.width();
   const y = p => cs.priceToCoordinate(p);
   const rect = (a, b, fill) => { const ya = y(a), yb = y(b); if (ya == null || yb == null) return; g.fillStyle = fill; g.fillRect(x0, Math.min(ya, yb), x1 - x0, Math.abs(yb - ya)); };
-  rect(D.entry, D.stop_now, 'rgba(239,83,80,.16)');
-  const tp2 = D.tps[1] || D.tps[0], tpf = D.tps.filter(t => t.size > 0).slice(-1)[0];
-  if (tp2) rect(D.entry, tp2.price, 'rgba(38,166,154,.16)');
-  if (tpf && tp2 && tpf !== tp2) rect(tp2.price, tpf.price, 'rgba(38,166,154,.07)');
+  if (state.pos) {
+    rect(D.entry, D.stop_now, 'rgba(239,83,80,.16)');
+    const tp2 = D.tps[1] || D.tps[0], tpf = D.tps.filter(t => t.size > 0).slice(-1)[0];
+    if (tp2) rect(D.entry, tp2.price, 'rgba(38,166,154,.16)');
+    if (tpf && tp2 && tpf !== tp2) rect(tp2.price, tpf.price, 'rgba(38,166,154,.07)');
+  }
+  if (state.tp) {
+    g.strokeStyle = col('--gain'); g.lineWidth = 1.5; g.setLineDash([6, 4]);
+    for (const t of D.tps) { const yt = y(t.price); if (yt == null) continue; g.beginPath(); g.moveTo(x0, yt); g.lineTo(x1, yt); g.stroke(); }
+    g.setLineDash([]);
+  }
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.tf) { tf = b.dataset.tf; store.set('tf', tf); document.querySelectorAll('[data-tf]').forEach(x => x.setAttribute('aria-pressed', x === b)); build(); }
-  if (b.dataset.ly) { state[b.dataset.ly] = !state[b.dataset.ly]; store.set('layers', state); b.setAttribute('aria-pressed', state[b.dataset.ly]); draw(); }
+  if (b.dataset.ly) {
+    const ly = b.dataset.ly, on = !state[ly];
+    if (LAYERS.find(l => l.id === ly)?.scen) for (const l of LAYERS) if (l.scen) state[l.id] = false;  // un clic sur un scénario masque les autres
+    state[ly] = on; store.set('layers', state);
+    document.querySelectorAll('[data-ly]').forEach(x => x.setAttribute('aria-pressed', !!state[x.dataset.ly])); draw();
+  }
   if (b.dataset.copy) { const t = b.previousElementSibling.textContent; navigator.clipboard.writeText(t).then(() => { b.textContent = 'Copié'; setTimeout(() => b.textContent = 'Copier', 1500); }).catch(() => { b.textContent = 'Copie refusée'; }); }
 });
 new ResizeObserver(() => requestAnimationFrame(overlay)).observe($('#ch'));

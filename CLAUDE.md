@@ -132,7 +132,10 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   échelle des TP × niveaux multi-TF (diagramme), probabilités des scénarios + **historique à chaque mise
   à jour** (`prob_history`), signaux qui les font bouger, résultat en R par trajectoire, alertes
   numérotées (où / vérifier / action) + **un code TradingView par unité de temps**, annexe **journal**
-  (`journal/trades.csv`). Préférences : **visuel d'abord** (graphe et diagrammes plutôt que texte),
+  (`journal/trades.csv`). Graphe (14/12) : **TP = simples traits dans la boîte de la position**, sans chiffre
+  ni ligne sur toute la largeur ; **un seul scénario affiché à la fois** (le principal par défaut, un clic
+  sur un autre le remplace) ; couche « Niveaux clés » (`key: true`) visible par défaut, faits de marché
+  numérotés. Préférences : **visuel d'abord** (graphe et diagrammes plutôt que texte),
   **TP agressifs** (runner qu'on laisse courir quand la structure le justifie) mais **risque jamais
   négligé** (stops suiveurs à chaque palier). Mise à jour = éditer la fiche (stop dans `stops`, ligne
   dans `prob_history`, événements, TP exécutés) → `python -m screener.position --spec … --out …` →
