@@ -189,9 +189,9 @@ page (titres, emplacement des schémas et des tableaux, navigation).
 ###+ 3. Note fractale                    replié ; échelle locale / échelles supérieures / confluence ou divergence
 ### 4. Synthèse                          visible ; séquence, scénarios, biais + conviction, verdict
 ### 5. Prospective Wyckoff               [[forecast]] + timing + une puce par scénario + « Ce qui départagera »
-                                         (graphe : traits fins, seule la famille du 1er scénario affichée (D1, D2), légende pour les autres ;
+                                         (graphe : traits fins, seul le 1er scénario (D1) affiché à l'ouverture, légende pour les autres — 15/12 ;
                                          noms D / B / A + chiffre de variante — 13/12)
-### 6. Entrées possibles                 [[entries]] (bouton seul, pas de figure — 13/12) + une puce par entrée (vertes, puis rouges), chacune suivie de
+### 6. Entrées possibles                 [[entries]] = bouton + fiches standardisées calculées depuis `entries.setups` (15/12, cf. CLAUDE.md) ; avant le 15/12 : une puce par entrée (vertes, puis rouges), chacune suivie de
                                          deux [[fold.plain]] (sans cadre) : « S1 — pourquoi cette entrée » (noms : S/L = short/long, 1 = vert, 2 = rouge) (rouges : « pourquoi elle tente,
                                          pourquoi elle est rouge ») et « Sx — conditions de validation et d'invalidation » ;
                                          chaque puce avec une ligne « Probabilités » (déclenchement, réussite, espérance) ; puis un bloc
@@ -251,7 +251,7 @@ python -m screener.theory_table $SP/memo_theorie.html
 - Boutons « Scénarios » / « Entrées » (et « Voir en grand » sous les figures des sections 5 et 6) :
   trajets, boîtes risque/gain et repères de timing tracés sur le graphe principal.
   Niveaux décisifs et bandes prolongés dans la zone future ; légende **au-dessus du graphe** (15/12),
-  **sélection unique** : un scénario (ou sa famille, bouton D / A ; famille du premier par défaut), une entrée (la
+  **sélection unique** : un scénario (ou sa famille, bouton D / A ; le premier scénario seul à l'ouverture), une entrée (la
   première par défaut) ; un clic fait défiler le texte jusqu'à l'ancre `{#ID}` de la puce correspondante. Même
   sélection unique dans la figure repliée de la prospective. Référence `{D3}` dans le texte = ce trajet seul sur le graphe.
 
