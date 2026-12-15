@@ -342,6 +342,8 @@ def test_entry_boxes_key_level_rule_and_red_on_main_chart_only():
     assert b1["key"] == 105.5 and b1["key_tag"] == "UT" and b1["rule"] == "UT + 0,5 ATR" and b1["tgt"] == "AR"
     assert b1["verd"] == "VERT 9/9 · 3 R" and b1["name"] == "Short sur retest" and "head" not in b1 and b2["red"] is True
     assert b2["t0"] == m["candles"][-1]["time"] + 3600
+    notes["entries"]["setups"][1]["stop_rule"] = "au-dessus du haut 106"
+    assert build_model("X/USDT", "1h", df, notes=notes)["proj"]["entries"]["boxes"][1]["rule"] == "au-dessus du haut 106"
     h = m["text_html"]
     assert "cible AR" in h and "N3" not in h and "R2" not in h
 

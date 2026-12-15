@@ -752,7 +752,9 @@ def _projections(notes: dict, df: pd.DataFrame, last_t: int, step: int,
             # niveau clé qui fixe le stop (invalidation) et règle de marge en ATR
             kl = levels.get(st.get("stop_level", ""))
             rule = ""
-            if kl:
+            if st.get("stop_rule"):                 # règle libellée à la main (stop au-delà d'un autre repère)
+                rule = st["stop_rule"]
+            elif kl:
                 gap = abs(s_ - float(kl["price"]))
                 rule = (f'{kl["tag"]} {"+" if st["side"] == "short" else "−"} '
                         + (f'{gap / float(en["atr"]):.1f}'.replace(".", ",") + " ATR" if en.get("atr") else _sp(gap)))
