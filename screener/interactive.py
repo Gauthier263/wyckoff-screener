@@ -167,6 +167,8 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
                 return m.group(0)
             if r["type"] == "zone":
                 found.append(rid)
+            if r["type"] == "scenario":
+                return f'<button class="ref tx" data-scref="{html.escape(rid)}">{html.escape(rid)}</button>'
             # référence neutre et discrète (13/12) : texte souligné en pointillé, sans cadre ;
             # un niveau porte son prix à sa première mention dans la section, son nom ensuite
             label = r["chip"]
@@ -507,6 +509,11 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
     refs.update({z["id"]: dict(type="zone", color=z["color"],
                                chip=f'{z["id"]} {z["label"]}'.strip()) for z in zn_out})
     refs.update({e["id"]: dict(type="event", color=e["color"], chip=e["id"]) for e in ev_list})
+    # scénarios de la prospective : {D3} → bouton qui affiche ce trajet seul sur le graphe (15/12)
+    for sc in ((notes or {}).get("forecast") or {}).get("scenarios", []):
+        sid = str(sc.get("id", ""))
+        if sid and sid not in refs:
+            refs[sid] = dict(type="scenario", color="", chip=sid)
 
     bias = struct.bias if struct is not None and struct.events else "—"
     seq = " → ".join(e["name"] for e in ev_list) or "—"
@@ -736,7 +743,8 @@ def _projections(notes: dict, df: pd.DataFrame, last_t: int, step: int,
                               muted=sc.get("style") == "long", data=series(pts, last),
                               labels=sorted(labels, key=lambda l: l["time"])))
             horizon = max([horizon] + [int(round(float(p[0]))) for p in pts])
-        out["forecast"] = dict(paths=paths, back=int(fc.get("bars", 60)), fut=max(horizon, int(fc.get("fut", 0))),
+        out["forecast"] = dict(paths=paths, families=_families(fc),
+                               back=int(fc.get("bars", 60)), fut=max(horizon, int(fc.get("fut", 0))),
                                levels=[i for i in fc.get("extend", fc.get("levels", [])) if i in levels],
                                bands=fc.get("bands", []),
                                marks=[dict(time=tt(round(float(m["at"]))), label=m.get("label", ""))
@@ -979,6 +987,18 @@ def entries_svg(entries: dict | None, df: pd.DataFrame, levels: dict[str, dict])
             + '<button class="bigbtn" data-mode="entries">Voir en grand sur le graphe principal</button></figure>')
 
 
+def _families(fc) -> list[dict]:
+    """Familles de scénarios (même 1re lettre : D1, D2… → D), dans l'ordre d'apparition, avec
+    leur libellé (`forecast.families` = {"D": "D 70 % redistrib."}, à défaut la lettre). Seules
+    les familles d'au moins deux scénarios ont un bouton propre (15/12)."""
+    fams: dict[str, list[str]] = {}
+    for sc in fc.get("scenarios", []):
+        sid = str(sc.get("id", ""))
+        fams.setdefault(sid[:1], []).append(sid)
+    names = fc.get("families", {}) or {}
+    return [dict(id=f, name=names.get(f, f), members=m) for f, m in fams.items() if len(m) > 1]
+
+
 def forecast_svg(fc: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> str:
     """Graphe de prospective Wyckoff (ligne `[[forecast]]`, section « Prospective »).
 
@@ -1022,11 +1042,20 @@ def forecast_svg(fc: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> 
     o.append(f'<text x="{X(nb - 1) - 4:.1f}" y="{Y(last) - 6:.1f}" class="elast" text-anchor="end">{_sp(last)}</text>')
     o.append("</svg>")
     cap = fc.get("caption")
-    # légende : un bouton par scénario ; seule la famille du premier est affichée par défaut
-    leg = "".join(f'<button data-fsc="{html.escape(s.get("id", ""))}"'
-                  f'{"" if shown[i] else " class=\"off\""} aria-pressed="{str(shown[i]).lower()}">'
-                  f'{html.escape(s.get("legend") or " ".join(x for x in (s.get("id", ""), s.get("label", ""), s.get("prob", "")) if x))}</button>'
-                  for i, s in enumerate(sc))
+    # légende au-dessus du graphe : un bouton par famille (D, A…) puis par scénario ; un clic
+    # n'affiche que ce scénario (ou cette famille). Par défaut : la famille du premier (15/12).
+    fams = {f["id"]: f for f in _families(fc)}
+    first_sel = ("fam:" + fam) if fam in fams else str(sc[0].get("id", ""))
+    leg, seen_f = [], set()
+    for s in sc:
+        sid = str(s.get("id", "")); f = sid[:1]
+        if f in fams and f not in seen_f:
+            seen_f.add(f)
+            leg.append(f'<button class="ffam{" on" if first_sel == "fam:" + f else ""}" data-ffam="{html.escape(f)}" '
+                       f'data-members="{html.escape(" ".join(fams[f]["members"]))}">{html.escape(fams[f]["name"])}</button>')
+        leg.append(f'<button data-fsc="{html.escape(sid)}"{" class=\"on\"" if first_sel == sid else ""}>'
+                   f'{html.escape(s.get("legend") or " ".join(x for x in (sid, s.get("label", ""), s.get("prob", "")) if x))}</button>')
+    leg = "".join(leg)
     return (f'<figure class="macrofig forecastfig"><div class="fclegend">{leg}</div>{"".join(o)}'
             + (f"<figcaption>{html.escape(cap)}</figcaption>" if cap else "")
             + '<button class="bigbtn" data-mode="forecast">Voir en grand sur le graphe principal</button></figure>')
@@ -1126,7 +1155,8 @@ header button:focus-visible,#nav button:focus-visible,.ref:focus-visible{outline
 #legend{position:absolute;left:10px;top:6px;z-index:4;font-size:12px;color:var(--muted);
   pointer-events:none;font-variant-numeric:tabular-nums}
 #legend b{color:var(--text);font-weight:600}
-#sclegend{position:absolute;left:10px;top:26px;z-index:5;display:flex;flex-wrap:wrap;gap:4px}
+#sclegend{display:flex;flex-wrap:wrap;gap:4px;padding:4px 14px 6px;border-bottom:1px solid var(--border)}
+#sclegend button.fam{font-weight:600}
 #sclegend button{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:2px 8px;font-size:12px;cursor:pointer}
 #sclegend button.off{opacity:.45;text-decoration:line-through}
 #sclegend button.on{background:var(--hl);border-color:var(--muted)}
@@ -1225,6 +1255,8 @@ svg.forecast g.fsc.off{display:none}
 .fclegend{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 4px}
 .fclegend button{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:2px 8px;font-size:12px;cursor:pointer}
 .fclegend button.off{opacity:.45;text-decoration:line-through}
+.fclegend button.on{background:var(--hl);border-color:var(--muted)}
+.fclegend button.ffam{font-weight:600}
 svg.forecast .f-solid{stroke-dasharray:none} svg.forecast .f-dash{stroke-dasharray:6 4}
 svg.forecast .f-dot{stroke-dasharray:1.5 3} svg.forecast .f-long{stroke-dasharray:12 4 2 4;stroke:var(--muted)}
 svg.forecast .fdot{fill:var(--text)}
@@ -1313,7 +1345,8 @@ td.why details.evd>summary{color:var(--muted)}
         <button id="theme" title="Thème clair / sombre">◐</button>
       </div>
     </header>
-    <div id="chartwrap"><div id="chart"></div><canvas id="overlay"></canvas><div id="legend"></div><div id="sclegend" hidden></div></div>
+    <div id="sclegend" hidden></div>
+    <div id="chartwrap"><div id="chart"></div><canvas id="overlay"></canvas><div id="legend"></div></div>
   </div>
   <aside>
     <nav id="nav"></nav>
@@ -1559,18 +1592,27 @@ function setMode(m) {
   } else initialView();
   syncProjBtns(); drawScLegend(); requestAnimationFrame(drawOverlay);
 }
-// Légende des trajets : un bouton par scénario / entrée pour le masquer ou l'afficher.
-// Entrées : un clic n'affiche que cette entrée (les autres disparaissent).
-// Scénarios : seul le premier est affiché à l'ouverture ; un clic masque / affiche un scénario. Dans les deux cas, le texte défile jusqu'au
-// paragraphe qui l'explique (ancre {#ID} dans les notes).
+// Légende des trajets, au-dessus du graphe (15/12) : un bouton par scénario / entrée.
+// Sélection unique : un clic n'affiche que cette entrée, ce scénario ou cette famille (bouton D, A…) ;
+// à l'ouverture, la famille du premier scénario. Le texte défile jusqu'au paragraphe qui l'explique
+// (ancre {#ID} dans les notes).
 let solo = null;
 function drawScLegend() {
   const box = $('#sclegend'), P = mode && D.proj && D.proj[mode];
   if (!P) { box.hidden = true; box.innerHTML = ''; return; }
   box.hidden = false;
-  const btn = p => `<button data-sc="${esc(p.id)}" class="${mode !== 'entries' && hiddenIds.has(p.id) ? 'off' : ''}${solo === p.id ? ' on' : ''}"
+  const btn = p => `<button data-sc="${esc(p.id)}" class="${solo === p.id ? 'on' : ''}"
     aria-pressed="${!hiddenIds.has(p.id)}">${esc(p.name || p.id)}</button>`;
-  box.innerHTML = P.paths.map(btn).join('');
+  if (mode !== 'forecast') { box.innerHTML = P.paths.map(btn).join(''); return; }
+  // scénarios : bouton de famille (D, A…) devant ses membres ; sélection unique (15/12)
+  const fams = P.families || [], done = new Set(); let h = '';
+  for (const p of P.paths) {
+    const f = fams.find(q => q.members.includes(p.id));
+    if (f && !done.has(f.id)) { done.add(f.id);
+      h += `<button class="fam${solo === 'fam:' + f.id ? ' on' : ''}" data-fam="${esc(f.id)}">${esc(f.name)}</button>`; }
+    h += btn(p);
+  }
+  box.innerHTML = h;
 }
 function showOnly(id) {            // entrées : une seule affichée à la fois
   solo = id; hiddenIds.clear();
@@ -1602,15 +1644,24 @@ function goSection(fig) {          // titre de la section qui contient la figure
   while (n && n.tagName !== 'H3') n = n.previousElementSibling;
   if (n) { openFolds(n); scrollToEl(n); }
 }
-$('#sclegend').addEventListener('click', ev => { const b = ev.target.closest('button[data-sc]'); if (!b) return;
-  const id = b.dataset.sc, P = D.proj[mode];
-  if (mode === 'entries') {
-    showOnly(id); goAnchor(id);
-  } else {
-    if (hiddenIds.has(id)) hiddenIds.delete(id); else hiddenIds.add(id);
-    applyHidden(); if (!hiddenIds.has(id)) goAnchor(id);
-  }
+function fcShow(ids, sel) {        // scénarios : n'affiche que `ids` ; `sel` = bouton sélectionné
+  solo = sel; hiddenIds.clear();
+  (D.proj.forecast.paths || []).forEach(p => { if (!ids.includes(p.id)) hiddenIds.add(p.id); });
+  applyHidden();
+}
+$('#sclegend').addEventListener('click', ev => {
+  const fb = ev.target.closest('button[data-fam]');
+  if (fb) { const f = (D.proj.forecast.families || []).find(q => q.id === fb.dataset.fam);
+    if (f) { fcShow(f.members, 'fam:' + f.id); goAnchor(f.id); } return; }
+  const b = ev.target.closest('button[data-sc]'); if (!b) return;
+  const id = b.dataset.sc;
+  if (mode === 'entries') showOnly(id); else fcShow([id], id);
+  goAnchor(id);
 });
+// Clic sur une référence de scénario ({D3}) : ce trajet seul sur le graphe, sans défilement (15/12).
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-scref]'); if (!b || !D.proj || !D.proj.forecast) return;
+  if (mode !== 'forecast') { solo = null; hiddenIds.clear(); setMode('forecast'); }
+  fcShow([b.dataset.scref], b.dataset.scref); });
 // Clic sur le titre d'un scénario ou d'une entrée dans le texte : il s'affiche sur le graphe (13/12).
 // Scénario : seul ce trajet (ou sa famille : D → D1 + D2) ; entrée : seule cette entrée.
 document.addEventListener('click', ev => {
@@ -1621,8 +1672,7 @@ document.addEventListener('click', ev => {
   const hit = paths.filter(q => q.id === id || (id.length === 1 && String(q.id).charAt(0) === id && String(q.id).length > 1));
   if (hit.length) {
     if (mode !== 'forecast') { solo = null; hiddenIds.clear(); setMode('forecast'); }
-    paths.forEach(q => { if (hit.includes(q)) hiddenIds.delete(q.id); else hiddenIds.add(q.id); });
-    applyHidden(); return;
+    fcShow(hit.map(q => q.id), hit.length > 1 ? 'fam:' + id : hit[0].id); return;
   }
   if (((P.entries && P.entries.boxes) || []).some(b => b.id === id)) {
     if (mode !== 'entries') { solo = null; hiddenIds.clear(); setMode('entries'); }
@@ -1631,15 +1681,19 @@ document.addEventListener('click', ev => {
 });
 function fcFirstOnly() {           // scénarios : seule la famille du premier (D1, D2…) à l'ouverture
   const ps = D.proj.forecast.paths || [], fam = ps.length ? String(ps[0].id).charAt(0) : '';
-  ps.forEach(p => { if (String(p.id).charAt(0) !== fam) hiddenIds.add(p.id); }); applyHidden();
+  const ids = ps.filter(p => String(p.id).charAt(0) === fam).map(p => p.id);
+  fcShow(ids, ids.length > 1 ? 'fam:' + fam : ids[0]);
 }
 $('#fcbtn').onclick = () => { solo = null; hiddenIds.clear(); setMode('forecast');
   if (mode) { fcFirstOnly(); goSection('figure.forecastfig'); } };
 // Légende du graphe de la section 5 : masquer / afficher chaque scénario.
-document.addEventListener('click', ev => { const b = ev.target.closest('.fclegend button[data-fsc]'); if (!b) return;
-  const fig = b.closest('figure'), g = fig && fig.querySelector(`g.fsc[data-id="${b.dataset.fsc}"]`); if (!g) return;
-  const shown = !g.classList.toggle('off'); b.classList.toggle('off', !shown); b.setAttribute('aria-pressed', String(shown));
-  if (shown) goAnchor(b.dataset.fsc);
+// Sélection unique : un scénario (ou une famille) affiché, les autres masqués (15/12).
+document.addEventListener('click', ev => { const b = ev.target.closest('.fclegend button'); if (!b) return;
+  const fig = b.closest('figure'); if (!fig) return;
+  const ids = b.dataset.ffam ? b.dataset.members.split(' ') : [b.dataset.fsc];
+  fig.querySelectorAll('g.fsc').forEach(g => g.classList.toggle('off', !ids.includes(g.dataset.id)));
+  fig.querySelectorAll('.fclegend button').forEach(x => x.classList.toggle('on', x === b));
+  goAnchor(b.dataset.ffam || b.dataset.fsc);
 });
 $('#enbtn').onclick = () => { solo = null; hiddenIds.clear(); setMode('entries');
   if (mode) { const first = (D.proj.entries.boxes[0] || {}).id; if (first) showOnly(first); if (!first || !goAnchor(first)) goSection('.entriesfig'); } };

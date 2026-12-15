@@ -269,11 +269,20 @@ def test_folds_and_forecast_section():
     assert 'clip-path="url(#clip-forecast)"' in svg
     # seul le premier scénario est affiché par défaut ; légende pour afficher les autres (13/12)
     assert '<g class="fsc" data-id="B">' in svg and '<g class="fsc off" data-id="A">' in svg
-    assert 'data-fsc="B" aria-pressed="true"' in svg and 'data-fsc="A" class="off" aria-pressed="false"' in svg
-    fc2 = {**fc, "scenarios": [{"id": "D1", "points": [[5, 98, ""]]}, {"id": "D2", "points": [[5, 104, ""]]},
-                               {"id": "B", "points": [[5, 100, ""]]}]}
+    # légende = sélection unique (15/12) : le bouton affiché est « on », pas de bouton barré
+    assert '<button data-fsc="B" class="on">' in svg and '<button data-fsc="A">' in svg
+    fc2 = {**fc, "families": {"D": "D 70 %"},
+           "scenarios": [{"id": "D1", "points": [[5, 98, ""]]}, {"id": "D2", "points": [[5, 104, ""]]},
+                         {"id": "B", "points": [[5, 100, ""]]}]}
     svg2 = forecast_svg(fc2, df, {})
     assert '<g class="fsc" data-id="D2">' in svg2 and '<g class="fsc off" data-id="B">' in svg2
+    # bouton de famille devant ses membres, sélectionné par défaut ; pas de bouton pour B (seul)
+    assert '<button class="ffam on" data-ffam="D" data-members="D1 D2">D 70 %</button>' in svg2
+    assert svg2.index('data-ffam="D"') < svg2.index('data-fsc="D1"') and 'data-ffam="B"' not in svg2
+    m = build_model("X/USDT", "1h", df, notes={"text": "", "forecast": fc2})
+    assert m["proj"]["forecast"]["families"] == [{"id": "D", "name": "D 70 %", "members": ["D1", "D2"]}]
+    m = build_model("X/USDT", "1h", df, notes={"text": "Voir {D2} et {Z9}.", "forecast": fc2})
+    assert '<button class="ref tx" data-scref="D2">D2</button>' in m["text_html"] and "{Z9}" in m["text_html"]
     assert forecast_svg(None, df, {}) == ""
 
 

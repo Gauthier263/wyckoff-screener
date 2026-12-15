@@ -250,9 +250,10 @@ python -m screener.theory_table $SP/memo_theorie.html
   toujours visible ; choix mémorisé par navigateur).
 - Boutons « Scénarios » / « Entrées » (et « Voir en grand » sous les figures des sections 5 et 6) :
   trajets, boîtes risque/gain et repères de timing tracés sur le graphe principal.
-  Niveaux décisifs et bandes prolongés dans la zone future ; légende : scénarios masquer /
-  afficher, entrées en sélection (une seule affichée, la première par défaut) ; un clic fait défiler le texte jusqu'à
-  l'ancre `{#ID}` de la puce correspondante.
+  Niveaux décisifs et bandes prolongés dans la zone future ; légende **au-dessus du graphe** (15/12),
+  **sélection unique** : un scénario (ou sa famille, bouton D / A ; famille du premier par défaut), une entrée (la
+  première par défaut) ; un clic fait défiler le texte jusqu'à l'ancre `{#ID}` de la puce correspondante. Même
+  sélection unique dans la figure repliée de la prospective. Référence `{D3}` dans le texte = ce trajet seul sur le graphe.
 
 **Schémas de la section 1**
 - **Schéma de tendance macro** (`[[macro]]`) : sommets / creux de la tendance primaire,
