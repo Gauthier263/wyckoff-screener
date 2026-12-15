@@ -269,11 +269,22 @@ def test_folds_and_forecast_section():
     assert 'clip-path="url(#clip-forecast)"' in svg
     # seul le premier scénario est affiché par défaut ; légende pour afficher les autres (13/12)
     assert '<g class="fsc" data-id="B">' in svg and '<g class="fsc off" data-id="A">' in svg
-    assert 'data-fsc="B" aria-pressed="true"' in svg and 'data-fsc="A" class="off" aria-pressed="false"' in svg
-    fc2 = {**fc, "scenarios": [{"id": "D1", "points": [[5, 98, ""]]}, {"id": "D2", "points": [[5, 104, ""]]},
-                               {"id": "B", "points": [[5, 100, ""]]}]}
+    # légende = sélection unique (15/12) : le bouton affiché est « on », pas de bouton barré
+    assert '<button data-fsc="B" class="on">' in svg and '<button data-fsc="A">' in svg
+    fc2 = {**fc, "families": {"D": "D 70 %"},
+           "scenarios": [{"id": "D1", "points": [[5, 98, ""]]}, {"id": "D2", "points": [[5, 104, ""]]},
+                         {"id": "B", "points": [[5, 100, ""]]}]}
     svg2 = forecast_svg(fc2, df, {})
-    assert '<g class="fsc" data-id="D2">' in svg2 and '<g class="fsc off" data-id="B">' in svg2
+    # à l'ouverture, le premier scénario seul (D1, 15/12)
+    assert '<g class="fsc" data-id="D1">' in svg2 and '<g class="fsc off" data-id="D2">' in svg2
+    assert '<button data-fsc="D1" class="on">' in svg2
+    # bouton de famille devant ses membres ; pas de bouton pour B (seul)
+    assert '<button class="ffam" data-ffam="D" data-members="D1 D2">D 70 %</button>' in svg2
+    assert svg2.index('data-ffam="D"') < svg2.index('data-fsc="D1"') and 'data-ffam="B"' not in svg2
+    m = build_model("X/USDT", "1h", df, notes={"text": "", "forecast": fc2})
+    assert m["proj"]["forecast"]["families"] == [{"id": "D", "name": "D 70 %", "members": ["D1", "D2"]}]
+    m = build_model("X/USDT", "1h", df, notes={"text": "Voir {D2} et {Z9}.", "forecast": fc2})
+    assert '<button class="ref tx" data-scref="D2">D2</button>' in m["text_html"] and "{Z9}" in m["text_html"]
     assert forecast_svg(None, df, {}) == ""
 
 
@@ -342,6 +353,8 @@ def test_entry_boxes_key_level_rule_and_red_on_main_chart_only():
     assert b1["key"] == 105.5 and b1["key_tag"] == "UT" and b1["rule"] == "UT + 0,5 ATR" and b1["tgt"] == "AR"
     assert b1["verd"] == "VERT 9/9 · 3 R" and b1["name"] == "Short sur retest" and "head" not in b1 and b2["red"] is True
     assert b2["t0"] == m["candles"][-1]["time"] + 3600
+    notes["entries"]["setups"][1]["stop_rule"] = "au-dessus du haut 106"
+    assert build_model("X/USDT", "1h", df, notes=notes)["proj"]["entries"]["boxes"][1]["rule"] == "au-dessus du haut 106"
     h = m["text_html"]
     assert "cible AR" in h and "N3" not in h and "R2" not in h
 
@@ -383,3 +396,38 @@ def test_entries_legend_short_names_and_shorts_first():
     p = build_model("X/USDT", "1h", df, notes=notes)["proj"]["entries"]
     assert [q["name"] for q in p["paths"]] == ["S1", "S2", "L1"]
     assert [b["id"] for b in p["boxes"]] == ["S1", "S2", "L1"]
+
+
+def test_entry_cards_probabilities_from_scenario_matrix_and_5pct_rule():
+    """Fiche d'entrée (15/12) : probabilités calculées depuis la matrice des scénarios ; une entrée
+    sous 5 % de déclenchement est retirée de la page, du graphe et du code d'alertes, et nommée."""
+    from screener.interactive import entry_stats, scenario_probs, split_setups
+    fc = {"scenarios": [{"id": "D1", "prob": "25 %", "points": [[5, 98, ""]]},
+                        {"id": "D3", "prob": "15 %", "points": [[5, 104, ""]]},
+                        {"id": "B", "prob": "10 %", "points": [[5, 100, ""]]}]}
+    probs = scenario_probs(fc)
+    assert probs == {"D1": 25.0, "D3": 15.0, "B": 10.0}
+    s1b = {"id": "S1b", "side": "short", "entry": 45900, "stop": 47150, "target": 42000,
+           "scenarios": {"D3": "ok", "B": ["stop", 0.5]}}
+    x = entry_stats(s1b, probs)
+    assert x["trig"] == 20 and abs(x["win"] - 0.75) < 1e-9 and abs(x["r"] - 3.12) < 1e-9
+    assert abs(x["ev"] - (0.75 * 3.12 - 0.25)) < 1e-9
+    l1 = {"id": "L1", "side": "long", "entry": 100, "stop": 99, "target": 103,
+          "scenarios": {"B": {"ok": 0.2, "stop": 0.1}, "autres": ["stop", 1]}}
+    y = entry_stats(l1, probs)
+    assert abs(y["trig"] - 4) < 1e-9 and abs(y["win"] - 0.5) < 1e-9
+    assert entry_stats({"entry": 1, "stop": 2, "target": 0}, probs) is None      # ancien format
+    notes = {"forecast": fc, "text": "[[entries]]\n[[alerts]]",
+             "entries": {"setups": [dict(s1b, verdict="ORANGE", score="8/9", name="Short sur un second LPSY",
+                                         zone=[45649, 46185], entry_why="sous le {Z}", body="[[fold.plain: Conditions]]\n- a\n[[/fold]]"),
+                                    dict(l1, verdict="VERT", name="Long au plancher", zone=[99, 100])]}}
+    kept, removed = split_setups(notes)
+    assert [k["id"] for k in kept] == ["S1b"] and [r[0]["id"] for r in removed] == ["L1"]
+    m = build_model("X/USDT", "1h", _df(), notes=notes)
+    h = m["text_html"]
+    assert 'class="ecmp"' in h and "<b>20 %</b>" in h and "<b>75 %</b>" in h and "+2,1 R" in h
+    assert 'id="anc-S1b"' in h and 'data-scref="D3"' in h and "chip c-ok" in h and "chip c-no" in h
+    assert "Retirées (déclenchement sous 5 %) : L1, long au plancher (4 %)" in h
+    assert '<details class="fold plain"><summary>Conditions</summary>' in h
+    assert [b["id"] for b in m["proj"]["entries"]["boxes"]] == ["S1b"]
+    assert "L1" not in m["text_html"].split("Retirées")[0].split('class="ecmp"')[1]

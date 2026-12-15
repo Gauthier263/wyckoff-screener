@@ -167,6 +167,8 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
                 return m.group(0)
             if r["type"] == "zone":
                 found.append(rid)
+            if r["type"] == "scenario":
+                return f'<button class="ref tx" data-scref="{html.escape(rid)}">{html.escape(rid)}</button>'
             # référence neutre et discrète (13/12) : texte souligné en pointillé, sans cadre ;
             # un niveau porte son prix à sa première mention dans la section, son nom ensuite
             label = r["chip"]
@@ -370,6 +372,10 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
     """Assemble les données sérialisées en JSON pour la page (fonction pure, hors-ligne).
     Heures en heure de Paris par défaut (CET l'hiver, CEST l'été)."""
     notes = notes or {}
+    kept, removed = split_setups(notes)                 # entrées sous 5 % de déclenchement : retirées (15/12)
+    if removed:
+        notes = {**notes, "entries": {**notes["entries"], "setups": kept,
+                                      "_removed": [st for st, _ in removed]}}
     if "vol_ma" not in df.columns:
         from .features import add_features
         df = add_features(df)
@@ -507,6 +513,11 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
     refs.update({z["id"]: dict(type="zone", color=z["color"],
                                chip=f'{z["id"]} {z["label"]}'.strip()) for z in zn_out})
     refs.update({e["id"]: dict(type="event", color=e["color"], chip=e["id"]) for e in ev_list})
+    # scénarios de la prospective : {D3} → bouton qui affiche ce trajet seul sur le graphe (15/12)
+    for sc in ((notes or {}).get("forecast") or {}).get("scenarios", []):
+        sid = str(sc.get("id", ""))
+        if sid and sid not in refs:
+            refs[sid] = dict(type="scenario", color="", chip=sid)
 
     bias = struct.bias if struct is not None and struct.events else "—"
     seq = " → ".join(e["name"] for e in ev_list) or "—"
@@ -527,7 +538,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
             '<div class="slot" data-slot="macro"></div>', macro_svg(notes.get("macro"))).replace(
             '<div class="slot" data-slot="phase"></div>', phase_svg(notes.get("phase"))).replace(
             '<div class="slot" data-slot="entries"></div>',
-            entries_slot(notes.get("entries"), df, {lv["id"]: lv for lv in lv_out})).replace(
+            entries_slot(notes.get("entries"), df, {lv["id"]: lv for lv in lv_out}, notes, refs)).replace(
             '<div class="slot" data-slot="forecast"></div>',
             forecast_svg(notes.get("forecast"), df, {lv["id"]: lv for lv in lv_out})).replace(
             '<div class="slot" data-slot="alerts"></div>',
@@ -736,7 +747,8 @@ def _projections(notes: dict, df: pd.DataFrame, last_t: int, step: int,
                               muted=sc.get("style") == "long", data=series(pts, last),
                               labels=sorted(labels, key=lambda l: l["time"])))
             horizon = max([horizon] + [int(round(float(p[0]))) for p in pts])
-        out["forecast"] = dict(paths=paths, back=int(fc.get("bars", 60)), fut=max(horizon, int(fc.get("fut", 0))),
+        out["forecast"] = dict(paths=paths, families=_families(fc),
+                               back=int(fc.get("bars", 60)), fut=max(horizon, int(fc.get("fut", 0))),
                                levels=[i for i in fc.get("extend", fc.get("levels", [])) if i in levels],
                                bands=fc.get("bands", []),
                                marks=[dict(time=tt(round(float(m["at"]))), label=m.get("label", ""))
@@ -752,7 +764,9 @@ def _projections(notes: dict, df: pd.DataFrame, last_t: int, step: int,
             # niveau clé qui fixe le stop (invalidation) et règle de marge en ATR
             kl = levels.get(st.get("stop_level", ""))
             rule = ""
-            if kl:
+            if st.get("stop_rule"):                 # règle libellée à la main (stop au-delà d'un autre repère)
+                rule = st["stop_rule"]
+            elif kl:
                 gap = abs(s_ - float(kl["price"]))
                 rule = (f'{kl["tag"]} {"+" if st["side"] == "short" else "−"} '
                         + (f'{gap / float(en["atr"]):.1f}'.replace(".", ",") + " ATR" if en.get("atr") else _sp(gap)))
@@ -909,16 +923,179 @@ def _mini_chart(df: pd.DataFrame, spec: dict, levels: dict[str, dict], extra: li
     return o, X, Y, nb, fut, last, R
 
 
-def entries_slot(entries: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> str:
-    """Ligne `[[entries]]` : par défaut, un simple bouton qui trace les entrées sur le graphe
-    principal (Gauthier, 13/12 : la figure de la section faisait doublon). `"figure": true` dans
-    `entries` remet la figure statique (`entries_svg`)."""
+MIN_TRIGGER_PCT = 5.0        # entrée retirée sous ce % de déclenchement (Gauthier, 15/12)
+
+
+def _pct(v) -> float:
+    """« 25 % » / 25 / "25" → 25.0 (0 si illisible)."""
+    m = re.search(r"-?\d+(?:[.,]\d+)?", str(v if v is not None else ""))
+    return float(m.group(0).replace(",", ".")) if m else 0.0
+
+
+def scenario_probs(forecast: dict | None) -> dict[str, float]:
+    """Probabilité totale (en %) de chaque scénario de la prospective, lue dans `prob`."""
+    return {str(sc.get("id", "")): _pct(sc.get("prob")) for sc in (forecast or {}).get("scenarios", [])}
+
+
+def entry_stats(st: dict, probs: dict[str, float]) -> dict | None:
+    """Probabilités d'une entrée calculées depuis sa matrice de scénarios (fiche validée le 15/12).
+
+    `st["scenarios"]` = {ID: "ok" | "stop" | "na" | [statut, part] | {"ok": part, "stop": part}} ;
+    `part` = fraction du scénario concernée (B à moitié : ["stop", 0.5]). Clé `autres` :
+    [statut, %] pour une masse hors des trajets dessinés (ex. test sec du SC dans D, 3 %).
+    Déclenchement = somme des parts ; réussite = part « ok » / déclenchement ;
+    espérance = réussite × R − (1 − réussite), R = |cible − entrée| / |stop − entrée|.
+    None si l'entrée n'a pas de matrice (ancien format)."""
+    m = st.get("scenarios")
+    if not isinstance(m, dict):
+        return None
+    ok = stop = 0.0
+    for k, v in m.items():
+        base = 1.0 if k == "autres" else probs.get(k, 0.0)
+        if isinstance(v, dict):
+            parts = [(a, float(b)) for a, b in v.items()]
+        elif isinstance(v, (list, tuple)):
+            parts = [(v[0], float(v[1]))]
+        else:
+            parts = [(v, 1.0 if k != "autres" else 0.0)]
+        for status, w in parts:
+            if status == "ok":
+                ok += base * w
+            elif status == "stop":
+                stop += base * w
+    trig = ok + stop
+    r = abs(float(st["target"]) - float(st["entry"])) / abs(float(st["stop"]) - float(st["entry"]))
+    win = ok / trig if trig else 0.0
+    return dict(trig=trig, win=win, ev=win * r - (1 - win), r=r)
+
+
+def split_setups(notes: dict) -> tuple[list[dict], list[tuple[dict, dict]]]:
+    """(entrées gardées, entrées retirées avec leurs stats) : une entrée à matrice de scénarios
+    dont le déclenchement calculé est sous `MIN_TRIGGER_PCT` est retirée de la page, du graphe et
+    du code d'alertes (15/12)."""
+    en = notes.get("entries") or {}
+    probs = scenario_probs(notes.get("forecast"))
+    kept, removed = [], []
+    for st in en.get("setups", []):
+        stt = entry_stats(st, probs)
+        if stt is not None and stt["trig"] < MIN_TRIGGER_PCT:
+            removed.append((st, stt))
+        else:
+            kept.append(st)
+    return kept, removed
+
+
+def _r_txt(x: float) -> str:
+    return f"{x:.2f}".replace(".", ",") + " R"
+
+
+def _ev_txt(x: float) -> str:
+    return ("+" if x >= 0 else "−") + f"{abs(x):.1f}".replace(".", ",") + " R"
+
+
+def _vclass(verdict: str) -> str:
+    v = str(verdict).upper()
+    return "v-ok" if v.startswith("VERT") else "v-amb" if v.startswith("ORANGE") else "v-no" if v.startswith("ROUGE") else "v-pend"
+
+
+def entry_cards(notes: dict, refs: dict[str, dict]) -> str:
+    """Fiches d'entrée standardisées (validées par Gauthier le 15/12) : tableau comparatif, puis une
+    fiche par entrée (bandeau de 7 chiffres, matrice des scénarios cliquable, niveau d'entrée / stop /
+    cible justifiés, gestion, onglets du `body`), shorts puis longs ; entrées retirées (< 5 %) nommées."""
+    en = notes.get("entries") or {}
+    probs = scenario_probs(notes.get("forecast"))
+    kept, removed = split_setups(notes)
+    removed += [(st, entry_stats(st, probs)) for st in en.get("_removed", [])]
+    rows = [(st, entry_stats(st, probs)) for st in kept]
+    if not rows or any(stt is None for _, stt in rows):
+        return ""
+    rows.sort(key=lambda q: q[0].get("side") != "short")            # shorts d'abord (14/12)
+    e = html.escape
+    o = ['<div class="efiche"><div class="scroll"><table class="ecmp"><thead><tr><th>Entrée</th><th>Prix</th>'
+         '<th>Stop</th><th>Cible</th><th>R</th><th>Verdict</th><th>Décl.</th><th>Réussite</th><th>Espérance</th>'
+         '</tr></thead><tbody>']
+    for st, x in rows:
+        o.append(f'<tr><td><button class="ref tx" data-eref="{e(st["id"])}"><b>{e(st["id"])}</b></button>'
+                 f'</td><td>{_sp(st["entry"])}</td><td>{_sp(st["stop"])}</td>'
+                 f'<td>{_sp(st["target"])}</td><td>{_r_txt(x["r"])}</td>'
+                 f'<td class="{_vclass(st.get("verdict", ""))}">{e(st.get("verdict", "").upper())}</td>'
+                 f'<td><b>{x["trig"]:.0f} %</b></td><td><b>{x["win"] * 100:.0f} %</b></td>'
+                 f'<td class="{"pos" if x["ev"] >= 0 else "neg"}">{_ev_txt(x["ev"])}</td></tr>')
+    o.append('</tbody></table></div>')
+    o.append('<p class="eleg">Scénarios : <span class="chip c-ok">réussit</span><span class="chip c-no">échoue (stop)</span>'
+             '<span class="chip c-na">ne déclenche pas</span> · déclenchement = somme des scénarios colorés ; '
+             'réussite = part verte ; espérance = réussite × R − échec. Appréciations, non mesurées.</p>')
+    group = None
+    for st, x in rows:
+        if st.get("side") != group:
+            group = st.get("side")
+            o.append(f'<div class="egrp">{"Shorts" if group == "short" else "Longs"}</div>')
+        risk, be, part = _risk_marks(st["side"], float(st["entry"]), float(st["stop"]))
+        m = st.get("scenarios", {})
+        chips = []
+        for sid, p in probs.items():
+            v = m.get(sid, "na")
+            if isinstance(v, dict):
+                cls = "c-mix"
+                extra = " · ".join(f'{"réussit" if a == "ok" else "stop"} {b * 100:.0f} %' for a, b in v.items())
+                extra = f" ({extra})"
+            else:
+                status, w = (v[0], float(v[1])) if isinstance(v, (list, tuple)) else (v, 1.0)
+                cls = {"ok": "c-ok", "stop": "c-no"}.get(status, "c-na")
+                extra = f" (× {w * 100:.0f} %)" if status in ("ok", "stop") and w < 1 else ""
+            chips.append(f'<button class="chip {cls}" data-scref="{e(sid)}">{e(sid)} {p:.0f} %{e(extra)}</button>')
+        if "autres" in m:
+            a = m["autres"]
+            chips.append(f'<span class="chip {"c-ok" if a[0] == "ok" else "c-no"}">hors trajets {float(a[1]):.0f} %</span>')
+        notes_sc = st.get("scen_notes") or {}
+        detail = (" ; ".join(f"<b>{e(k)}</b> : {e(v)}" for k, v in notes_sc.items()))
+        verd = " · ".join(x for x in (" ".join(y for y in (st.get("verdict", "").upper(), st.get("score", "")) if y),
+                                      st.get("why_red", "")) if x)
+        o.append(f'<div class="cell ecard"><div class="ch"><span class="anc" id="anc-{e(st["id"])}"></span>'
+                 f'{e(st["id"])} · {e(st.get("name", ""))}</div>'
+                 f'<span class="evd {_vclass(st.get("verdict", ""))}">{e(verd)}</span>'
+                 f'<div class="band"><div class="t"><span>Entrée</span><b>{_sp(st["entry"])}</b></div>'
+                 f'<div class="t"><span>Stop</span><b>{_sp(st["stop"])}</b></div>'
+                 f'<div class="t"><span>Cible</span><b>{_sp(st["target"])}</b></div>'
+                 f'<div class="t"><span>Gain / risque</span><b>{_r_txt(x["r"])}</b></div>'
+                 f'<div class="t hi"><span>Déclenchement</span><b>{x["trig"]:.0f} %</b></div>'
+                 f'<div class="t hi"><span>Réussite</span><b>{x["win"] * 100:.0f} %</b></div>'
+                 f'<div class="t hi"><span>Espérance</span><b class="{"pos" if x["ev"] >= 0 else "neg"}">{_ev_txt(x["ev"])}</b></div></div>'
+                 f'<div class="sc">{"".join(chips)}</div>'
+                 + (f'<p class="scd">{detail}</p>' if detail else "")
+                 + '<dl class="edl">'
+                 f'<dt>Niveau d\'entrée</dt><dd><b>{_sp(st["entry"])}</b> : {render_inline(st.get("entry_why", ""), refs)}</dd>'
+                 f'<dt>Stop</dt><dd><b>{_sp(st["stop"])}</b> : {render_inline(st.get("stop_why", ""), refs)}</dd>'
+                 f'<dt>Cible</dt><dd><b>{_sp(st["target"])}</b> : {render_inline(st.get("target_why", ""), refs)}</dd>'
+                 f'<dt>Gestion</dt><dd>point mort <b>{_sp(be)}</b> (+1 R) · partiel <b>{_sp(part)}</b> (+2 R)'
+                 + (f' · couper sur {render_inline(st["cut"], refs)}' if st.get("cut") else "") + '</dd></dl>'
+                 + (render_text(st["body"], refs) if st.get("body") else "") + '</div>')
+    if removed:
+        o.append('<p class="erem">Retirées (déclenchement sous 5 %) : '
+                 + " ; ".join(f'{e(st["id"])}, {e(st.get("name", "")[:1].lower() + st.get("name", "")[1:])} ({x["trig"]:.0f} %)' for st, x in removed)
+                 + ".</p>")
+    o.append('</div>')
+    return "".join(o)
+
+
+def render_inline(s: str, refs: dict[str, dict]) -> str:
+    """Une ligne de texte des notes (gras, références) sans paragraphe englobant."""
+    h = render_text(s, refs)
+    return re.sub(r"^<p>(.*)</p>$", r"\1", h.strip(), flags=re.S)
+
+
+def entries_slot(entries: dict | None, df: pd.DataFrame, levels: dict[str, dict],
+                 notes: dict | None = None, refs: dict | None = None) -> str:
+    """Ligne `[[entries]]` : bouton qui trace les entrées sur le graphe principal (13/12), puis, si
+    les entrées ont une matrice de scénarios, les fiches standardisées (`entry_cards`, 15/12).
+    `"figure": true` dans `entries` remet la figure statique (`entries_svg`)."""
     if not entries or not entries.get("setups"):
         return ""
     if entries.get("figure"):
         return entries_svg(entries, df, levels)
-    return ('<div class="entriesfig"><button class="bigbtn" data-mode="entries">'
-            'Afficher les entrées sur le graphe principal</button></div>')
+    btn = ('<div class="entriesfig"><button class="bigbtn" data-mode="entries">'
+           'Afficher les entrées sur le graphe principal</button></div>')
+    return btn + (entry_cards(notes, refs or {}) if notes else "")
 
 
 def entries_svg(entries: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> str:
@@ -977,6 +1154,18 @@ def entries_svg(entries: dict | None, df: pd.DataFrame, levels: dict[str, dict])
             + '<button class="bigbtn" data-mode="entries">Voir en grand sur le graphe principal</button></figure>')
 
 
+def _families(fc) -> list[dict]:
+    """Familles de scénarios (même 1re lettre : D1, D2… → D), dans l'ordre d'apparition, avec
+    leur libellé (`forecast.families` = {"D": "D 70 % redistrib."}, à défaut la lettre). Seules
+    les familles d'au moins deux scénarios ont un bouton propre (15/12)."""
+    fams: dict[str, list[str]] = {}
+    for sc in fc.get("scenarios", []):
+        sid = str(sc.get("id", ""))
+        fams.setdefault(sid[:1], []).append(sid)
+    names = fc.get("families", {}) or {}
+    return [dict(id=f, name=names.get(f, f), members=m) for f, m in fams.items() if len(m) > 1]
+
+
 def forecast_svg(fc: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> str:
     """Graphe de prospective Wyckoff (ligne `[[forecast]]`, section « Prospective »).
 
@@ -1000,8 +1189,8 @@ def forecast_svg(fc: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> 
                  f'<text x="{x + 2:.1f}" y="40" class="eax">{html.escape(m.get("label", ""))}</text>')
     # affiché par défaut : la famille du premier scénario (même lettre : D1, D2…), les autres
     # via la légende (13/12)
-    fam = str(sc[0].get("id", ""))[:1]
-    shown = [str(s.get("id", ""))[:1] == fam for s in sc]
+    # à l'ouverture : le premier scénario seul (D1 ; Gauthier, 15/12) ; les autres via la légende
+    shown = [i == 0 for i in range(len(sc))]
     for i, s in enumerate(sc):
         pts = [(X(nb - 1), Y(last))] + [(X(nb - 1 + float(p[0])), Y(float(p[1]))) for p in s["points"]]
         o.append(f'<g class="fsc{"" if shown[i] else " off"}" data-id="{html.escape(s.get("id", ""))}">'
@@ -1020,11 +1209,20 @@ def forecast_svg(fc: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> 
     o.append(f'<text x="{X(nb - 1) - 4:.1f}" y="{Y(last) - 6:.1f}" class="elast" text-anchor="end">{_sp(last)}</text>')
     o.append("</svg>")
     cap = fc.get("caption")
-    # légende : un bouton par scénario ; seule la famille du premier est affichée par défaut
-    leg = "".join(f'<button data-fsc="{html.escape(s.get("id", ""))}"'
-                  f'{"" if shown[i] else " class=\"off\""} aria-pressed="{str(shown[i]).lower()}">'
-                  f'{html.escape(s.get("legend") or " ".join(x for x in (s.get("id", ""), s.get("label", ""), s.get("prob", "")) if x))}</button>'
-                  for i, s in enumerate(sc))
+    # légende au-dessus du graphe : un bouton par famille (D, A…) puis par scénario ; un clic
+    # n'affiche que ce scénario (ou cette famille). Par défaut : la famille du premier (15/12).
+    fams = {f["id"]: f for f in _families(fc)}
+    first_sel = str(sc[0].get("id", ""))
+    leg, seen_f = [], set()
+    for s in sc:
+        sid = str(s.get("id", "")); f = sid[:1]
+        if f in fams and f not in seen_f:
+            seen_f.add(f)
+            leg.append(f'<button class="ffam{" on" if first_sel == "fam:" + f else ""}" data-ffam="{html.escape(f)}" '
+                       f'data-members="{html.escape(" ".join(fams[f]["members"]))}">{html.escape(fams[f]["name"])}</button>')
+        leg.append(f'<button data-fsc="{html.escape(sid)}"{" class=\"on\"" if first_sel == sid else ""}>'
+                   f'{html.escape(s.get("legend") or " ".join(x for x in (sid, s.get("label", ""), s.get("prob", "")) if x))}</button>')
+    leg = "".join(leg)
     return (f'<figure class="macrofig forecastfig"><div class="fclegend">{leg}</div>{"".join(o)}'
             + (f"<figcaption>{html.escape(cap)}</figcaption>" if cap else "")
             + '<button class="bigbtn" data-mode="forecast">Voir en grand sur le graphe principal</button></figure>')
@@ -1124,7 +1322,8 @@ header button:focus-visible,#nav button:focus-visible,.ref:focus-visible{outline
 #legend{position:absolute;left:10px;top:6px;z-index:4;font-size:12px;color:var(--muted);
   pointer-events:none;font-variant-numeric:tabular-nums}
 #legend b{color:var(--text);font-weight:600}
-#sclegend{position:absolute;left:10px;top:26px;z-index:5;display:flex;flex-wrap:wrap;gap:4px}
+#sclegend{display:flex;flex-wrap:wrap;gap:4px;padding:4px 14px 6px;border-bottom:1px solid var(--border)}
+#sclegend button.fam{font-weight:600}
 #sclegend button{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:2px 8px;font-size:12px;cursor:pointer}
 #sclegend button.off{opacity:.45;text-decoration:line-through}
 #sclegend button.on{background:var(--hl);border-color:var(--muted)}
@@ -1223,6 +1422,8 @@ svg.forecast g.fsc.off{display:none}
 .fclegend{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 4px}
 .fclegend button{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:2px 8px;font-size:12px;cursor:pointer}
 .fclegend button.off{opacity:.45;text-decoration:line-through}
+.fclegend button.on{background:var(--hl);border-color:var(--muted)}
+.fclegend button.ffam{font-weight:600}
 svg.forecast .f-solid{stroke-dasharray:none} svg.forecast .f-dash{stroke-dasharray:6 4}
 svg.forecast .f-dot{stroke-dasharray:1.5 3} svg.forecast .f-long{stroke-dasharray:12 4 2 4;stroke:var(--muted)}
 svg.forecast .fdot{fill:var(--text)}
@@ -1251,6 +1452,28 @@ details.fold[open]>.foldbody{border-left:2px solid var(--border);padding-left:10
 details.fold .foldbody{padding:0 0 6px}
 details.fold.plain{border:none;background:transparent;padding:0;margin:2px 0 4px}
 .vspace{height:14px}
+/* fiches d'entrée standardisées (15/12) */
+.efiche{margin:6px 0}
+.ecmp{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:12px}
+.ecmp th,.ecmp td{padding:5px 4px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
+.ecmp th{color:var(--muted);font-weight:500}.ecmp th:first-child,.ecmp td:first-child{text-align:left}
+.pos{color:var(--up);font-weight:600}.neg{color:var(--down);font-weight:600}
+.eleg{color:var(--muted);font-size:12px;margin:8px 0}
+.egrp{font-weight:650;margin:14px 0 2px}
+.ecard .evd{margin-left:8px;font-size:12.5px}
+.band{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1px;background:var(--border);border:1px solid var(--border);border-radius:7px;overflow:hidden;margin:6px 0}
+.band .t{background:var(--bg);padding:5px 7px;grid-column:span 3}.band .t.hi{grid-column:span 4}.band .t span{display:block;color:var(--muted);font-size:11px}
+.band .t b{font-size:14.5px;font-variant-numeric:tabular-nums}.band .t.hi{background:var(--panel)}
+.sc{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 2px}
+.chip{border:0;border-radius:5px;padding:2px 7px;font:inherit;font-size:11.5px;font-variant-numeric:tabular-nums;cursor:pointer}
+.c-ok{background:rgba(38,166,154,.15);color:#1f7a4f}.c-no{background:rgba(239,83,80,.13);color:#b3261e}
+.c-na{background:var(--panel);color:var(--muted);border:1px solid var(--border)}.c-mix{background:rgba(183,121,31,.15);color:#8a5a12}
+:root[data-theme="dark"] .c-ok{color:#6fd3a5}:root[data-theme="dark"] .c-no{color:#ff8a80}:root[data-theme="dark"] .c-mix{color:#f0b45a}
+.scd{color:var(--muted);font-size:12px;margin:2px 0 4px}
+.edl{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:3px 10px;margin:6px 0}
+.edl dt{color:var(--muted)}.edl dd{margin:0}
+.erem{color:var(--muted);font-size:12px;margin:12px 0 4px}
+
 /* cellules : un modèle unique pour scénarios, entrées, figures, alertes (13/12) */
 /* blocs de scénario / d'entrée : pleine largeur, séparés par un filet ; titre encadré cliquable (13/12) */
 .cell,details.fcell{border-top:1px solid var(--border);padding:8px 0 2px;margin:6px 0 4px}
@@ -1311,7 +1534,8 @@ td.why details.evd>summary{color:var(--muted)}
         <button id="theme" title="Thème clair / sombre">◐</button>
       </div>
     </header>
-    <div id="chartwrap"><div id="chart"></div><canvas id="overlay"></canvas><div id="legend"></div><div id="sclegend" hidden></div></div>
+    <div id="sclegend" hidden></div>
+    <div id="chartwrap"><div id="chart"></div><canvas id="overlay"></canvas><div id="legend"></div></div>
   </div>
   <aside>
     <nav id="nav"></nav>
@@ -1557,18 +1781,27 @@ function setMode(m) {
   } else initialView();
   syncProjBtns(); drawScLegend(); requestAnimationFrame(drawOverlay);
 }
-// Légende des trajets : un bouton par scénario / entrée pour le masquer ou l'afficher.
-// Entrées : un clic n'affiche que cette entrée (les autres disparaissent).
-// Scénarios : seul le premier est affiché à l'ouverture ; un clic masque / affiche un scénario. Dans les deux cas, le texte défile jusqu'au
-// paragraphe qui l'explique (ancre {#ID} dans les notes).
+// Légende des trajets, au-dessus du graphe (15/12) : un bouton par scénario / entrée.
+// Sélection unique : un clic n'affiche que cette entrée, ce scénario ou cette famille (bouton D, A…) ;
+// à l'ouverture, la famille du premier scénario. Le texte défile jusqu'au paragraphe qui l'explique
+// (ancre {#ID} dans les notes).
 let solo = null;
 function drawScLegend() {
   const box = $('#sclegend'), P = mode && D.proj && D.proj[mode];
   if (!P) { box.hidden = true; box.innerHTML = ''; return; }
   box.hidden = false;
-  const btn = p => `<button data-sc="${esc(p.id)}" class="${mode !== 'entries' && hiddenIds.has(p.id) ? 'off' : ''}${solo === p.id ? ' on' : ''}"
+  const btn = p => `<button data-sc="${esc(p.id)}" class="${solo === p.id ? 'on' : ''}"
     aria-pressed="${!hiddenIds.has(p.id)}">${esc(p.name || p.id)}</button>`;
-  box.innerHTML = P.paths.map(btn).join('');
+  if (mode !== 'forecast') { box.innerHTML = P.paths.map(btn).join(''); return; }
+  // scénarios : bouton de famille (D, A…) devant ses membres ; sélection unique (15/12)
+  const fams = P.families || [], done = new Set(); let h = '';
+  for (const p of P.paths) {
+    const f = fams.find(q => q.members.includes(p.id));
+    if (f && !done.has(f.id)) { done.add(f.id);
+      h += `<button class="fam${solo === 'fam:' + f.id ? ' on' : ''}" data-fam="${esc(f.id)}">${esc(f.name)}</button>`; }
+    h += btn(p);
+  }
+  box.innerHTML = h;
 }
 function showOnly(id) {            // entrées : une seule affichée à la fois
   solo = id; hiddenIds.clear();
@@ -1600,15 +1833,28 @@ function goSection(fig) {          // titre de la section qui contient la figure
   while (n && n.tagName !== 'H3') n = n.previousElementSibling;
   if (n) { openFolds(n); scrollToEl(n); }
 }
-$('#sclegend').addEventListener('click', ev => { const b = ev.target.closest('button[data-sc]'); if (!b) return;
-  const id = b.dataset.sc, P = D.proj[mode];
-  if (mode === 'entries') {
-    showOnly(id); goAnchor(id);
-  } else {
-    if (hiddenIds.has(id)) hiddenIds.delete(id); else hiddenIds.add(id);
-    applyHidden(); if (!hiddenIds.has(id)) goAnchor(id);
-  }
+function fcShow(ids, sel) {        // scénarios : n'affiche que `ids` ; `sel` = bouton sélectionné
+  solo = sel; hiddenIds.clear();
+  (D.proj.forecast.paths || []).forEach(p => { if (!ids.includes(p.id)) hiddenIds.add(p.id); });
+  applyHidden();
+}
+$('#sclegend').addEventListener('click', ev => {
+  const fb = ev.target.closest('button[data-fam]');
+  if (fb) { const f = (D.proj.forecast.families || []).find(q => q.id === fb.dataset.fam);
+    if (f) { fcShow(f.members, 'fam:' + f.id); goAnchor(f.id); } return; }
+  const b = ev.target.closest('button[data-sc]'); if (!b) return;
+  const id = b.dataset.sc;
+  if (mode === 'entries') showOnly(id); else fcShow([id], id);
+  goAnchor(id);
 });
+// Clic sur une référence de scénario ({D3}) : ce trajet seul sur le graphe, sans défilement (15/12).
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-scref]'); if (!b || !D.proj || !D.proj.forecast) return;
+  if (mode !== 'forecast') { solo = null; hiddenIds.clear(); setMode('forecast'); }
+  fcShow([b.dataset.scref], b.dataset.scref); });
+// Tableau comparatif des entrées : clic sur l'identifiant → sa fiche et l'entrée seule sur le graphe (15/12).
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-eref]'); if (!b || !D.proj || !D.proj.entries) return;
+  if (mode !== 'entries') { solo = null; hiddenIds.clear(); setMode('entries'); }
+  showOnly(b.dataset.eref); goAnchor(b.dataset.eref); });
 // Clic sur le titre d'un scénario ou d'une entrée dans le texte : il s'affiche sur le graphe (13/12).
 // Scénario : seul ce trajet (ou sa famille : D → D1 + D2) ; entrée : seule cette entrée.
 document.addEventListener('click', ev => {
@@ -1619,25 +1865,27 @@ document.addEventListener('click', ev => {
   const hit = paths.filter(q => q.id === id || (id.length === 1 && String(q.id).charAt(0) === id && String(q.id).length > 1));
   if (hit.length) {
     if (mode !== 'forecast') { solo = null; hiddenIds.clear(); setMode('forecast'); }
-    paths.forEach(q => { if (hit.includes(q)) hiddenIds.delete(q.id); else hiddenIds.add(q.id); });
-    applyHidden(); return;
+    fcShow(hit.map(q => q.id), hit.length > 1 ? 'fam:' + id : hit[0].id); return;
   }
   if (((P.entries && P.entries.boxes) || []).some(b => b.id === id)) {
     if (mode !== 'entries') { solo = null; hiddenIds.clear(); setMode('entries'); }
     showOnly(id);
   }
 });
-function fcFirstOnly() {           // scénarios : seule la famille du premier (D1, D2…) à l'ouverture
-  const ps = D.proj.forecast.paths || [], fam = ps.length ? String(ps[0].id).charAt(0) : '';
-  ps.forEach(p => { if (String(p.id).charAt(0) !== fam) hiddenIds.add(p.id); }); applyHidden();
+function fcFirstOnly() {           // scénarios : le premier seul (D1) à l'ouverture (15/12)
+  const ps = D.proj.forecast.paths || [];             // à l'ouverture : le premier scénario seul (15/12)
+  if (ps.length) fcShow([ps[0].id], ps[0].id);
 }
 $('#fcbtn').onclick = () => { solo = null; hiddenIds.clear(); setMode('forecast');
   if (mode) { fcFirstOnly(); goSection('figure.forecastfig'); } };
 // Légende du graphe de la section 5 : masquer / afficher chaque scénario.
-document.addEventListener('click', ev => { const b = ev.target.closest('.fclegend button[data-fsc]'); if (!b) return;
-  const fig = b.closest('figure'), g = fig && fig.querySelector(`g.fsc[data-id="${b.dataset.fsc}"]`); if (!g) return;
-  const shown = !g.classList.toggle('off'); b.classList.toggle('off', !shown); b.setAttribute('aria-pressed', String(shown));
-  if (shown) goAnchor(b.dataset.fsc);
+// Sélection unique : un scénario (ou une famille) affiché, les autres masqués (15/12).
+document.addEventListener('click', ev => { const b = ev.target.closest('.fclegend button'); if (!b) return;
+  const fig = b.closest('figure'); if (!fig) return;
+  const ids = b.dataset.ffam ? b.dataset.members.split(' ') : [b.dataset.fsc];
+  fig.querySelectorAll('g.fsc').forEach(g => g.classList.toggle('off', !ids.includes(g.dataset.id)));
+  fig.querySelectorAll('.fclegend button').forEach(x => x.classList.toggle('on', x === b));
+  goAnchor(b.dataset.ffam || b.dataset.fsc);
 });
 $('#enbtn').onclick = () => { solo = null; hiddenIds.clear(); setMode('entries');
   if (mode) { const first = (D.proj.entries.boxes[0] || {}).id; if (first) showOnly(first); if (!first || !goAnchor(first)) goSection('.entriesfig'); } };

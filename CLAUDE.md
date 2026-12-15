@@ -513,7 +513,7 @@ sans mémo théorie. Procédure :
      durée de Phase B (2×, 3×, 4× la Phase A, heuristique classique non mesurée) ; horizon ≈ 60
      bougies. Sous le graphe : une puce par scénario (déroulé daté en heure de Paris, seuils
      vol× / OI attendus à chaque étape, objectif), puis « Ce qui départagera ». Hypothèses, pas
-     prévisions : le dire. **Traits fins** ; **seule la famille du premier scénario (le principal, ex. D1 + D2) est affichée par défaut**, les autres via la légende (figure de la section et graphe principal, 13/12). **Noms des scénarios** (Gauthier, 13/12) : **D** = distribution / redistribution, **A** = accumulation, **B** = Phase B prolongée ; un chiffre pour les **sous-scénarios** d'un même scénario (ex. D1 = redistribution par le bas, depuis le test en cours ; D2 = par le haut, après un UTAD dans la zone de la borne haute), quand le lieu du piège n'est pas tranché. **Rédaction** (13/12) : une puce pour le **scénario principal** (cadre commun, étapes, cibles, confirmation, probabilité en %) puis, en sous-puces, la **déclinaison de chaque sous-scénario** avec sa **part de la probabilité du scénario** en fraction (« 2/3 de D », ≈ % total entre parenthèses) et **pourquoi il est plus ou moins probable** ; sous-scénario le plus probable en premier. **Pas de paragraphe d'introduction** en tête des sections 5 et 6 (noms, nombre de trajets, « hypothèses, pas prévisions », mode d'emploi des boutons : retirés le 13/12) ; la section 5 commence par le timing, la section 6 par le garde-fou. **Prendre du recul à chaque mise à jour** : réévaluer probabilités et ordre sur les données les plus récentes (bougie close), et dire ce qui a changé. **Légende des scénarios courte** (`legend` par scénario, 13/12) : « D2 45 % · 2/3 haut », « D1 45 % · 1/3 bas », « B 35 % Phase B prolong. », « A 20 % Accu. ». **Trois scénarios** (sous-scénarios compris dans la probabilité de leur scénario), chacun avec une **probabilité** (`prob`, ex.
+     prévisions : le dire. **Traits fins** ; **à l'ouverture, seul le premier scénario (D1) est affiché** (Gauthier, 15/12), les autres via la légende (figure de la section et graphe principal). **Noms des scénarios** (Gauthier, 13/12) : **D** = distribution / redistribution, **A** = accumulation, **B** = Phase B prolongée ; un chiffre pour les **sous-scénarios** d'un même scénario (ex. D1 = redistribution par le bas, depuis le test en cours ; D2 = par le haut, après un UTAD dans la zone de la borne haute), quand le lieu du piège n'est pas tranché. **Rédaction** (13/12) : une puce pour le **scénario principal** (cadre commun, étapes, cibles, confirmation, probabilité en %) puis, en sous-puces, la **déclinaison de chaque sous-scénario** avec sa **part de la probabilité du scénario** en fraction (« 2/3 de D », ≈ % total entre parenthèses) et **pourquoi il est plus ou moins probable** ; sous-scénario le plus probable en premier. **Depuis le 15/12** (Gauthier) : sous-probabilités **en %** (probabilité totale, puis part du scénario en % : « D3, 15 % (21 % de D) »), **jamais en fraction** ; **décliner en autant de sous-scénarios que nécessaire selon le tracé des premières bougies** (hauteur du prochain rebond / back-up, profondeur du test), car c'est là que se décide le sort des positions ; chaque sous-scénario est **daté bougie par bougie sur les deux premiers jours** et dit **ce qu'il fait à chaque entrée** (« Positions : S1b se déclenche, son stop tient ; L2 saute ») ; une référence `{D3}` dans le texte affiche ce trajet seul sur le graphe. **Pas de paragraphe d'introduction** en tête des sections 5 et 6 (noms, nombre de trajets, « hypothèses, pas prévisions », mode d'emploi des boutons : retirés le 13/12) ; la section 5 commence par le timing, la section 6 par le garde-fou. **Prendre du recul à chaque mise à jour** : réévaluer probabilités et ordre sur les données les plus récentes (bougie close), et dire ce qui a changé. **Légende des scénarios courte** (`legend` par scénario, 13/12 ; % depuis le 15/12) : « D1 25 % cassure directe », « D3 15 % LPSY zone », « B 10 % Phase B prolong. » ; libellé des familles dans `forecast.families` (« D 70 % redistrib. »). **Légende au-dessus du graphe, sélection unique** (15/12) : un clic sur un scénario n'affiche que lui, un bouton de famille (D, A) affiche la famille ; à l'ouverture, D1 seul. **Trois scénarios** (sous-scénarios compris dans la probabilité de leur scénario), chacun avec une **probabilité** (`prob`, ex.
      « 45 % » ; appréciation, non mesurée — le dire), affichée au bout de sa flèche et dans sa
      puce. **Horizon long : ~120 bougies** (20 jours en 4h), repères 2×, 3×, 4×, 6× la Phase A.
    - **Voir en grand** (11/12) : les trajets des sections 5 et 6 (prospective, entrées) se tracent aussi sur le
@@ -522,8 +522,8 @@ sans mémo théorie. Procédure :
      timing dessinés en surimpression. **Zones M masquées par défaut** sur le graphe principal
      (bouton « Afficher zones M »). En vue « Scénarios » / « Entrées » (12/12) : les **niveaux
      décisifs** des trajets (`levels` de la section, ou `extend`) et les bandes sont **prolongés**
-     dans la zone future ; une **légende cliquable masque / affiche chaque scénario** (et chaque
-     entrée). Boîtes d'entrée sur le graphe principal (12/12) : pas de prix d'entrée, ni point
+     dans la zone future ; une **légende cliquable, au-dessus du graphe, affiche un seul scénario** (ou sa famille)
+     et une seule entrée (15/12). Boîtes d'entrée sur le graphe principal (12/12) : pas de prix d'entrée, ni point
      mort ni partiel ; **légendes ancrées à la boîte, juste à droite de son bord droit**, à la hauteur de chaque niveau (colonne vide laissée après les boîtes) : sur la ligne d'entrée le **nom de l'entrée**
      (`name`, ex. « Short sur un retest de la zone de l'UT ») + note et multiple R ; sur le stop
      sa seule règle (« UT + 0,5 ATR », sans le mot « stop » ; `atr` de la section) ; sur la cible
@@ -541,7 +541,12 @@ sans mémo théorie. Procédure :
 2. Générer : `python -m screener.interactive --symbol BTC/USDT --timeframe 2h --no-detect
    --notes notes.json --out <scratchpad>/page.html` (ΔOI coin par événement calculé auto,
    CLV/vol×/spread lus sur la barre, théorie depuis `Thresholds`).
-3. **Publier en Artifact** (lien claude.ai) et livrer aussi `memo_theorie.html` (SendUserFile).
+3. **Archiver les notes** (Gauthier, 14/12) : copier le `notes.json` de chaque analyse dans
+   `analyses/<actif>_<tf>/AAAA-MM-JJ_HHMM.json` (heure de Paris des données, ex.
+   `analyses/btc_4h/2026-12-14_1050.json`), une correction de la même analyse écrasant son fichier,
+   puis **commit + push en même temps que la publication de la page** (dépôt public : rien de
+   personnel ni de secret dans les notes).
+   **Publier en Artifact** (lien claude.ai) et livrer aussi `memo_theorie.html` (SendUserFile).
    Le PNG n'est pas requis (le graphe interactif le remplace). Dans le fil, répondre court :
    le lien de la page + 2-3 lignes (biais, signal attendu) + le mémo joint ; le détail est
    dans la page. Une analyse suivante = **nouvelle page** (nouveau fichier) ; une correction
@@ -614,6 +619,29 @@ Règles du tableau :
   scénarios dont le trajet déclenche l'entrée ; part de ceux où elle réussit), non mesurées : le dire.
   Dans la page, une ligne « Probabilités » sous chaque entrée, et le détail par scénario dans l'onglet
   « pourquoi ».
+- **Règles des entrées** (Gauthier, 15/12) :
+  - **retirer toute entrée dont la probabilité de déclenchement est sous 5 %**, en la nommant avec son % dans
+    la phrase d'ouverture de la section (le seuil est strict : 5 % reste) ;
+  - **expliquer comment et pourquoi le niveau d'entrée est fixé** (quel niveau, quelle bougie, pourquoi pas plus
+    haut ni plus bas), ainsi que le stop et la cible : onglet « Sx — niveau d'entrée, stop, cible » ;
+  - **dire clairement les scénarios compatibles** : onglet « Sx — scénarios compatibles » avec trois lignes
+    (déclenche et réussit / déclenche et échoue / ne déclenche pas), chaque sous-scénario avec son %, puis le
+    calcul (déclenchement = somme ; réussite = part qui réussit ; espérance = réussite × R − échec).
+  - **Fiche d'entrée standardisée — VALIDÉE le 15/12, format par défaut** (`interactive.entry_cards`, rendu
+    par `[[entries]]`) : tableau comparatif (entrée, prix, stop, cible, R, verdict, déclenchement, réussite,
+    espérance), puis une fiche par entrée, shorts puis longs : bandeau de 7 chiffres, **matrice des
+    scénarios** en pastilles cliquables (vert réussit, rouge stop, gris ne déclenche pas), détail par
+    scénario, niveau d'entrée / stop / cible justifiés, gestion (point mort, partiel, couper sur…), puis les
+    onglets du `body`. Données par entrée dans les notes : `scenarios` ({ID: "ok" | "stop" | [statut, part]
+    | {"ok": part, "stop": part}}, `autres`: [statut, %] hors trajets), `scen_notes`, `entry_why`,
+    `stop_why`, `target_why`, `cut`, `why_red`, `body` (onglets « pourquoi » et « conditions »).
+    **Probabilités calculées par la page** depuis les `prob` des scénarios (jamais recopiées à la main) ;
+    **une entrée sous 5 % est retirée automatiquement** (page, graphe, code d'alertes) et nommée en bas des
+    fiches. Garder les entrées retirées dans les notes, avec leur matrice : elles reviennent seules si un
+    scénario qui les déclenche monte.
+  - Fiche de scénarios standardisée (maquette du 15/12 : barre des probabilités, matrice scénarios ×
+    positions, mini-graphes…) : **refusée par Gauthier le 15/12, mise de côté**. La section 4 garde son
+    format texte (puces datées, sous-scénarios en %, effet sur les positions).
 - **Deux familles d'entrées** (14/12) : les entrées de **borne** (sûres : S1, L1…) et les entrées
   **stratégiques** qui suivent le schéma Wyckoff du scénario principal et s'activent après un
   événement de confirmation (short sur le **LPSY après un SOW**, long sur le **LPS après un SOS**,
