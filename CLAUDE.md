@@ -639,9 +639,9 @@ Règles du tableau :
     **une entrée sous 5 % est retirée automatiquement** (page, graphe, code d'alertes) et nommée en bas des
     fiches. Garder les entrées retirées dans les notes, avec leur matrice : elles reviennent seules si un
     scénario qui les déclenche monte.
-  - Fiche de scénarios standardisée (barre des probabilités, frise du timing, matrice scénarios × positions,
-    mini-graphe des deux premiers jours, déroulé daté calculé, arbre « ce qui départagera ») : maquette du
-    15/12, **en attente de validation** — ne pas l'appliquer sans accord.
+  - Fiche de scénarios standardisée (maquette du 15/12 : barre des probabilités, matrice scénarios ×
+    positions, mini-graphes…) : **refusée par Gauthier le 15/12, mise de côté**. La section 4 garde son
+    format texte (puces datées, sous-scénarios en %, effet sur les positions).
 - **Deux familles d'entrées** (14/12) : les entrées de **borne** (sûres : S1, L1…) et les entrées
   **stratégiques** qui suivent le schéma Wyckoff du scénario principal et s'activent après un
   événement de confirmation (short sur le **LPSY après un SOW**, long sur le **LPS après un SOS**,

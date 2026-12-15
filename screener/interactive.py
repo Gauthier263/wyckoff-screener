@@ -1072,7 +1072,7 @@ def entry_cards(notes: dict, refs: dict[str, dict]) -> str:
                  + (render_text(st["body"], refs) if st.get("body") else "") + '</div>')
     if removed:
         o.append('<p class="erem">Retirées (déclenchement sous 5 %) : '
-                 + " ; ".join(f'{e(st["id"])}, {e(st.get("name", "").lower())} ({x["trig"]:.0f} %)' for st, x in removed)
+                 + " ; ".join(f'{e(st["id"])}, {e(st.get("name", "")[:1].lower() + st.get("name", "")[1:])} ({x["trig"]:.0f} %)' for st, x in removed)
                  + ".</p>")
     o.append('</div>')
     return "".join(o)
