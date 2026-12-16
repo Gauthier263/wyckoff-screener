@@ -658,6 +658,12 @@ Règles du tableau :
     onglets du `body`. Données par entrée dans les notes : `scenarios` ({ID: "ok" | "stop" | [statut, part]
     | {"ok": part, "stop": part}}, `autres`: [statut, %] hors trajets), `scen_notes`, `entry_why`,
     `stop_why`, `target_why`, `cut`, `why_red`, `body` (onglets « pourquoi » et « conditions »).
+    **Issue lue sur les trajets** (Gauthier, 16/12) : statut **« auto »** (ou `"scenarios": "auto"`) = la page lit
+    l'issue sur chaque trajet (`resolve_auto`) : **cible touchée avant le stop = réussite, la position est soldée même
+    si le prix revient ensuite** ; stop d'abord = échec ; jamais atteinte = non déclenchée. Utiliser « auto » par défaut ;
+    n'écrire un statut à la main que pour une condition que le trajet ne voit pas (volume sec, spring repris), sinon la
+    fiche contredit le graphe. **Erreur à ne plus refaire** : L2 le 16/12 marquée « stop » sur D1 et D3 alors que ces
+    trajets touchaient sa cible avant de redescendre.
     **Probabilités calculées par la page** depuis les `prob` des scénarios (jamais recopiées à la main) ;
     **une entrée sous 5 % est retirée automatiquement** (page, graphe, code d'alertes) et nommée en bas des
     fiches. Garder les entrées retirées dans les notes, avec leur matrice : elles reviennent seules si un

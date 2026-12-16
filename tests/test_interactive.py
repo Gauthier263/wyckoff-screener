@@ -497,3 +497,22 @@ def test_prob_track_recap_follows_tracks_across_renames(tmp_path):
     assert "- D1 (troisième test sec de la zone) — → 42 → 53" in t        # sachant D : 22/52, 25/47
     assert "- D2 (cassure directe du creux 44 127) — → 58 → 47" in t
     assert "abandonné (redistribution par le bas)" in t and "accumulation)" not in t and "Δ" not in t
+
+
+def test_resolve_auto_reads_outcome_on_path():
+    """Matrice « auto » (16/12) : cible touchée avant le stop = réussite, même si le prix revient
+    ensuite sous le stop (position soldée) ; statuts écrits à la main prioritaires."""
+    from screener.interactive import resolve_auto, entry_stats, scenario_probs
+    fc = {"scenarios": [{"id": "D1", "prob": "50 %", "points": [[3, 104.0], [8, 90.0]]},     # monte à la cible puis chute
+                        {"id": "D2", "prob": "30 %", "points": [[3, 95.0], [6, 92.0]]},      # chute au stop
+                        {"id": "B", "prob": "20 %", "points": [[3, 101.0], [6, 102.0]]}]}    # ni l'un ni l'autre
+    st = {"id": "L2", "side": "long", "entry": 100.0, "stop": 97.0, "target": 103.0,
+          "scenarios": {"D1": "auto", "D2": "auto", "B": "na"}}
+    n = resolve_auto({"forecast": fc, "entries": {"setups": [st]}}, 100.0, lambda k: f"k{k}")
+    m = n["entries"]["setups"][0]["scenarios"]
+    assert m == {"D1": "ok", "D2": "stop", "B": "na"}
+    assert "cible atteinte" in n["entries"]["setups"][0]["scen_notes"]["D1"]
+    x = entry_stats(n["entries"]["setups"][0], scenario_probs(fc))
+    assert x["trig"] == 80 and abs(x["win"] - 50 / 80) < 1e-9
+    n2 = resolve_auto({"forecast": fc, "entries": {"setups": [dict(st, scenarios="auto")]}}, 100.0)
+    assert n2["entries"]["setups"][0]["scenarios"]["B"] == "stop"        # ouverte à l'horizon : prudence

@@ -785,20 +785,8 @@
     "stop_why": "même invalidation que S1b (au-dessus de 46 880). Risque 2 910 points (2,2 ATR 8h).",
     "target_why": "low du SC.",
     "cut": "clôture 4h au-dessus de 46 185",
-    "scenarios": {
-     "D1": "ok",
-     "D2": "ok",
-     "D3": "stop",
-     "A1": "ok",
-     "A2": "stop",
-     "B": "stop"
-    },
-    "scen_notes": {
-     "D1": "0,59 R contre elle au pire (45 950)",
-     "A1": "le SC est touché avant le spring",
-     "D3": "stop balayé avant la baisse",
-     "A2": "la descente cale à 42 300, puis le SOS remonte au stop"
-    },
+    "scenarios": "auto",
+    "scen_notes": {},
     "body": "[[fold.plain: S2 — pourquoi elle tente, pourquoi elle est rouge]]\n- **Ce qui tente** : deux rebonds rejetés et des longs piégés à minuit ; la cible SC est sur le chemin de D1, D2 et A1.\n- **Pourquoi rouge** : 0,77 R. Le risque (2 910 points) est plus du double de celui de S1b, pour un gain plus petit : vendre au bas du canal, c'est vendre là où deux mèches viennent d'être rachetées.\n- **Lecture froide** : l'espérance est positive sur nos appréciations, mais un trajet sur trois qui échoue coûte 1 R pour 1,34 R de gain : une erreur d'appréciation sur les probabilités suffit à la rendre négative.\n[[/fold]]\n[[fold.plain: S2 — conditions de validation et d'invalidation]]\n**Validation (lecture, pas entrée)** : une clôture 4h sous 44 641 avec un OI en hausse confirmerait D1, sans rendre l'entrée verte.\n\n**Invalidation** : une clôture 4h au-dessus de 46 185.\n[[/fold]]"
    },
    {
@@ -924,16 +912,8 @@
     "stop_why": "0,5 ATR 8h sous la mèche de 43 411, arrondi.",
     "target_why": "T3.",
     "cut": "clôture 4h sous 43 411",
-    "scenarios": {
-     "D1": "stop",
-     "D2": "stop",
-     "D3": "stop",
-     "A1": "stop",
-     "A2": "stop"
-    },
-    "scen_notes": {
-     "tous": "passent sous 42 750 avant de remonter à 45 649 ; B ne la déclenche pas ; seul un rebond imprévu depuis la mèche la ferait réussir"
-    },
+    "scenarios": "auto",
+    "scen_notes": {},
     "body": "[[fold.plain: L2 — pourquoi elle tente, pourquoi elle est rouge]]\n- **Ce qui tente** : deux mèches rachetées en cinq heures, la dernière sous le bas du SOW ; le gain/risque ne passe plus (1,52 R).\n- **Pourquoi rouge** : cadre 4h baissier, entrée au milieu de la plage. Le bas du SOW est un niveau interne, pas une borne. Un second rebond se joue mieux par le short S1b, à son sommet.\n[[/fold]]\n[[fold.plain: L2 — conditions de validation et d'invalidation]]\n**Invalidation** : une clôture 4h sous 43 411, ou une baisse à volume ≥ ×1,3 avec OI en hausse.\n[[/fold]]"
    }
   ],

@@ -372,6 +372,11 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
     """Assemble les données sérialisées en JSON pour la page (fonction pure, hors-ligne).
     Heures en heure de Paris par défaut (CET l'hiver, CEST l'été)."""
     notes = notes or {}
+    # matrices « auto » : issue de chaque entrée lue sur le trajet de chaque scénario (16/12)
+    t_wall = _sec(df.index[-1], tz_hours)
+    step0 = int(pd.Series(df.index).diff().median().total_seconds()) if len(df) > 1 else 60
+    notes = resolve_auto(notes, float(df["close"].iloc[-1]),
+                         lambda k: clock_fmt_wall(t_wall + int(k) * step0))
     kept, removed = split_setups(notes)                 # entrées sous 5 % de déclenchement : retirées (15/12)
     if removed:
         notes = {**notes, "entries": {**notes["entries"], "setups": kept,
@@ -1039,6 +1044,43 @@ def _pct(v) -> float:
 def scenario_probs(forecast: dict | None) -> dict[str, float]:
     """Probabilité totale (en %) de chaque scénario de la prospective, lue dans `prob`."""
     return {str(sc.get("id", "")): _pct(sc.get("prob")) for sc in (forecast or {}).get("scenarios", [])}
+
+
+def resolve_auto(notes: dict, last: float, when=None) -> dict:
+    """Matrices de scénarios « auto » (16/12) : pour chaque scénario marqué « auto » dans
+    `scenarios` d'une entrée — ou tous les scénarios si la matrice vaut « auto » — l'issue est lue
+    sur le trajet (`entry_on_path`) : cible touchée avant le stop = « ok » (la position est soldée,
+    même si le prix revient ensuite), stop d'abord = « stop », jamais atteinte = « na », ni l'un ni
+    l'autre à l'horizon = « stop » (prudence). Le détail (« déclenchée le…, cible atteinte le… »)
+    complète `scen_notes`. Les statuts écrits à la main restent prioritaires : ils servent aux
+    conditions que le trajet ne voit pas (volume sec, spring repris)."""
+    en, fc = notes.get("entries") or {}, notes.get("forecast") or {}
+    scs = {str(sc.get("id")): sc for sc in fc.get("scenarios", [])}
+    if not en.get("setups") or not scs:
+        return notes
+    out = []
+    for st in en["setups"]:
+        m = st.get("scenarios")
+        if m == "auto":
+            m = {sid: "auto" for sid in scs}
+        if not isinstance(m, dict) or "auto" not in m.values() or not all(k in st for k in ("entry", "stop", "target")):
+            out.append(st)
+            continue
+        m, notes_sc = dict(m), dict(st.get("scen_notes") or {})
+        for sid, v in list(m.items()):
+            if v != "auto" or sid not in scs:
+                continue
+            pts = scs[sid].get("points", [])
+            dense = _densify([(0.0, last)] + [(float(p[0]), float(p[1])) for p in pts])
+            r = entry_on_path(st, dense, (st.get("scen_at") or {}).get(sid))
+            m[sid] = {"ok": "ok", "stop": "stop", "open": "stop", "none": "na"}[r["status"]]
+            if when and sid not in notes_sc and r["status"] != "none":
+                notes_sc[sid] = (f'déclenchée le {when(r["k0"])}, '
+                                 + {"ok": f'cible atteinte le {when(r["hit"])} (position soldée)',
+                                    "stop": f'stop touché le {when(r["hit"])}',
+                                    "open": "ni cible ni stop à l'horizon"}[r["status"]])
+        out.append({**st, "scenarios": m, "scen_notes": notes_sc})
+    return {**notes, "entries": {**en, "setups": out}}
 
 
 def entry_stats(st: dict, probs: dict[str, float]) -> dict | None:
