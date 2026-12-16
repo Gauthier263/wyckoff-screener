@@ -80,6 +80,11 @@ def history(folder: str | Path, last: int = 8) -> list[tuple[str, dict]]:
     return out
 
 
+def _lc(t: str) -> str:
+    """Minuscule initiale, sauf pour un sigle (« LPSY sous T3 » reste tel quel)."""
+    return t if len(t) > 1 and t[1].isupper() else t[:1].lower() + t[1:]
+
+
 def _delta(d) -> str:
     return "—" if d is None else ("+" if d > 0 else "−" if d < 0 else "±") + f"{abs(d):.0f}"
 
@@ -89,9 +94,9 @@ def _fmt(v) -> str:
 
 
 def recap(folder: str | Path, last: int = 8) -> str:
-    """Tableau markdown (4 colonnes) : scénario, suite des probabilités (%), dernière variation,
-    variation sur la période. Familles d'abord, puis les trajets de la dernière analyse (dans son
-    ordre), puis ceux qui ont disparu."""
+    """Une ligne par famille puis par sous-scénario : « D 65 → 70 → 65 → 60 » (probabilités en %,
+    sans variation calculée ; Gauthier, 16/12). Familles d'abord, puis les trajets de la dernière
+    analyse (dans son ordre), puis ceux qui ont disparu."""
     hist = history(folder, last)
     if not hist:
         return ""
@@ -100,18 +105,15 @@ def recap(folder: str | Path, last: int = 8) -> str:
     rows = []
 
     def row(name, seq):
-        vals = [v for v in seq if v is not None]
-        d = (seq[-1] - seq[-2]) if len(seq) > 1 and seq[-1] is not None and seq[-2] is not None else None
-        tot = (vals[-1] - vals[0]) if len(vals) > 1 and seq[-1] is not None else None
-        rows.append(f"| {name} | {' → '.join(_fmt(v) for v in seq)} | {_delta(d)} | {_delta(tot)} |")
+        rows.append(f"- {name} {' → '.join(_fmt(v) for v in seq)}")
 
     for f in sorted(cur["families"], key=lambda k: -cur["families"][k]):
-        row(f"**{f}** (famille)", [s["families"].get(f) for _, s in hist])
+        row(f"**{f}**", [s["families"].get(f) for _, s in hist])
     seen = []
     for tr, (sid, _, label) in cur["tracks"].items():
         if sid[:1] and len([1 for t in cur["tracks"].values() if t[0][:1] == sid[:1]]) > 1:
             seen.append(tr)
-            row(f"{sid} {label}", [s["tracks"].get(tr, (None, None, None))[1] for _, s in hist])
+            row(f"{sid} ({_lc(label)})", [s["tracks"].get(tr, (None, None, None))[1] for _, s in hist])
     gone = []
     for _, s in hist:
         for tr, (sid, _, label) in s["tracks"].items():
@@ -121,9 +123,8 @@ def recap(folder: str | Path, last: int = 8) -> str:
                 gone.append(tr)
     for tr in gone:
         lab = next(s["tracks"][tr][2] for _, s in hist if tr in s["tracks"])
-        row(f"(abandonné) {lab}", [s["tracks"].get(tr, (None, None, None))[1] for _, s in hist])
-    return (f"Analyses : {stamps}\n\n| Scénario | Probabilité (%) | Δ dernière | Δ période |\n|---|---|---|---|\n"
-            + "\n".join(rows))
+        row(f"abandonné ({_lc(lab)})", [s["tracks"].get(tr, (None, None, None))[1] for _, s in hist])
+    return f"Analyses : {stamps} (probabilités en %)\n" + "\n".join(rows)
 
 
 def main(argv=None) -> None:

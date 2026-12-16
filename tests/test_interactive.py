@@ -493,6 +493,7 @@ def test_prob_track_recap_follows_tracks_across_renames(tmp_path):
         (tmp_path / f"{name}.json").write_text(json.dumps(n), encoding="utf-8")
     t = recap(tmp_path)
     assert "14/12 10h50 → 15/12 23h20 → 16/12 6h35" in t
-    assert "| D1 Troisième test sec de la zone | — → 22 → 25 | +3 | +3 |" in t
-    assert "| D2 Cassure directe du creux 44 127 | — → 30 → 22 | −8 | −8 |" in t
-    assert "(abandonné) Redistribution par le bas" in t and "(abandonné) Accumulation" not in t
+    assert "- **D** 60 → 52 → 47" in t
+    assert "- D1 (troisième test sec de la zone) — → 22 → 25" in t
+    assert "- D2 (cassure directe du creux 44 127) — → 30 → 22" in t
+    assert "abandonné (redistribution par le bas)" in t and "accumulation)" not in t and "Δ" not in t

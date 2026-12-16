@@ -590,9 +590,9 @@ quoi faire à quel prix**. Modèle : réponses « Analyse BTC 4h » des 09, 10 e
    **Ce qui le maintient** / **Ce qui l'affaiblit** ; et la **condition** pour viser la cible
    suivante (« il faut d'abord une clôture 4h sous … »).
    **Suivi des probabilités** (Gauthier, 16/12 ; à chaque mise à jour) : juste après, le tableau
-   `python -m screener.prob_track analyses/<actif>_<tf> --last 5` (familles puis sous-scénarios :
-   suite des probabilités d'une analyse à l'autre, Δ depuis la précédente, Δ sur la période ;
-   trajets abandonnés en bas), suivi d'**une phrase** qui dit quels scénarios prennent du poids et
+   `python -m screener.prob_track analyses/<actif>_<tf> --last 5` (**une ligne par famille ou
+   sous-scénario, la suite des probabilités seule : « D 65 → 70 → 65 → 60 »**, sans tableau ni
+   variation calculée (Gauthier, 16/12) ; familles d'abord, trajets abandonnés en bas), suivi d'**une phrase** qui dit quels scénarios prennent du poids et
    lesquels en perdent. Le suivi se fait par **trajet**, pas par nom (D1, D2… changent de sens) :
    chaque scénario des notes porte une clé stable **`track`** (« test-sec-zone », « cassure-directe »…),
    reprise telle quelle tant que l'idée du trajet est la même.
