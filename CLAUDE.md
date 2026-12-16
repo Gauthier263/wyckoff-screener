@@ -523,7 +523,7 @@ sans mémo théorie. Procédure :
      (bouton « Afficher zones M »). En vue « Scénarios » / « Entrées » (12/12) : les **niveaux
      décisifs** des trajets (`levels` de la section, ou `extend`) et les bandes sont **prolongés**
      dans la zone future ; une **légende cliquable, au-dessus du graphe, affiche un seul scénario** (ou sa famille)
-     et une seule entrée (15/12). Boîtes d'entrée sur le graphe principal (12/12) : pas de prix d'entrée, ni point
+     et une seule entrée (15/12). **Entrée posée sur un scénario** (Gauthier, 16/12) : en vue « Entrées », une 2e rangée « Trajet : aucun / D1 / D2… » (ou un clic sur une pastille de scénario dans la fiche d'entrée) affiche le trajet de ce scénario et y **pose la boîte** au moment où il déclenche l'entrée, jusqu'à la cible ou au stop (`entry_on_path`), avec l'issue écrite au-dessus (« D3 : déclenchée le 16/12 9h, stop touché le 16/12 17h ») ; trajet qui n'atteint pas l'entrée : boîte au plus près, pour illustrer ; entrée sur une reprise ou un test après un spring : `scen_at` {"A1": décalage} dans la fiche. **Plus de pointillé noir propre à l'entrée** : sans scénario choisi, la boîte seule. Le R affiché sur la boîte est recalculé depuis entrée / stop / cible. Boîtes d'entrée sur le graphe principal (12/12) : pas de prix d'entrée, ni point
      mort ni partiel ; **légendes ancrées à la boîte, juste à droite de son bord droit**, à la hauteur de chaque niveau (colonne vide laissée après les boîtes) : sur la ligne d'entrée le **nom de l'entrée**
      (`name`, ex. « Short sur un retest de la zone de l'UT ») + note et multiple R ; sur le stop
      sa seule règle (« UT + 0,5 ATR », sans le mot « stop » ; `atr` de la section) ; sur la cible

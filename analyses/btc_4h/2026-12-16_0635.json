@@ -832,7 +832,10 @@
      "D1 à D3": "plancher atteint en vente volumique : conditions non remplies",
      "A2": "arrêt à 42 300, au-dessus de l'ordre"
     },
-    "body": "[[fold.plain: L1 — pourquoi cette entrée]]\n- **Borne basse de la plage** : SC 42 000 (capitulation, 9 995 BTC de longs liquidés) et ST 40 833 (plus-bas du cycle). La vente y a déjà été absorbée une fois.\n- **Contre la tendance** : un long dans un cadre baissier, en Phase D. Il ne se prend que sur preuve : test sec ou spring repris. La meilleure espérance par trade déclenché, mais rarement déclenchée.\n[[/fold]]\n[[fold.plain: L1 — conditions de validation et d'invalidation]]\n**Validation (à voir avant d'entrer)** :\n- test du plancher à volume ≤ ×0,85, spread étroit, clôture 4h haute (CLV ≥ 0,6), OI coin en baisse ;\n- ou spring sous 40 833 repris en une ou deux bougies 4h, avec un delta spot qui repasse positif et des longs liquidés sans suite ;\n- séance de semaine.\n\n**Invalidation (ne pas entrer, ou couper)** :\n- arrivée au plancher à volume ≥ ×1,3, spread large, clôture basse et OI en hausse : c'est la cassure, pas un test ;\n- deux clôtures 4h sous 40 833 : redistribution confirmée ;\n- spring non repris en deux bougies 4h.\n[[/fold]]"
+    "body": "[[fold.plain: L1 — pourquoi cette entrée]]\n- **Borne basse de la plage** : SC 42 000 (capitulation, 9 995 BTC de longs liquidés) et ST 40 833 (plus-bas du cycle). La vente y a déjà été absorbée une fois.\n- **Contre la tendance** : un long dans un cadre baissier, en Phase D. Il ne se prend que sur preuve : test sec ou spring repris. La meilleure espérance par trade déclenché, mais rarement déclenchée.\n[[/fold]]\n[[fold.plain: L1 — conditions de validation et d'invalidation]]\n**Validation (à voir avant d'entrer)** :\n- test du plancher à volume ≤ ×0,85, spread étroit, clôture 4h haute (CLV ≥ 0,6), OI coin en baisse ;\n- ou spring sous 40 833 repris en une ou deux bougies 4h, avec un delta spot qui repasse positif et des longs liquidés sans suite ;\n- séance de semaine.\n\n**Invalidation (ne pas entrer, ou couper)** :\n- arrivée au plancher à volume ≥ ×1,3, spread large, clôture basse et OI en hausse : c'est la cassure, pas un test ;\n- deux clôtures 4h sous 40 833 : redistribution confirmée ;\n- spring non repris en deux bougies 4h.\n[[/fold]]",
+    "scen_at": {
+     "A1": 12
+    }
    },
    {
     "id": "L1b",
