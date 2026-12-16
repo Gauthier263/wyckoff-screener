@@ -55,10 +55,18 @@ def _px(v: float) -> str:
 _CHECK = (("vol_min", "v"), ("vol_max", "d"), ("spread_min", "s"), ("clv_max", "c"), ("clv_min", "C"))
 
 
-def signal_token(sg: dict) -> str:
+def _when(win, ctx) -> str:
+    """« @t0-t1 » (secondes UTC) : fenêtre de temps d'un cadre, depuis des décalages en bougies."""
+    if not win or not ctx or "t_last" not in ctx:
+        return ""
+    t, st = int(ctx["t_last"]), int(ctx.get("step", 3600))
+    return f"@{t + int(win[0]) * st}-{t + (int(win[1]) + 1) * st}"
+
+
+def signal_token(sg: dict, ctx: dict | None = None) -> str:
     """Signal → « !Nom=43924<|v1.3|s1.3|c0.3|oi+ » (prix franchi en clôture, > au-dessus, < sous)
     ou « !Nom=45649-46185|d0.85|c0.3 » (zone touchée par une bougie close)."""
-    head = (f'{_px(sg["lo"])}-{_px(sg["hi"])}' if "lo" in sg
+    head = (f'{_px(sg["lo"])}-{_px(sg["hi"])}{_when(sg.get("window"), ctx)}' if "lo" in sg
             else f'{_px(sg["price"])}{">" if sg.get("dir") == "above" else "<"}')
     ck = sg.get("checks") or {}
     parts = [f"{c}{ck[k]:g}" for k, c in _CHECK if ck.get(k) is not None]
@@ -84,9 +92,12 @@ def signal_text(sg: dict) -> str:
     return trig + (" · à valider : " + ", ".join(v) if v else "") + (f' · {sg["note"]}' if sg.get("note") else "")
 
 
-def alert_code(notes: dict, levels: dict[str, dict], timeframe: str) -> str:
+def alert_code(notes: dict, levels: dict[str, dict], timeframe: str, ctx: dict | None = None) -> str:
     """Code d'alertes d'une ligne (vide si les notes n'ont rien à surveiller).
-    `levels` = niveaux du modèle par ID (avec `tag` et `price`)."""
+    `levels` = niveaux du modèle par ID (avec `tag` et `price`). `ctx` (16/12) = {"t_last" :
+    ouverture de la dernière bougie en secondes UTC, "step" : durée d'une bougie, "last" : dernier
+    cours} : les cadres reçoivent alors leur fenêtre de temps (« @t0-t1 ») — entrées sur leur
+    fenêtre de déclenchement probable, signaux et rectangles sur leur `window` en bougies."""
     spec = notes.get("alerts") or {}
     entries = notes.get("entries") or {}
     parts = ["WY1"]
@@ -100,19 +111,22 @@ def alert_code(notes: dict, levels: dict[str, dict], timeframe: str) -> str:
     zones = spec.get("zones")
     if zones is None:                      # toutes les entrées qui ont une zone ; les rouges marquées
         # « cond » (entrée stratégique conditionnelle) s'ajoute au nom : « S1b short si SOW »
+        from .interactive import entry_window
         zones = [dict(id=" ".join(x for x in (st.get("id", ""), st.get("side", ""),
                                                "rouge" if str(st.get("verdict", "")).upper().startswith("ROUGE") else "",
                                                st.get("cond", "")) if x),
-                      lo=min(st["zone"]), hi=max(st["zone"]))
+                      lo=min(st["zone"]), hi=max(st["zone"]),
+                      window=(entry_window(st, notes.get("forecast"), float(ctx["last"]))
+                              if ctx and "last" in ctx and all(k in st for k in ("entry", "stop", "target")) else None))
                  for st in entries.get("setups", []) if st.get("zone")]
     for z in zones:
-        parts.append(f"{_name(z['id'])}={_px(z['lo'])}-{_px(z['hi'])}")
+        parts.append(f"{_name(z['id'])}={_px(z['lo'])}-{_px(z['hi'])}{_when(z.get('window'), ctx)}")
     for r in spec.get("rules", []):
         parts.append(f"{_name(r['name'])}={_px(r['price'])}{'>' if r.get('dir') == 'above' else '<'}")
     for sg in spec.get("signals", []):
-        parts.append(signal_token(sg))
+        parts.append(signal_token(sg, ctx))
     for b in spec.get("boxes", []):
-        parts.append(f'#{_name(b["text"]).replace("|", " ")}={_px(b["lo"])}-{_px(b["hi"])}'
+        parts.append(f'#{_name(b["text"]).replace("|", " ")}={_px(b["lo"])}-{_px(b["hi"])}{_when(b.get("window"), ctx)}'
                      + (f'|{b["color"]}' if b.get("color") else ""))
     return ";".join(parts) if len(parts) > (2 if tf else 1) else ""
 

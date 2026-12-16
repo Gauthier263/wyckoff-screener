@@ -23,6 +23,10 @@
 //                   hausse / en baisse (OI du perp, symbole « _OI » de TradingView ; graphe .P requis)
 //   !NOM=bas-haut|d0.85|c0.3        signal de zone : bougie close qui touche la zone
 //   #TEXTE=bas-haut|couleur          rectangle annoté (red, green, blue, gray, orange), sans alerte
+//   …=bas-haut@t0-t1                 (16/12) fenêtre de temps du cadre, en secondes UTC : le cadre
+//                   est posé sur la période où l'entrée ou le signal est probable (L1 après un
+//                   spring, plusieurs jours plus tard). Sans « @ », cadre autour de la dernière bougie.
+//   Cadres sans bordure ; entrées rouges (nom contenant « rouge ») en jaune pâle, texte réduit.
 indicator("Wyckoff – alertes de l'analyse", overlay = true, max_lines_count = 80, max_labels_count = 80, max_boxes_count = 40)
 
 code = input.text_area("", "Code d'alertes (copié depuis la page d'analyse)")
@@ -32,6 +36,8 @@ var float[]  lvPx   = array.new_float()
 var string[] zName  = array.new_string()
 var float[]  zLo    = array.new_float()
 var float[]  zHi    = array.new_float()
+var float[]  zT0    = array.new_float()
+var float[]  zT1    = array.new_float()
 var string[] rName  = array.new_string()
 var float[]  rPx    = array.new_float()
 var bool[]   rUp    = array.new_bool()
@@ -41,6 +47,8 @@ var string[] sgName = array.new_string()
 var int[]    sgKind = array.new_int()
 var float[]  sgA    = array.new_float()
 var float[]  sgB    = array.new_float()
+var float[]  sgT0   = array.new_float()
+var float[]  sgT1   = array.new_float()
 var float[]  sgVmin = array.new_float()
 var float[]  sgVmax = array.new_float()
 var float[]  sgSmin = array.new_float()
@@ -52,6 +60,22 @@ var string[] bxText = array.new_string()
 var string[] bxCol  = array.new_string()
 var float[]  bxLo   = array.new_float()
 var float[]  bxHi   = array.new_float()
+var float[]  bxT0   = array.new_float()
+var float[]  bxT1   = array.new_float()
+
+// « bas-haut@t0-t1 » → [bas, haut, t0 ms, t1 ms] (t0 / t1 = na sans fenêtre)
+parseZone(string z) =>
+    at = str.split(z, "@")
+    ab = str.split(array.get(at, 0), "-")
+    float lo = str.tonumber(array.get(ab, 0))
+    float hi = array.size(ab) > 1 ? str.tonumber(array.get(ab, 1)) : na
+    float t0 = na
+    float t1 = na
+    if array.size(at) > 1
+        tt = str.split(array.get(at, 1), "-")
+        t0 := str.tonumber(array.get(tt, 0)) * 1000
+        t1 := array.size(tt) > 1 ? str.tonumber(array.get(tt, 1)) * 1000 : na
+    [lo, hi, t0, t1]
 
 colorOf(c) =>
     c == "red" ? color.red : c == "green" ? color.green : c == "blue" ? color.blue : c == "gray" ? color.gray : color.orange
@@ -80,10 +104,17 @@ if barstate.isfirst
                     array.push(sgA, str.tonumber(str.replace_all(str.replace_all(head, ">", ""), "<", "")))
                     array.push(sgB, na)
                 else
-                    ab = str.split(head, "-")
+                    [lo, hi, t0, t1] = parseZone(head)
                     array.push(sgKind, 0)
-                    array.push(sgA, str.tonumber(array.get(ab, 0)))
-                    array.push(sgB, array.size(ab) > 1 ? str.tonumber(array.get(ab, 1)) : na)
+                    array.push(sgA, lo)
+                    array.push(sgB, hi)
+                if str.endswith(head, ">") or str.endswith(head, "<")
+                    array.push(sgT0, na)
+                    array.push(sgT1, na)
+                else
+                    [lo2, hi2, t02, t12] = parseZone(head)
+                    array.push(sgT0, t02)
+                    array.push(sgT1, t12)
                 float vmin = na
                 float vmax = na
                 float smin = na
@@ -117,11 +148,13 @@ if barstate.isfirst
                 array.push(sgOi, oiDir)
             else if str.startswith(k, "#")
                 parts = str.split(v, "|")
-                ab = str.split(array.get(parts, 0), "-")
-                if array.size(ab) == 2
+                [lo, hi, t0, t1] = parseZone(array.get(parts, 0))
+                if not na(hi)
                     array.push(bxText, str.substring(k, 1))
-                    array.push(bxLo, str.tonumber(array.get(ab, 0)))
-                    array.push(bxHi, str.tonumber(array.get(ab, 1)))
+                    array.push(bxLo, lo)
+                    array.push(bxHi, hi)
+                    array.push(bxT0, t0)
+                    array.push(bxT1, t1)
                     array.push(bxCol, array.size(parts) > 1 ? array.get(parts, 1) : "gray")
             else if k == "TF"
                 tfCode := v
@@ -130,11 +163,13 @@ if barstate.isfirst
                 array.push(rPx, str.tonumber(str.replace_all(str.replace_all(v, ">", ""), "<", "")))
                 array.push(rUp, str.endswith(v, ">"))
             else if str.contains(v, "-")
-                ab = str.split(v, "-")
-                if array.size(ab) == 2
+                [lo, hi, t0, t1] = parseZone(v)
+                if not na(hi)
                     array.push(zName, k)
-                    array.push(zLo, str.tonumber(array.get(ab, 0)))
-                    array.push(zHi, str.tonumber(array.get(ab, 1)))
+                    array.push(zLo, lo)
+                    array.push(zHi, hi)
+                    array.push(zT0, t0)
+                    array.push(zT1, t1)
             else
                 array.push(lvName, k)
                 array.push(lvPx, str.tonumber(v))
@@ -149,16 +184,28 @@ if barstate.islast and not drawn
             p = array.get(lvPx, i)
             line.new(bar_index - 1, p, bar_index, p, extend = extend.both, color = color.new(color.gray, 20), style = line.style_dashed)
             label.new(bar_index + 2, p, array.get(lvName, i) + " " + str.tostring(p, "#"), style = label.style_none, textcolor = color.gray, size = size.small)
+    // zones d'entrée : sans bordure, sur leur fenêtre de temps ; rouges en jaune pâle, texte réduit
     nZones = array.size(zLo)
     if nZones > 0
         for i = 0 to nZones - 1
-            box.new(bar_index - 30, array.get(zHi, i), bar_index + 10, array.get(zLo, i), border_color = color.new(color.orange, 40), bgcolor = color.new(color.orange, 88), text = array.get(zName, i), text_size = size.small, text_color = color.orange)
+            red = str.contains(array.get(zName, i), "rouge")
+            zc = red ? color.yellow : color.orange
+            t0 = array.get(zT0, i)
+            t1 = array.get(zT1, i)
+            if na(t0)
+                box.new(bar_index - 30, array.get(zHi, i), bar_index + 10, array.get(zLo, i), border_color = color(na), border_width = 0, bgcolor = color.new(zc, red ? 94 : 86), text = array.get(zName, i), text_size = red ? size.tiny : size.small, text_color = color.new(zc, red ? 40 : 0))
+            else
+                box.new(int(t0), array.get(zHi, i), int(t1), array.get(zLo, i), xloc = xloc.bar_time, border_color = color(na), border_width = 0, bgcolor = color.new(zc, red ? 94 : 86), text = array.get(zName, i), text_size = red ? size.tiny : size.small, text_color = color.new(zc, red ? 40 : 0))
     // rectangles annotés : texte en haut à gauche, couleur pâle
     nb = array.size(bxLo)
     if nb > 0
         for i = 0 to nb - 1
             col = colorOf(array.get(bxCol, i))
-            box.new(bar_index - 45, array.get(bxHi, i), bar_index + 20, array.get(bxLo, i), border_color = color.new(col, 50), bgcolor = color.new(col, 90), text = array.get(bxText, i), text_size = size.small, text_color = col, text_halign = text.align_left, text_valign = text.align_top)
+            t0 = array.get(bxT0, i)
+            if na(t0)
+                box.new(bar_index - 45, array.get(bxHi, i), bar_index + 20, array.get(bxLo, i), border_color = color(na), border_width = 0, bgcolor = color.new(col, 90), text = array.get(bxText, i), text_size = size.small, text_color = col, text_halign = text.align_left, text_valign = text.align_top)
+            else
+                box.new(int(t0), array.get(bxHi, i), int(array.get(bxT1, i)), array.get(bxLo, i), xloc = xloc.bar_time, border_color = color(na), border_width = 0, bgcolor = color.new(col, 90), text = array.get(bxText, i), text_size = size.small, text_color = col, text_halign = text.align_left, text_valign = text.align_top)
     // signaux : ligne (ou zone) + ce qu'il faut valider
     ns = array.size(sgName)
     if ns > 0
@@ -180,7 +227,11 @@ if barstate.islast and not drawn
             if array.get(sgOi, i) != 0
                 what += array.get(sgOi, i) > 0 ? " · OI ↑" : " · OI ↓"
             if kind == 0
-                box.new(bar_index - 8, array.get(sgB, i), bar_index + 25, a, border_color = color.new(col, 40), bgcolor = color.new(col, 92), border_style = line.style_dotted, text = array.get(sgName, i) + what, text_size = size.small, text_color = col, text_halign = text.align_right, text_valign = text.align_center)
+                t0 = array.get(sgT0, i)
+                if na(t0)
+                    box.new(bar_index - 8, array.get(sgB, i), bar_index + 25, a, border_color = color(na), border_width = 0, bgcolor = color.new(col, 92), text = array.get(sgName, i) + what, text_size = size.small, text_color = col, text_halign = text.align_right, text_valign = text.align_center)
+                else
+                    box.new(int(t0), array.get(sgB, i), int(array.get(sgT1, i)), a, xloc = xloc.bar_time, border_color = color(na), border_width = 0, bgcolor = color.new(col, 92), text = array.get(sgName, i) + what, text_size = size.small, text_color = col, text_halign = text.align_right, text_valign = text.align_center)
             else
                 line.new(bar_index - 8, a, bar_index + 25, a, color = col, width = 2)
                 label.new(bar_index + 25, a, array.get(sgName, i) + " : clôture " + (kind == 1 ? "> " : "< ") + str.tostring(a, "#") + what, style = label.style_label_left, color = color.new(col, 80), textcolor = col, size = size.small)

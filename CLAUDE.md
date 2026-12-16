@@ -607,7 +607,11 @@ quoi faire à quel prix**. Modèle : réponses « Analyse BTC 4h » des 09, 10 e
    d'alertes TradingView** (`alerts.signals` : prix franchi en clôture ou zone touchée + contrôles
    `vol_min` / `vol_max` / `spread_min` / `clv_max` / `clv_min` / `oi`) ; le message de l'alerte dit ce qu'il
    faut valider avec la valeur mesurée et le compte « 3/4 ». Rectangles annotés (compression, plancher…) dans
-   `alerts.boxes`. Donner le code dans le fil quand il change.
+   `alerts.boxes`. Donner le code dans le fil quand il change. **Cadres TradingView** (Gauthier, 16/12) : **sans bordure** ;
+   entrées rouges en **jaune pâle**, texte réduit ; chaque cadre **posé dans le temps** (« @t0-t1 ») : entrée sur sa
+   fenêtre de déclenchement probable (`entry_window` : médiane pondérée des bougies de déclenchement des scénarios
+   qui la déclenchent, −1 / +3 bougies ; ex. L1 après le spring), signaux de zone et rectangles sur leur `window`
+   (décalages en bougies dans les notes). Même fenêtre pour les boîtes d'entrée du graphe de la page.
 7. **Invalidation / confirmation** du scénario principal, en une ligne chacune (deux clôtures
    4h au-delà de tel niveau).
 8. **Mémo théorie** : une phrase sur ce qu'il permet de vérifier pour CETTE structure.

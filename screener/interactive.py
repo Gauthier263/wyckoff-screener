@@ -542,7 +542,9 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
             '<div class="slot" data-slot="forecast"></div>',
             forecast_svg(notes.get("forecast"), df, {lv["id"]: lv for lv in lv_out})).replace(
             '<div class="slot" data-slot="alerts"></div>',
-            alerts_html(notes, {lv["id"]: lv for lv in lv_out}, timeframe)),
+            alerts_html(notes, {lv["id"]: lv for lv in lv_out}, timeframe,
+                        dict(t_last=int(df.index[-1].timestamp()), step=step,
+                             last=float(df["close"].iloc[-1])))),
     )
 
 
@@ -699,6 +701,8 @@ def entry_on_path(st: dict, dense: list[tuple[int, float]], at: int | None = Non
     k0 = None
     if at is not None:
         k0 = int(at)
+    elif dense and abs(dense[0][1] - e) <= 0.003 * e:     # entrée au prix actuel : tout de suite
+        k0 = 0
     else:
         for (ka, a), (kb, b) in zip(dense, dense[1:]):
             if min(a, b) <= e <= max(a, b):
@@ -717,6 +721,44 @@ def entry_on_path(st: dict, dense: list[tuple[int, float]], at: int | None = Non
         if (v <= tgt) if short else (v >= tgt):
             return dict(k0=k0, k1=max(k + 1, k0 + 4), status="ok", hit=k)
     return dict(k0=k0, k1=min(k0 + 12, ks[-1]), status="open", hit=None)
+
+
+def entry_window(st: dict, fc: dict | None, last: float) -> tuple[int, int] | None:
+    """Fenêtre de temps probable d'une entrée (16/12), en bougies depuis la dernière : autour de
+    la **médiane pondérée** des bougies de déclenchement des scénarios qui la déclenchent (matrice
+    `scenarios` : « ok » ou « stop » ; poids = probabilité du scénario × part), une bougie avant et
+    trois après — une fenêtre courte, au moment le plus probable.
+    Sert à placer la boîte sur le graphe de la page et le cadre de TradingView au bon moment
+    (L1 sur la reprise d'un spring, plusieurs jours plus tard). None si rien ne la déclenche."""
+    m = st.get("scenarios") or {}
+    probs = scenario_probs(fc)
+    ks = []
+    for sc in (fc or {}).get("scenarios", []):
+        v = m.get(sc.get("id"))
+        if isinstance(v, str):
+            status, w = v, 1.0
+        elif isinstance(v, (list, tuple)):
+            status, w = v[0], float(v[1])
+        elif isinstance(v, dict) and v:
+            status, w = "ok", float(sum(v.values()))
+        else:
+            continue
+        if status not in ("ok", "stop"):
+            continue
+        dense = _densify([(0.0, last)] + [(float(p[0]), float(p[1])) for p in sc.get("points", [])])
+        r = entry_on_path(st, dense, (st.get("scen_at") or {}).get(sc.get("id")))
+        if r["status"] != "none":
+            ks.append((r["k0"], probs.get(sc.get("id"), 1.0) * w))
+    if not ks:
+        return None
+    ks.sort()
+    half, acc, km = sum(w for _, w in ks) / 2, 0.0, ks[-1][0]
+    for k, w in ks:
+        acc += w
+        if acc >= half:
+            km = k
+            break
+    return max(0, km - 1), km + 3
 
 
 def _densify(pts: list[tuple[float, float]]) -> list[tuple[int, float]]:
@@ -799,7 +841,9 @@ def _projections(notes: dict, df: pd.DataFrame, last_t: int, step: int,
         for st in en["setups"]:
             e, s_, t = float(st["entry"]), float(st["stop"]), float(st["target"])
             _, be, part = _risk_marks(st["side"], e, s_)
-            b0, b1 = st.get("box", [round(fut * 0.32), fut])
+            # boîte placée sur sa fenêtre de déclenchement probable (16/12), à défaut sur `box`
+            win = entry_window(st, fc, last)
+            b0, b1 = win if win else st.get("box", [round(fut * 0.32), fut])
             # niveau clé qui fixe le stop (invalidation) et règle de marge en ATR
             kl = levels.get(st.get("stop_level", ""))
             rule = ""
@@ -863,11 +907,11 @@ def _smooth_path(pts: list[tuple[float, float]]) -> str:
     return d
 
 
-def alerts_html(notes: dict, levels: dict[str, dict], timeframe: str) -> str:
+def alerts_html(notes: dict, levels: dict[str, dict], timeframe: str, ctx: dict | None = None) -> str:
     """Bloc « Alertes TradingView » (ligne `[[alerts]]`) : bouton qui copie le code d'alertes de
     l'analyse (à coller dans l'indicateur fixe), et, replié, le script Pine à installer une fois."""
     from .tvalerts import alert_code, pine_script, signal_text
-    code = alert_code(notes, levels, timeframe)
+    code = alert_code(notes, levels, timeframe, ctx)
     if not code:
         return ""
     try:
