@@ -743,7 +743,7 @@ def _projections(notes: dict, df: pd.DataFrame, last_t: int, step: int,
                 labels.append(dict(time=tt(round(float(pts[-1][0]))), text=tag, pos="aboveBar"))
             paths.append(dict(id=sc.get("id", ""), style=_LINE_STYLE.get(sc.get("style", "dash"), 2),
                               # légende courte si `legend` (13/12, ex. « D2 45 % · 2/3 haut »)
-                              name=sc.get("legend") or " · ".join(x for x in (tag, sc.get("label", "")) if x),
+                              name=scenario_button_label(sc, fc) if sc.get("legend") else " · ".join(x for x in (tag, sc.get("label", "")) if x),
                               muted=sc.get("style") == "long", data=series(pts, last),
                               labels=sorted(labels, key=lambda l: l["time"])))
             horizon = max([horizon] + [int(round(float(p[0]))) for p in pts])
@@ -1154,6 +1154,22 @@ def entries_svg(entries: dict | None, df: pd.DataFrame, levels: dict[str, dict])
             + '<button class="bigbtn" data-mode="entries">Voir en grand sur le graphe principal</button></figure>')
 
 
+def scenario_button_label(sc: dict, fc: dict) -> str:
+    """Libellé du bouton d'un scénario (`legend`). Pour un sous-scénario (famille d'au moins deux
+    membres), le % affiché est la probabilité **sachant la famille** (D1 sachant D = prob D1 /
+    somme des prob de D ; Gauthier, 16/12) : « D1 30 % LPSY tient » → « D1 46 % LPSY tient ». Le
+    bouton de famille garde la probabilité totale."""
+    sid = str(sc.get("id", ""))
+    lab = sc.get("legend") or " ".join(x for x in (sid, sc.get("label", ""), sc.get("prob", "")) if x)
+    mates = [m for m in fc.get("scenarios", []) if str(m.get("id", ""))[:1] == sid[:1]]
+    total = sum(_pct(m.get("prob")) for m in mates)
+    if len(mates) < 2 or not total or not _pct(sc.get("prob")):
+        return lab
+    cond = f"{_pct(sc.get('prob')) / total * 100:.0f} %"
+    new, n = re.subn(rf"^({re.escape(sid)}\s+)\d+(?:[.,]\d+)?\s*%", rf"\g<1>{cond}", lab)
+    return new if n else f"{sid} {cond} · {lab}"
+
+
 def _families(fc) -> list[dict]:
     """Familles de scénarios (même 1re lettre : D1, D2… → D), dans l'ordre d'apparition, avec
     leur libellé (`forecast.families` = {"D": "D 70 % redistrib."}, à défaut la lettre). Seules
@@ -1221,7 +1237,7 @@ def forecast_svg(fc: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> 
             leg.append(f'<button class="ffam{" on" if first_sel == "fam:" + f else ""}" data-ffam="{html.escape(f)}" '
                        f'data-members="{html.escape(" ".join(fams[f]["members"]))}">{html.escape(fams[f]["name"])}</button>')
         leg.append(f'<button data-fsc="{html.escape(sid)}"{" class=\"on\"" if first_sel == sid else ""}>'
-                   f'{html.escape(s.get("legend") or " ".join(x for x in (sid, s.get("label", ""), s.get("prob", "")) if x))}</button>')
+                   f'{html.escape(scenario_button_label(s, fc))}</button>')
     leg = "".join(leg)
     return (f'<figure class="macrofig forecastfig"><div class="fclegend">{leg}</div>{"".join(o)}'
             + (f"<figcaption>{html.escape(cap)}</figcaption>" if cap else "")
@@ -2137,10 +2153,15 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--no-detect", action="store_true", help="n'afficher que les notes")
     p.add_argument("--oi-source", default="binance", choices=["binance", "okx", "agg3"])
     p.add_argument("--out", help="chemin du HTML (défaut : chart_<sym>_<tf>.html)")
+    p.add_argument("--until", help="heure de Paris « JJ/MM HH:MM » : coupe les bougies ouvertes après "
+                                   "(republier une analyse passée sans décaler ses trajets)")
     a = p.parse_args(argv)
 
     ex = data_mod.get_exchange("binance")
-    df = add_features(data_mod.fetch_ohlcv(ex, a.symbol, a.timeframe, a.limit, use_cache=False))
+    raw = data_mod.fetch_ohlcv(ex, a.symbol, a.timeframe, a.limit, use_cache=False)
+    if a.until:
+        raw = raw[raw.index <= clock.parse(a.until, int(raw.index[-1].year))]
+    df = add_features(raw)
     oi = data_mod.fetch_open_interest(a.symbol, a.timeframe, a.limit, source=a.oi_source)
     struct = None if a.no_detect else detect_window_structure(df, lookback=a.window, th=Thresholds(), oi=oi)
     oi_ohlc = data_mod.fetch_open_interest_ohlc(a.symbol, a.timeframe, a.limit, source=a.oi_source,

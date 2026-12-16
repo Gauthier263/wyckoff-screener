@@ -431,3 +431,18 @@ def test_entry_cards_probabilities_from_scenario_matrix_and_5pct_rule():
     assert '<details class="fold plain"><summary>Conditions</summary>' in h
     assert [b["id"] for b in m["proj"]["entries"]["boxes"]] == ["S1b"]
     assert "L1" not in m["text_html"].split("Retirées")[0].split('class="ecmp"')[1]
+
+
+def test_scenario_button_shows_probability_given_family():
+    """Boutons des sous-scénarios : probabilité sachant la famille (16/12) ; scénario seul inchangé."""
+    from screener.interactive import scenario_button_label, forecast_svg
+    fc = {"scenarios": [{"id": "D1", "prob": "30 %", "legend": "D1 30 % LPSY tient", "points": [[5, 98, ""]]},
+                        {"id": "D2", "prob": "22 %", "legend": "D2 22 % 3e test sec", "points": [[5, 99, ""]]},
+                        {"id": "D3", "prob": "13 %", "legend": "D3 13 % balayage", "points": [[5, 97, ""]]},
+                        {"id": "B", "prob": "15 %", "legend": "B 15 % Phase B prolong.", "points": [[5, 100, ""]]}]}
+    labs = [scenario_button_label(s, fc) for s in fc["scenarios"]]
+    assert labs == ["D1 46 % LPSY tient", "D2 34 % 3e test sec", "D3 20 % balayage", "B 15 % Phase B prolong."]
+    svg = forecast_svg({**fc, "bars": 20, "fut": 30, "range": [90, 110]}, _df(), {})
+    assert ">D1 46 % LPSY tient</button>" in svg
+    m = build_model("X/USDT", "1h", _df(), notes={"text": "", "forecast": fc})
+    assert [p["name"] for p in m["proj"]["forecast"]["paths"]][:2] == ["D1 46 % LPSY tient", "D2 34 % 3e test sec"]
