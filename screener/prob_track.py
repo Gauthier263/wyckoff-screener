@@ -94,8 +94,9 @@ def _fmt(v) -> str:
 
 
 def recap(folder: str | Path, last: int = 8) -> str:
-    """Une ligne par famille puis par sous-scénario : « D 65 → 70 → 65 → 60 » (probabilités en %,
-    sans variation calculée ; Gauthier, 16/12). Familles d'abord, puis les trajets de la dernière
+    """Une ligne par famille puis par sous-scénario : « D 65 → 70 → 65 → 60 » (en %, sans variation
+    calculée ; Gauthier, 16/12). Familles : probabilité totale ; sous-scénarios : probabilité
+    **sachant leur famille** (D1 sachant D), comme sur les boutons du graphe. Familles d'abord, puis les trajets de la dernière
     analyse (dans son ordre), puis ceux qui ont disparu."""
     hist = history(folder, last)
     if not hist:
@@ -103,6 +104,11 @@ def recap(folder: str | Path, last: int = 8) -> str:
     stamps = " → ".join(s for s, _ in hist)
     cur = hist[-1][1]
     rows = []
+
+    def cond(s, tr):              # sous-scénario : probabilité sachant sa famille (16/12)
+        sid, v, _ = s["tracks"].get(tr, (None, None, None))
+        fam = s["families"].get(str(sid)[:1]) if sid else None
+        return v / fam * 100 if v is not None and fam else None
 
     def row(name, seq):
         rows.append(f"- {name} {' → '.join(_fmt(v) for v in seq)}")
@@ -113,7 +119,7 @@ def recap(folder: str | Path, last: int = 8) -> str:
     for tr, (sid, _, label) in cur["tracks"].items():
         if sid[:1] and len([1 for t in cur["tracks"].values() if t[0][:1] == sid[:1]]) > 1:
             seen.append(tr)
-            row(f"{sid} ({_lc(label)})", [s["tracks"].get(tr, (None, None, None))[1] for _, s in hist])
+            row(f"{sid} ({_lc(label)})", [cond(s, tr) for _, s in hist])
     gone = []
     for _, s in hist:
         for tr, (sid, _, label) in s["tracks"].items():
@@ -123,8 +129,9 @@ def recap(folder: str | Path, last: int = 8) -> str:
                 gone.append(tr)
     for tr in gone:
         lab = next(s["tracks"][tr][2] for _, s in hist if tr in s["tracks"])
-        row(f"abandonné ({_lc(lab)})", [s["tracks"].get(tr, (None, None, None))[1] for _, s in hist])
-    return f"Analyses : {stamps} (probabilités en %)\n" + "\n".join(rows)
+        row(f"abandonné ({_lc(lab)})", [cond(s, tr) for _, s in hist])
+    return (f"Analyses : {stamps} (en % ; familles : probabilité totale ; sous-scénarios : "
+            f"probabilité sachant leur famille)\n" + "\n".join(rows))
 
 
 def main(argv=None) -> None:
