@@ -866,7 +866,7 @@ def _smooth_path(pts: list[tuple[float, float]]) -> str:
 def alerts_html(notes: dict, levels: dict[str, dict], timeframe: str) -> str:
     """Bloc « Alertes TradingView » (ligne `[[alerts]]`) : bouton qui copie le code d'alertes de
     l'analyse (à coller dans l'indicateur fixe), et, replié, le script Pine à installer une fois."""
-    from .tvalerts import alert_code, pine_script
+    from .tvalerts import alert_code, pine_script, signal_text
     code = alert_code(notes, levels, timeframe)
     if not code:
         return ""
@@ -878,6 +878,12 @@ def alerts_html(notes: dict, levels: dict[str, dict], timeframe: str) -> str:
            '<div class="tvrow"><button class="tvcopy" data-copy="tv-code">Copier le code d\'alertes</button>'
            '<span class="tvok" aria-live="polite"></span></div>',
            f'<code class="tvcode">{html.escape(code)}</code>',
+           # signaux à surveiller (16/12) : ce que l'alerte vérifiera, en clair
+           *([('<p class="tvsig"><b>Signaux surveillés</b> (l\'alerte écrit les valeurs mesurées et le compte des '
+               'conditions remplies) :</p><ul class="tvsig">'
+               + "".join(f'<li><b>{html.escape(sg["name"])}</b> : {html.escape(signal_text(sg))}</li>'
+                         for sg in (notes.get("alerts") or {}).get("signals", [])) + '</ul>')]
+             if (notes.get("alerts") or {}).get("signals") else []),
            f'<textarea id="tv-code" class="tvsrc" readonly hidden>{html.escape(code)}</textarea>',
            '<p class="tvhow">Dans TradingView (même depuis le téléphone) : paramètres de l\'indicateur '
            '« Wyckoff – alertes de l\'analyse » → coller dans « Code d\'alertes » → recréer une seule '
@@ -1062,12 +1068,11 @@ def entry_cards(notes: dict, refs: dict[str, dict]) -> str:
     rows.sort(key=lambda q: q[0].get("side") != "short")            # shorts d'abord (14/12)
     e = html.escape
     o = ['<div class="efiche"><div class="scroll"><table class="ecmp"><thead><tr><th>Entrée</th><th>Prix</th>'
-         '<th>Stop</th><th>Cible</th><th>R</th><th>Verdict</th><th>Décl.</th><th>Réussite</th><th>Espérance</th>'
+         '<th>R</th><th>Verdict</th><th>Décl.</th><th>Réussite</th><th>Espérance</th>'
          '</tr></thead><tbody>']
     for st, x in rows:
         o.append(f'<tr><td><button class="ref tx" data-eref="{e(st["id"])}"><b>{e(st["id"])}</b></button>'
-                 f'</td><td>{_sp(st["entry"])}</td><td>{_sp(st["stop"])}</td>'
-                 f'<td>{_sp(st["target"])}</td><td>{_r_txt(x["r"])}</td>'
+                 f'</td><td>{_sp(st["entry"])}</td><td>{_r_txt(x["r"])}</td>'
                  f'<td class="{_vclass(st.get("verdict", ""))}">{e(st.get("verdict", "").upper())}</td>'
                  f'<td><b>{x["trig"]:.0f} %</b></td><td><b>{x["win"] * 100:.0f} %</b></td>'
                  f'<td class="{"pos" if x["ev"] >= 0 else "neg"}">{_ev_txt(x["ev"])}</td></tr>')
@@ -1530,7 +1535,7 @@ details.fold.plain{border:none;background:transparent;padding:0;margin:2px 0 4px
 .ecard .evd{margin-left:8px;font-size:12.5px}
 .band{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1px;background:var(--border);border:1px solid var(--border);border-radius:7px;overflow:hidden;margin:6px 0}
 .band .t{background:var(--bg);padding:5px 7px;grid-column:span 3}.band .t.hi{grid-column:span 4}.band .t span{display:block;color:var(--muted);font-size:11px}
-.band .t b{font-size:14.5px;font-variant-numeric:tabular-nums}.band .t.hi{background:var(--panel)}
+.band .t b{font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}.band .t.hi{background:var(--panel)}
 .sc{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 2px}
 .chip{border:0;border-radius:5px;padding:2px 7px;font:inherit;font-size:11.5px;font-variant-numeric:tabular-nums;cursor:pointer}
 .c-ok{background:rgba(38,166,154,.15);color:#1f7a4f}.c-no{background:rgba(239,83,80,.13);color:#b3261e}
@@ -1540,6 +1545,7 @@ details.fold.plain{border:none;background:transparent;padding:0;margin:2px 0 4px
 .edl{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:3px 10px;margin:6px 0}
 .edl dt{color:var(--muted)}.edl dd{margin:0}
 .erem{color:var(--muted);font-size:12px;margin:12px 0 4px}
+p.tvsig{margin:8px 0 2px}ul.tvsig{margin:0 0 6px;padding-left:18px;font-size:12.5px}
 
 /* cellules : un modèle unique pour scénarios, entrées, figures, alertes (13/12) */
 /* blocs de scénario / d'entrée : pleine largeur, séparés par un filet ; titre encadré cliquable (13/12) */

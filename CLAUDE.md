@@ -600,7 +600,14 @@ quoi faire à quel prix**. Modèle : réponses « Analyse BTC 4h » des 09, 10 e
 5. **Pas de trade à <prix>** (si le prix est au milieu) : position dans la plage en %, pourquoi
    il n'y a pas d'avantage, et ce qui est résistance plutôt que cible.
 6. **Garde-fou sur les entrées possibles** : le tableau ci-dessous, puis une puce par entrée
-   verte (point mort, partiel, condition d'annulation).
+   verte (point mort, partiel, condition d'annulation). **À une mise à jour** (Gauthier, 16/12) :
+   **une ligne par entrée, seulement ce qui a changé** (prix, stop, R, verdict, probabilités ; « inchangée »
+   sinon) ; le tableau complet reste dans la page.
+   **Signaux à surveiller** (16/12) : chaque signal de « Ce qui départagera » est aussi mis dans le **code
+   d'alertes TradingView** (`alerts.signals` : prix franchi en clôture ou zone touchée + contrôles
+   `vol_min` / `vol_max` / `spread_min` / `clv_max` / `clv_min` / `oi`) ; le message de l'alerte dit ce qu'il
+   faut valider avec la valeur mesurée et le compte « 3/4 ». Rectangles annotés (compression, plancher…) dans
+   `alerts.boxes`. Donner le code dans le fil quand il change.
 7. **Invalidation / confirmation** du scénario principal, en une ligne chacune (deux clôtures
    4h au-delà de tel niveau).
 8. **Mémo théorie** : une phrase sur ce qu'il permet de vérifier pour CETTE structure.
@@ -640,8 +647,8 @@ Règles du tableau :
     (déclenche et réussit / déclenche et échoue / ne déclenche pas), chaque sous-scénario avec son %, puis le
     calcul (déclenchement = somme ; réussite = part qui réussit ; espérance = réussite × R − échec).
   - **Fiche d'entrée standardisée — VALIDÉE le 15/12, format par défaut** (`interactive.entry_cards`, rendu
-    par `[[entries]]`) : tableau comparatif (entrée, prix, stop, cible, R, verdict, déclenchement, réussite,
-    espérance), puis une fiche par entrée, shorts puis longs : bandeau de 7 chiffres, **matrice des
+    par `[[entries]]`) : tableau comparatif (entrée, prix, R, verdict, déclenchement, réussite, espérance ;
+    **sans stop ni cible**, lus dans la fiche, 16/12), puis une fiche par entrée, shorts puis longs : bandeau de 7 chiffres (taille proche du texte, 13 px), **matrice des
     scénarios** en pastilles cliquables (vert réussit, rouge stop, gris ne déclenche pas), détail par
     scénario, niveau d'entrée / stop / cible justifiés, gestion (point mort, partiel, couper sur…), puis les
     onglets du `body`. Données par entrée dans les notes : `scenarios` ({ID: "ok" | "stop" | [statut, part]

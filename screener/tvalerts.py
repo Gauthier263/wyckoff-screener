@@ -10,7 +10,14 @@ Contenu, depuis les notes :
 - ``alerts.levels`` (IDs de niveaux ; défaut : ``entries.levels``) → niveaux franchis en clôture ;
 - ``alerts.zones`` ``[{"id", "lo", "hi"}]`` (défaut : ``zone`` de chaque entrée, les rouges
   marquées « rouge » dans le message) → zones d'entrée ;
-- ``alerts.rules`` ``[{"name", "price", "dir": "above"|"below"}]`` → 2 clôtures au-delà.
+- ``alerts.rules`` ``[{"name", "price", "dir": "above"|"below"}]`` → 2 clôtures au-delà ;
+- ``alerts.signals`` (16/12) ``[{"name", "price", "dir"} | {"name", "lo", "hi"}, "checks": {…}]`` →
+  **signaux à surveiller** : à la clôture qui franchit le prix (ou qui touche la zone), l'alerte
+  écrit ce qu'il faut valider et la valeur mesurée sur la bougie (volume ×, spread en ATR, CLV,
+  ΔOI coin), avec le compte « 3/4 » ; ``checks`` : ``vol_min``, ``vol_max`` (volume sec),
+  ``spread_min``, ``clv_max``, ``clv_min``, ``oi`` (« up » / « down ») ;
+- ``alerts.boxes`` (16/12) ``[{"text", "lo", "hi", "color"}]`` → rectangles annotés sur le graphe
+  (compression, plancher…), sans alerte.
 """
 from __future__ import annotations
 
@@ -45,6 +52,38 @@ def _px(v: float) -> str:
     return str(int(v)) if v.is_integer() else f"{v:g}"
 
 
+_CHECK = (("vol_min", "v"), ("vol_max", "d"), ("spread_min", "s"), ("clv_max", "c"), ("clv_min", "C"))
+
+
+def signal_token(sg: dict) -> str:
+    """Signal → « !Nom=43924<|v1.3|s1.3|c0.3|oi+ » (prix franchi en clôture, > au-dessus, < sous)
+    ou « !Nom=45649-46185|d0.85|c0.3 » (zone touchée par une bougie close)."""
+    head = (f'{_px(sg["lo"])}-{_px(sg["hi"])}' if "lo" in sg
+            else f'{_px(sg["price"])}{">" if sg.get("dir") == "above" else "<"}')
+    ck = sg.get("checks") or {}
+    parts = [f"{c}{ck[k]:g}" for k, c in _CHECK if ck.get(k) is not None]
+    if ck.get("oi") in ("up", "down"):
+        parts.append("oi+" if ck["oi"] == "up" else "oi-")
+    return f'!{_name(sg["name"]).replace("|", " ")}=' + "|".join([head] + parts)
+
+
+def signal_text(sg: dict) -> str:
+    """Lecture humaine d'un signal (page) : « clôture 4h sous 43 924 · à valider : volume ≥ ×1,3… »."""
+    sp = lambda v: f"{float(v):,.0f}".replace(",", " ")
+    fr = lambda v: f"{v:g}".replace(".", ",")
+    trig = (f'bougie qui touche {sp(sg["lo"])}–{sp(sg["hi"])}' if "lo" in sg else
+            f'clôture {"au-dessus de" if sg.get("dir") == "above" else "sous"} {sp(sg["price"])}')
+    ck, v = sg.get("checks") or {}, []
+    if ck.get("vol_min") is not None: v.append(f"volume ≥ ×{fr(ck['vol_min'])}")
+    if ck.get("vol_max") is not None: v.append(f"volume ≤ ×{fr(ck['vol_max'])} (sec)")
+    if ck.get("spread_min") is not None: v.append(f"spread ≥ {fr(ck['spread_min'])} ATR")
+    if ck.get("clv_max") is not None: v.append(f"clôture basse (CLV ≤ {fr(ck['clv_max'])})")
+    if ck.get("clv_min") is not None: v.append(f"clôture haute (CLV ≥ {fr(ck['clv_min'])})")
+    if ck.get("oi") == "up": v.append("OI coin en hausse")
+    if ck.get("oi") == "down": v.append("OI coin en baisse")
+    return trig + (" · à valider : " + ", ".join(v) if v else "") + (f' · {sg["note"]}' if sg.get("note") else "")
+
+
 def alert_code(notes: dict, levels: dict[str, dict], timeframe: str) -> str:
     """Code d'alertes d'une ligne (vide si les notes n'ont rien à surveiller).
     `levels` = niveaux du modèle par ID (avec `tag` et `price`)."""
@@ -70,6 +109,11 @@ def alert_code(notes: dict, levels: dict[str, dict], timeframe: str) -> str:
         parts.append(f"{_name(z['id'])}={_px(z['lo'])}-{_px(z['hi'])}")
     for r in spec.get("rules", []):
         parts.append(f"{_name(r['name'])}={_px(r['price'])}{'>' if r.get('dir') == 'above' else '<'}")
+    for sg in spec.get("signals", []):
+        parts.append(signal_token(sg))
+    for b in spec.get("boxes", []):
+        parts.append(f'#{_name(b["text"]).replace("|", " ")}={_px(b["lo"])}-{_px(b["hi"])}'
+                     + (f'|{b["color"]}' if b.get("color") else ""))
     return ";".join(parts) if len(parts) > (2 if tf else 1) else ""
 
 
