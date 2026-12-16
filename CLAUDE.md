@@ -149,6 +149,10 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   (« Tout appel de fonction alert() »). À la création / sauvegarde, l'alerte envoie une
   notification de contrôle « Alertes actives » (niveaux, zones, règles qu'elle surveille ; TF différente
   signalée) : une zone absente = alerte sur un ancien code. Pas d'API TradingView : rien n'est posé à sa place.
+- `screener/prob_track.py` — **suivi des probabilités des scénarios** (16/12) : lit les notes archivées
+  (`analyses/…`) et rend le tableau d'évolution par trajet (`track`, à défaut `label` via `LABEL_TRACK`),
+  familles comprises (parts en fraction d'avant le 15/12 converties). CLI
+  `python -m screener.prob_track analyses/btc_4h --last 5`.
 - `screener/theory_table.py` — `build_theory_html` : mémo « Mémo théorie » (**HTML
   cliquable**) listant, pour accumulation ET distribution, le rôle de chaque événement et
   ses seuils de validité (vol×, spread ATR, clôture) **+ le comportement d'OI attendu**.
@@ -585,6 +589,13 @@ quoi faire à quel prix**. Modèle : réponses « Analyse BTC 4h » des 09, 10 e
    analyse (« passe de moyenne à faible »). Puis, en lecture froide :
    **Ce qui le maintient** / **Ce qui l'affaiblit** ; et la **condition** pour viser la cible
    suivante (« il faut d'abord une clôture 4h sous … »).
+   **Suivi des probabilités** (Gauthier, 16/12 ; à chaque mise à jour) : juste après, le tableau
+   `python -m screener.prob_track analyses/<actif>_<tf> --last 5` (familles puis sous-scénarios :
+   suite des probabilités d'une analyse à l'autre, Δ depuis la précédente, Δ sur la période ;
+   trajets abandonnés en bas), suivi d'**une phrase** qui dit quels scénarios prennent du poids et
+   lesquels en perdent. Le suivi se fait par **trajet**, pas par nom (D1, D2… changent de sens) :
+   chaque scénario des notes porte une clé stable **`track`** (« test-sec-zone », « cassure-directe »…),
+   reprise telle quelle tant que l'idée du trajet est la même.
 5. **Pas de trade à <prix>** (si le prix est au milieu) : position dans la plage en %, pourquoi
    il n'y a pas d'avantage, et ce qui est résistance plutôt que cible.
 6. **Garde-fou sur les entrées possibles** : le tableau ci-dessous, puis une puce par entrée

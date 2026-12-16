@@ -467,3 +467,32 @@ def test_scenario_button_shows_probability_given_family():
     assert ">D1 46 % LPSY tient</button>" in svg
     m = build_model("X/USDT", "1h", _df(), notes={"text": "", "forecast": fc})
     assert [p["name"] for p in m["proj"]["forecast"]["paths"]][:2] == ["D1 46 % LPSY tient", "D2 34 % 3e test sec"]
+
+
+def test_prob_track_recap_follows_tracks_across_renames(tmp_path):
+    """Suivi des probabilités (16/12) : familles, trajets suivis malgré les renumérotations,
+    parts en fraction converties, trajets abandonnés listés."""
+    import json
+    from screener.prob_track import recap, snapshot
+    a = {"forecast": {"scenarios": [
+        {"id": "D1", "prob": "3/4 de D", "label": "Redistribution par le bas"},
+        {"id": "D2", "prob": "1/4 de D", "label": "Redistribution par le haut (UTAD)"},
+        {"id": "B", "prob": "20 %", "label": "Phase B prolongée"},
+        {"id": "A", "prob": "20 %", "label": "Accumulation"}]}}
+    snap = snapshot(a)
+    assert snap["families"] == {"B": 20.0, "A": 20.0, "D": 60.0} and snap["tracks"]["redistrib-bas"][1] == 45
+    b = {"forecast": {"scenarios": [
+        {"id": "D1", "prob": "30 %", "label": "Le LPSY de 19h tient"},
+        {"id": "D2", "prob": "22 %", "label": "Troisième test sec de la zone"},
+        {"id": "B", "prob": "48 %", "label": "Phase B prolongée"}]}}
+    c = {"forecast": {"scenarios": [
+        {"id": "D1", "prob": "25 %", "label": "Troisième test sec de la zone"},
+        {"id": "D2", "prob": "22 %", "label": "Cassure directe du creux 44 127", "track": "cassure-directe"},
+        {"id": "B", "prob": "53 %", "label": "Phase B prolongée"}]}}
+    for name, n in (("2026-12-14_1050", a), ("2026-12-15_2320", b), ("2026-12-16_0635", c)):
+        (tmp_path / f"{name}.json").write_text(json.dumps(n), encoding="utf-8")
+    t = recap(tmp_path)
+    assert "14/12 10h50 → 15/12 23h20 → 16/12 6h35" in t
+    assert "| D1 Troisième test sec de la zone | — → 22 → 25 | +3 | +3 |" in t
+    assert "| D2 Cassure directe du creux 44 127 | — → 30 → 22 | −8 | −8 |" in t
+    assert "(abandonné) Redistribution par le bas" in t and "(abandonné) Accumulation" not in t
