@@ -351,7 +351,7 @@ def test_entry_boxes_key_level_rule_and_red_on_main_chart_only():
     m = build_model("X/USDT", "1h", df, notes=notes)
     b1, b2 = m["proj"]["entries"]["boxes"]
     assert b1["key"] == 105.5 and b1["key_tag"] == "UT" and b1["rule"] == "UT + 0,5 ATR" and b1["tgt"] == "AR"
-    assert b1["verd"] == "VERT 9/9 · 3 R" and b1["name"] == "Short sur retest" and "head" not in b1 and b2["red"] is True
+    assert b1["verd"] == "VERT 9/9 · 3,00 R" and b1["name"] == "Short sur retest" and "head" not in b1 and b2["red"] is True
     assert b2["t0"] == m["candles"][-1]["time"] + 3600
     notes["entries"]["setups"][1]["stop_rule"] = "au-dessus du haut 106"
     assert build_model("X/USDT", "1h", df, notes=notes)["proj"]["entries"]["boxes"][1]["rule"] == "au-dessus du haut 106"
@@ -394,8 +394,29 @@ def test_entries_legend_short_names_and_shorts_first():
         {"id": "S2", "side": "short", "entry": 103.0, "stop": 106.0, "target": 101.0, "verdict": "ROUGE",
          "path": [[2, 102.0]]}]}}
     p = build_model("X/USDT", "1h", df, notes=notes)["proj"]["entries"]
-    assert [q["name"] for q in p["paths"]] == ["S1", "S2", "L1"]
+    assert p["paths"] == []                     # plus de trajet pointillé propre à l'entrée (16/12)
     assert [b["id"] for b in p["boxes"]] == ["S1", "S2", "L1"]
+
+
+def test_entry_box_positioned_on_scenario_path():
+    """Entrée posée sur le trajet d'un scénario (16/12) : déclenchement au passage du prix
+    d'entrée, issue (cible / stop) ensuite ; jamais atteint → au plus près ; `scen_at` impose."""
+    from screener.interactive import entry_on_path, _densify
+    st = {"side": "short", "entry": 105.0, "stop": 107.0, "target": 100.0}
+    up_then_down = _densify([(0, 100.0), (4, 105.0), (8, 99.0)])
+    r = entry_on_path(st, up_then_down)
+    assert r["k0"] == 4 and r["status"] == "ok" and r["hit"] > 4 and r["k1"] > r["hit"]
+    squeeze = _densify([(0, 100.0), (4, 105.0), (8, 109.0)])
+    assert entry_on_path(st, squeeze)["status"] == "stop"
+    never = _densify([(0, 100.0), (3, 103.0), (8, 95.0)])
+    r = entry_on_path(st, never)
+    assert r["status"] == "none" and r["k0"] == 3
+    assert entry_on_path(st, never, at=6)["k0"] == 6
+    df = _df()
+    notes = {"forecast": {"scenarios": [{"id": "D1", "prob": "60 %", "points": [[4, 105.0], [8, 99.0]]}]},
+             "entries": {"setups": [dict(st, id="S1", path=[[2, 104.0]])]}}
+    b = build_model("X/USDT", "1h", df, notes={**notes, "text": ""})["proj"]["entries"]["boxes"][0]
+    assert b["scen"]["D1"]["st"] in ("ok", "stop", "open", "none") and b["scen"]["D1"]["msg"].startswith("D1 : ")
 
 
 def test_entry_cards_probabilities_from_scenario_matrix_and_5pct_rule():
@@ -431,3 +452,48 @@ def test_entry_cards_probabilities_from_scenario_matrix_and_5pct_rule():
     assert '<details class="fold plain"><summary>Conditions</summary>' in h
     assert [b["id"] for b in m["proj"]["entries"]["boxes"]] == ["S1b"]
     assert "L1" not in m["text_html"].split("Retirées")[0].split('class="ecmp"')[1]
+
+
+def test_scenario_button_shows_probability_given_family():
+    """Boutons des sous-scénarios : probabilité sachant la famille (16/12) ; scénario seul inchangé."""
+    from screener.interactive import scenario_button_label, forecast_svg
+    fc = {"scenarios": [{"id": "D1", "prob": "30 %", "legend": "D1 30 % LPSY tient", "points": [[5, 98, ""]]},
+                        {"id": "D2", "prob": "22 %", "legend": "D2 22 % 3e test sec", "points": [[5, 99, ""]]},
+                        {"id": "D3", "prob": "13 %", "legend": "D3 13 % balayage", "points": [[5, 97, ""]]},
+                        {"id": "B", "prob": "15 %", "legend": "B 15 % Phase B prolong.", "points": [[5, 100, ""]]}]}
+    labs = [scenario_button_label(s, fc) for s in fc["scenarios"]]
+    assert labs == ["D1 46 % LPSY tient", "D2 34 % 3e test sec", "D3 20 % balayage", "B 15 % Phase B prolong."]
+    svg = forecast_svg({**fc, "bars": 20, "fut": 30, "range": [90, 110]}, _df(), {})
+    assert ">D1 46 % LPSY tient</button>" in svg
+    m = build_model("X/USDT", "1h", _df(), notes={"text": "", "forecast": fc})
+    assert [p["name"] for p in m["proj"]["forecast"]["paths"]][:2] == ["D1 46 % LPSY tient", "D2 34 % 3e test sec"]
+
+
+def test_prob_track_recap_follows_tracks_across_renames(tmp_path):
+    """Suivi des probabilités (16/12) : familles, trajets suivis malgré les renumérotations,
+    parts en fraction converties, trajets abandonnés listés."""
+    import json
+    from screener.prob_track import recap, snapshot
+    a = {"forecast": {"scenarios": [
+        {"id": "D1", "prob": "3/4 de D", "label": "Redistribution par le bas"},
+        {"id": "D2", "prob": "1/4 de D", "label": "Redistribution par le haut (UTAD)"},
+        {"id": "B", "prob": "20 %", "label": "Phase B prolongée"},
+        {"id": "A", "prob": "20 %", "label": "Accumulation"}]}}
+    snap = snapshot(a)
+    assert snap["families"] == {"B": 20.0, "A": 20.0, "D": 60.0} and snap["tracks"]["redistrib-bas"][1] == 45
+    b = {"forecast": {"scenarios": [
+        {"id": "D1", "prob": "30 %", "label": "Le LPSY de 19h tient"},
+        {"id": "D2", "prob": "22 %", "label": "Troisième test sec de la zone"},
+        {"id": "B", "prob": "48 %", "label": "Phase B prolongée"}]}}
+    c = {"forecast": {"scenarios": [
+        {"id": "D1", "prob": "25 %", "label": "Troisième test sec de la zone"},
+        {"id": "D2", "prob": "22 %", "label": "Cassure directe du creux 44 127", "track": "cassure-directe"},
+        {"id": "B", "prob": "53 %", "label": "Phase B prolongée"}]}}
+    for name, n in (("2026-12-14_1050", a), ("2026-12-15_2320", b), ("2026-12-16_0635", c)):
+        (tmp_path / f"{name}.json").write_text(json.dumps(n), encoding="utf-8")
+    t = recap(tmp_path)
+    assert "14/12 10h50 → 15/12 23h20 → 16/12 6h35" in t
+    assert "- **D** 60 → 52 → 47" in t
+    assert "- D1 (troisième test sec de la zone) — → 42 → 53" in t        # sachant D : 22/52, 25/47
+    assert "- D2 (cassure directe du creux 44 127) — → 58 → 47" in t
+    assert "abandonné (redistribution par le bas)" in t and "accumulation)" not in t and "Δ" not in t

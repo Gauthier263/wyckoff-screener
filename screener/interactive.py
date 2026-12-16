@@ -686,6 +686,39 @@ def phase_svg(phase: dict | None) -> str:
             + (f"<figcaption>{html.escape(cap)}</figcaption>" if cap else "") + "</figure>")
 
 
+def entry_on_path(st: dict, dense: list[tuple[int, float]], at: int | None = None) -> dict:
+    """Position d'une entrée sur le trajet d'un scénario (16/12), pour dessiner sa boîte au bon
+    moment. `dense` = une valeur par bougie (décalage, prix) ; `at` = décalage imposé (entrée sur un
+    test après un spring, sur une reprise…). Déclenchement = première bougie où le trajet passe par
+    le prix d'entrée ; puis issue = première bougie où il touche la cible (`ok`) ou le stop
+    (`stop`), sinon `open`. Jamais atteint : boîte posée au plus près du prix d'entrée (`none`)."""
+    e, stp, tgt = float(st["entry"]), float(st["stop"]), float(st["target"])
+    short = st.get("side") == "short"
+    ks = [k for k, _ in dense]
+    p = dict(dense)
+    k0 = None
+    if at is not None:
+        k0 = int(at)
+    else:
+        for (ka, a), (kb, b) in zip(dense, dense[1:]):
+            if min(a, b) <= e <= max(a, b):
+                k0 = ka + (round((e - a) / (b - a)) if b != a else 0)
+                break
+    if k0 is None:                               # jamais atteint : au plus près, pour illustrer
+        near = [k for k in ks if 0 < k <= 40] or ks
+        k0 = min(near, key=lambda k: abs(p[k] - e))
+        return dict(k0=k0, k1=k0 + 8, status="none", hit=None)
+    for k in ks:
+        if k <= k0:
+            continue
+        v = p[k]
+        if (v >= stp) if short else (v <= stp):
+            return dict(k0=k0, k1=max(k + 1, k0 + 4), status="stop", hit=k)
+        if (v <= tgt) if short else (v >= tgt):
+            return dict(k0=k0, k1=max(k + 1, k0 + 4), status="ok", hit=k)
+    return dict(k0=k0, k1=min(k0 + 12, ks[-1]), status="open", hit=None)
+
+
 def _densify(pts: list[tuple[float, float]]) -> list[tuple[int, float]]:
     """Points (décalage en bougies, prix) → une valeur par bougie entière, lissée
     (Catmull-Rom sur le prix), pour tracer un trajet sur le graphe principal."""
@@ -707,6 +740,12 @@ def _densify(pts: list[tuple[float, float]]) -> list[tuple[int, float]]:
 
 
 _LINE_STYLE = {"solid": 0, "dot": 1, "dash": 2, "long": 3}
+
+
+def clock_fmt_wall(sec: int) -> str:
+    """Secondes « heure de Paris étiquetée UTC » (axe du graphe) → « 17/12 21h »."""
+    t = pd.Timestamp(sec, unit="s")
+    return f"{t:%d/%m} {t.hour}h"
 
 
 def _projections(notes: dict, df: pd.DataFrame, last_t: int, step: int,
@@ -743,7 +782,7 @@ def _projections(notes: dict, df: pd.DataFrame, last_t: int, step: int,
                 labels.append(dict(time=tt(round(float(pts[-1][0]))), text=tag, pos="aboveBar"))
             paths.append(dict(id=sc.get("id", ""), style=_LINE_STYLE.get(sc.get("style", "dash"), 2),
                               # légende courte si `legend` (13/12, ex. « D2 45 % · 2/3 haut »)
-                              name=sc.get("legend") or " · ".join(x for x in (tag, sc.get("label", "")) if x),
+                              name=scenario_button_label(sc, fc) if sc.get("legend") else " · ".join(x for x in (tag, sc.get("label", "")) if x),
                               muted=sc.get("style") == "long", data=series(pts, last),
                               labels=sorted(labels, key=lambda l: l["time"])))
             horizon = max([horizon] + [int(round(float(p[0]))) for p in pts])
@@ -770,18 +809,29 @@ def _projections(notes: dict, df: pd.DataFrame, last_t: int, step: int,
                 gap = abs(s_ - float(kl["price"]))
                 rule = (f'{kl["tag"]} {"+" if st["side"] == "short" else "−"} '
                         + (f'{gap / float(en["atr"]):.1f}'.replace(".", ",") + " ATR" if en.get("atr") else _sp(gap)))
-            boxes.append(dict(id=st.get("id", ""), side=st["side"], entry=e, stop=s_, target=t,
+            scen = {}
+            for sc in (fc or {}).get("scenarios", []):
+                dense = _densify([(0.0, last)] + [(float(p[0]), float(p[1])) for p in sc.get("points", [])])
+                r = entry_on_path(st, dense, (st.get("scen_at") or {}).get(sc.get("id")))
+                when = lambda k: clock_fmt_wall(tt(k))
+                msg = {"ok": f"déclenchée le {when(r['k0'])}, cible atteinte le {when(r['hit'] or r['k0'])}",
+                       "stop": f"déclenchée le {when(r['k0'])}, stop touché le {when(r['hit'] or r['k0'])}",
+                       "open": f"déclenchée le {when(r['k0'])}, ni cible ni stop à l'horizon",
+                       "none": f"non déclenchée (au plus près le {when(r['k0'])})"}[r["status"]]
+                scen[sc.get("id", "")] = dict(t0=tt(r["k0"]), t1=tt(r["k1"]), st=r["status"],
+                                              msg=f'{sc.get("id", "")} : {msg}')
+            boxes.append(dict(id=st.get("id", ""), side=st["side"], entry=e, stop=s_, target=t, scen=scen,
                               be=be, part=part, t0=tt(b0), t1=tt(b1),
                               red=str(st.get("verdict", "")).upper().startswith("ROUGE"),
                               key=float(kl["price"]) if kl else None, key_tag=kl["tag"] if kl else "",
                               key_color=kl["color"] if kl else "", rule=rule,
                               name=st.get("name", ""), tgt=_lv_tag(levels, st.get("target_label", "")),
+                              # R recalculé depuis entrée / stop / cible (16/12 : un `r` saisi à la main
+                              # restait périmé quand le stop bougeait)
                               verd=" · ".join(x for x in (f'{st.get("verdict", "")} {st.get("score", "")}'.strip(),
-                                                          st.get("r", "")) if x)))
-            if st.get("path"):
-                paths.append(dict(id=st.get("id", ""), style=2, muted=False,
-                                  name=st.get("id", ""),          # légende courte : S1, S1b, L1… (14/12)
-                                  data=series(st["path"], last), labels=[]))
+                                                          _r_txt(abs(t - e) / abs(s_ - e)) if s_ != e else st.get("r", "")) if x)))
+            # plus de trajet pointillé propre à l'entrée (16/12) : la boîte seule, ou posée sur le
+            # trajet du scénario choisi
         side_of = {st.get("id", ""): st.get("side") for st in en.get("setups", [])}
         paths.sort(key=lambda q: side_of.get(q["id"]) != "short")      # shorts d'abord (14/12)
         boxes.sort(key=lambda q: side_of.get(q.get("id")) != "short")
@@ -1154,6 +1204,22 @@ def entries_svg(entries: dict | None, df: pd.DataFrame, levels: dict[str, dict])
             + '<button class="bigbtn" data-mode="entries">Voir en grand sur le graphe principal</button></figure>')
 
 
+def scenario_button_label(sc: dict, fc: dict) -> str:
+    """Libellé du bouton d'un scénario (`legend`). Pour un sous-scénario (famille d'au moins deux
+    membres), le % affiché est la probabilité **sachant la famille** (D1 sachant D = prob D1 /
+    somme des prob de D ; Gauthier, 16/12) : « D1 30 % LPSY tient » → « D1 46 % LPSY tient ». Le
+    bouton de famille garde la probabilité totale."""
+    sid = str(sc.get("id", ""))
+    lab = sc.get("legend") or " ".join(x for x in (sid, sc.get("label", ""), sc.get("prob", "")) if x)
+    mates = [m for m in fc.get("scenarios", []) if str(m.get("id", ""))[:1] == sid[:1]]
+    total = sum(_pct(m.get("prob")) for m in mates)
+    if len(mates) < 2 or not total or not _pct(sc.get("prob")):
+        return lab
+    cond = f"{_pct(sc.get('prob')) / total * 100:.0f} %"
+    new, n = re.subn(rf"^({re.escape(sid)}\s+)\d+(?:[.,]\d+)?\s*%", rf"\g<1>{cond}", lab)
+    return new if n else f"{sid} {cond} · {lab}"
+
+
 def _families(fc) -> list[dict]:
     """Familles de scénarios (même 1re lettre : D1, D2… → D), dans l'ordre d'apparition, avec
     leur libellé (`forecast.families` = {"D": "D 70 % redistrib."}, à défaut la lettre). Seules
@@ -1221,7 +1287,7 @@ def forecast_svg(fc: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> 
             leg.append(f'<button class="ffam{" on" if first_sel == "fam:" + f else ""}" data-ffam="{html.escape(f)}" '
                        f'data-members="{html.escape(" ".join(fams[f]["members"]))}">{html.escape(fams[f]["name"])}</button>')
         leg.append(f'<button data-fsc="{html.escape(sid)}"{" class=\"on\"" if first_sel == sid else ""}>'
-                   f'{html.escape(s.get("legend") or " ".join(x for x in (sid, s.get("label", ""), s.get("prob", "")) if x))}</button>')
+                   f'{html.escape(scenario_button_label(s, fc))}</button>')
     leg = "".join(leg)
     return (f'<figure class="macrofig forecastfig"><div class="fclegend">{leg}</div>{"".join(o)}'
             + (f"<figcaption>{html.escape(cap)}</figcaption>" if cap else "")
@@ -1324,6 +1390,7 @@ header button:focus-visible,#nav button:focus-visible,.ref:focus-visible{outline
 #legend b{color:var(--text);font-weight:600}
 #sclegend{display:flex;flex-wrap:wrap;gap:4px;padding:4px 14px 6px;border-bottom:1px solid var(--border)}
 #sclegend button.fam{font-weight:600}
+#sclegend .lgsep{color:var(--muted);font-size:12px;align-self:center;margin-left:6px}
 #sclegend button{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:2px 8px;font-size:12px;cursor:pointer}
 #sclegend button.off{opacity:.45;text-decoration:line-through}
 #sclegend button.on{background:var(--hl);border-color:var(--muted)}
@@ -1684,7 +1751,8 @@ function drawOverlay() {
     }
     for (const b of (P.boxes || [])) {
       if (hiddenIds.has(b.id)) continue;
-      const x0 = ts.timeToCoordinate(b.t0), x1 = ts.timeToCoordinate(b.t1); if (x0 == null || x1 == null) continue;
+      const on = mode === 'entries' && entryScen && b.scen && b.scen[entryScen];
+      const x0 = ts.timeToCoordinate(on ? on.t0 : b.t0), x1 = ts.timeToCoordinate(on ? on.t1 : b.t1); if (x0 == null || x1 == null) continue;
       const Y = v => candles.priceToCoordinate(v), sh = b.side === 'short';
       const box = (a, c, col) => { const y0 = Y(Math.max(a, c)), y1 = Y(Math.min(a, c)); if (y0 == null || y1 == null) return;
         ctx.fillStyle = col; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); };
@@ -1701,6 +1769,11 @@ function drawOverlay() {
       lab(b.entry, sh ? (b.name ? 26 : 13) : -5, b.verd, css(b.red ? '--down' : '--up'));
       if (b.rule) lab(b.stop, 4, b.rule, css('--down'));
       if (b.tgt) lab(b.target, 4, b.tgt, css('--up'));
+      if (on) {                       // issue de l'entrée sur ce trajet, au-dessus de la boîte
+        const yt = Y(Math.max(b.entry, b.stop, b.target)); if (yt != null) {
+          ctx.fillStyle = css(on.st === 'ok' ? '--up' : on.st === 'stop' ? '--down' : '--muted');
+          const w = ctx.measureText(on.msg).width, xm = Math.max(4, Math.min(x0, plotW - w - 8));
+          ctx.textAlign = 'left'; ctx.fillText(on.msg, xm, yt - 6); } }
     }
   }
   // niveau focalisé : bandeau
@@ -1754,7 +1827,7 @@ function syncProjBtns() {
     b.classList.toggle('on', mode === m); }
 }
 function setMode(m) {
-  mode = mode === m ? null : m; clearProj(); pathSeries = {};
+  mode = mode === m ? null : m; clearProj(); pathSeries = {}; entryScen = null; escSeries = null;
   if (mode && D.proj && D.proj[mode]) {
     const P = D.proj[mode];
     futAxis = chart.addSeries(LW.LineSeries, {lineVisible: false, priceLineVisible: false, lastValueVisible: false,
@@ -1792,6 +1865,13 @@ function drawScLegend() {
   box.hidden = false;
   const btn = p => `<button data-sc="${esc(p.id)}" class="${solo === p.id ? 'on' : ''}"
     aria-pressed="${!hiddenIds.has(p.id)}">${esc(p.name || p.id)}</button>`;
+  if (mode === 'entries') {     // entrées (boîtes) puis trajet du scénario sur lequel les poser (16/12)
+    const fc = (D.proj.forecast && D.proj.forecast.paths) || [];
+    box.innerHTML = (P.boxes || []).map(b => `<button data-sc="${esc(b.id)}" class="${solo === b.id ? 'on' : ''}">${esc(b.id)}</button>`).join('')
+      + (fc.length ? '<span class="lgsep">Trajet :</span>'
+        + `<button data-esc="" class="${entryScen ? '' : 'on'}">aucun</button>`
+        + fc.map(p => `<button data-esc="${esc(p.id)}" class="${entryScen === p.id ? 'on' : ''}">${esc(p.id)}</button>`).join('') : '');
+    return; }
   if (mode !== 'forecast') { box.innerHTML = P.paths.map(btn).join(''); return; }
   // scénarios : bouton de famille (D, A…) devant ses membres ; sélection unique (15/12)
   const fams = P.families || [], done = new Set(); let h = '';
@@ -1838,7 +1918,27 @@ function fcShow(ids, sel) {        // scénarios : n'affiche que `ids` ; `sel` =
   (D.proj.forecast.paths || []).forEach(p => { if (!ids.includes(p.id)) hiddenIds.add(p.id); });
   applyHidden();
 }
+// Entrées posées sur le trajet d'un scénario (16/12) : la boîte se place au moment où le trajet
+// déclenche l'entrée et s'étend jusqu'à la cible ou au stop ; sans scénario, la boîte seule.
+let entryScen = null, escSeries = null;
+function setEntryScen(id) {
+  entryScen = id || null;
+  if (escSeries) { const i = projSeries.indexOf(escSeries); if (i >= 0) projSeries.splice(i, 1);
+    try { chart.removeSeries(escSeries); } catch (e) {} escSeries = null; }
+  const p = entryScen && ((D.proj.forecast && D.proj.forecast.paths) || []).find(q => q.id === entryScen);
+  if (p && mode === 'entries') {
+    escSeries = chart.addSeries(LW.LineSeries, {color: css('--text'), lineWidth: 1, lineStyle: p.style,
+      priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, pointMarkersVisible: false, priceFormat}, 0);
+    escSeries.setData(p.data);
+    if (p.labels.length) LW.createSeriesMarkers(escSeries, p.labels.map(l => ({time: l.time, position: l.pos,
+      color: css('--text'), shape: 'circle', size: 0.4, text: l.text})));
+    projSeries.push(escSeries);
+  }
+  drawScLegend(); requestAnimationFrame(drawOverlay);
+}
 $('#sclegend').addEventListener('click', ev => {
+  const eb = ev.target.closest('button[data-esc]');
+  if (eb) { setEntryScen(eb.dataset.esc); return; }
   const fb = ev.target.closest('button[data-fam]');
   if (fb) { const f = (D.proj.forecast.families || []).find(q => q.id === fb.dataset.fam);
     if (f) { fcShow(f.members, 'fam:' + f.id); goAnchor(f.id); } return; }
@@ -1849,6 +1949,10 @@ $('#sclegend').addEventListener('click', ev => {
 });
 // Clic sur une référence de scénario ({D3}) : ce trajet seul sur le graphe, sans défilement (15/12).
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-scref]'); if (!b || !D.proj || !D.proj.forecast) return;
+  const card = b.closest('.ecard'), anc = card && card.querySelector('.anc');
+  if (anc && D.proj.entries) {        // pastille d'une fiche d'entrée : l'entrée posée sur ce trajet (16/12)
+    if (mode !== 'entries') { solo = null; hiddenIds.clear(); setMode('entries'); }
+    showOnly(anc.id.slice(4)); setEntryScen(b.dataset.scref); return; }
   if (mode !== 'forecast') { solo = null; hiddenIds.clear(); setMode('forecast'); }
   fcShow([b.dataset.scref], b.dataset.scref); });
 // Tableau comparatif des entrées : clic sur l'identifiant → sa fiche et l'entrée seule sur le graphe (15/12).
@@ -2137,10 +2241,15 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--no-detect", action="store_true", help="n'afficher que les notes")
     p.add_argument("--oi-source", default="binance", choices=["binance", "okx", "agg3"])
     p.add_argument("--out", help="chemin du HTML (défaut : chart_<sym>_<tf>.html)")
+    p.add_argument("--until", help="heure de Paris « JJ/MM HH:MM » : coupe les bougies ouvertes après "
+                                   "(republier une analyse passée sans décaler ses trajets)")
     a = p.parse_args(argv)
 
     ex = data_mod.get_exchange("binance")
-    df = add_features(data_mod.fetch_ohlcv(ex, a.symbol, a.timeframe, a.limit, use_cache=False))
+    raw = data_mod.fetch_ohlcv(ex, a.symbol, a.timeframe, a.limit, use_cache=False)
+    if a.until:
+        raw = raw[raw.index <= clock.parse(a.until, int(raw.index[-1].year))]
+    df = add_features(raw)
     oi = data_mod.fetch_open_interest(a.symbol, a.timeframe, a.limit, source=a.oi_source)
     struct = None if a.no_detect else detect_window_structure(df, lookback=a.window, th=Thresholds(), oi=oi)
     oi_ohlc = data_mod.fetch_open_interest_ohlc(a.symbol, a.timeframe, a.limit, source=a.oi_source,
