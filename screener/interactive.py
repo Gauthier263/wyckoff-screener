@@ -935,7 +935,11 @@ def alerts_html(notes: dict, levels: dict[str, dict], timeframe: str, ctx: dict 
            'arrive aussitôt et liste les zones surveillées : si elle manque ou si une zone n\'y est pas, '
            'l\'alerte tourne sur un ancien code (la supprimer et la recréer).</p>']
     if pine:
-        out += ['<details><summary>Installation unique du script (depuis un ordinateur)</summary>',
+        ver = re.search(r'scriptVer = "([^"]+)"', pine)
+        out += [f'<p class="tvhow">Script attendu : <b>{html.escape(ver.group(1)) if ver else "?"}</b> (écrit dans la notification '
+                '« Alertes actives »). S\'il diffère ou manque, recopier le script ci-dessous : un ancien script ne lit pas '
+                'les cadres datés et n\'affiche aucun rectangle.</p>',
+                '<details><summary>Installation unique du script (depuis un ordinateur)</summary>',
                 '<ol><li>Copier le script, ouvrir l\'éditeur Pine de TradingView, coller, enregistrer.</li>'
                 '<li>« Ajouter au graphe » sur BTCUSDT, dans l\'unité de temps de l\'analyse.</li>'
                 '<li>Ensuite, à chaque analyse : seulement le code ci-dessus.</li></ol>',

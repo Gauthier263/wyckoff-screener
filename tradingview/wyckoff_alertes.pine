@@ -30,6 +30,9 @@
 indicator("Wyckoff – alertes de l'analyse", overlay = true, max_lines_count = 80, max_labels_count = 80, max_boxes_count = 40)
 
 code = input.text_area("", "Code d'alertes (copié depuis la page d'analyse)")
+// version du script, rappelée dans la notification « Alertes actives » : si elle manque ou
+// diffère de celle de la page, recopier le script
+scriptVer = "v16/12-b"
 
 var string[] lvName = array.new_string()
 var float[]  lvPx   = array.new_float()
@@ -183,7 +186,8 @@ if barstate.islast and not drawn
         for i = 0 to nl - 1
             p = array.get(lvPx, i)
             line.new(bar_index - 1, p, bar_index, p, extend = extend.both, color = color.new(color.gray, 20), style = line.style_dashed)
-            label.new(bar_index + 2, p, array.get(lvName, i) + " " + str.tostring(p, "#"), style = label.style_none, textcolor = color.gray, size = size.small)
+            // nom seul (le prix est sur l'échelle), à droite des bougies, posé au-dessus du pointillé (16/12)
+            label.new(bar_index + 12, p, array.get(lvName, i), style = label.style_label_lower_left, color = color(na), textcolor = color.gray, size = size.small)
     // zones d'entrée : sans bordure, sur leur fenêtre de temps ; rouges en jaune pâle, texte réduit
     nZones = array.size(zLo)
     if nZones > 0
@@ -233,8 +237,9 @@ if barstate.islast and not drawn
                 else
                     box.new(int(t0), array.get(sgB, i), int(array.get(sgT1, i)), a, xloc = xloc.bar_time, border_color = color(na), border_width = 0, bgcolor = color.new(col, 92), text = array.get(sgName, i) + what, text_size = size.small, text_color = col, text_halign = text.align_right, text_valign = text.align_center)
             else
-                line.new(bar_index - 8, a, bar_index + 25, a, color = col, width = 2)
-                label.new(bar_index + 25, a, array.get(sgName, i) + " : clôture " + (kind == 1 ? "> " : "< ") + str.tostring(a, "#") + what, style = label.style_label_left, color = color.new(col, 80), textcolor = col, size = size.small)
+                // trait fin ; texte à droite des bougies, sous la ligne (le nom du niveau est au-dessus)
+                line.new(bar_index - 8, a, bar_index + 30, a, color = color.new(col, 30), width = 1)
+                label.new(bar_index + 12, a, array.get(sgName, i) + " : clôture " + (kind == 1 ? "au-dessus" : "dessous") + what, style = label.style_label_upper_left, color = color(na), textcolor = col, size = size.small)
     if tfCode != "" and timeframe.period != tfCode
         label.new(bar_index, high, "Analyse en " + tfCode + " : mets le graphe dans cette unité de temps", style = label.style_label_down, color = color.orange, textcolor = color.white)
 
@@ -244,7 +249,7 @@ if barstate.islast and not drawn
 var bool armed = false
 if barstate.isrealtime and not armed
     armed := true
-    msg = syminfo.ticker + " – Alertes actives (" + timeframe.period + ")"
+    msg = syminfo.ticker + " – Alertes actives (" + timeframe.period + ", script " + scriptVer + ")"
     msg += array.size(lvName) > 0 ? " · niveaux : " + array.join(lvName, ", ") : " · aucun niveau"
     msg += array.size(zName) > 0 ? " · zones : " + array.join(zName, ", ") : " · aucune zone"
     if array.size(rName) > 0
