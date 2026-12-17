@@ -1374,14 +1374,21 @@ def forecast_svg(fc: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> 
     # n'affiche que ce scénario (ou cette famille). Par défaut : la famille du premier (15/12).
     fams = {f["id"]: f for f in _families(fc)}
     first_sel = str(sc[0].get("id", ""))
-    leg, seen_f = [], set()
+    # (17/12) une ligne par famille ; un scénario seul (B) en gras, comme les familles, pour
+    # comparer d'un coup d'œil les probabilités des scénarios principaux
+    leg, seen_f, last_g = [], set(), None
     for s in sc:
         sid = str(s.get("id", "")); f = sid[:1]
+        grp = f if f in fams else "solo:" + sid
+        if last_g is not None and grp != last_g:
+            leg.append('<span class="lgbr"></span>')
+        last_g = grp
         if f in fams and f not in seen_f:
             seen_f.add(f)
             leg.append(f'<button class="ffam{" on" if first_sel == "fam:" + f else ""}" data-ffam="{html.escape(f)}" '
                        f'data-members="{html.escape(" ".join(fams[f]["members"]))}">{html.escape(fams[f]["name"])}</button>')
-        leg.append(f'<button data-fsc="{html.escape(sid)}"{" class=\"on\"" if first_sel == sid else ""}>'
+        cls = " ".join(c for c in ("on" if first_sel == sid else "", "" if f in fams else "ffam") if c)
+        leg.append(f'<button data-fsc="{html.escape(sid)}"{f" class=\"{cls}\"" if cls else ""}>'
                    f'{html.escape(scenario_button_label(s, fc))}</button>')
     leg = "".join(leg)
     return (f'<figure class="macrofig forecastfig"><div class="fclegend">{leg}</div>{"".join(o)}'
@@ -1485,6 +1492,7 @@ header button:focus-visible,#nav button:focus-visible,.ref:focus-visible{outline
 #legend b{color:var(--text);font-weight:600}
 #sclegend{display:flex;flex-wrap:wrap;gap:4px;padding:4px 14px 6px;border-bottom:1px solid var(--border)}
 #sclegend button.fam{font-weight:600}
+#sclegend .lgbr,.fclegend .lgbr{flex-basis:100%;height:0}
 #sclegend .lgsep{color:var(--muted);font-size:12px;align-self:center;margin-left:6px}
 #sclegend button{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:2px 8px;font-size:12px;cursor:pointer}
 #sclegend button.off{opacity:.45;text-decoration:line-through}
@@ -1970,12 +1978,15 @@ function drawScLegend() {
     return; }
   if (mode !== 'forecast') { box.innerHTML = P.paths.map(btn).join(''); return; }
   // scénarios : bouton de famille (D, A…) devant ses membres ; sélection unique (15/12)
-  const fams = P.families || [], done = new Set(); let h = '';
+  // (17/12) une ligne par famille ; un scénario seul (B) en gras comme les familles
+  const fams = P.families || [], done = new Set(); let h = '', lastG = null;
   for (const p of P.paths) {
-    const f = fams.find(q => q.members.includes(p.id));
+    const f = fams.find(q => q.members.includes(p.id)), g = f ? f.id : 'solo:' + p.id;
+    if (lastG !== null && g !== lastG) h += '<span class="lgbr"></span>';
+    lastG = g;
     if (f && !done.has(f.id)) { done.add(f.id);
       h += `<button class="fam${solo === 'fam:' + f.id ? ' on' : ''}" data-fam="${esc(f.id)}">${esc(f.name)}</button>`; }
-    h += btn(p);
+    h += f ? btn(p) : btn(p).replace('class="', 'class="fam ');
   }
   box.innerHTML = h;
 }

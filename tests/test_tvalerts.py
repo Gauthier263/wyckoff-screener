@@ -75,3 +75,14 @@ def test_alert_code_time_windows_from_scenarios():
     assert "L1 long=40833-42000;" in alert_code(notes, {}, "4h") + ";"        # sans contexte : pas de fenêtre
     pine = PINE_PATH.read_text(encoding="utf-8")
     assert "xloc = xloc.bar_time" in pine and "border_color = color(na)" in pine and "color.yellow" in pine
+
+
+def test_alert_code_merges_identical_zones():
+    """Deux entrées de même zone et même couleur = un seul cadre (S2 / L2 au prix, 17/12)."""
+    notes = {"entries": {"setups": [
+        {"id": "S2", "side": "short", "zone": [43600, 43960], "verdict": "ROUGE"},
+        {"id": "L2", "side": "long", "zone": [43960, 43600], "verdict": "ROUGE"},
+        {"id": "S1c", "side": "short", "zone": [44000, 44436], "verdict": "ORANGE"}]}}
+    code = alert_code(notes, {}, "4h")
+    assert "S2 short / L2 long rouge=43600-43960" in code
+    assert code.count("43600-43960") == 1 and "S1c short=44000-44436" in code

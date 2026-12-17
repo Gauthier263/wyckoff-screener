@@ -270,7 +270,9 @@ def test_folds_and_forecast_section():
     # seul le premier scénario est affiché par défaut ; légende pour afficher les autres (13/12)
     assert '<g class="fsc" data-id="B">' in svg and '<g class="fsc off" data-id="A">' in svg
     # légende = sélection unique (15/12) : le bouton affiché est « on », pas de bouton barré
-    assert '<button data-fsc="B" class="on">' in svg and '<button data-fsc="A">' in svg
+    # scénarios sans famille = scénarios principaux : en gras, chacun sur sa ligne (17/12)
+    assert '<button data-fsc="B" class="on ffam">' in svg and '<button data-fsc="A" class="ffam">' in svg
+    assert svg.index('data-fsc="B"') < svg.index('<span class="lgbr"></span>') < svg.index('data-fsc="A"')
     fc2 = {**fc, "families": {"D": "D 70 %"},
            "scenarios": [{"id": "D1", "points": [[5, 98, ""]]}, {"id": "D2", "points": [[5, 104, ""]]},
                          {"id": "B", "points": [[5, 100, ""]]}]}
@@ -281,6 +283,9 @@ def test_folds_and_forecast_section():
     # bouton de famille devant ses membres ; pas de bouton pour B (seul)
     assert '<button class="ffam" data-ffam="D" data-members="D1 D2">D 70 %</button>' in svg2
     assert svg2.index('data-ffam="D"') < svg2.index('data-fsc="D1"') and 'data-ffam="B"' not in svg2
+    # retour à la ligne avant B (famille suivante), B en gras ; pas de saut entre D1 et D2
+    assert '<button data-fsc="B" class="ffam">' in svg2
+    assert svg2.count('class="lgbr"') == 1 and svg2.index('data-fsc="D2"') < svg2.index('lgbr') < svg2.index('data-fsc="B"')
     m = build_model("X/USDT", "1h", df, notes={"text": "", "forecast": fc2})
     assert m["proj"]["forecast"]["families"] == [{"id": "D", "name": "D 70 %", "members": ["D1", "D2"]}]
     m = build_model("X/USDT", "1h", df, notes={"text": "Voir {D2} et {Z9}.", "forecast": fc2})
