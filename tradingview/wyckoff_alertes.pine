@@ -1,3 +1,4 @@
+// Script Wyckoff – alertes de l'analyse · version v17/12-g (la même que dans « Alertes actives »)
 //@version=5
 // Wyckoff – alertes de l'analyse (script FIXE du dépôt wyckoff-screener).
 //
@@ -45,7 +46,7 @@ showBx  = input.bool(true, "Rectangles annotés", group = "Afficher (les alertes
 scSel   = input.string("", "Scénario tracé (D1, B… ; tous ; aucun)", group = "Afficher (les alertes restent actives)")
 // version du script, rappelée dans la notification « Alertes actives » : si elle manque ou
 // diffère de celle de la page, recopier le script
-scriptVer = "v17/12-f"
+scriptVer = "v17/12-g"
 
 var string[] lvName = array.new_string()
 var float[]  lvPx   = array.new_float()

@@ -28,7 +28,13 @@ def test_alert_code_from_notes():
 def test_pine_script_parses_the_same_format():
     """Le script fixe lit bien les quatre formes du code (TF, niveau, zone, règle)."""
     pine = PINE_PATH.read_text(encoding="utf-8")
-    assert pine.startswith("//@version=5")
+    # 1re ligne = version du script, pour la vérifier après le copier-coller (17/12) ;
+    # elle doit être celle de scriptVer (notification « Alertes actives »)
+    import re
+    first = pine.splitlines()[0]
+    ver = re.search(r'scriptVer = "([^"]+)"', pine).group(1)
+    assert first.startswith("// Script Wyckoff") and f"version {ver} " in first
+    assert pine.splitlines()[1] == "//@version=5"
     for frag in ('input.text_area', 'str.split(code, ";")', 'k == "TF"', 'str.endswith(v, ">")',
                  'str.contains(v, "-")', "alert.freq_once_per_bar_close", "alert.freq_once_per_bar)",
                  "barstate.isrealtime and not armed", "Alertes actives"):
