@@ -521,3 +521,35 @@ def test_resolve_auto_reads_outcome_on_path():
     assert x["trig"] == 80 and abs(x["win"] - 50 / 80) < 1e-9
     n2 = resolve_auto({"forecast": fc, "entries": {"setups": [dict(st, scenarios="auto")]}}, 100.0)
     assert n2["entries"]["setups"][0]["scenarios"]["B"] == "stop"        # ouverte à l'horizon : prudence
+
+
+def test_suivi_plan_fige():
+    """Suivi d'un plan figé (17/12) : trajets ancrés sur la bougie du plan, état de chaque trajet,
+    probabilités depuis le plan, code d'alertes du plan."""
+    from screener.interactive import plan_frame, scenario_track_state, suivi_html
+    df = _df()
+    at = df.index[-4]
+    from screener import clock
+    plan = {"at": clock.fmt(at) if hasattr(clock, "fmt") else "", "price": 100.0}
+    # état d'un trajet : conforme, en avance, dévié
+    pts = [[1, 101, ""], [2, 102, ""], [4, 104, ""]]
+    assert scenario_track_state(pts, 100.0, 1, 101.2, 1.0)[0] == "conforme"
+    assert scenario_track_state(pts, 100.0, 1, 103.9, 1.0)[0].startswith("en avance de")
+    assert scenario_track_state(pts, 100.0, 4, 102.9, 1.0)[0] == "en retard de 1 bougie"
+    assert scenario_track_state([[1, 100, ""], [4, 100, ""]], 100.0, 2, 101.0, 1.0)[0] == "dévié"
+    assert scenario_track_state(pts, 100.0, 4, 99.0, 1.0)[0] == "hors trajet"
+    assert plan_frame(df, None) is df
+    pf = plan_frame(df, {"at": clock.fmt(df.index[-4]), "price": 100.0})
+    assert len(pf) == len(df) - 3 and pf["close"].iloc[-1] == 100.0
+    fc = {"scenarios": [{"id": "D1", "prob": "60 %", "label": "Rejet", "points": [[1, 99, ""], [5, 95, ""]]},
+                        {"id": "B", "prob": "40 %", "label": "Phase B", "points": [[1, 101, ""], [5, 105, ""]]}]}
+    notes = {"plan": {"at": clock.fmt(df.index[-4]), "price": 100.0, "made": "plan test",
+                      "history": [{"at": "plan", "probs": {"D1": 50, "B": 50}}]},
+             "forecast": fc, "entries": {"atr": 2.0},
+             "text": "### Suivi du plan\n[[suivi]]\n### 4. Prospective\n[[forecast]]"}
+    m = build_model("X/USDT", "1h", df, notes=notes)
+    h = m["text_html"]
+    assert '<table class="suivi">' in h and "50 → 60 %" in h and "50 → 40 %" in h and "Plan figé du plan test" in h
+    # trajets ancrés sur la bougie du plan, pas sur la dernière bougie
+    first_t = m["proj"]["forecast"]["paths"][0]["data"][0]["time"]
+    assert first_t < m["candles"][-1]["time"]

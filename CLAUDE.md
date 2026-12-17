@@ -439,6 +439,25 @@ H8 depuis 02/06 »). Les 3 paramètres utiles :
 - **Fenêtre / point de départ** (optionnel) — « depuis 02/06 », « depuis 16h » ; à défaut,
   remonter au début de structure pertinent (≥ 80 bougies).
 
+**Suivi d'un plan figé vs mise à niveau** (Gauthier, 17/12) — deux mots-clés :
+- **« suis btc 4h »** = **suivi du plan figé** : les scénarios (trajets), les entrées et le code TradingView du
+  dernier plan **ne bougent pas** ; seules les **probabilités** sont réévaluées. Même page, **même lien** (republier
+  l'Artifact du plan) : notes du plan + `plan` = {`at` (bougie du plan, heure de Paris), `price` (cours au moment du
+  plan), `made` (« 17/12 18h20 »), `probs` (probabilités du plan, pour garder le code d'alertes identique),
+  `history` (une entrée {at, probs} par suivi), `status` facultatif ({ID: [« invalidé », raison]})} ; les trajets
+  restent ancrés sur la bougie du plan (`plan_frame`) et les nouvelles bougies se dessinent par-dessus ; section
+  **« Suivi du plan »** en tête du texte (`[[suivi]]`, `suivi_html`) : par scénario, probabilités depuis le plan
+  (« 26 → 22 % ») et **état du trajet** à la dernière bougie (conforme / en avance ou en retard de n bougies /
+  dévié / hors trajet / invalidé, écart cours − trajet en points et en ATR de structure), puis une phrase sur ce qui
+  a fait bouger les probabilités. Pas de signes cochés ni d'état des entrées (non retenus le 17/12). Archiver
+  chaque suivi dans `analyses/…` (pour `prob_track`). Fil : lien, ce qui a changé, état des trajets, probabilités,
+  biais ; pas de nouveau code d'alertes.
+- **« actualise btc 4h »** = **je décide** entre suivi et mise à niveau, et je l'**annonce en tête** de réponse.
+  Une **mise à niveau** (nouveau plan : nouveaux trajets, nouvelles entrées, nouvelle page, nouveau code) se
+  **propose, Gauthier valide** : je la propose quand un critère est rempli (le prix sort de tous les trajets, le
+  scénario principal est invalidé par une clôture 4h, ou un nouvel événement de structure 4h apparaît : SOS, SOW,
+  spring, UTAD, nouvelle plage) ; en attendant sa réponse, je livre le suivi du plan en cours.
+
 **Distinguer du suivi rapide** : une simple question d'état (« où en est BTC », « réactualise
 sur la dernière bougie », « le niveau X tient ? ») n'est PAS une analyse de séquence → réponse
 courte, sans dérouler les 5 sections ni regénérer le mémo. Le format lourd est réservé aux
