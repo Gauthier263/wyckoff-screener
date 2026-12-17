@@ -32,9 +32,14 @@
 indicator("Wyckoff – alertes de l'analyse", overlay = true, max_lines_count = 80, max_labels_count = 80, max_boxes_count = 40)
 
 code = input.text_area("", "Code d'alertes (copié depuis la page d'analyse)")
+// (17/12) couches affichées : masquer une couche n'enlève que son tracé, ses alertes restent actives
+showLv  = input.bool(true, "Niveaux", group = "Afficher (les alertes restent actives)")
+showZn  = input.bool(true, "Entrées", group = "Afficher (les alertes restent actives)")
+showSg  = input.bool(true, "Signaux", group = "Afficher (les alertes restent actives)")
+showBx  = input.bool(true, "Rectangles annotés", group = "Afficher (les alertes restent actives)")
 // version du script, rappelée dans la notification « Alertes actives » : si elle manque ou
 // diffère de celle de la page, recopier le script
-scriptVer = "v17/12"
+scriptVer = "v17/12-b"
 
 var string[] lvName = array.new_string()
 var float[]  lvPx   = array.new_float()
@@ -205,7 +210,7 @@ if barstate.islast and not drawn
     sT0 = array.new_float()
     sT1 = array.new_float()
     nl = array.size(lvPx)
-    if nl > 0
+    if nl > 0 and showLv
         for i = 0 to nl - 1
             p = array.get(lvPx, i)
             line.new(bar_index - 1, p, bar_index, p, extend = extend.both, color = color.new(color.gray, 20), style = line.style_dashed)
@@ -214,7 +219,7 @@ if barstate.islast and not drawn
             label.new(bar_index + 12, p, array.get(lvName, i) + "\n ", style = label.style_label_left, color = color(na), textcolor = color.gray, size = size.small)
     // zones d'entrée : bordure fine, sur leur fenêtre de temps ; rouges (secondaires) en jaune, bordure en tirets
     nZones = array.size(zLo)
-    if nZones > 0
+    if nZones > 0 and showZn
         for i = 0 to nZones - 1
             red = str.contains(array.get(zName, i), "rouge")
             zc = red ? color.yellow : color.orange
@@ -231,7 +236,7 @@ if barstate.islast and not drawn
     // rectangles annotés : couleur pâle, sans texte dans le cadre ; le texte est écrit juste
     // au-dessus du bord haut, aligné sur le bord droit (17/12 : il passait sous les bougies)
     nb = array.size(bxLo)
-    if nb > 0
+    if nb > 0 and showBx
         for i = 0 to nb - 1
             col = colorOf(array.get(bxCol, i))
             t0 = array.get(bxT0, i)
@@ -244,7 +249,7 @@ if barstate.islast and not drawn
                 label.new(int(array.get(bxT1, i)), hiB, array.get(bxText, i) + "\n ", xloc = xloc.bar_time, style = label.style_label_right, color = color(na), textcolor = col, size = size.small)
     // signaux : ligne (ou zone) + ce qu'il faut valider
     ns = array.size(sgName)
-    if ns > 0
+    if ns > 0 and showSg
         for i = 0 to ns - 1
             kind = array.get(sgKind, i)
             a = array.get(sgA, i)
