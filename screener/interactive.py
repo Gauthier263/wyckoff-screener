@@ -2339,10 +2339,16 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--out", help="chemin du HTML (défaut : chart_<sym>_<tf>.html)")
     p.add_argument("--until", help="heure de Paris « JJ/MM HH:MM » : coupe les bougies ouvertes après "
                                    "(republier une analyse passée sans décaler ses trajets)")
+    p.add_argument("--ohlcv", help="bougies enregistrées (parquet ou pickle) au lieu d'un téléchargement : "
+                                   "republier une analyse avec la bougie en cours telle qu'elle était")
     a = p.parse_args(argv)
 
     ex = data_mod.get_exchange("binance")
-    raw = data_mod.fetch_ohlcv(ex, a.symbol, a.timeframe, a.limit, use_cache=False)
+    if a.ohlcv:
+        raw = (pd.read_parquet(a.ohlcv) if a.ohlcv.endswith(".parquet") else pd.read_pickle(a.ohlcv))
+        raw = raw[["open", "high", "low", "close", "volume"]]
+    else:
+        raw = data_mod.fetch_ohlcv(ex, a.symbol, a.timeframe, a.limit, use_cache=False)
     if a.until:
         raw = raw[raw.index <= clock.parse(a.until, int(raw.index[-1].year))]
     df = add_features(raw)
