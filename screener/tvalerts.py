@@ -92,6 +92,83 @@ def signal_text(sg: dict) -> str:
     return trig + (" · à valider : " + ", ".join(v) if v else "") + (f' · {sg["note"]}' if sg.get("note") else "")
 
 
+CODE_MAX = 4000      # une chaîne Pine ne dépasse pas 4 096 caractères : le code d'alertes reste dessous
+
+
+def _info(s: str) -> str:
+    """Texte d'info-bulle sûr pour le code : sans séparateur (« ; », « ^ », « ~ », « | »), lignes
+    jointes par « ¦ » (le script les remet à la ligne)."""
+    return re.sub(r"[;^~|]", " ", str(s)).replace("=", ":").strip()
+
+
+def _sp(v: float) -> str:
+    return f"{float(v):,.0f}".replace(",", " ")
+
+
+def entry_info(st: dict, notes: dict) -> str:
+    """Info-bulle d'une entrée (17/12) : prix, R, verdict, probabilités, scénarios, coupe."""
+    from .interactive import entry_stats, scenario_probs
+    if not all(k in st for k in ("entry", "stop", "target")):
+        return ""
+    e, s_, t = float(st["entry"]), float(st["stop"]), float(st["target"])
+    r = abs(t - e) / abs(s_ - e)
+    lines = [f"Entrée {_sp(e)} · stop {_sp(s_)} · cible {_sp(t)} · " + f"{r:.2f} R".replace(".", ",")]
+    v = " ".join(x for x in (str(st.get("verdict", "")), str(st.get("score", ""))) if x)
+    if v:
+        lines.append(v)
+    stt = entry_stats(st, scenario_probs(notes.get("forecast")))
+    if stt:
+        lines.append(f"Déclenchement {stt['trig']:.0f} % · réussite {stt['win'] * 100:.0f} % · espérance "
+                     + f"{stt['ev']:+.1f} R".replace(".", ",").replace("-", "−"))
+    m = st.get("scenarios")
+    if isinstance(m, dict):
+        def has(v, want):
+            if isinstance(v, dict):
+                return want in v
+            if isinstance(v, (list, tuple)):
+                return v[0] == want
+            return v == want
+        ok = [k for k, v in m.items() if k != "autres" and has(v, "ok")]
+        ko = [k for k, v in m.items() if k != "autres" and has(v, "stop")]
+        if ok or ko:
+            lines.append("Réussit : " + (" ".join(ok) or "aucun") + " · stop : " + (" ".join(ko) or "aucun"))
+    if st.get("cut"):
+        lines.append(f"Couper : {st['cut']}")
+    return "¦".join(_info(x) for x in lines)
+
+
+def scenario_tokens(fc: dict | None, ctx: dict | None) -> list[str]:
+    """Trajets des scénarios (17/12) : « ~D1 27 %=t0/pas|0:45246,1:44800,2:44300:LPSY…^libellé ».
+    t0 = ouverture de la dernière bougie (s UTC), pas = durée d'une bougie, puis décalage:prix[:repère].
+    Triés du plus probable au moins probable (on retire par la fin si le code est trop long)."""
+    if not fc or not ctx or "t_last" not in ctx:
+        return []
+    from .interactive import scenario_probs
+    probs = scenario_probs(fc)
+    out = []
+    for sc in fc.get("scenarios", []):
+        pts = [f"0:{_px(round(float(ctx.get('last', 0))))}"]
+        for p in sc.get("points", []):
+            lbl = re.sub(r"[;^~|,:=]", " ", str(p[2])).strip() if len(p) > 2 and p[2] else ""
+            pts.append(f"{int(p[0])}:{_px(round(float(p[1])))}" + (f":{lbl}" if lbl else ""))
+        sid = str(sc.get("id", ""))
+        name = _name(f"{sid} {sc.get('prob', '')}").replace("|", " ")
+        out.append((probs.get(sid, 0.0), f"~{name}={int(ctx['t_last'])}/{int(ctx.get('step', 3600))}|"
+                    + ",".join(pts) + (f"^{_info(sc['label'])}" if sc.get("label") else "")))
+    return out
+
+
+def _pick_scenarios(toks: list, room: int) -> list[str]:
+    """Trajets gardés : du plus probable au moins probable tant qu'il reste de la place, rendus
+    dans l'ordre des notes (le premier, D1, reste le trajet affiché par défaut)."""
+    keep, used = set(), 0
+    for i, (_, t) in sorted(enumerate(toks), key=lambda x: -x[1][0]):
+        if used + 1 + len(t) <= room:
+            keep.add(i)
+            used += 1 + len(t)
+    return [t for i, (_, t) in enumerate(toks) if i in keep]
+
+
 def merge_zones(zones: list[dict]) -> list[dict]:
     """Réunit les entrées qui ont exactement la même zone et la même couleur (17/12 : S2 short et
     L2 long au prix s'écrivaient l'un sur l'autre) : un seul cadre « S2 short / L2 long rouge »,
@@ -105,6 +182,8 @@ def merge_zones(zones: list[dict]) -> list[dict]:
             continue
         strip = (lambda n: n.replace(" rouge", "")) if red else (lambda n: n)
         twin["id"] = f"{strip(twin['id'])} / {strip(z['id'])}" + (" rouge" if red else "")
+        if z.get("info"):
+            twin["info"] = "¦¦".join(x for x in (twin.get("info"), z["info"]) if x)
         w1, w2 = twin.get("window"), z.get("window")
         twin["window"] = (min(w1[0], w2[0]), max(w1[1], w2[1])) if w1 and w2 else (w1 or w2)
     return [{k: v for k, v in z.items() if k != "_red"} for z in out]
@@ -135,18 +214,29 @@ def alert_code(notes: dict, levels: dict[str, dict], timeframe: str, ctx: dict |
                                                st.get("cond", "")) if x),
                       lo=min(st["zone"]), hi=max(st["zone"]),
                       window=(entry_window(st, notes.get("forecast"), float(ctx["last"]))
-                              if ctx and "last" in ctx and all(k in st for k in ("entry", "stop", "target")) else None))
+                              if ctx and "last" in ctx and all(k in st for k in ("entry", "stop", "target")) else None),
+                      info=entry_info(st, notes) if ctx else "")
                  for st in entries.get("setups", []) if st.get("zone")]
     for z in merge_zones(zones):
-        parts.append(f"{_name(z['id'])}={_px(z['lo'])}-{_px(z['hi'])}{_when(z.get('window'), ctx)}")
+        parts.append(f"{_name(z['id'])}={_px(z['lo'])}-{_px(z['hi'])}{_when(z.get('window'), ctx)}"
+                     + (f"^{z['info']}" if z.get("info") else ""))
     for r in spec.get("rules", []):
         parts.append(f"{_name(r['name'])}={_px(r['price'])}{'>' if r.get('dir') == 'above' else '<'}")
     for sg in spec.get("signals", []):
         parts.append(signal_token(sg, ctx))
     for b in spec.get("boxes", []):
         parts.append(f'#{_name(b["text"]).replace("|", " ")}={_px(b["lo"])}-{_px(b["hi"])}{_when(b.get("window"), ctx)}'
-                     + (f'|{b["color"]}' if b.get("color") else ""))
-    return ";".join(parts) if len(parts) > (2 if tf else 1) else ""
+                     + (f'|{b["color"]}' if b.get("color") else "") + (f'^{_info(b["info"])}' if b.get("info") else ""))
+    if len(parts) <= (2 if tf else 1):
+        return ""
+    # trajets des scénarios, du plus probable au moins probable, tant que le code reste sous la
+    # limite d'une chaîne Pine ; au-delà, on retire d'abord les infos-bulles des entrées
+    code = ";".join(parts)
+    if len(code) > CODE_MAX:
+        code = ";".join(re.sub(r"\^[^;]*$", "", p) if not p.startswith("~") else p for p in parts)
+    for tok in _pick_scenarios(scenario_tokens(notes.get("forecast"), ctx), CODE_MAX - len(code)):
+        code += ";" + tok
+    return code
 
 
 def pine_script() -> str:

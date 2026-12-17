@@ -254,7 +254,7 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
         line = raw.strip()
         if not line:
             flush()
-        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast|alerts)\]\]", line):
+        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast|alerts|suivi)\]\]", line):
             flush()
             out.append(f'<div class="slot" data-slot="{line[2:-2]}"></div>')
         elif line == "[[space]]":
@@ -365,6 +365,108 @@ def _bar_at(df: pd.DataFrame, ts: pd.Timestamp) -> int:
     return min(max(i, 0), len(df) - 1)
 
 
+# --------------------------------------------------------------------------- #
+# Suivi d'un plan figé (Gauthier, 17/12)
+# --------------------------------------------------------------------------- #
+def plan_frame(df: pd.DataFrame, plan: dict | None) -> pd.DataFrame:
+    """Bougies telles qu'au moment du plan : coupées à la bougie `plan.at` (heure de Paris),
+    clôture de cette bougie remplacée par `plan.price` (cours au moment du plan, bougie alors en
+    cours). Sans plan, `df` tel quel."""
+    if not plan or not plan.get("at"):
+        return df
+    ts = clock.parse(plan["at"], int(df.index[-1].year))
+    out = df[df.index <= ts]
+    if out.empty:
+        return df
+    if plan.get("price") is not None:
+        out = out.copy()
+        p = float(plan["price"])
+        out.iloc[-1, out.columns.get_loc("close")] = p
+        out.iloc[-1, out.columns.get_loc("high")] = max(float(out["high"].iloc[-1]), p)
+        out.iloc[-1, out.columns.get_loc("low")] = min(float(out["low"].iloc[-1]), p)
+    return out
+
+
+def plan_notes(notes: dict) -> dict:
+    """Notes avec les probabilités du plan (`plan.probs`) : le code d'alertes reste celui du plan."""
+    probs = (notes.get("plan") or {}).get("probs")
+    fc = notes.get("forecast")
+    if not probs or not fc:
+        return notes
+    scs = [{**sc, "prob": probs.get(str(sc.get("id")), sc.get("prob"))} for sc in fc.get("scenarios", [])]
+    return {**notes, "forecast": {**fc, "scenarios": scs}}
+
+
+def scenario_track_state(points: list, start: float, j: int, price: float, atr: float) -> tuple[str, float]:
+    """État d'un trajet figé à la bougie `j` après le plan : « conforme » (écart ≤ 0,5 ATR),
+    « en avance / en retard de n bougies » (le prix est à moins de 0,5 ATR du trajet quelques
+    bougies plus loin / plus tôt), « dévié » (≤ 1,5 ATR) ou « hors trajet ». Renvoie (état, écart)."""
+    dense = dict(_densify([(0.0, start)] + [(float(p[0]), float(p[1])) for p in points]))
+    ks = sorted(dense)
+    at = lambda k: dense[min(ks, key=lambda x: abs(x - k))]
+    gap = price - at(j)
+    if abs(gap) <= 0.5 * atr:
+        return "conforme", gap
+    near = [k for k in ks if abs(k - j) <= 8 and abs(price - dense[k]) <= 0.5 * atr]
+    if near:
+        k = min(near, key=lambda x: abs(x - j))
+        n = int(round(k - j))
+        if n:
+            return (f"en avance de {n} bougie{'s' if n > 1 else ''}" if n > 0
+                    else f"en retard de {-n} bougie{'s' if n < -1 else ''}"), gap
+    return ("dévié" if abs(gap) <= 1.5 * atr else "hors trajet"), gap
+
+
+def suivi_html(notes: dict, df: pd.DataFrame, df_plan: pd.DataFrame) -> str:
+    """Section « Suivi du plan » (17/12) : état de chaque trajet figé à la dernière bougie et
+    probabilités depuis le plan (`plan.history` + probabilités actuelles des notes)."""
+    plan, fc = notes.get("plan") or {}, notes.get("forecast") or {}
+    if not plan or not fc.get("scenarios"):
+        return ""
+    j = len(df) - len(df_plan)
+    price = float(df["close"].iloc[-1])
+    start = float(df_plan["close"].iloc[-1])
+    atr = float((notes.get("entries") or {}).get("atr") or df.get("atr", pd.Series([1.0])).iloc[-1])
+    hist = list(plan.get("history", []))
+    cur = scenario_probs(fc)
+    manual = plan.get("status") or {}
+    fams = {f["id"]: f for f in _families(fc)}
+
+    def seq(sid):
+        vals = [h["probs"].get(sid) for h in hist if sid in h.get("probs", {})]
+        vals.append(cur.get(sid))
+        return " → ".join(f"{v:g}" for v in vals if v is not None)
+
+    def fam_seq(fid):
+        mem = fams[fid]["members"]
+        vals = [sum(h["probs"].get(m, 0) for m in mem) for h in hist if any(m in h.get("probs", {}) for m in mem)]
+        vals.append(sum(cur.get(m, 0) for m in mem))
+        return " → ".join(f"{v:g}" for v in vals)
+
+    rows, done = [], set()
+    for sc in fc["scenarios"]:
+        sid = str(sc.get("id", ""))
+        f = next((q for q in fams.values() if sid in q["members"]), None)
+        if f and f["id"] not in done:
+            done.add(f["id"])
+            rows.append(f'<tr class="sfam"><td><b>{html.escape(f["id"])}</b></td><td><b>{fam_seq(f["id"])} %</b></td><td></td><td></td></tr>')
+        if sid in manual:
+            st, why = (manual[sid] + [""])[:2] if isinstance(manual[sid], list) else (str(manual[sid]), "")
+            gap_txt = html.escape(why)
+        else:
+            st, gap = scenario_track_state(sc.get("points", []), start, j, price, atr)
+            gap_txt = (("+" if gap >= 0 else "−") + _sp(abs(gap)) + f" ({abs(gap) / atr:.1f} ATR)".replace(".", ","))
+        name = f'{sid} · {html.escape(sc.get("label", ""))}'
+        rows.append(f'<tr><td>{"<b>" + name + "</b>" if not f else name}</td><td>{seq(sid)} %</td>'
+                    f'<td class="sst">{html.escape(st)}</td><td>{gap_txt}</td></tr>')
+    made = plan.get("made") or plan.get("at")
+    head = (f'<p class="tvhow">Plan figé du {html.escape(made)} (trajets et entrées inchangés). '
+            f'{j} bougie{"s" if j > 1 else ""} depuis ; dernier cours {_sp(price)}. Écart = cours − trajet à la dernière bougie '
+            f'(ATR de structure {_sp(atr)}).</p>')
+    return (head + '<table class="suivi"><tr><th>Scénario</th><th>Probabilités</th><th>État</th><th>Écart</th></tr>'
+            + "".join(rows) + "</table>")
+
+
 def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
                 struct: WindowStructure | None = None, notes: dict | None = None,
                 oi_ohlc: pd.DataFrame | None = None, tz_hours: int | None = None,
@@ -372,10 +474,13 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
     """Assemble les données sérialisées en JSON pour la page (fonction pure, hors-ligne).
     Heures en heure de Paris par défaut (CET l'hiver, CEST l'été)."""
     notes = notes or {}
+    # suivi d'un plan figé (17/12) : trajets, entrées et code d'alertes restent ancrés sur la bougie
+    # et le cours du plan (`plan.at`, `plan.price`) ; les bougies suivantes se dessinent par-dessus
+    df_plan = plan_frame(df, notes.get("plan"))
     # matrices « auto » : issue de chaque entrée lue sur le trajet de chaque scénario (16/12)
-    t_wall = _sec(df.index[-1], tz_hours)
+    t_wall = _sec(df_plan.index[-1], tz_hours)
     step0 = int(pd.Series(df.index).diff().median().total_seconds()) if len(df) > 1 else 60
-    notes = resolve_auto(notes, float(df["close"].iloc[-1]),
+    notes = resolve_auto(notes, float(df_plan["close"].iloc[-1]),
                          lambda k: clock_fmt_wall(t_wall + int(k) * step0))
     kept, removed = split_setups(notes)                 # entrées sous 5 % de déclenchement : retirées (15/12)
     if removed:
@@ -537,19 +642,21 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
         levels=lv_out, zones=zn_out, events=ev_list, first=first, last_i=last_i,
         subtitle=notes.get("subtitle", ""), footer=notes.get("footer", ""),
         page_title=notes.get("page_title", ""),
-        proj=_projections(notes, df, T(df.index[-1]), step, {lv["id"]: lv for lv in lv_out}),
+        proj=_projections(notes, df_plan, T(df_plan.index[-1]), step, {lv["id"]: lv for lv in lv_out}),
         show_oi=bool(notes.get("oi_pane", False)),          # panneau OI retiré par défaut (12/12)
         text_html=render_text(text, refs, thumbs_on=bool(notes.get("thumbs", False))).replace(
             '<div class="slot" data-slot="macro"></div>', macro_svg(notes.get("macro"))).replace(
             '<div class="slot" data-slot="phase"></div>', phase_svg(notes.get("phase"))).replace(
             '<div class="slot" data-slot="entries"></div>',
-            entries_slot(notes.get("entries"), df, {lv["id"]: lv for lv in lv_out}, notes, refs)).replace(
+            entries_slot(notes.get("entries"), df_plan, {lv["id"]: lv for lv in lv_out}, notes, refs)).replace(
             '<div class="slot" data-slot="forecast"></div>',
-            forecast_svg(notes.get("forecast"), df, {lv["id"]: lv for lv in lv_out})).replace(
+            forecast_svg(notes.get("forecast"), df_plan, {lv["id"]: lv for lv in lv_out})).replace(
+            '<div class="slot" data-slot="suivi"></div>', suivi_html(notes, df, df_plan)).replace(
             '<div class="slot" data-slot="alerts"></div>',
-            alerts_html(notes, {lv["id"]: lv for lv in lv_out}, timeframe,
-                        dict(t_last=int(df.index[-1].timestamp()), step=step,
-                             last=float(df["close"].iloc[-1])))),
+            # code d'alertes du plan : mêmes fenêtres, mêmes probabilités → rien à recoller en suivi
+            alerts_html(plan_notes(notes), {lv["id"]: lv for lv in lv_out}, timeframe,
+                        dict(t_last=int(df_plan.index[-1].timestamp()), step=step,
+                             last=float(df_plan["close"].iloc[-1])))),
     )
 
 
@@ -1537,6 +1644,7 @@ summary{cursor:pointer}
 .text li,.text p,.text .anc{scroll-margin-top:var(--navh,110px)}
 .text .anc{display:inline-block;width:0;height:1em;vertical-align:top}
 .slot{margin:6px 0 10px;overflow-x:auto}
+table.suivi{border-collapse:collapse;font-size:12.5px;margin:4px 0 8px}table.suivi td,table.suivi th{padding:3px 8px;border-bottom:1px solid var(--border);text-align:left}table.suivi tr.sfam td{background:var(--panel)}
 .macrofig{margin:8px 0 12px;padding:8px 8px 6px;border:1px solid var(--border);border-radius:10px;background:var(--bg)}
 .macrofig figcaption{font-size:11.5px;color:var(--muted);margin-top:2px}
 svg.macro{width:100%;height:auto;display:block}

@@ -1,3 +1,4 @@
+// Script Wyckoff – alertes de l'analyse · version v17/12-g (la même que dans « Alertes actives »)
 //@version=5
 // Wyckoff – alertes de l'analyse (script FIXE du dépôt wyckoff-screener).
 //
@@ -26,10 +27,14 @@
 //   …=bas-haut@t0-t1                 (16/12) fenêtre de temps du cadre, en secondes UTC : le cadre
 //                   est posé sur la période où l'entrée ou le signal est probable (L1 après un
 //                   spring, plusieurs jours plus tard). Sans « @ », cadre autour de la dernière bougie.
+//   (17/12-e) Infos-bulles : texte après « ^ » (lignes séparées par « ¦ »), sur une étiquette « ⓘ »
+//   (taille normale depuis v17/12-f, plus facile à toucher sur téléphone) au coin de chaque cadre. Trajets : « ~D1 27 %=t0/pas|0:prix,1:prix,2:prix:repère…^libellé ».
+//   (17/12-d) Un seul cadre par zone : un signal ou un rectangle de même zone qu'une entrée est
+//   écrit dans le cadre de l'entrée (« S1b short si LPSY · D1 LPSY sec »). Textes en très petit.
 //   Entrées : bordure fine (rouges, nom contenant « rouge » : jaune, tirets). Signaux et rectangles
 //   sans bordure. (17/12) Cadres qui se chevauchent (prix et temps) : textes empilés en haut / en
 //   bas / au milieu du cadre ; texte des rectangles annotés écrit au-dessus de leur bord haut.
-indicator("Wyckoff – alertes de l'analyse", overlay = true, max_lines_count = 80, max_labels_count = 80, max_boxes_count = 40)
+indicator("Wyckoff – alertes de l'analyse", overlay = true, max_lines_count = 300, max_labels_count = 300, max_boxes_count = 40)
 
 code = input.text_area("", "Code d'alertes (copié depuis la page d'analyse)")
 // (17/12) couches affichées : masquer une couche n'enlève que son tracé, ses alertes restent actives
@@ -37,9 +42,11 @@ showLv  = input.bool(true, "Niveaux", group = "Afficher (les alertes restent act
 showZn  = input.bool(true, "Entrées", group = "Afficher (les alertes restent actives)")
 showSg  = input.bool(true, "Signaux", group = "Afficher (les alertes restent actives)")
 showBx  = input.bool(true, "Rectangles annotés", group = "Afficher (les alertes restent actives)")
+// (17/12-e) trajet des scénarios : un ID (D1, B…), « tous » ou « aucun » ; vide = D1, à défaut le premier
+scSel   = input.string("", "Scénario tracé (D1, B… ; tous ; aucun)", group = "Afficher (les alertes restent actives)")
 // version du script, rappelée dans la notification « Alertes actives » : si elle manque ou
 // diffère de celle de la page, recopier le script
-scriptVer = "v17/12-c"
+scriptVer = "v17/12-g"
 
 var string[] lvName = array.new_string()
 var float[]  lvPx   = array.new_float()
@@ -72,6 +79,17 @@ var float[]  bxLo   = array.new_float()
 var float[]  bxHi   = array.new_float()
 var float[]  bxT0   = array.new_float()
 var float[]  bxT1   = array.new_float()
+// infos-bulles (17/12-e) : texte après « ^ » dans le code, lignes séparées par « ¦ »
+var string[] zInfo  = array.new_string()
+var string[] bxInfo = array.new_string()
+// trajets des scénarios (17/12-e) : « ~D1 27 %=t0/pas|0:prix,1:prix,2:prix:repère…^libellé »
+var string[] scName  = array.new_string()
+var string[] scInfo  = array.new_string()
+var int[]    scStart = array.new_int()
+var int[]    scEnd   = array.new_int()
+var float[]  ptT     = array.new_float()
+var float[]  ptP     = array.new_float()
+var string[] ptL     = array.new_string()
 
 // « bas-haut@t0-t1 » → [bas, haut, t0 ms, t1 ms] (t0 / t1 = na sans fenêtre)
 parseZone(string z) =>
@@ -100,7 +118,10 @@ oiC    = request.security(syminfo.tickerid + "_OI", timeframe.period, close, ign
 dOi    = na(oiC) or na(oiC[1]) or oiC[1] == 0 ? na : (oiC - oiC[1]) / oiC[1] * 100
 
 if barstate.isfirst
-    for tok in str.split(code, ";")
+    for tok0 in str.split(code, ";")
+        ti = str.split(tok0, "^")
+        tok = array.get(ti, 0)
+        inf = array.size(ti) > 1 ? str.replace_all(array.get(ti, 1), "¦", "\n") : ""
         kv = str.split(tok, "=")
         if array.size(kv) == 2
             k = array.get(kv, 0)
@@ -166,6 +187,23 @@ if barstate.isfirst
                     array.push(bxT0, t0)
                     array.push(bxT1, t1)
                     array.push(bxCol, array.size(parts) > 1 ? array.get(parts, 1) : "gray")
+                    array.push(bxInfo, inf)
+            else if str.startswith(k, "~")
+                parts = str.split(v, "|")
+                tb = str.split(array.get(parts, 0), "/")
+                float t0s = str.tonumber(array.get(tb, 0))
+                float stp = array.size(tb) > 1 ? str.tonumber(array.get(tb, 1)) : 14400
+                array.push(scName, str.substring(k, 1))
+                array.push(scInfo, inf)
+                array.push(scStart, array.size(ptP))
+                if array.size(parts) > 1
+                    for pt in str.split(array.get(parts, 1), ",")
+                        q = str.split(pt, ":")
+                        if array.size(q) > 1
+                            array.push(ptT, (t0s + str.tonumber(array.get(q, 0)) * stp) * 1000)
+                            array.push(ptP, str.tonumber(array.get(q, 1)))
+                            array.push(ptL, array.size(q) > 2 ? array.get(q, 2) : "")
+                array.push(scEnd, array.size(ptP))
             else if k == "TF"
                 tfCode := v
             else if str.endswith(v, ">") or str.endswith(v, "<")
@@ -180,6 +218,7 @@ if barstate.isfirst
                     array.push(zHi, hi)
                     array.push(zT0, t0)
                     array.push(zT1, t1)
+                    array.push(zInfo, inf)
             else
                 array.push(lvName, k)
                 array.push(lvPx, str.tonumber(v))
@@ -200,6 +239,66 @@ stackSlot(float[] aLo, float[] aHi, float[] aT0, float[] aT1, float lo, float hi
     array.push(aT1, t1)
     n % 3 == 0 ? text.align_top : n % 3 == 1 ? text.align_bottom : text.align_center
 
+// texte des conditions d'un signal (graphe et infos-bulles)
+sgWhat(int i) =>
+    string w = ""
+    if not na(array.get(sgVmin, i))
+        w += " · vol ≥ ×" + str.tostring(array.get(sgVmin, i))
+    if not na(array.get(sgVmax, i))
+        w += " · vol ≤ ×" + str.tostring(array.get(sgVmax, i))
+    if not na(array.get(sgSmin, i))
+        w += " · spread ≥ " + str.tostring(array.get(sgSmin, i)) + " ATR"
+    if not na(array.get(sgCmax, i))
+        w += " · CLV ≤ " + str.tostring(array.get(sgCmax, i))
+    if not na(array.get(sgCmin, i))
+        w += " · CLV ≥ " + str.tostring(array.get(sgCmin, i))
+    if array.get(sgOi, i) != 0
+        w += array.get(sgOi, i) > 0 ? " · OI ↑" : " · OI ↓"
+    w
+// info-bulle d'un signal : déclencheur + conditions à valider, une par ligne
+sgTip(int i) =>
+    kind = array.get(sgKind, i)
+    a = array.get(sgA, i)
+    trig = kind == 0 ? "Bougie close dans " + str.tostring(math.min(a, array.get(sgB, i)), "#") + "–" + str.tostring(math.max(a, array.get(sgB, i)), "#") : "Clôture " + (kind == 1 ? "au-dessus de " : "sous ") + str.tostring(a, "#")
+    w = sgWhat(i)
+    array.get(sgName, i) + "\n" + trig + (w != "" ? "\nÀ valider :" + str.replace_all(w, " · ", "\n  ") : "")
+
+// ---- Un seul cadre par zone (17/12-d) ----
+sameZone(float lo1, float hi1, float lo2, float hi2) =>
+    math.abs(lo1 - lo2) < 0.5 and math.abs(hi1 - hi2) < 0.5
+// nom du signal de zone qui couvre exactement cette zone ("" sinon)
+zoneSignal(float lo, float hi) =>
+    string nm = ""
+    n = array.size(sgName)
+    if n > 0
+        for k = 0 to n - 1
+            if array.get(sgKind, k) == 0
+                sa = array.get(sgA, k)
+                sb = array.get(sgB, k)
+                if sameZone(lo, hi, math.min(sa, sb), math.max(sa, sb))
+                    nm := array.get(sgName, k)
+    nm
+zoneSignalIdx(float lo, float hi) =>
+    int ix = -1
+    n = array.size(sgName)
+    if n > 0
+        for k = 0 to n - 1
+            if array.get(sgKind, k) == 0
+                sa = array.get(sgA, k)
+                sb = array.get(sgB, k)
+                if sameZone(lo, hi, math.min(sa, sb), math.max(sa, sb))
+                    ix := k
+    ix
+// une zone d'entrée a-t-elle exactement cette zone ?
+isEntryZone(float lo, float hi) =>
+    bool f = false
+    n = array.size(zLo)
+    if n > 0
+        for k = 0 to n - 1
+            if sameZone(lo, hi, array.get(zLo, k), array.get(zHi, k))
+                f := true
+    f
+
 // ---- Tracé (une fois, sur la dernière bougie) ----
 var bool drawn = false
 if barstate.islast and not drawn
@@ -216,7 +315,7 @@ if barstate.islast and not drawn
             line.new(bar_index - 1, p, bar_index, p, extend = extend.both, color = color.new(color.gray, 20), style = line.style_dashed)
             // nom seul (le prix est sur l'échelle), à droite des bougies, juste au-dessus du pointillé (16/12-c) :
             // étiquette centrée sur le prix + ligne vide dessous → le texte touche presque le trait, sans le chevaucher
-            label.new(bar_index + 12, p, array.get(lvName, i) + "\n ", style = label.style_label_left, color = color(na), textcolor = color.gray, size = size.small)
+            label.new(bar_index + 12, p, array.get(lvName, i) + "\n ", style = label.style_label_left, color = color(na), textcolor = color.gray, size = size.tiny)
     // zones d'entrée : bordure fine, sur leur fenêtre de temps ; rouges (secondaires) en jaune, bordure en tirets
     nZones = array.size(zLo)
     if nZones > 0 and showZn
@@ -229,10 +328,18 @@ if barstate.islast and not drawn
             t0 = array.get(zT0, i)
             t1 = array.get(zT1, i)
             va = stackSlot(sLo, sHi, sT0, sT1, array.get(zLo, i), array.get(zHi, i), na(t0) ? time - 30 * barMs : t0, na(t0) ? time + 10 * barMs : t1)
+            sgOn = showSg ? zoneSignal(array.get(zLo, i), array.get(zHi, i)) : ""
+            zTxt = array.get(zName, i) + (sgOn != "" ? " · " + sgOn : "")
+            sgIx = showSg ? zoneSignalIdx(array.get(zLo, i), array.get(zHi, i)) : -1
+            zTip = array.get(zName, i) + (array.get(zInfo, i) != "" ? "\n" + array.get(zInfo, i) : "") + (sgIx >= 0 ? "\n\nSignal " + sgTip(sgIx) : "")
             if na(t0)
-                box.new(bar_index - 30, array.get(zHi, i), bar_index + 10, array.get(zLo, i), border_color = zb, border_width = 1, border_style = zs, bgcolor = color.new(zc, red ? 80 : 86), text = array.get(zName, i), text_size = size.small, text_color = zt, text_valign = va)
+                label.new(bar_index - 30, array.get(zHi, i), "ⓘ", style = label.style_label_lower_left, color = color(na), textcolor = zt, size = size.normal, tooltip = zTip)
             else
-                box.new(int(t0), array.get(zHi, i), int(t1), array.get(zLo, i), xloc = xloc.bar_time, border_color = zb, border_width = 1, border_style = zs, bgcolor = color.new(zc, red ? 80 : 86), text = array.get(zName, i), text_size = size.small, text_color = zt, text_valign = va)
+                label.new(int(t0), array.get(zHi, i), "ⓘ", xloc = xloc.bar_time, style = label.style_label_lower_left, color = color(na), textcolor = zt, size = size.normal, tooltip = zTip)
+            if na(t0)
+                box.new(bar_index - 30, array.get(zHi, i), bar_index + 10, array.get(zLo, i), border_color = zb, border_width = 1, border_style = zs, bgcolor = color.new(zc, red ? 80 : 86), text = zTxt, text_size = size.tiny, text_color = zt, text_valign = va)
+            else
+                box.new(int(t0), array.get(zHi, i), int(t1), array.get(zLo, i), xloc = xloc.bar_time, border_color = zb, border_width = 1, border_style = zs, bgcolor = color.new(zc, red ? 80 : 86), text = zTxt, text_size = size.tiny, text_color = zt, text_valign = va)
     // rectangles annotés : couleur pâle, sans texte dans le cadre ; le texte est écrit juste
     // au-dessus du bord haut, aligné sur le bord droit (17/12 : il passait sous les bougies)
     nb = array.size(bxLo)
@@ -241,12 +348,17 @@ if barstate.islast and not drawn
             col = colorOf(array.get(bxCol, i))
             t0 = array.get(bxT0, i)
             hiB = array.get(bxHi, i)
+            loB = array.get(bxLo, i)
+            // même zone qu'une entrée ou qu'un signal affichés : pas de second cadre, le texte seul
+            dup = (showZn and isEntryZone(loB, hiB)) or (showSg and zoneSignal(loB, hiB) != "")
             if na(t0)
-                box.new(bar_index - 45, hiB, bar_index + 20, array.get(bxLo, i), border_color = color(na), border_width = 0, bgcolor = color.new(col, 90))
-                label.new(bar_index + 20, hiB, array.get(bxText, i) + "\n ", style = label.style_label_right, color = color(na), textcolor = col, size = size.small)
+                if not dup
+                    box.new(bar_index - 45, hiB, bar_index + 20, loB, border_color = color(na), border_width = 0, bgcolor = color.new(col, 90))
+                label.new(bar_index + 20, hiB, array.get(bxText, i) + "\n ", style = label.style_label_right, color = color(na), textcolor = col, size = size.tiny, tooltip = array.get(bxInfo, i) != "" ? array.get(bxInfo, i) : array.get(bxText, i))
             else
-                box.new(int(t0), hiB, int(array.get(bxT1, i)), array.get(bxLo, i), xloc = xloc.bar_time, border_color = color(na), border_width = 0, bgcolor = color.new(col, 90))
-                label.new(int(array.get(bxT1, i)), hiB, array.get(bxText, i) + "\n ", xloc = xloc.bar_time, style = label.style_label_right, color = color(na), textcolor = col, size = size.small)
+                if not dup
+                    box.new(int(t0), hiB, int(array.get(bxT1, i)), loB, xloc = xloc.bar_time, border_color = color(na), border_width = 0, bgcolor = color.new(col, 90))
+                label.new(int(array.get(bxT1, i)), hiB, array.get(bxText, i) + "\n ", xloc = xloc.bar_time, style = label.style_label_right, color = color(na), textcolor = col, size = size.tiny, tooltip = array.get(bxInfo, i) != "" ? array.get(bxInfo, i) : array.get(bxText, i))
     // signaux : ligne (ou zone) + ce qu'il faut valider
     ns = array.size(sgName)
     if ns > 0 and showSg
@@ -267,18 +379,43 @@ if barstate.islast and not drawn
                 what += " · CLV ≥ " + str.tostring(array.get(sgCmin, i))
             if array.get(sgOi, i) != 0
                 what += array.get(sgOi, i) > 0 ? " · OI ↑" : " · OI ↓"
-            if kind == 0
+            // même zone qu'une entrée : pas de cadre, son nom est écrit dans le cadre de l'entrée (17/12-d)
+            isDup = kind == 0 and showZn and isEntryZone(math.min(a, array.get(sgB, i)), math.max(a, array.get(sgB, i)))
+            if kind == 0 and not isDup
                 t0 = array.get(sgT0, i)
                 b = array.get(sgB, i)
                 va = stackSlot(sLo, sHi, sT0, sT1, math.min(a, b), math.max(a, b), na(t0) ? time - 8 * barMs : t0, na(t0) ? time + 25 * barMs : array.get(sgT1, i))
                 if na(t0)
-                    box.new(bar_index - 8, b, bar_index + 25, a, border_color = color(na), border_width = 0, bgcolor = color.new(col, 92), text = array.get(sgName, i) + what, text_size = size.small, text_color = col, text_halign = text.align_right, text_valign = va)
+                    box.new(bar_index - 8, b, bar_index + 25, a, border_color = color(na), border_width = 0, bgcolor = color.new(col, 92), text = array.get(sgName, i) + what, text_size = size.tiny, text_color = col, text_halign = text.align_right, text_valign = va)
+                    label.new(bar_index - 8, math.max(a, b), "ⓘ", style = label.style_label_lower_left, color = color(na), textcolor = col, size = size.normal, tooltip = sgTip(i))
                 else
-                    box.new(int(t0), b, int(array.get(sgT1, i)), a, xloc = xloc.bar_time, border_color = color(na), border_width = 0, bgcolor = color.new(col, 92), text = array.get(sgName, i) + what, text_size = size.small, text_color = col, text_halign = text.align_right, text_valign = va)
-            else
+                    box.new(int(t0), b, int(array.get(sgT1, i)), a, xloc = xloc.bar_time, border_color = color(na), border_width = 0, bgcolor = color.new(col, 92), text = array.get(sgName, i) + what, text_size = size.tiny, text_color = col, text_halign = text.align_right, text_valign = va)
+                    label.new(int(t0), math.max(a, b), "ⓘ", xloc = xloc.bar_time, style = label.style_label_lower_left, color = color(na), textcolor = col, size = size.normal, tooltip = sgTip(i))
+            else if kind != 0
                 // trait fin ; texte à droite des bougies, juste sous la ligne (le nom du niveau est au-dessus)
                 line.new(bar_index - 8, a, bar_index + 30, a, color = color.new(col, 30), width = 1)
-                label.new(bar_index + 12, a, " \n" + array.get(sgName, i) + " : clôture " + (kind == 1 ? "au-dessus" : "dessous") + what, style = label.style_label_left, color = color(na), textcolor = col, size = size.small)
+                label.new(bar_index + 12, a, " \n" + array.get(sgName, i) + " : clôture " + (kind == 1 ? "au-dessus" : "dessous") + what, style = label.style_label_left, color = color(na), textcolor = col, size = size.tiny, tooltip = sgTip(i))
+    // trajets des scénarios (17/12-e) : segments noirs fins, flèche au bout, repères Wyckoff aux
+    // points clés, nom + probabilité au bout (info-bulle : libellé du scénario). « tous » : traits distincts
+    nsc = array.size(scName)
+    if nsc > 0 and scSel != "aucun"
+        int pick = 0
+        for i = nsc - 1 to 0
+            if str.startswith(array.get(scName, i), "D1 ")
+                pick := i
+        for i = 0 to nsc - 1
+            nm = array.get(scName, i)
+            showSc = scSel == "tous" or (scSel == "" and i == pick) or str.startswith(nm, scSel + " ")
+            s0 = array.get(scStart, i)
+            s1 = array.get(scEnd, i)
+            if showSc and s1 - s0 >= 2
+                stl = scSel == "tous" ? (i % 3 == 0 ? line.style_solid : i % 3 == 1 ? line.style_dashed : line.style_dotted) : line.style_solid
+                for j = s0 to s1 - 2
+                    line.new(int(array.get(ptT, j)), array.get(ptP, j), int(array.get(ptT, j + 1)), array.get(ptP, j + 1), xloc = xloc.bar_time, color = color.new(color.black, 15), width = 1, style = j == s1 - 2 ? line.style_arrow_right : stl)
+                    lb = array.get(ptL, j + 1)
+                    if lb != ""
+                        label.new(int(array.get(ptT, j + 1)), array.get(ptP, j + 1), lb, xloc = xloc.bar_time, style = label.style_label_down, color = color(na), textcolor = color.black, size = size.tiny)
+                label.new(int(array.get(ptT, s1 - 1)), array.get(ptP, s1 - 1), nm + " ⓘ", xloc = xloc.bar_time, style = label.style_label_left, color = color(na), textcolor = color.black, size = size.normal, tooltip = nm + (array.get(scInfo, i) != "" ? "\n" + array.get(scInfo, i) : ""))
     // (17/12-c) plus d'étiquette « Analyse en … » sur le graphe : elle masquait les bougies dans une
     // autre unité de temps. Le décalage reste signalé dans la notification « Alertes actives ».
 
@@ -295,6 +432,8 @@ if barstate.isrealtime and not armed
         msg += " · règles : " + array.join(rName, ", ")
     if array.size(sgName) > 0
         msg += " · signaux : " + array.join(sgName, ", ")
+    if array.size(scName) > 0
+        msg += " · trajets : " + array.join(scName, ", ")
     if array.size(sgName) > 0 and na(oiC)
         msg += " · OI indisponible sur ce graphe (prendre BTCUSDT.P) : contrôle OI à faire à la main"
     if tfCode != "" and timeframe.period != tfCode

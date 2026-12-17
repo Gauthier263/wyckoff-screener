@@ -439,6 +439,25 @@ H8 depuis 02/06 »). Les 3 paramètres utiles :
 - **Fenêtre / point de départ** (optionnel) — « depuis 02/06 », « depuis 16h » ; à défaut,
   remonter au début de structure pertinent (≥ 80 bougies).
 
+**Suivi d'un plan figé vs mise à niveau** (Gauthier, 17/12) — deux mots-clés :
+- **« suis btc 4h »** = **suivi du plan figé** : les scénarios (trajets), les entrées et le code TradingView du
+  dernier plan **ne bougent pas** ; seules les **probabilités** sont réévaluées. Même page, **même lien** (republier
+  l'Artifact du plan) : notes du plan + `plan` = {`at` (bougie du plan, heure de Paris), `price` (cours au moment du
+  plan), `made` (« 17/12 18h20 »), `probs` (probabilités du plan, pour garder le code d'alertes identique),
+  `history` (une entrée {at, probs} par suivi), `status` facultatif ({ID: [« invalidé », raison]})} ; les trajets
+  restent ancrés sur la bougie du plan (`plan_frame`) et les nouvelles bougies se dessinent par-dessus ; section
+  **« Suivi du plan »** en tête du texte (`[[suivi]]`, `suivi_html`) : par scénario, probabilités depuis le plan
+  (« 26 → 22 % ») et **état du trajet** à la dernière bougie (conforme / en avance ou en retard de n bougies /
+  dévié / hors trajet / invalidé, écart cours − trajet en points et en ATR de structure), puis une phrase sur ce qui
+  a fait bouger les probabilités. Pas de signes cochés ni d'état des entrées (non retenus le 17/12). Archiver
+  chaque suivi dans `analyses/…` (pour `prob_track`). Fil : lien, ce qui a changé, état des trajets, probabilités,
+  biais ; pas de nouveau code d'alertes.
+- **« actualise btc 4h »** = **je décide** entre suivi et mise à niveau, et je l'**annonce en tête** de réponse.
+  Une **mise à niveau** (nouveau plan : nouveaux trajets, nouvelles entrées, nouvelle page, nouveau code) se
+  **propose, Gauthier valide** : je la propose quand un critère est rempli (le prix sort de tous les trajets, le
+  scénario principal est invalidé par une clôture 4h, ou un nouvel événement de structure 4h apparaît : SOS, SOW,
+  spring, UTAD, nouvelle plage) ; en attendant sa réponse, je livre le suivi du plan en cours.
+
 **Distinguer du suivi rapide** : une simple question d'état (« où en est BTC », « réactualise
 sur la dernière bougie », « le niveau X tient ? ») n'est PAS une analyse de séquence → réponse
 courte, sans dérouler les 5 sections ni regénérer le mémo. Le format lourd est réservé aux
@@ -611,7 +630,7 @@ quoi faire à quel prix**. Modèle : réponses « Analyse BTC 4h » des 09, 10 e
    entrées rouges en **jaune pâle**, texte réduit ; chaque cadre **posé dans le temps** (« @t0-t1 ») : entrée sur sa
    fenêtre de déclenchement probable (`entry_window` : médiane pondérée des bougies de déclenchement des scénarios
    qui la déclenchent, −1 / +3 bougies ; ex. L1 après le spring), signaux de zone et rectangles sur leur `window`
-   (décalages en bougies dans les notes). Même fenêtre pour les boîtes d'entrée du graphe de la page. **Chevauchements** (Gauthier, 17/12, script v17/12) : cadres qui se chevauchent (prix et temps) → **textes empilés** automatiquement (haut / bas / milieu du cadre) ; deux entrées de **même zone et même couleur** → **un seul cadre** « S2 short / L2 long rouge » (`tvalerts.merge_zones`) ; texte des **rectangles annotés au-dessus de leur bord haut**, aligné à droite, plus dans le cadre ; les zones d'entrée ont une **bordure fine** (rouges : jaune, tirets ; v16/12-c). **Interrupteurs par couche** (v17/12-b) : paramètres de l'indicateur « Afficher » → niveaux, entrées, signaux, rectangles annotés ; masquer une couche n'enlève que son tracé, ses alertes restent actives. **Plus d'étiquette « Analyse en 240… »** sur le graphe (v17/12-c) : une autre unité de temps n'est signalée que dans la notification « Alertes actives ». Propositions **non retenues** le 17/12 : noms courts, niveaux proches seulement, cadres périmés effacés, niveaux à droite seulement, mode téléphone, tableau de bord, légende des couleurs.
+   (décalages en bougies dans les notes). Même fenêtre pour les boîtes d'entrée du graphe de la page. **Chevauchements** (Gauthier, 17/12, script v17/12) : cadres qui se chevauchent (prix et temps) → **textes empilés** automatiquement (haut / bas / milieu du cadre) ; deux entrées de **même zone et même couleur** → **un seul cadre** « S2 short / L2 long rouge » (`tvalerts.merge_zones`) ; texte des **rectangles annotés au-dessus de leur bord haut**, aligné à droite, plus dans le cadre ; les zones d'entrée ont une **bordure fine** (rouges : jaune, tirets ; v16/12-c). **Interrupteurs par couche** (v17/12-b) : paramètres de l'indicateur « Afficher » → niveaux, entrées, signaux, rectangles annotés ; masquer une couche n'enlève que son tracé, ses alertes restent actives. **Plus d'étiquette « Analyse en 240… »** sur le graphe (v17/12-c) : une autre unité de temps n'est signalée que dans la notification « Alertes actives ». **Un seul cadre par zone** (v17/12-d) : un signal de zone ou un rectangle annoté de même zone qu'une entrée n'a pas de cadre à lui ; le nom du signal s'ajoute à celui de l'entrée (« S1b short si LPSY · D1 LPSY sec »), le texte du rectangle reste au-dessus. **Textes du script en très petit** (v17/12-d). **Version en 1re ligne du script** (Gauthier, 17/12, v17/12-g) : « // Script Wyckoff – alertes de l'analyse · version v17/12-g », à tenir égale à `scriptVer` (test) et à changer à chaque modification du script. **Infos-bulles et trajets** (Gauthier, 17/12, v17/12-e) : chaque cadre porte une étiquette « ⓘ » **en taille normale** (v17/12-f, plus facile à toucher sur téléphone ; fiche en coin et suppression refusées le 17/12) dont l'info-bulle (survol à la souris ; appui sur téléphone) donne, pour une entrée, prix / stop / cible / R, verdict, probabilités, scénarios qui la font réussir ou sauter, condition de coupe (`tvalerts.entry_info`, texte après « ^ ») et, pour un signal, ce qu'il faut valider ; les **trajets des scénarios** sont tracés en segments fins avec une flèche au bout, repères Wyckoff aux points clés et nom + probabilité au bout (`~D1 27 %=t0/pas|k:prix[:repère],…`) ; paramètre « Scénario tracé » : vide = D1, un ID, « tous » ou « aucun ». Le code d'alertes reste sous **4 000 caractères** (limite d'une chaîne Pine) : les trajets les moins probables sont retirés d'abord (`CODE_MAX`). Propositions **non retenues** le 17/12 (deux fois) : noms courts, niveaux proches seulement, cadres périmés effacés, niveaux à droite seulement, mode téléphone, tableau de bord, légende des couleurs. Refusées aussi le 17/12 : étiquettes en colonne à droite, cadres élargis, texte sur l'entrée seulement, un seul nom par prix.
 7. **Invalidation / confirmation** du scénario principal, en une ligne chacune (deux clôtures
    4h au-delà de tel niveau).
 8. **Mémo théorie** : une phrase sur ce qu'il permet de vérifier pour CETTE structure.

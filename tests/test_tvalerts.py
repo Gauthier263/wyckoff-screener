@@ -28,7 +28,13 @@ def test_alert_code_from_notes():
 def test_pine_script_parses_the_same_format():
     """Le script fixe lit bien les quatre formes du code (TF, niveau, zone, règle)."""
     pine = PINE_PATH.read_text(encoding="utf-8")
-    assert pine.startswith("//@version=5")
+    # 1re ligne = version du script, pour la vérifier après le copier-coller (17/12) ;
+    # elle doit être celle de scriptVer (notification « Alertes actives »)
+    import re
+    first = pine.splitlines()[0]
+    ver = re.search(r'scriptVer = "([^"]+)"', pine).group(1)
+    assert first.startswith("// Script Wyckoff") and f"version {ver} " in first
+    assert pine.splitlines()[1] == "//@version=5"
     for frag in ('input.text_area', 'str.split(code, ";")', 'k == "TF"', 'str.endswith(v, ">")',
                  'str.contains(v, "-")', "alert.freq_once_per_bar_close", "alert.freq_once_per_bar)",
                  "barstate.isrealtime and not armed", "Alertes actives"):
@@ -86,3 +92,22 @@ def test_alert_code_merges_identical_zones():
     code = alert_code(notes, {}, "4h")
     assert "S2 short / L2 long rouge=43600-43960" in code
     assert code.count("43600-43960") == 1 and "S1c short=44000-44436" in code
+
+
+def test_alert_code_infos_and_scenario_paths():
+    """Infos-bulles des entrées (« ^ ») et trajets des scénarios (« ~ »), sous la limite Pine (17/12)."""
+    from screener.tvalerts import CODE_MAX
+    fc = {"scenarios": [
+        {"id": "D1", "prob": "60 %", "label": "Rejet tient", "points": [[1, 98, ""], [3, 94, "SC"]]},
+        {"id": "B", "prob": "40 %", "label": "Phase B", "points": [[2, 104, ""]]}]}
+    notes = {"forecast": fc, "entries": {"setups": [
+        {"id": "S1", "side": "short", "zone": [101, 103], "verdict": "VERT", "score": "9/9",
+         "entry": 102, "stop": 105, "target": 94, "cut": "clôture au-dessus de 103",
+         "scenarios": {"D1": "ok", "B": "stop"}}]}}
+    ctx = {"t_last": 1000, "step": 100, "last": 100.0}
+    code = alert_code(notes, {}, "4h", ctx)
+    assert "S1 short=101-103@" in code and "^Entrée 102 · stop 105 · cible 94 · 2,67 R¦VERT 9/9¦" in code
+    assert "Réussit : D1 · stop : B¦Couper : clôture au-dessus de 103" in code
+    assert "~D1 60 %=1000/100|0:100,1:98,3:94:SC^Rejet tient" in code
+    assert code.index("~D1") < code.index("~B 40 %")          # ordre des notes : D1 tracé par défaut
+    assert len(code) <= CODE_MAX
