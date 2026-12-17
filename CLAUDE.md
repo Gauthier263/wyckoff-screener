@@ -611,7 +611,7 @@ quoi faire à quel prix**. Modèle : réponses « Analyse BTC 4h » des 09, 10 e
    entrées rouges en **jaune pâle**, texte réduit ; chaque cadre **posé dans le temps** (« @t0-t1 ») : entrée sur sa
    fenêtre de déclenchement probable (`entry_window` : médiane pondérée des bougies de déclenchement des scénarios
    qui la déclenchent, −1 / +3 bougies ; ex. L1 après le spring), signaux de zone et rectangles sur leur `window`
-   (décalages en bougies dans les notes). Même fenêtre pour les boîtes d'entrée du graphe de la page.
+   (décalages en bougies dans les notes). Même fenêtre pour les boîtes d'entrée du graphe de la page. **Chevauchements** (Gauthier, 17/12, script v17/12) : cadres qui se chevauchent (prix et temps) → **textes empilés** automatiquement (haut / bas / milieu du cadre) ; deux entrées de **même zone et même couleur** → **un seul cadre** « S2 short / L2 long rouge » (`tvalerts.merge_zones`) ; texte des **rectangles annotés au-dessus de leur bord haut**, aligné à droite, plus dans le cadre ; les zones d'entrée ont une **bordure fine** (rouges : jaune, tirets ; v16/12-c).
 7. **Invalidation / confirmation** du scénario principal, en une ligne chacune (deux clôtures
    4h au-delà de tel niveau).
 8. **Mémo théorie** : une phrase sur ce qu'il permet de vérifier pour CETTE structure.

@@ -92,6 +92,24 @@ def signal_text(sg: dict) -> str:
     return trig + (" · à valider : " + ", ".join(v) if v else "") + (f' · {sg["note"]}' if sg.get("note") else "")
 
 
+def merge_zones(zones: list[dict]) -> list[dict]:
+    """Réunit les entrées qui ont exactement la même zone et la même couleur (17/12 : S2 short et
+    L2 long au prix s'écrivaient l'un sur l'autre) : un seul cadre « S2 short / L2 long rouge »,
+    sur l'union de leurs fenêtres de temps."""
+    out: list[dict] = []
+    for z in zones:
+        red = " rouge" in f" {z['id']}"
+        twin = next((o for o in out if (o["lo"], o["hi"]) == (z["lo"], z["hi"]) and o["_red"] == red), None)
+        if twin is None:
+            out.append(dict(z, _red=red))
+            continue
+        strip = (lambda n: n.replace(" rouge", "")) if red else (lambda n: n)
+        twin["id"] = f"{strip(twin['id'])} / {strip(z['id'])}" + (" rouge" if red else "")
+        w1, w2 = twin.get("window"), z.get("window")
+        twin["window"] = (min(w1[0], w2[0]), max(w1[1], w2[1])) if w1 and w2 else (w1 or w2)
+    return [{k: v for k, v in z.items() if k != "_red"} for z in out]
+
+
 def alert_code(notes: dict, levels: dict[str, dict], timeframe: str, ctx: dict | None = None) -> str:
     """Code d'alertes d'une ligne (vide si les notes n'ont rien à surveiller).
     `levels` = niveaux du modèle par ID (avec `tag` et `price`). `ctx` (16/12) = {"t_last" :
@@ -119,7 +137,7 @@ def alert_code(notes: dict, levels: dict[str, dict], timeframe: str, ctx: dict |
                       window=(entry_window(st, notes.get("forecast"), float(ctx["last"]))
                               if ctx and "last" in ctx and all(k in st for k in ("entry", "stop", "target")) else None))
                  for st in entries.get("setups", []) if st.get("zone")]
-    for z in zones:
+    for z in merge_zones(zones):
         parts.append(f"{_name(z['id'])}={_px(z['lo'])}-{_px(z['hi'])}{_when(z.get('window'), ctx)}")
     for r in spec.get("rules", []):
         parts.append(f"{_name(r['name'])}={_px(r['price'])}{'>' if r.get('dir') == 'above' else '<'}")
