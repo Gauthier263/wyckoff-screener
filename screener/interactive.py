@@ -372,6 +372,11 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
     """Assemble les données sérialisées en JSON pour la page (fonction pure, hors-ligne).
     Heures en heure de Paris par défaut (CET l'hiver, CEST l'été)."""
     notes = notes or {}
+    # matrices « auto » : issue de chaque entrée lue sur le trajet de chaque scénario (16/12)
+    t_wall = _sec(df.index[-1], tz_hours)
+    step0 = int(pd.Series(df.index).diff().median().total_seconds()) if len(df) > 1 else 60
+    notes = resolve_auto(notes, float(df["close"].iloc[-1]),
+                         lambda k: clock_fmt_wall(t_wall + int(k) * step0))
     kept, removed = split_setups(notes)                 # entrées sous 5 % de déclenchement : retirées (15/12)
     if removed:
         notes = {**notes, "entries": {**notes["entries"], "setups": kept,
@@ -542,7 +547,9 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
             '<div class="slot" data-slot="forecast"></div>',
             forecast_svg(notes.get("forecast"), df, {lv["id"]: lv for lv in lv_out})).replace(
             '<div class="slot" data-slot="alerts"></div>',
-            alerts_html(notes, {lv["id"]: lv for lv in lv_out}, timeframe)),
+            alerts_html(notes, {lv["id"]: lv for lv in lv_out}, timeframe,
+                        dict(t_last=int(df.index[-1].timestamp()), step=step,
+                             last=float(df["close"].iloc[-1])))),
     )
 
 
@@ -699,6 +706,8 @@ def entry_on_path(st: dict, dense: list[tuple[int, float]], at: int | None = Non
     k0 = None
     if at is not None:
         k0 = int(at)
+    elif dense and abs(dense[0][1] - e) <= 0.003 * e:     # entrée au prix actuel : tout de suite
+        k0 = 0
     else:
         for (ka, a), (kb, b) in zip(dense, dense[1:]):
             if min(a, b) <= e <= max(a, b):
@@ -717,6 +726,44 @@ def entry_on_path(st: dict, dense: list[tuple[int, float]], at: int | None = Non
         if (v <= tgt) if short else (v >= tgt):
             return dict(k0=k0, k1=max(k + 1, k0 + 4), status="ok", hit=k)
     return dict(k0=k0, k1=min(k0 + 12, ks[-1]), status="open", hit=None)
+
+
+def entry_window(st: dict, fc: dict | None, last: float) -> tuple[int, int] | None:
+    """Fenêtre de temps probable d'une entrée (16/12), en bougies depuis la dernière : autour de
+    la **médiane pondérée** des bougies de déclenchement des scénarios qui la déclenchent (matrice
+    `scenarios` : « ok » ou « stop » ; poids = probabilité du scénario × part), une bougie avant et
+    trois après — une fenêtre courte, au moment le plus probable.
+    Sert à placer la boîte sur le graphe de la page et le cadre de TradingView au bon moment
+    (L1 sur la reprise d'un spring, plusieurs jours plus tard). None si rien ne la déclenche."""
+    m = st.get("scenarios") or {}
+    probs = scenario_probs(fc)
+    ks = []
+    for sc in (fc or {}).get("scenarios", []):
+        v = m.get(sc.get("id"))
+        if isinstance(v, str):
+            status, w = v, 1.0
+        elif isinstance(v, (list, tuple)):
+            status, w = v[0], float(v[1])
+        elif isinstance(v, dict) and v:
+            status, w = "ok", float(sum(v.values()))
+        else:
+            continue
+        if status not in ("ok", "stop"):
+            continue
+        dense = _densify([(0.0, last)] + [(float(p[0]), float(p[1])) for p in sc.get("points", [])])
+        r = entry_on_path(st, dense, (st.get("scen_at") or {}).get(sc.get("id")))
+        if r["status"] != "none":
+            ks.append((r["k0"], probs.get(sc.get("id"), 1.0) * w))
+    if not ks:
+        return None
+    ks.sort()
+    half, acc, km = sum(w for _, w in ks) / 2, 0.0, ks[-1][0]
+    for k, w in ks:
+        acc += w
+        if acc >= half:
+            km = k
+            break
+    return max(0, km - 1), km + 3
 
 
 def _densify(pts: list[tuple[float, float]]) -> list[tuple[int, float]]:
@@ -799,7 +846,9 @@ def _projections(notes: dict, df: pd.DataFrame, last_t: int, step: int,
         for st in en["setups"]:
             e, s_, t = float(st["entry"]), float(st["stop"]), float(st["target"])
             _, be, part = _risk_marks(st["side"], e, s_)
-            b0, b1 = st.get("box", [round(fut * 0.32), fut])
+            # boîte placée sur sa fenêtre de déclenchement probable (16/12), à défaut sur `box`
+            win = entry_window(st, fc, last)
+            b0, b1 = win if win else st.get("box", [round(fut * 0.32), fut])
             # niveau clé qui fixe le stop (invalidation) et règle de marge en ATR
             kl = levels.get(st.get("stop_level", ""))
             rule = ""
@@ -863,11 +912,11 @@ def _smooth_path(pts: list[tuple[float, float]]) -> str:
     return d
 
 
-def alerts_html(notes: dict, levels: dict[str, dict], timeframe: str) -> str:
+def alerts_html(notes: dict, levels: dict[str, dict], timeframe: str, ctx: dict | None = None) -> str:
     """Bloc « Alertes TradingView » (ligne `[[alerts]]`) : bouton qui copie le code d'alertes de
     l'analyse (à coller dans l'indicateur fixe), et, replié, le script Pine à installer une fois."""
-    from .tvalerts import alert_code, pine_script
-    code = alert_code(notes, levels, timeframe)
+    from .tvalerts import alert_code, pine_script, signal_text
+    code = alert_code(notes, levels, timeframe, ctx)
     if not code:
         return ""
     try:
@@ -878,6 +927,12 @@ def alerts_html(notes: dict, levels: dict[str, dict], timeframe: str) -> str:
            '<div class="tvrow"><button class="tvcopy" data-copy="tv-code">Copier le code d\'alertes</button>'
            '<span class="tvok" aria-live="polite"></span></div>',
            f'<code class="tvcode">{html.escape(code)}</code>',
+           # signaux à surveiller (16/12) : ce que l'alerte vérifiera, en clair
+           *([('<p class="tvsig"><b>Signaux surveillés</b> (l\'alerte écrit les valeurs mesurées et le compte des '
+               'conditions remplies) :</p><ul class="tvsig">'
+               + "".join(f'<li><b>{html.escape(sg["name"])}</b> : {html.escape(signal_text(sg))}</li>'
+                         for sg in (notes.get("alerts") or {}).get("signals", [])) + '</ul>')]
+             if (notes.get("alerts") or {}).get("signals") else []),
            f'<textarea id="tv-code" class="tvsrc" readonly hidden>{html.escape(code)}</textarea>',
            '<p class="tvhow">Dans TradingView (même depuis le téléphone) : paramètres de l\'indicateur '
            '« Wyckoff – alertes de l\'analyse » → coller dans « Code d\'alertes » → recréer une seule '
@@ -885,7 +940,11 @@ def alerts_html(notes: dict, levels: dict[str, dict], timeframe: str) -> str:
            'arrive aussitôt et liste les zones surveillées : si elle manque ou si une zone n\'y est pas, '
            'l\'alerte tourne sur un ancien code (la supprimer et la recréer).</p>']
     if pine:
-        out += ['<details><summary>Installation unique du script (depuis un ordinateur)</summary>',
+        ver = re.search(r'scriptVer = "([^"]+)"', pine)
+        out += [f'<p class="tvhow">Script attendu : <b>{html.escape(ver.group(1)) if ver else "?"}</b> (écrit dans la notification '
+                '« Alertes actives »). S\'il diffère ou manque, recopier le script ci-dessous : un ancien script ne lit pas '
+                'les cadres datés et n\'affiche aucun rectangle.</p>',
+                '<details><summary>Installation unique du script (depuis un ordinateur)</summary>',
                 '<ol><li>Copier le script, ouvrir l\'éditeur Pine de TradingView, coller, enregistrer.</li>'
                 '<li>« Ajouter au graphe » sur BTCUSDT, dans l\'unité de temps de l\'analyse.</li>'
                 '<li>Ensuite, à chaque analyse : seulement le code ci-dessus.</li></ol>',
@@ -987,6 +1046,43 @@ def scenario_probs(forecast: dict | None) -> dict[str, float]:
     return {str(sc.get("id", "")): _pct(sc.get("prob")) for sc in (forecast or {}).get("scenarios", [])}
 
 
+def resolve_auto(notes: dict, last: float, when=None) -> dict:
+    """Matrices de scénarios « auto » (16/12) : pour chaque scénario marqué « auto » dans
+    `scenarios` d'une entrée — ou tous les scénarios si la matrice vaut « auto » — l'issue est lue
+    sur le trajet (`entry_on_path`) : cible touchée avant le stop = « ok » (la position est soldée,
+    même si le prix revient ensuite), stop d'abord = « stop », jamais atteinte = « na », ni l'un ni
+    l'autre à l'horizon = « stop » (prudence). Le détail (« déclenchée le…, cible atteinte le… »)
+    complète `scen_notes`. Les statuts écrits à la main restent prioritaires : ils servent aux
+    conditions que le trajet ne voit pas (volume sec, spring repris)."""
+    en, fc = notes.get("entries") or {}, notes.get("forecast") or {}
+    scs = {str(sc.get("id")): sc for sc in fc.get("scenarios", [])}
+    if not en.get("setups") or not scs:
+        return notes
+    out = []
+    for st in en["setups"]:
+        m = st.get("scenarios")
+        if m == "auto":
+            m = {sid: "auto" for sid in scs}
+        if not isinstance(m, dict) or "auto" not in m.values() or not all(k in st for k in ("entry", "stop", "target")):
+            out.append(st)
+            continue
+        m, notes_sc = dict(m), dict(st.get("scen_notes") or {})
+        for sid, v in list(m.items()):
+            if v != "auto" or sid not in scs:
+                continue
+            pts = scs[sid].get("points", [])
+            dense = _densify([(0.0, last)] + [(float(p[0]), float(p[1])) for p in pts])
+            r = entry_on_path(st, dense, (st.get("scen_at") or {}).get(sid))
+            m[sid] = {"ok": "ok", "stop": "stop", "open": "stop", "none": "na"}[r["status"]]
+            if when and sid not in notes_sc and r["status"] != "none":
+                notes_sc[sid] = (f'déclenchée le {when(r["k0"])}, '
+                                 + {"ok": f'cible atteinte le {when(r["hit"])} (position soldée)',
+                                    "stop": f'stop touché le {when(r["hit"])}',
+                                    "open": "ni cible ni stop à l'horizon"}[r["status"]])
+        out.append({**st, "scenarios": m, "scen_notes": notes_sc})
+    return {**notes, "entries": {**en, "setups": out}}
+
+
 def entry_stats(st: dict, probs: dict[str, float]) -> dict | None:
     """Probabilités d'une entrée calculées depuis sa matrice de scénarios (fiche validée le 15/12).
 
@@ -1062,12 +1158,11 @@ def entry_cards(notes: dict, refs: dict[str, dict]) -> str:
     rows.sort(key=lambda q: q[0].get("side") != "short")            # shorts d'abord (14/12)
     e = html.escape
     o = ['<div class="efiche"><div class="scroll"><table class="ecmp"><thead><tr><th>Entrée</th><th>Prix</th>'
-         '<th>Stop</th><th>Cible</th><th>R</th><th>Verdict</th><th>Décl.</th><th>Réussite</th><th>Espérance</th>'
+         '<th>R</th><th>Verdict</th><th>Décl.</th><th>Réussite</th><th>Espérance</th>'
          '</tr></thead><tbody>']
     for st, x in rows:
         o.append(f'<tr><td><button class="ref tx" data-eref="{e(st["id"])}"><b>{e(st["id"])}</b></button>'
-                 f'</td><td>{_sp(st["entry"])}</td><td>{_sp(st["stop"])}</td>'
-                 f'<td>{_sp(st["target"])}</td><td>{_r_txt(x["r"])}</td>'
+                 f'</td><td>{_sp(st["entry"])}</td><td>{_r_txt(x["r"])}</td>'
                  f'<td class="{_vclass(st.get("verdict", ""))}">{e(st.get("verdict", "").upper())}</td>'
                  f'<td><b>{x["trig"]:.0f} %</b></td><td><b>{x["win"] * 100:.0f} %</b></td>'
                  f'<td class="{"pos" if x["ev"] >= 0 else "neg"}">{_ev_txt(x["ev"])}</td></tr>')
@@ -1530,7 +1625,7 @@ details.fold.plain{border:none;background:transparent;padding:0;margin:2px 0 4px
 .ecard .evd{margin-left:8px;font-size:12.5px}
 .band{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1px;background:var(--border);border:1px solid var(--border);border-radius:7px;overflow:hidden;margin:6px 0}
 .band .t{background:var(--bg);padding:5px 7px;grid-column:span 3}.band .t.hi{grid-column:span 4}.band .t span{display:block;color:var(--muted);font-size:11px}
-.band .t b{font-size:14.5px;font-variant-numeric:tabular-nums}.band .t.hi{background:var(--panel)}
+.band .t b{font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}.band .t.hi{background:var(--panel)}
 .sc{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 2px}
 .chip{border:0;border-radius:5px;padding:2px 7px;font:inherit;font-size:11.5px;font-variant-numeric:tabular-nums;cursor:pointer}
 .c-ok{background:rgba(38,166,154,.15);color:#1f7a4f}.c-no{background:rgba(239,83,80,.13);color:#b3261e}
@@ -1540,6 +1635,7 @@ details.fold.plain{border:none;background:transparent;padding:0;margin:2px 0 4px
 .edl{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:3px 10px;margin:6px 0}
 .edl dt{color:var(--muted)}.edl dd{margin:0}
 .erem{color:var(--muted);font-size:12px;margin:12px 0 4px}
+p.tvsig{margin:8px 0 2px}ul.tvsig{margin:0 0 6px;padding-left:18px;font-size:12.5px}
 
 /* cellules : un modèle unique pour scénarios, entrées, figures, alertes (13/12) */
 /* blocs de scénario / d'entrée : pleine largeur, séparés par un filet ; titre encadré cliquable (13/12) */
@@ -2243,10 +2339,16 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--out", help="chemin du HTML (défaut : chart_<sym>_<tf>.html)")
     p.add_argument("--until", help="heure de Paris « JJ/MM HH:MM » : coupe les bougies ouvertes après "
                                    "(republier une analyse passée sans décaler ses trajets)")
+    p.add_argument("--ohlcv", help="bougies enregistrées (parquet ou pickle) au lieu d'un téléchargement : "
+                                   "republier une analyse avec la bougie en cours telle qu'elle était")
     a = p.parse_args(argv)
 
     ex = data_mod.get_exchange("binance")
-    raw = data_mod.fetch_ohlcv(ex, a.symbol, a.timeframe, a.limit, use_cache=False)
+    if a.ohlcv:
+        raw = (pd.read_parquet(a.ohlcv) if a.ohlcv.endswith(".parquet") else pd.read_pickle(a.ohlcv))
+        raw = raw[["open", "high", "low", "close", "volume"]]
+    else:
+        raw = data_mod.fetch_ohlcv(ex, a.symbol, a.timeframe, a.limit, use_cache=False)
     if a.until:
         raw = raw[raw.index <= clock.parse(a.until, int(raw.index[-1].year))]
     df = add_features(raw)

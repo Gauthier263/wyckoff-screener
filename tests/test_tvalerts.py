@@ -40,3 +40,38 @@ def test_alert_code_conditional_entry_name():
     notes = {"entries": {"setups": [{"id": "S1b", "side": "short", "verdict": "ORANGE", "cond": "si SOW",
                                      "zone": [45649, 46067]}]}}
     assert "S1b short si SOW=45649-46067" in alert_code(notes, {}, "4h")
+
+
+def test_alert_code_signals_and_boxes():
+    """Signaux à surveiller (16/12) : prix franchi en clôture ou zone touchée, avec les contrôles
+    (volume, spread, CLV, OI) ; rectangles annotés sans alerte ; le script Pine les lit."""
+    from screener.tvalerts import signal_text
+    sig = [{"name": "D2 cassure", "price": 43924, "dir": "below",
+            "checks": {"vol_min": 1.3, "spread_min": 1.3, "clv_max": 0.3, "oi": "up"}},
+           {"name": "D1 LPSY sec", "lo": 45649, "hi": 46185, "checks": {"vol_max": 0.85, "clv_max": 0.3}}]
+    notes = {"alerts": {"signals": sig, "boxes": [{"text": "Compression", "lo": 43924, "hi": 45240, "color": "blue"}]}}
+    code = alert_code(notes, {}, "4h")
+    assert "!D2 cassure=43924<|v1.3|s1.3|c0.3|oi+" in code
+    assert "!D1 LPSY sec=45649-46185|d0.85|c0.3" in code and "#Compression=43924-45240|blue" in code
+    assert signal_text(sig[0]) == ("clôture sous 43 924 · à valider : volume ≥ ×1,3, spread ≥ 1,3 ATR, "
+                                   "clôture basse (CLV ≤ 0,3), OI coin en hausse")
+    pine = PINE_PATH.read_text(encoding="utf-8")
+    assert 'str.startswith(k, "!")' in pine and 'str.startswith(k, "#")' in pine and '"_OI"' in pine
+
+
+def test_alert_code_time_windows_from_scenarios():
+    """Cadres posés sur leur fenêtre de temps (16/12) : entrée sur sa fenêtre de déclenchement
+    probable (scénarios qui la déclenchent), signaux et rectangles sur leur `window` ; sans
+    bordure dans le script, rouges en jaune pâle."""
+    fc = {"scenarios": [{"id": "A1", "prob": "12 %", "points": [[4, 42000.0], [8, 40500.0], [10, 42400.0]]}]}
+    notes = {"forecast": fc, "entries": {"setups": [
+        {"id": "L1", "side": "long", "entry": 41800, "stop": 40200, "target": 45649, "verdict": "VERT",
+         "zone": [40833, 42000], "scenarios": {"A1": "ok"}, "scen_at": {"A1": 9}}]},
+        "alerts": {"boxes": [{"text": "Plancher", "lo": 40833, "hi": 42000, "window": [-30, 40]}]}}
+    ctx = {"t_last": 1_000_000, "step": 14400, "last": 44240.0}
+    code = alert_code(notes, {}, "4h", ctx)
+    assert f"L1 long=40833-42000@{1_000_000 + 8 * 14400}-{1_000_000 + 13 * 14400}" in code
+    assert f"#Plancher=40833-42000@{1_000_000 - 30 * 14400}-{1_000_000 + 41 * 14400}" in code
+    assert "L1 long=40833-42000;" in alert_code(notes, {}, "4h") + ";"        # sans contexte : pas de fenêtre
+    pine = PINE_PATH.read_text(encoding="utf-8")
+    assert "xloc = xloc.bar_time" in pine and "border_color = color(na)" in pine and "color.yellow" in pine
