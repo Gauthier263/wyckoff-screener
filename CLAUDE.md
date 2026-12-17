@@ -120,6 +120,11 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   séance, stop ≥ 0,5 ATR au-delà de l'invalidation et pas collé à l'extrême 24 h, gain/risque ≥ 2,
   tentatives ≤ 2, protection du gain (point mort +1 R, partiel +2 R), plan miroir). Rouge = un
   point critique (cadre, niveau, stop, gain/risque, tentatives) en défaut. Seuils en tête du module.
+- `screener/confluence.py` — **zones de confluence** (17/12) pour placer entrée et stop : détecteurs
+  purs (`order_blocks`, `fair_value_gaps`, `fib_levels`, `ema_levels`, `liquidity_pools`,
+  `volume_profile`, `anchored_vwap`), `zones` (cœurs où ≥ 3 familles se superposent, score = nombre de
+  familles), `stop_beyond` (extrême le plus lointain + 0,5 ATR de structure), `mss_after_sweep`
+  (déclencheur 15m / 1h). Score non mesuré : étude à faire.
 - `screener/journal.py` — **journal des trades (A7)** : CSV `journal/trades.csv` (heures de
   Paris), `add` / `close` / `attempts_today` (→ point « tentatives » du garde-fou) /
   `weekly_summary`. CLI `python -m screener.journal add|close|list|week`. **Versionné** dans le
@@ -704,6 +709,20 @@ Règles du tableau :
   tableau du fil, dans la section 5 de la page (sous-titres « Shorts » / « Longs », sans phrase
   d'introduction de groupe) et dans la légende du graphe. **Boutons de la légende = identifiant seul**
   (S1, S1b, L2…).
+- **Confluences pour placer entrée et stop** (Gauthier, 17/12) : Wyckoff + tierces fixent les
+  **scénarios** ; le **prix exact** d'une entrée se place sur un **cœur de confluence**
+  (`screener/confluence.py` : familles wyckoff, order block, FVG + milieu, Fibonacci 0,5–0,786 / OTE
+  de la jambe, EMA 20/50 4h·8h·1D et 50 1W, pools de liquidité (sommets / creux égaux), volume
+  profile POC / VAH / VAL de la plage, VWAP ancré sur le climax ; score = nombre de **familles**
+  distinctes qui se superposent, chaque raison listée). **Déclencheur** : balayage de la liquidité de
+  la zone, puis **MSS en 15m / 1h** (`mss_after_sweep`), entrée sur le retour dans le FVG / order
+  block de cette TF basse (TF basses = timing seulement, A8). **Stop** : au-delà de l'extrême le plus
+  lointain de la confluence (order block, Fibonacci 0,786, pool de liquidité) **+ 0,5 ATR de
+  structure** (`stop_beyond`). **Mesuré le 17/12** (`research/confluence.md`, BTC / ETH 4h, 6 ans) :
+  le score automatisable (sans la famille Wyckoff) ne sépare pas les zones d'un témoin au hasard, et
+  balayage + MSS seul a une espérance ≈ 0 R. La confluence **place** l'ordre et le stop ; elle ne
+  donne **pas** la probabilité, qui vient des scénarios. Dans la fiche d'entrée : « Confluence
+  (score n, sans avantage mesuré) » avec ses raisons.
 - **Plage et ATR** = ceux de l'unité de structure (A8) ; tentatives lues au journal du jour.
 - **Quatre lignes en général** : les deux entrées aux **bornes** de la plage (short en haut, long
   en bas), puis les **entrées tentantes au milieu** (sur l'événement du jour, sur le niveau qui
