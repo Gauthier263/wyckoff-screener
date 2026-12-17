@@ -39,7 +39,7 @@ showSg  = input.bool(true, "Signaux", group = "Afficher (les alertes restent act
 showBx  = input.bool(true, "Rectangles annotés", group = "Afficher (les alertes restent actives)")
 // version du script, rappelée dans la notification « Alertes actives » : si elle manque ou
 // diffère de celle de la page, recopier le script
-scriptVer = "v17/12-b"
+scriptVer = "v17/12-c"
 
 var string[] lvName = array.new_string()
 var float[]  lvPx   = array.new_float()
@@ -279,8 +279,8 @@ if barstate.islast and not drawn
                 // trait fin ; texte à droite des bougies, juste sous la ligne (le nom du niveau est au-dessus)
                 line.new(bar_index - 8, a, bar_index + 30, a, color = color.new(col, 30), width = 1)
                 label.new(bar_index + 12, a, " \n" + array.get(sgName, i) + " : clôture " + (kind == 1 ? "au-dessus" : "dessous") + what, style = label.style_label_left, color = color(na), textcolor = col, size = size.small)
-    if tfCode != "" and timeframe.period != tfCode
-        label.new(bar_index, high, "Analyse en " + tfCode + " : mets le graphe dans cette unité de temps", style = label.style_label_down, color = color.orange, textcolor = color.white)
+    // (17/12-c) plus d'étiquette « Analyse en … » sur le graphe : elle masquait les bougies dans une
+    // autre unité de temps. Le décalage reste signalé dans la notification « Alertes actives ».
 
 // ---- Alertes ----
 // contrôle : une notification à la première mise à jour en temps réel (création / sauvegarde
