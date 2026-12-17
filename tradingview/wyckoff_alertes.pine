@@ -27,7 +27,7 @@
 //                   est posé sur la période où l'entrée ou le signal est probable (L1 après un
 //                   spring, plusieurs jours plus tard). Sans « @ », cadre autour de la dernière bougie.
 //   (17/12-e) Infos-bulles : texte après « ^ » (lignes séparées par « ¦ »), sur une étiquette « ⓘ »
-//   au coin de chaque cadre. Trajets : « ~D1 27 %=t0/pas|0:prix,1:prix,2:prix:repère…^libellé ».
+//   (taille normale depuis v17/12-f, plus facile à toucher sur téléphone) au coin de chaque cadre. Trajets : « ~D1 27 %=t0/pas|0:prix,1:prix,2:prix:repère…^libellé ».
 //   (17/12-d) Un seul cadre par zone : un signal ou un rectangle de même zone qu'une entrée est
 //   écrit dans le cadre de l'entrée (« S1b short si LPSY · D1 LPSY sec »). Textes en très petit.
 //   Entrées : bordure fine (rouges, nom contenant « rouge » : jaune, tirets). Signaux et rectangles
@@ -45,7 +45,7 @@ showBx  = input.bool(true, "Rectangles annotés", group = "Afficher (les alertes
 scSel   = input.string("", "Scénario tracé (D1, B… ; tous ; aucun)", group = "Afficher (les alertes restent actives)")
 // version du script, rappelée dans la notification « Alertes actives » : si elle manque ou
 // diffère de celle de la page, recopier le script
-scriptVer = "v17/12-e"
+scriptVer = "v17/12-f"
 
 var string[] lvName = array.new_string()
 var float[]  lvPx   = array.new_float()
@@ -332,9 +332,9 @@ if barstate.islast and not drawn
             sgIx = showSg ? zoneSignalIdx(array.get(zLo, i), array.get(zHi, i)) : -1
             zTip = array.get(zName, i) + (array.get(zInfo, i) != "" ? "\n" + array.get(zInfo, i) : "") + (sgIx >= 0 ? "\n\nSignal " + sgTip(sgIx) : "")
             if na(t0)
-                label.new(bar_index - 30, array.get(zHi, i), "ⓘ", style = label.style_label_lower_left, color = color(na), textcolor = zt, size = size.small, tooltip = zTip)
+                label.new(bar_index - 30, array.get(zHi, i), "ⓘ", style = label.style_label_lower_left, color = color(na), textcolor = zt, size = size.normal, tooltip = zTip)
             else
-                label.new(int(t0), array.get(zHi, i), "ⓘ", xloc = xloc.bar_time, style = label.style_label_lower_left, color = color(na), textcolor = zt, size = size.small, tooltip = zTip)
+                label.new(int(t0), array.get(zHi, i), "ⓘ", xloc = xloc.bar_time, style = label.style_label_lower_left, color = color(na), textcolor = zt, size = size.normal, tooltip = zTip)
             if na(t0)
                 box.new(bar_index - 30, array.get(zHi, i), bar_index + 10, array.get(zLo, i), border_color = zb, border_width = 1, border_style = zs, bgcolor = color.new(zc, red ? 80 : 86), text = zTxt, text_size = size.tiny, text_color = zt, text_valign = va)
             else
@@ -386,10 +386,10 @@ if barstate.islast and not drawn
                 va = stackSlot(sLo, sHi, sT0, sT1, math.min(a, b), math.max(a, b), na(t0) ? time - 8 * barMs : t0, na(t0) ? time + 25 * barMs : array.get(sgT1, i))
                 if na(t0)
                     box.new(bar_index - 8, b, bar_index + 25, a, border_color = color(na), border_width = 0, bgcolor = color.new(col, 92), text = array.get(sgName, i) + what, text_size = size.tiny, text_color = col, text_halign = text.align_right, text_valign = va)
-                    label.new(bar_index - 8, math.max(a, b), "ⓘ", style = label.style_label_lower_left, color = color(na), textcolor = col, size = size.small, tooltip = sgTip(i))
+                    label.new(bar_index - 8, math.max(a, b), "ⓘ", style = label.style_label_lower_left, color = color(na), textcolor = col, size = size.normal, tooltip = sgTip(i))
                 else
                     box.new(int(t0), b, int(array.get(sgT1, i)), a, xloc = xloc.bar_time, border_color = color(na), border_width = 0, bgcolor = color.new(col, 92), text = array.get(sgName, i) + what, text_size = size.tiny, text_color = col, text_halign = text.align_right, text_valign = va)
-                    label.new(int(t0), math.max(a, b), "ⓘ", xloc = xloc.bar_time, style = label.style_label_lower_left, color = color(na), textcolor = col, size = size.small, tooltip = sgTip(i))
+                    label.new(int(t0), math.max(a, b), "ⓘ", xloc = xloc.bar_time, style = label.style_label_lower_left, color = color(na), textcolor = col, size = size.normal, tooltip = sgTip(i))
             else if kind != 0
                 // trait fin ; texte à droite des bougies, juste sous la ligne (le nom du niveau est au-dessus)
                 line.new(bar_index - 8, a, bar_index + 30, a, color = color.new(col, 30), width = 1)
@@ -414,7 +414,7 @@ if barstate.islast and not drawn
                     lb = array.get(ptL, j + 1)
                     if lb != ""
                         label.new(int(array.get(ptT, j + 1)), array.get(ptP, j + 1), lb, xloc = xloc.bar_time, style = label.style_label_down, color = color(na), textcolor = color.black, size = size.tiny)
-                label.new(int(array.get(ptT, s1 - 1)), array.get(ptP, s1 - 1), nm, xloc = xloc.bar_time, style = label.style_label_left, color = color(na), textcolor = color.black, size = size.tiny, tooltip = nm + (array.get(scInfo, i) != "" ? "\n" + array.get(scInfo, i) : ""))
+                label.new(int(array.get(ptT, s1 - 1)), array.get(ptP, s1 - 1), nm + " ⓘ", xloc = xloc.bar_time, style = label.style_label_left, color = color(na), textcolor = color.black, size = size.normal, tooltip = nm + (array.get(scInfo, i) != "" ? "\n" + array.get(scInfo, i) : ""))
     // (17/12-c) plus d'étiquette « Analyse en … » sur le graphe : elle masquait les bougies dans une
     // autre unité de temps. Le décalage reste signalé dans la notification « Alertes actives ».
 
