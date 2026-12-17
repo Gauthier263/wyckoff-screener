@@ -648,9 +648,9 @@ Règles du tableau :
   - **expliquer comment et pourquoi le niveau d'entrée est fixé** (quel niveau, quelle bougie, pourquoi pas plus
     haut ni plus bas), ainsi que le stop et la cible : onglet « Sx — niveau d'entrée, stop, cible » ;
   - **dire clairement les scénarios compatibles** : onglet « Sx — scénarios compatibles » avec trois lignes
-  - **onglet « pourquoi cette entrée » = les scénarios** (Gauthier, 17/12) : il part du **scénario porteur** (référence `{D1}`, avec son % et sa part de la famille) et renvoie à ses onglets de la section 4 ; puis les scénarios qui la font échouer, puis ceux où elle ne se prend pas. L'entrée ne vaut que ce que vaut son scénario ; pas d'argument propre à l'entrée qui ne soit pas dans un scénario. Les faits passés (« le 15/12, le back-up a atteint la zone… ») viennent en dernier ;
     (déclenche et réussit / déclenche et échoue / ne déclenche pas), chaque sous-scénario avec son %, puis le
     calcul (déclenchement = somme ; réussite = part qui réussit ; espérance = réussite × R − échec).
+  - **onglet « pourquoi cette entrée » = les scénarios** (Gauthier, 17/12) : il part du **scénario porteur** (référence `{D1}`, avec son % et sa part de la famille) et renvoie à ses onglets de la section 4 ; puis les scénarios qui la font échouer, puis ceux où elle ne se prend pas. L'entrée ne vaut que ce que vaut son scénario ; pas d'argument propre à l'entrée qui ne soit pas dans un scénario. Les faits passés (« le 15/12, le back-up a atteint la zone… ») viennent en dernier ;
   - **Fiche d'entrée standardisée — VALIDÉE le 15/12, format par défaut** (`interactive.entry_cards`, rendu
     par `[[entries]]`) : tableau comparatif (entrée, prix, R, verdict, déclenchement, réussite, espérance ;
     **sans stop ni cible**, lus dans la fiche, 16/12), puis une fiche par entrée, shorts puis longs : bandeau de 7 chiffres (taille proche du texte, 13 px), **matrice des
@@ -671,7 +671,7 @@ Règles du tableau :
     scénario qui les déclenche monte.
   - Fiche de scénarios standardisée (maquette du 15/12 : barre des probabilités, matrice scénarios ×
     positions, mini-graphes…) : **refusée par Gauthier le 15/12, mise de côté**. La section 4 garde son
-    format texte (puces datées, sous-scénarios en %, effet sur les positions).
+    format texte (puces datées, sous-scénarios en %, onglets « schéma Wyckoff » / « comportement récent » aux deux niveaux, famille et sous-scénario — validé le 17/12, sans onglet « invalidation » séparé : le « Contre » suffit).
 - **Deux familles d'entrées** (14/12) : les entrées de **borne** (sûres : S1, L1…) et les entrées
   **stratégiques** qui suivent le schéma Wyckoff du scénario principal et s'activent après un
   événement de confirmation (short sur le **LPSY après un SOW**, long sur le **LPS après un SOS**,
