@@ -566,3 +566,18 @@ def test_level_rank_defaults_to_minor():
     m = build_model("TEST/USDT", "1h", df, notes=notes, min_bars=10)
     rk = {l["id"]: l["rank"] for l in m["levels"]}
     assert rk == {"N1": "major", "N2": "hidden", "N3": "minor", "N4": "minor"}
+
+
+def test_cores_label_ref_and_chapter():
+    """Cœurs de confluence (18/12) : libellé « niveau · score », référence {C1} qui isole le cœur,
+    chapitre [[cores]] avec une échelle par cœur."""
+    df = _df()
+    notes = {"cores": [{"id": "C1", "lo": 100, "hi": 101, "score": 3, "items": [
+        {"family": "fib", "label": "Fib 0,618", "lo": 100.5, "hi": 100.5},
+        {"family": "ob", "label": "order block", "lo": 99, "hi": 102},
+        {"family": "ema", "label": "EMA 50 4h", "lo": 100.2, "hi": 100.2}]}],
+        "text": "### 6. Cœurs\nVoir {C1}.\n[[cores]]"}
+    m = build_model("TEST/USDT", "1h", df, notes=notes, min_bars=10)
+    assert m["cores"][0]["label"] == "100–101 · 3"
+    assert 'data-core="C1"' in m["text_html"] and 'class="coresvg"' in m["text_html"]
+    assert "Isoler sur le graphe" in m["text_html"] and "Order block" in m["text_html"]

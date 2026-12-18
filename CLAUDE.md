@@ -94,7 +94,7 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   **désactivées par défaut** (Gauthier : le graphe principal suffit ; clic sur `{M…}` → le graphe
   s'y recentre) ; réactivables avec `"thumbs": true` dans les notes. Pas de traits verticaux d'événement
   au repos (seul l'événement cliqué/survolé en reçoit un) ; bouton « Masquer / Afficher zones M »
-  pour les rectangles des mouvements (zone cliquée toujours visible ; choix mémorisé par navigateur). **Niveaux hiérarchisés** (18/12, `rank` major / minor / hidden : plein épais, pointillé fin, masqué derrière « Tous les niveaux » ; étiquettes plus petites) ; **plus de trait vertical même à la sélection** (rond agrandi seul) ; boîtes d'entrée sans nom ni verdict. Marqueurs d'événement = nom seul
+  pour les rectangles des mouvements (zone cliquée toujours visible ; choix mémorisé par navigateur). **Niveaux hiérarchisés** (18/12, `rank` major / minor / hidden : plein **fin**, pointillé fin pâle, masqué derrière « Tous les niveaux » ; étiquettes plus petites ; **majeurs = niveaux de TF supérieure (1D, 8h) et niveaux qui définissent les rebonds clés des scénarios**, rangs choisis par moi à chaque analyse) ; **cœurs de confluence** (`cores` dans les notes, calculés avec `screener/confluence.py`) : bande fine + libellé « niveau · score » seul ; clic (référence `{C1}`, chapitre ou bande) → **cœur isolé** : ne restent que le cours et ses confluences, numérotées, avec un encart ; chapitre `### 6. Cœurs de confluence` (`[[cores]]` : une échelle par cœur, une barre par confluence) ; **plus de trait vertical même à la sélection** (rond agrandi seul) ; boîtes d'entrée sans nom ni verdict. Marqueurs d'événement = nom seul
   (pas de ×vol, lu dans le tableau). **Clic sur une bougie d'événement du graphe (± 1 bougie) →
   défile jusqu'à sa ligne du tableau** (verdict + sens + théorie), surlignée brièvement. Niveaux : **seul un clic sur la
   légende du niveau à droite** (étiquette près de l'axe des prix) le met en surbrillance et amène
@@ -514,9 +514,9 @@ sans mémo théorie. Procédure :
      seuils : ils sont dans « Théorie »), puis `[[fold: Lecture des mouvements (M1 à Mn)]]` ;
      `####+ Tierces : CVD / absorption`, `####+ Tierces : positionnement`, `####+ Note fractale`
      (sous-parties repliées de la section 2, sans numéro, 13/12) ; `### 3. Synthèse` (visible) ;
-     `### 4. Prospective Wyckoff` (`[[fold: Graphe des scénarios]]` + `[[forecast]]` + `[[/fold]]` : graphe **replié** par défaut, **sans légende sous le graphe**, 13/12) ;
-     `### 5. Entrées possibles` (`[[entries]]`) ; `###+ 6. Niveaux (justifiés)` (`[[levels]]`,
-     replié) ; `###+ 7. Mouvements` (`[[zones]]`, replié) — ordre et pliage revus le 12/12, renumérotés le 13/12. Dans le tableau des événements, seule la ligne de
+     `### 4. Scénarios` (renommée le 18/12 ; `[[fold: Graphe des scénarios]]` + `[[forecast]]` + `[[/fold]]` : graphe **replié** par défaut, **sans légende sous le graphe**, 13/12) ;
+     `### 5. Entrées possibles` (`[[entries]]`) ; `### 6. Cœurs de confluence` (`[[cores]]`, 18/12) ; `###+ 7. Niveaux (justifiés)` (`[[levels]]`,
+     replié) ; `###+ 8. Mouvements` (`[[zones]]`, replié) — ordre et pliage revus le 12/12, renumérotés le 13/12. Dans le tableau des événements, seule la ligne de
      verdict reste visible ; le texte (sens, pourquoi ce nom, théorie) est replié sous « Détail ».
      Références `{N1}`, `{M2}`, `{SOW}`.
    - `entries` (section 6, validée par Gauthier le 11/12) : **depuis le 13/12, plus de figure dans le texte** —
