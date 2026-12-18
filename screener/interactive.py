@@ -1457,7 +1457,7 @@ def forecast_svg(fc: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> 
     sc = fc["scenarios"]
     extra = [float(p[1]) for s in sc for p in s.get("points", [])]
     o, X, Y, nb, fut, last, R = _mini_chart(df, fc, levels, extra, 36, 60, 470,
-                                            "forecast", "Prospective Wyckoff")
+                                            "forecast", "Scénarios Wyckoff")
     for m in fc.get("marks", []):
         x = X(nb - 1 + float(m["at"]))
         o.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="24" y2="436" class="fmark"/>'
@@ -1900,7 +1900,7 @@ let showAllLv = false;
 function lvStyle(lv, on) {
   if (on) return {lineWidth: 3, lineStyle: LW.LineStyle.Solid, visible: true, color: lv.color};
   const major = lv.rank === 'major';
-  return {lineWidth: major ? 2 : 1, lineStyle: major ? LW.LineStyle.Solid : LW.LineStyle.Dotted,
+  return {lineWidth: 1, lineStyle: major ? LW.LineStyle.Solid : LW.LineStyle.Dotted,   // majeurs : plein et fin (18/12)
     color: major ? lv.color : lv.color + 'aa', visible: lv.rank !== 'hidden' || showAllLv};
 }
 for (const lv of D.levels) {
