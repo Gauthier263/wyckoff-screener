@@ -94,7 +94,7 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   **désactivées par défaut** (Gauthier : le graphe principal suffit ; clic sur `{M…}` → le graphe
   s'y recentre) ; réactivables avec `"thumbs": true` dans les notes. Pas de traits verticaux d'événement
   au repos (seul l'événement cliqué/survolé en reçoit un) ; bouton « Masquer / Afficher zones M »
-  pour les rectangles des mouvements (zone cliquée toujours visible ; choix mémorisé par navigateur). Marqueurs d'événement = nom seul
+  pour les rectangles des mouvements (zone cliquée toujours visible ; choix mémorisé par navigateur). **Niveaux hiérarchisés** (18/12, `rank` major / minor / hidden : plein épais, pointillé fin, masqué derrière « Tous les niveaux » ; étiquettes plus petites) ; **plus de trait vertical même à la sélection** (rond agrandi seul) ; boîtes d'entrée sans nom ni verdict. Marqueurs d'événement = nom seul
   (pas de ×vol, lu dans le tableau). **Clic sur une bougie d'événement du graphe (± 1 bougie) →
   défile jusqu'à sa ligne du tableau** (verdict + sens + théorie), surlignée brièvement. Niveaux : **seul un clic sur la
   légende du niveau à droite** (étiquette près de l'axe des prix) le met en surbrillance et amène
@@ -124,7 +124,7 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   purs (`order_blocks`, `fair_value_gaps`, `fib_levels`, `ema_levels`, `liquidity_pools`,
   `volume_profile`, `anchored_vwap`), `zones` (cœurs où ≥ 3 familles se superposent, score = nombre de
   familles), `stop_beyond` (extrême le plus lointain + 0,5 ATR de structure), `mss_after_sweep`
-  (déclencheur 15m / 1h). Score non mesuré : étude à faire.
+  (déclencheur 15m / 1h). Mesuré le 17/12 : pas d'avantage du score seul (`research/confluence.md`).
 - `screener/journal.py` — **journal des trades (A7)** : CSV `journal/trades.csv` (heures de
   Paris), `add` / `close` / `attempts_today` (→ point « tentatives » du garde-fou) /
   `weekly_summary`. CLI `python -m screener.journal add|close|list|week`. **Versionné** dans le

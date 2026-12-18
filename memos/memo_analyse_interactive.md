@@ -141,7 +141,7 @@ comportements de rendu que la page d'analyse ; seul le contenu est allégé.
 | `view` | `{"from": "JJ/MM HH:MM", "to": "JJ/MM HH:MM"}` | Vue initiale ≥ 80 bougies |
 | `macro` | `{"points": [{"date", "price", "label"}…], "lines": [{"price", "label"}], "caption"}` | Sommets / creux de la tendance primaire jusqu'au prix actuel (dernier point). Placé par `[[macro]]` en tête de la section 1 |
 | `phase` | `{"tf", "title", "points": [{"label", "price", "date"}…], "range": {"hi", "lo"}, "phases": [{"from", "to", "label"}], "caption"}` | Épisode Wyckoff à l'échelle intermédiaire ; `from`/`to` = indices de points ; dernier point = « ici ». Placé par `[[phase]]` à la fin de la section 1 |
-| `levels[]` | `id` N1…, `tag` (événement qui cause le niveau : AR, UT, SC… ; affiché à la place de l'ID), `price`, `label`, `reason`, `kind`, `from` (optionnel) | `reason` obligatoire (pourquoi ce niveau). Ancrage du pointillé : voir §7 |
+| `levels[]` | `id` N1…, `tag` (événement qui cause le niveau : AR, UT, SC… ; affiché à la place de l'ID), `price`, `label`, `reason`, `kind`, `from` (optionnel), `rank` (`major` / `minor` / `hidden`, défaut `minor`) | `reason` obligatoire (pourquoi ce niveau). Ancrage du pointillé : voir §7. **Rang** (18/12) : `major` = bornes et climax de la plage, niveaux de TF supérieure (1D, 8h), niveaux des trajets ; `minor` = secondaires ; `hidden` = caducs ou internes (masqués, bouton « Tous les niveaux ») |
 | `zones[]` | `id` M1…, `from`, `to`, `label`, `reason`, `kind` | Un mouvement cité = une zone. `reason` chiffrée (prix %, OI %, liq, foule, volume) |
 | `events[]` | `id`, `name`, `time`, `where` (high/low), `kind`, `verdict`, `sense`, `theory_of` + `bias` **ou** `theory` ; pour un libellé maison : `full` + `naming` | Voir « Règles des événements » ci-dessous |
 | `forecast` | `{"bars", "fut", "range": [lo, hi], "levels", "bands", "marks": [{"at", "label"}], "scenarios": [{"id", "label", "prob", "style": "dash\|dot\|long\|solid", "points": [[décalage, prix, "étiquette"]…]}], "caption"}` | Graphe de la section 5 (`[[forecast]]`) : trajets Wyckoff depuis le dernier cours, flèches noires distinguées par le trait, repères de timing (multiples de la Phase A) ; `prob` = probabilité appréciée (non mesurée) ; horizon ~120 bougies ; tracé aussi en grand sur le graphe principal (bouton « Scénarios ») |
@@ -244,7 +244,9 @@ python -m screener.theory_table $SP/memo_theorie.html
   autoscale. Ancrage : bougie dont le high/low vaut le prix (± 0.02 %), sinon `from`, sinon
   toute la largeur.
 - Marqueurs d'événement = **nom seul** (le ×vol est dans le tableau).
-- **Pas de verticales** au repos (seul l'événement cliqué / survolé en a une).
+- **Pas de verticales**, même à la sélection (18/12) : l'événement cliqué / survolé n'a que son rond agrandi.
+- **Niveaux hiérarchisés** (18/12) : majeurs en trait plein épais, secondaires en pointillé fin plus pâle, masqués derrière « Tous les niveaux » ; étiquettes d'axe toutes gardées, en plus petit (10 px).
+- **Boîtes d'entrée** (18/12) : ni nom ni verdict / R sur le graphe (ils sont dans le texte) ; restent la règle du stop et le niveau visé.
 - **Pas de vignettes** sous les mouvements (réactivables : `"thumbs": true`).
 - Rectangles des zones M **masqués par défaut** (11/12), affichables par le bouton (zone cliquée
   toujours visible ; choix mémorisé par navigateur).

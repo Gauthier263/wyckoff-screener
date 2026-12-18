@@ -553,3 +553,16 @@ def test_suivi_plan_fige():
     # trajets ancrés sur la bougie du plan, pas sur la dernière bougie
     first_t = m["proj"]["forecast"]["paths"][0]["data"][0]["time"]
     assert first_t < m["candles"][-1]["time"]
+
+
+def test_level_rank_defaults_to_minor():
+    """Hiérarchie des niveaux (18/12) : rang lu dans les notes, « minor » par défaut ou si inconnu."""
+    df = _df()
+    notes = {"levels": [
+        {"id": "N1", "price": 100.0, "label": "borne", "rank": "major"},
+        {"id": "N2", "price": 101.0, "label": "caduc", "rank": "hidden"},
+        {"id": "N3", "price": 102.0, "label": "sans rang"},
+        {"id": "N4", "price": 103.0, "label": "faux rang", "rank": "énorme"}]}
+    m = build_model("TEST/USDT", "1h", df, notes=notes, min_bars=10)
+    rk = {l["id"]: l["rank"] for l in m["levels"]}
+    assert rk == {"N1": "major", "N2": "hidden", "N3": "minor", "N4": "minor"}

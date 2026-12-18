@@ -467,6 +467,12 @@ def suivi_html(notes: dict, df: pd.DataFrame, df_plan: pd.DataFrame) -> str:
             + "".join(rows) + "</table>")
 
 
+# Hiérarchie des niveaux (Gauthier, 18/12) : « major » = trait plein épais (bornes et climax de la
+# plage, niveaux de TF supérieure, niveaux des trajets) ; « minor » = pointillé fin (défaut) ;
+# « hidden » = caduc ou interne, masqué (bouton « Tous les niveaux »).
+LEVEL_RANKS = ("major", "minor", "hidden")
+
+
 def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
                 struct: WindowStructure | None = None, notes: dict | None = None,
                 oi_ohlc: pd.DataFrame | None = None, tz_hours: int | None = None,
@@ -611,6 +617,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
                    price_txt=_fmt_price(float(lv["price"])),
                    t0=lv_anchor(lv),
                    label=lv.get("label", ""), reason=lv.get("reason", ""), kind=lv["kind"],
+                   rank=lv.get("rank") if lv.get("rank") in LEVEL_RANKS else "minor",
                    color=KIND_COLOR.get(lv["kind"], KIND_COLOR["neutral"]))
               for lv in sorted(levels, key=lambda x: -float(x["price"]))]
     zn_out = [dict(z, color=KIND_COLOR.get(z["kind"], KIND_COLOR["neutral"]),
@@ -1808,6 +1815,7 @@ td.why details.evd>summary{color:var(--muted)}
         <button id="fcbtn" hidden title="Afficher les scénarios de la prospective Wyckoff sur le graphe" aria-pressed="false">Scénarios</button>
         <button id="enbtn" hidden title="Afficher les entrées possibles sur le graphe" aria-pressed="false">Entrées</button>
         <button id="zonesbtn" title="Afficher / masquer les rectangles des mouvements M1, M2…" aria-pressed="false">Zones M</button>
+        <button id="lvbtn" hidden title="Afficher aussi les niveaux caducs ou internes" aria-pressed="false">Tous les niveaux</button>
         <button id="fit" title="Revenir à la vue initiale">Vue initiale</button>
         <button id="all" title="Tout l'historique chargé">Tout</button>
         <button id="theme" title="Thème clair / sombre">◐</button>
@@ -1850,7 +1858,7 @@ if (D.subtitle) $('#sub').textContent = D.subtitle; else $('#sub').hidden = true
 const el = $('#chart');
 const chart = LW.createChart(el, {
   autoSize: true,
-  layout: {attributionLogo: false, panes: {separatorColor: css('--border')}},
+  layout: {attributionLogo: false, fontSize: 10, panes: {separatorColor: css('--border')}},
   rightPriceScale: {borderVisible: false},
   timeScale: {timeVisible: true, secondsVisible: false, borderVisible: false, rightOffset: 6},
   crosshair: {mode: LW.CrosshairMode.Normal},
@@ -1886,8 +1894,17 @@ function levelData(lv, a, b) {
   const t0 = Math.max(lv.t0 ?? a, a);
   return t0 <= b ? (t0 === b ? [{time: b, value: lv.price}] : [{time: t0, value: lv.price}, {time: b, value: lv.price}]) : [];
 }
+// Rang du niveau (18/12) : majeur = plein épais, secondaire = pointillé fin et plus pâle, masqué = caché
+// tant que « Tous les niveaux » n'est pas activé.
+let showAllLv = false;
+function lvStyle(lv, on) {
+  if (on) return {lineWidth: 3, lineStyle: LW.LineStyle.Solid, visible: true, color: lv.color};
+  const major = lv.rank === 'major';
+  return {lineWidth: major ? 2 : 1, lineStyle: major ? LW.LineStyle.Solid : LW.LineStyle.Dotted,
+    color: major ? lv.color : lv.color + 'aa', visible: lv.rank !== 'hidden' || showAllLv};
+}
 for (const lv of D.levels) {
-  const ls = chart.addSeries(LW.LineSeries, {color: lv.color, lineWidth: 1, lineStyle: LW.LineStyle.Dashed,
+  const ls = chart.addSeries(LW.LineSeries, {...lvStyle(lv, false),
     priceLineVisible: false, lastValueVisible: true, title: lv.tag, crosshairMarkerVisible: false,
     pointMarkersVisible: false, autoscaleInfoProvider: () => null, priceFormat}, 0);
   ls.setData(levelData(lv, D.candles[0].time, D.candles[D.candles.length - 1].time));
@@ -1943,10 +1960,7 @@ function drawOverlay() {
     ctx.fillRect(X, Y, W, H); ctx.strokeRect(X, Y, W, H);
     ctx.fillStyle = z.color; ctx.font = '600 11px sans-serif'; ctx.fillText(z.id, X + 3, Y - 4);
   }
-  // trait vertical uniquement pour l'événement cliqué / survolé (graphe allégé au repos)
-  const fe = D.events.find(e => e.id === focusId);
-  if (fe) { const x = ts.timeToCoordinate(fe.time);
-    if (x != null) { ctx.strokeStyle = fe.color; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, bottom); ctx.stroke(); } }
+  // événement cliqué / survolé : plus de trait vertical (18/12), seul son rond grossit (drawMarkers)
   // trajets en grand : repères de timing (prospective) ou boîtes risque / gain (entrées)
   if (mode && D.proj && D.proj[mode]) {
     const P = D.proj[mode], tx = css('--text'), mu = css('--muted');
@@ -1976,9 +1990,7 @@ function drawOverlay() {
       // légendes ancrées à la boîte, juste à droite de son bord droit, à la hauteur du niveau
       const lab = (v, dy, t, col) => { const y = Y(v); if (y == null) return; ctx.fillStyle = col;
         ctx.textAlign = 'left'; ctx.fillText(t, x1 + 6, y + dy); };
-      // légendes à droite : nom de l'entrée + note et R, règle du stop, niveau visé
-      if (b.name) lab(b.entry, sh ? 13 : -18, b.name, tx);
-      lab(b.entry, sh ? (b.name ? 26 : 13) : -5, b.verd, css(b.red ? '--down' : '--up'));
+      // légendes à droite : règle du stop, niveau visé (nom et verdict de l'entrée : dans le texte, 18/12)
       if (b.rule) lab(b.stop, 4, b.rule, css('--down'));
       if (b.tgt) lab(b.target, 4, b.tgt, css('--up'));
       if (on) {                       // issue de l'entrée sur ce trajet, au-dessus de la boîte
@@ -2009,8 +2021,7 @@ function showPrice(p) {
 function setFocus(id, move) {
   focusId = id;
   document.querySelectorAll('[data-ref]').forEach(n => n.classList.toggle('on', n.dataset.ref === id));
-  for (const [k, pl] of Object.entries(plines)) pl.applyOptions({lineWidth: k === id ? 3 : 1,
-    lineStyle: k === id ? LW.LineStyle.Solid : LW.LineStyle.Dashed});
+  for (const [k, pl] of Object.entries(plines)) pl.applyOptions(lvStyle(D.levels.find(l => l.id === k), k === id));
   drawMarkers();
   if (move) {
     const e = D.events.find(x => x.id === id), z = D.zones.find(x => x.id === id), lv = D.levels.find(x => x.id === id);
@@ -2047,7 +2058,7 @@ function setMode(m) {
     futAxis.setData(D.proj.future.map(t => ({time: t})));
     const tEnd = D.proj.future[D.proj.future.length - 1], tNow = D.candles[N - 1].time;
     for (const id of (P.levels || [])) { const lv = D.levels.find(l => l.id === id); if (!lv) continue;
-      const ext = chart.addSeries(LW.LineSeries, {color: lv.color, lineWidth: 1, lineStyle: LW.LineStyle.Dashed,
+      const ext = chart.addSeries(LW.LineSeries, {...lvStyle(lv, false), visible: true,
         priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, pointMarkersVisible: false,
         autoscaleInfoProvider: () => null}, 0);
       ext.setData([{time: tNow, value: lv.price}, {time: tEnd, value: lv.price}]); projSeries.push(ext); }
@@ -2236,6 +2247,9 @@ $('#zonesbtn').onclick = () => { showZones = !showZones; syncZonesBtn();
   try { localStorage.setItem('wy-zones', showZones ? '1' : '0'); } catch (e) {}
   requestAnimationFrame(drawOverlay); };
 if (!D.zones.length) $('#zonesbtn').hidden = true;
+if (D.levels.some(l => l.rank === 'hidden')) { const b = $('#lvbtn'); b.hidden = false;
+  b.onclick = () => { showAllLv = !showAllLv; b.setAttribute('aria-pressed', String(showAllLv));
+    for (const [k, pl] of Object.entries(plines)) pl.applyOptions(lvStyle(D.levels.find(l => l.id === k), k === focusId)); }; }
 syncZonesBtn();
 $('#theme').onclick = () => {
   const r = document.documentElement;
