@@ -90,3 +90,17 @@ def test_mss_after_sweep_short():
     assert r is not None and r["extreme"] == 106 and r["mss_level"] == 98
     assert r["mss_ts"] == df.index[6]
     assert C.mss_after_sweep(df.iloc[:6], 104, "short", swing=1) is None
+
+
+def test_levels_carry_drawing_meta():
+    """Chaque niveau garde de quoi être retracé sur le graphe (18/12)."""
+    rows = _flat(20) + [(100, 103, 99.5, 102.5)] + [(102, 102, 96, 96.5), (96.5, 97, 94, 94.5)]
+    df = _df(rows)
+    ob = [o for o in C.order_blocks(df) if "baissier" in o.label][0]
+    assert ob.meta["t"] == df.index[20]
+    fib = C.fib_levels(110, 100, "jambe", t_start=df.index[0], t_end=df.index[5])
+    assert fib[0].meta["leg"] == (df.index[0], 110.0, df.index[5], 100.0) and fib[0].meta["ratio"] == 0.5
+    ema = C.ema_levels({"1h": df}, periods=(5,))[0]
+    assert len(ema.meta["curve"]) == len(df) and ema.meta["period"] == 5
+    vw = C.anchored_vwap(df, df.index[3])[0]
+    assert vw.meta["anchor"] == df.index[3] and len(vw.meta["curve"]) == len(df) - 3

@@ -94,7 +94,7 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   **désactivées par défaut** (Gauthier : le graphe principal suffit ; clic sur `{M…}` → le graphe
   s'y recentre) ; réactivables avec `"thumbs": true` dans les notes. Pas de traits verticaux d'événement
   au repos (seul l'événement cliqué/survolé en reçoit un) ; bouton « Masquer / Afficher zones M »
-  pour les rectangles des mouvements (zone cliquée toujours visible ; choix mémorisé par navigateur). **Niveaux hiérarchisés** (18/12, `rank` major / minor / hidden : plein **fin**, pointillé fin pâle, masqué derrière « Tous les niveaux » ; étiquettes plus petites ; **majeurs = les niveaux qui servent au tracé des scénarios Wyckoff** : là où les trajets tournent, cassent ou visent ; caducs ou internes masqués) ; **plus de trait vertical même à la sélection** (rond agrandi seul) ; boîtes d'entrée sans nom ni verdict. Marqueurs d'événement = nom seul
+  pour les rectangles des mouvements (zone cliquée toujours visible ; choix mémorisé par navigateur). **Niveaux hiérarchisés** (18/12, `rank` major / minor / hidden : plein **fin**, pointillé fin pâle, masqué derrière « Tous les niveaux » ; étiquettes plus petites ; **majeurs = les niveaux qui servent au tracé des scénarios Wyckoff** : là où les trajets tournent, cassent ou visent ; caducs ou internes masqués) ; **cœurs de confluence** (18/12, `cores` dans les notes, calculés avec `screener/confluence.py` à la clôture de l'analyse, chaque confluence avec son tracé `draw`) : boîtes des vues Scénarios / Entrées titrées « Cœur 46,6k, score 4 » (`bands` avec `core`) ; clic sur une boîte → son passage du chapitre **`### 5. Cœurs de confluence`** (`[[cores]]`, entre Scénarios et Entrées : les scénarios d'abord, puis les entrées tirées des scénarios et des cœurs) ; dans ce chapitre, chaque confluence est un lien qui la **trace sur le graphe** (order block / FVG : la bougie encadrée ; Fibonacci : la jambe et ses retracements ; EMA / VWAP : la courbe ; niveau, liquidité, POC : la ligne), un tracé à la fois, « Masquer le tracé » l'efface ; référence `{C2}` dans le texte → le passage du chapitre ; **plus de trait vertical même à la sélection** (rond agrandi seul) ; boîtes d'entrée sans nom ni verdict. Marqueurs d'événement = nom seul
   (pas de ×vol, lu dans le tableau). **Clic sur une bougie d'événement du graphe (± 1 bougie) →
   défile jusqu'à sa ligne du tableau** (verdict + sens + théorie), surlignée brièvement. Niveaux : **seul un clic sur la
   légende du niveau à droite** (étiquette près de l'axe des prix) le met en surbrillance et amène
@@ -515,8 +515,8 @@ sans mémo théorie. Procédure :
      `####+ Tierces : CVD / absorption`, `####+ Tierces : positionnement`, `####+ Note fractale`
      (sous-parties repliées de la section 2, sans numéro, 13/12) ; `### 3. Synthèse` (visible) ;
      `### 4. Scénarios Wyckoff` (renommée le 18/12 ; `[[fold: Graphe des scénarios]]` + `[[forecast]]` + `[[/fold]]` : graphe **replié** par défaut, **sans légende sous le graphe**, 13/12) ;
-     `### 5. Entrées possibles` (`[[entries]]`) ; `###+ 6. Niveaux (justifiés)` (`[[levels]]`,
-     replié) ; `###+ 7. Mouvements` (`[[zones]]`, replié) — ordre et pliage revus le 12/12, renumérotés le 13/12. Dans le tableau des événements, seule la ligne de
+     `### 5. Cœurs de confluence` (`[[cores]]`, 18/12) ; `### 6. Entrées possibles` (`[[entries]]`) ; `###+ 7. Niveaux (justifiés)` (`[[levels]]`,
+     replié) ; `###+ 8. Mouvements` (`[[zones]]`, replié) — ordre et pliage revus le 12/12, renumérotés le 13/12. Dans le tableau des événements, seule la ligne de
      verdict reste visible ; le texte (sens, pourquoi ce nom, théorie) est replié sous « Détail ».
      Références `{N1}`, `{M2}`, `{SOW}`.
    - `entries` (section 6, validée par Gauthier le 11/12) : **depuis le 13/12, plus de figure dans le texte** —

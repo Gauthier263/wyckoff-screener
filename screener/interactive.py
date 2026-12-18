@@ -61,6 +61,17 @@ KIND_COLOR = {
     "pivot": "#9b5de5",    # violet: spring / pivot / Phase C
     "neutral": "#8a8f98",
 }
+# Familles de confluence (cœurs, 18/12) : couleur, nom, et ce que la famille veut dire
+FAMILY_STYLE = {
+    "wyckoff": ("#3b82f6", "Wyckoff", "niveau de la structure Wyckoff (borne, zone cassée, test) : là où l'offre ou la demande s'est déjà montrée."),
+    "ob": ("#e0473e", "Order block", "dernière bougie de sens opposé avant un déplacement d'au moins 2 ATR en 3 bougies, jamais clôturée au-delà depuis : ceux qui y ont ouvert défendent souvent la zone au retour."),
+    "fvg": ("#f08c1a", "FVG", "trou entre la mèche de la bougie 1 et celle de la bougie 3 : le prix y est passé sans échanger ; il revient souvent le combler, et son milieu (CE) sert de repère."),
+    "fib": ("#9b5de5", "Fibonacci", "retracement de la dernière jambe : 0,5, 0,618, 0,705, 0,786 ; la bande 0,618–0,786 (OTE) est la zone où l'école ICT attend la fin d'un retour."),
+    "ema": ("#0ea5a4", "EMA", "moyenne mobile exponentielle suivie par beaucoup de traders : support ou résistance dynamique."),
+    "liq": ("#c8961a", "Liquidité", "sommets ou creux égaux : des stops reposent juste au-delà ; le prix va souvent les chercher avant de repartir."),
+    "vp": ("#6b7280", "Volume profile", "POC = prix le plus échangé depuis le SC ; VAH et VAL = bornes de la zone de valeur (70 % du volume)."),
+    "vwap": ("#22a861", "VWAP", "prix moyen pondéré par le volume depuis le SC : le coût moyen des positions prises dans la plage."),
+}
 EVENT_KIND = {
     "SC": "demand", "SOS": "demand", "BC": "supply", "SOW": "supply",
     "UTAD": "trap", "SPRING": "pivot", "AR": "range", "ST": "range",
@@ -169,6 +180,8 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
                 found.append(rid)
             if r["type"] == "scenario":
                 return f'<button class="ref tx" data-scref="{html.escape(rid)}">{html.escape(rid)}</button>'
+            if r["type"] == "core":                     # {C2} → passage du chapitre des cœurs
+                return f'<button class="ref tx" data-coreref="{html.escape(rid)}">{html.escape(r["chip"])}</button>'
             # référence neutre et discrète (13/12) : texte souligné en pointillé, sans cadre ;
             # un niveau porte son prix à sa première mention dans la section, son nom ensuite
             label = r["chip"]
@@ -254,7 +267,7 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
         line = raw.strip()
         if not line:
             flush()
-        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast|alerts|suivi)\]\]", line):
+        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast|alerts|suivi|cores)\]\]", line):
             flush()
             out.append(f'<div class="slot" data-slot="{line[2:-2]}"></div>')
         elif line == "[[space]]":
@@ -630,6 +643,8 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
     refs.update({z["id"]: dict(type="zone", color=z["color"],
                                chip=f'{z["id"]} {z["label"]}'.strip()) for z in zn_out})
     refs.update({e["id"]: dict(type="event", color=e["color"], chip=e["id"]) for e in ev_list})
+    cores = cores_model(notes, T)
+    refs.update({c["id"]: dict(type="core", color="", chip=c["title"]) for c in cores})
     # scénarios de la prospective : {D3} → bouton qui affiche ce trajet seul sur le graphe (15/12)
     for sc in ((notes or {}).get("forecast") or {}).get("scenarios", []):
         sid = str(sc.get("id", ""))
@@ -646,7 +661,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
         last=last, last_txt=_fmt_price(last),
         last_time=_fmt(df.index[-1], tz_hours),
         precision=pr, candles=candles, volume=volume, vol_ma=vol_ma, oi=oi, oi_unit=oi_unit,
-        levels=lv_out, zones=zn_out, events=ev_list, first=first, last_i=last_i,
+        levels=lv_out, zones=zn_out, events=ev_list, first=first, last_i=last_i, cores=cores,
         subtitle=notes.get("subtitle", ""), footer=notes.get("footer", ""),
         page_title=notes.get("page_title", ""),
         proj=_projections(notes, df_plan, T(df_plan.index[-1]), step, {lv["id"]: lv for lv in lv_out}),
@@ -659,6 +674,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
             '<div class="slot" data-slot="forecast"></div>',
             forecast_svg(notes.get("forecast"), df_plan, {lv["id"]: lv for lv in lv_out})).replace(
             '<div class="slot" data-slot="suivi"></div>', suivi_html(notes, df, df_plan)).replace(
+            '<div class="slot" data-slot="cores"></div>', cores_html(cores)).replace(
             '<div class="slot" data-slot="alerts"></div>',
             # code d'alertes du plan : mêmes fenêtres, mêmes probabilités → rien à recoller en suivi
             alerts_html(plan_notes(notes), {lv["id"]: lv for lv in lv_out}, timeframe,
@@ -692,6 +708,67 @@ def _note_theory(e: dict, bias: "str | None") -> str:
     if not b or (b, key) not in _THEORY_DESC:
         return ""
     return _theory(b, key, Thresholds())
+
+
+def core_title(lo: float, hi: float, score: int) -> str:
+    """« Cœur 46,5k, score 4 » (Gauthier, 18/12)."""
+    return f"Cœur {(lo + hi) / 2000:.1f}k, score {score}".replace(".", ",")
+
+
+def cores_model(notes: dict | None, T=None) -> list[dict]:
+    """Cœurs de confluence des notes (`cores`, calculés avec `screener.confluence`) → modèle de la
+    page : titre, confluences avec leur famille, couleur et tracé (`draw`, horodatages UTC en
+    secondes convertis en heure d'affichage par ``T``)."""
+    conv = (lambda u: T(pd.Timestamp(int(u), unit="s", tz="UTC"))) if T else (lambda u: int(u))
+    out = []
+    for c in (notes or {}).get("cores", []) or []:
+        items = []
+        for it in c.get("items", []):
+            col, name, _ = FAMILY_STYLE.get(it["family"], ("#8a8f98", it["family"], ""))
+            dr = dict(it.get("draw") or {"kind": "line"})
+            for k in ("t", "t1"):
+                if dr.get(k) is not None:
+                    dr[k] = conv(dr[k])
+            if dr.get("leg"):
+                ts_, ps, te, pe = dr["leg"]
+                dr["leg"] = [conv(ts_) if ts_ else None, ps, conv(te) if te else None, pe]
+            if dr.get("ts"):
+                dr["ts"] = [conv(u) for u in dr["ts"]]
+            if dr.get("pts"):
+                dr["pts"] = [[conv(u), v] for u, v in dr["pts"]]
+            lab = re.sub(r"^order block ", "", it["label"])
+            items.append(dict(family=it["family"], fam_name=name, color=col, label=lab,
+                              lo=float(it["lo"]), hi=float(it["hi"]), draw=dr))
+        lo, hi = float(c["lo"]), float(c["hi"])
+        score = int(c.get("score") or len({i["family"] for i in items}))
+        out.append(dict(id=c["id"], lo=lo, hi=hi, score=score, items=items,
+                        title=core_title(lo, hi, score), note=c.get("note", "")))
+    return out
+
+
+def cores_html(cores: list[dict]) -> str:
+    """Chapitre des cœurs (`[[cores]]`, 18/12) : par cœur, sa plage, sa lecture, puis chaque
+    confluence en lien qui la trace sur le graphe (order block / FVG : la bougie ; Fibonacci : la
+    jambe et ses retracements ; EMA / VWAP : la courbe ; niveau, liquidité, POC : la ligne)."""
+    if not cores:
+        return ""
+    fams = sorted({i["family"] for c in cores for i in c["items"]}, key=list(FAMILY_STYLE).index)
+    legend = "".join(f'<li><b style="color:{FAMILY_STYLE[f][0]}">{FAMILY_STYLE[f][1]}</b> : '
+                     f'{html.escape(FAMILY_STYLE[f][2])}</li>' for f in fams if f in FAMILY_STYLE)
+    o = [f'<details class="fold plain"><summary>Les familles de confluence</summary><div class="foldbody">'
+         f'<ul>{legend}</ul></div></details>']
+    for c in cores:
+        rows = []
+        for k, it in enumerate(c["items"]):
+            price = _sp(it["lo"]) if abs(it["hi"] - it["lo"]) < 1 else f'{_sp(it["lo"])}–{_sp(it["hi"])}'
+            rows.append(f'<li><button class="ref tx conf" data-conf="{c["id"]}:{k}" '
+                        f'style="text-decoration-color:{it["color"]}"><b style="color:{it["color"]}">'
+                        f'{html.escape(it["fam_name"])}</b> · {html.escape(it["label"])}</button> · {price}</li>')
+        note = f'<p>{html.escape(c["note"])}</p>' if c.get("note") else ""
+        o.append(f'<div class="cell core"><div class="ch"><span class="anc" id="anc-{html.escape(c["id"])}"></span>'
+                 f'{html.escape(c["title"])} · {_sp(c["lo"])}–{_sp(c["hi"])}</div>{note}'
+                 f'<ul class="conflist">{"".join(rows)}</ul></div>')
+    return '<div class="cores">' + "".join(o) + "</div>"
 
 
 def macro_svg(macro: dict | None) -> str:
@@ -1737,6 +1814,8 @@ details.fold[open]>.foldbody{border-left:2px solid var(--border);padding-left:10
 details.fold .foldbody{padding:0 0 6px}
 details.fold.plain{border:none;background:transparent;padding:0;margin:2px 0 4px}
 .vspace{height:14px}
+.cores .core{margin:8px 0 12px}.conflist{margin:4px 0 0}.conflist li{margin:2px 0}
+button.conf.on{background:var(--panel)}
 /* fiches d'entrée standardisées (15/12) */
 .efiche{margin:6px 0}
 .ecmp{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:12px}
@@ -1815,6 +1894,7 @@ td.why details.evd>summary{color:var(--muted)}
         <button id="fcbtn" hidden title="Afficher les scénarios de la prospective Wyckoff sur le graphe" aria-pressed="false">Scénarios</button>
         <button id="enbtn" hidden title="Afficher les entrées possibles sur le graphe" aria-pressed="false">Entrées</button>
         <button id="zonesbtn" title="Afficher / masquer les rectangles des mouvements M1, M2…" aria-pressed="false">Zones M</button>
+        <button id="confhide" hidden title="Effacer le tracé de la confluence">Masquer le tracé</button>
         <button id="lvbtn" hidden title="Afficher aussi les niveaux caducs ou internes" aria-pressed="false">Tous les niveaux</button>
         <button id="fit" title="Revenir à la vue initiale">Vue initiale</button>
         <button id="all" title="Tout l'historique chargé">Tout</button>
@@ -2000,6 +2080,7 @@ function drawOverlay() {
           ctx.textAlign = 'left'; ctx.fillText(on.msg, xm, yt - 6); } }
     }
   }
+  if (confSel) drawConf(confSel, plotW, bw);
   // niveau focalisé : bandeau
   const lv = D.levels.find(l => l.id === focusId);
   if (lv) { const y = candles.priceToCoordinate(lv.price);
@@ -2317,6 +2398,11 @@ el.addEventListener('mousemove', ev => {
 });
 chart.subscribeClick(p => {
   if (!p || p.time == null) return;
+  if (mode && D.proj && D.proj[mode] && p.point && p.paneIndex === 0 && p.time > D.candles[N - 1].time) {
+    const pr = candles.coordinateToPrice(p.point.y);
+    const bd = (D.proj[mode].bands || []).find(b => b.core && pr != null && pr >= b.lo - 40 && pr <= b.hi + 40);
+    if (bd) { goAnchor(bd.core); return; }
+  }
   if (p.point && levelAtLegend(p.point.x, p.point.y)) return;   // clic sur une légende de niveau : traité à part
   const i = idxOf(p.time);
   let best = null;
@@ -2336,6 +2422,81 @@ chart.subscribeClick(p => {
     if (z) goText(z.id);
   }
 });
+
+// ---------------- Confluences d'un cœur (18/12) : tracé d'une confluence à la fois ----------------
+let confSel = null, confSeries = null;
+const fmtP = v => Math.round(v).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ');
+function drawConf(it, plotW, bw) {
+  const d = it.draw, ts = chart.timeScale(), Y = v => candles.priceToCoordinate(v), X = t => ts.timeToCoordinate(t);
+  const col = it.color, txt = it.fam_name + ' · ' + it.label;
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1.5; ctx.font = '11px sans-serif'; ctx.textAlign = 'left';
+  const hline = (v, x0, lab, w) => { const y = Y(v); if (y == null) return; ctx.lineWidth = w || 1.5; ctx.beginPath();
+    ctx.moveTo(x0, y); ctx.lineTo(plotW, y); ctx.stroke(); if (lab) { ctx.fillStyle = col; ctx.fillText(lab, Math.max(x0, 4) + 4, y - 4); } };
+  const band = (lo, hi, x0, a) => { const y0 = Y(hi), y1 = Y(lo); if (y0 == null || y1 == null) return;
+    ctx.fillStyle = col + (a || '30'); ctx.fillRect(x0, y0, plotW - x0, Math.max(y1 - y0, 2)); ctx.fillStyle = col; };
+  if (d.kind === 'box') {                                   // order block / FVG : la bougie, puis la zone projetée
+    const x0 = X(d.t), x1 = d.t1 != null ? X(d.t1) : x0, lo = d.lo ?? it.lo, hi = d.hi ?? it.hi;
+    if (x0 != null) { const y0 = Y(hi), y1 = Y(lo);
+      if (y0 != null && y1 != null) { band(lo, hi, x0 - bw / 2, '26'); ctx.lineWidth = 2;
+        ctx.strokeRect(x0 - bw / 2 - 2, y0 - 2, (x1 ?? x0) - x0 + bw + 4, y1 - y0 + 4);
+        ctx.fillText(txt, x0 + bw, y0 - 6); }
+      if (d.line != null) hline(d.line, x0, 'milieu (CE) · ' + fmtP(d.line), 1); }
+  } else if (d.kind === 'fib' && d.leg) {                    // la jambe et ses retracements
+    const [ta, pa, tb, pb] = d.leg, xa = X(ta), xb = X(tb);
+    if (xa != null && xb != null) { const ya = Y(pa), yb = Y(pb);
+      if (ya != null && yb != null) { ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xb, yb); ctx.stroke(); ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(xa, ya, 4, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(xb, yb, 4, 0, 7); ctx.fill(); }
+      if (d.ratio == null) band(pb + (pa - pb) * 0.618, pb + (pa - pb) * 0.786, xb, '22');
+      for (const r of [0, 0.5, 0.618, 0.705, 0.786, 1]) { const v = pb + (pa - pb) * r, on = d.ratio === r;
+        ctx.setLineDash(on || r === 0 || r === 1 ? [] : [3, 3]);
+        hline(v, xb, String(r).replace('.', ',') + ' · ' + fmtP(v), on ? 2.5 : 1); ctx.setLineDash([]); }
+      ctx.fillText(it.label, Math.min(xa, xb) + 4, Math.min(Y(pa) ?? 20, Y(pb) ?? 20) - 18); }
+  } else if (d.kind === 'liq') {                             // les sommets / creux égaux
+    const xs = (d.ts || []).map(X).filter(x => x != null); hline(it.lo, xs.length ? Math.min(...xs) : 0, txt);
+    for (const x of xs) { const y = Y(it.lo); if (y != null) { ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.stroke(); } }
+  } else if (d.kind === 'vp') {                              // POC (bande), VAH, VAL depuis le SC
+    const x0 = Math.max(X(d.t) ?? 0, 0); band(d.poc[0], d.poc[1], x0, '40');
+    const yp = Y(d.poc[1]); if (yp != null) ctx.fillText('POC · ' + fmtP(d.poc[0]) + '–' + fmtP(d.poc[1]), x0 + 4, yp - 4);
+    hline(d.vah, x0, 'VAH · ' + fmtP(d.vah), 1); hline(d.val, x0, 'VAL · ' + fmtP(d.val), 1);
+  } else if (d.kind === 'curve') {                           // la courbe est une série ; étiquette au bout
+    const p = d.pts[d.pts.length - 1], x = X(p[0]), y = Y(p[1]); if (x != null && y != null) ctx.fillText(txt + ' · ' + fmtP(p[1]), Math.min(x + 8, plotW - 200), y - 6);
+  } else {                                                   // niveau Wyckoff : la bande ou la ligne
+    if (it.hi - it.lo > 1) band(it.lo, it.hi, 0); hline(it.hi, 0, txt + ' · ' + (it.hi - it.lo > 1 ? fmtP(it.lo) + '–' + fmtP(it.hi) : fmtP(it.lo)));
+  }
+  ctx.textAlign = 'left';
+}
+function confRange(it) {          // instants et prix à montrer pour lire le tracé
+  const d = it.draw, t = [], p = [it.lo, it.hi];
+  if (d.t != null) t.push(d.t); if (d.t1 != null) t.push(d.t1);
+  if (d.leg) { if (d.leg[0] != null) t.push(d.leg[0]); if (d.leg[2] != null) t.push(d.leg[2]); p.push(d.leg[1], d.leg[3]); }
+  if (d.ts) t.push(...d.ts); if (d.kind === 'vp') p.push(d.vah, d.val);
+  if (d.pts) { t.push(d.pts[0][0]); p.push(...d.pts.map(q => q[1])); }
+  return {t, p};
+}
+function hideConf() { confSel = null; if (confSeries) { chart.removeSeries(confSeries); confSeries = null; }
+  $('#confhide').hidden = true; document.querySelectorAll('button.conf').forEach(n => n.classList.remove('on'));
+  candles.applyOptions({autoscaleInfoProvider: undefined}); requestAnimationFrame(drawOverlay); }
+function showConf(key) {
+  const [cid, k] = key.split(':'), c = (D.cores || []).find(x => x.id === cid), it = c && c.items[+k];
+  if (!it) return;
+  const same = confSel === it; hideConf(); if (same) return;
+  confSel = it; $('#confhide').hidden = false;
+  document.querySelectorAll(`button.conf[data-conf="${CSS.escape(key)}"]`).forEach(n => n.classList.add('on'));
+  if (it.draw.kind === 'curve') { confSeries = chart.addSeries(LW.LineSeries, {color: it.color, lineWidth: 2,
+      priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: () => null}, 0);
+    confSeries.setData(it.draw.pts.map(([time, value]) => ({time, value}))); }
+  const {t, p} = confRange(it), lo = Math.min(...p), hi = Math.max(...p);
+  candles.applyOptions({autoscaleInfoProvider: orig => { const r = orig(); if (!r) return r;
+    return {priceRange: {minValue: Math.min(r.priceRange.minValue, lo), maxValue: Math.max(r.priceRange.maxValue, hi)}, margins: r.margins}; }});
+  if (t.length) { const i0 = idxOf(Math.min(...t)); chart.timeScale().setVisibleLogicalRange({from: Math.min(i0 - 6, N - 40), to: N + 6}); }
+  if (window.matchMedia('(max-width: 900px)').matches) window.scrollTo({top: 0, behavior: 'smooth'});
+  requestAnimationFrame(drawOverlay);
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button.conf[data-conf]'); if (b) { showConf(b.dataset.conf); return; }
+  const r = ev.target.closest('[data-coreref]'); if (r) goAnchor(r.dataset.coreref);
+});
+$('#confhide').onclick = hideConf;
 
 // ---------------- Tables ----------------
 $('#levels tbody').innerHTML = D.levels.map(l => `<tr class="row" data-ref="${esc(l.id)}">

@@ -56,6 +56,7 @@ class Level:
     lo: float
     hi: float
     label: str
+    meta: dict = field(default_factory=dict)    # de quoi retracer le niveau (bougie, jambe…)
 
     @property
     def mid(self) -> float:
@@ -113,9 +114,10 @@ def fair_value_gaps(df: pd.DataFrame, lookback: int | None = None, tf: str = "")
             continue
         when = d.index[i - 1]
         tag = f"FVG {kind} {tf} {when:%d/%m %Hh}".replace("  ", " ")
-        out.append(Level("fvg", float(lo), float(hi), tag))
+        meta = {"t": d.index[i - 1], "t0": d.index[i - 2], "t1": d.index[i], "tf": tf}
+        out.append(Level("fvg", float(lo), float(hi), tag, meta))
         ce = (lo + hi) / 2
-        out.append(Level("fvg", ce, ce, f"{tag}, milieu (CE)"))
+        out.append(Level("fvg", ce, ce, f"{tag}, milieu (CE)", dict(meta, band=(float(lo), float(hi)))))
     return out
 
 
@@ -138,22 +140,25 @@ def order_blocks(df: pd.DataFrame, lookback: int | None = None, tf: str = "",
         if c["close"] > c["open"] and c["low"] - nxt["close"].min() >= disp_atr * atr_i:
             if not (after["close"] > c["high"]).any():
                 out.append(Level("ob", float(c["low"]), float(c["high"]),
-                                 f"order block baissier {tf} {d.index[i]:%d/%m %Hh}"))
+                                 f"order block baissier {tf} {d.index[i]:%d/%m %Hh}",
+                                 {"t": d.index[i], "tf": tf}))
         elif c["close"] < c["open"] and nxt["close"].max() - c["high"] >= disp_atr * atr_i:
             if not (after["close"] < c["low"]).any():
                 out.append(Level("ob", float(c["low"]), float(c["high"]),
-                                 f"order block haussier {tf} {d.index[i]:%d/%m %Hh}"))
+                                 f"order block haussier {tf} {d.index[i]:%d/%m %Hh}",
+                                 {"t": d.index[i], "tf": tf}))
     return out
 
 
 def fib_levels(start: float, end: float, name: str,
-               ratios=FIB_RATIOS) -> list[Level]:
+               ratios=FIB_RATIOS, t_start=None, t_end=None) -> list[Level]:
     """Retracements d'une jambe ``start`` → ``end`` (ex. AR 48 767 → creux 42 507 : niveaux de
     retour vers le haut). Ajoute la bande OTE 0,618–0,786."""
+    leg = {"leg": (t_start, float(start), t_end, float(end))}
     out = [Level("fib", end + (start - end) * r, end + (start - end) * r,
-                 f"Fibonacci {r:g} de {name}") for r in ratios]
+                 f"Fibonacci {r:g} de {name}", dict(leg, ratio=r)) for r in ratios]
     lo, hi = _band(end + (start - end) * 0.618, end + (start - end) * 0.786)
-    out.append(Level("fib", lo, hi, f"OTE 0,618–0,786 de {name}"))
+    out.append(Level("fib", lo, hi, f"OTE 0,618–0,786 de {name}", dict(leg, ratio=None)))
     return out
 
 
@@ -165,8 +170,9 @@ def ema_levels(frames: dict[str, pd.DataFrame], periods=(20, 50),
         for p in ps:
             if len(df) < p:
                 continue
-            v = float(df["close"].ewm(span=p, adjust=False).mean().iloc[-1])
-            out.append(Level("ema", v, v, f"EMA {p} {tf}"))
+            e = df["close"].ewm(span=p, adjust=False).mean()
+            v = float(e.iloc[-1])
+            out.append(Level("ema", v, v, f"EMA {p} {tf}", {"curve": e, "tf": tf, "period": p}))
     return out
 
 
@@ -205,7 +211,8 @@ def liquidity_pools(df: pd.DataFrame, lookback: int = 168, swing: int = 3,
                 continue
             side = "sommets égaux" if high else "creux égaux"
             prices = " / ".join(f"{v:,.0f}".replace(",", " ") for _, v in sorted(g))
-            out.append(Level("liq", lo, hi, f"{side} {tf} ({prices}) : stops au-delà"))
+            out.append(Level("liq", lo, hi, f"{side} {tf} ({prices}) : stops au-delà",
+                             {"ts": [ts for ts, _ in sorted(g)], "tf": tf}))
     return out
 
 
@@ -236,8 +243,10 @@ def volume_profile(df: pd.DataFrame, bins: int = 60,
     mid = (edges[:-1] + edges[1:]) / 2
     vah, val = edges[max(sel) + 1], edges[min(sel)]
     sfx = f" {name}" if name else ""
-    return [Level("vp", edges[poc], edges[poc + 1], f"POC{sfx}"),
-            Level("vp", vah, vah, f"VAH{sfx}"), Level("vp", val, val, f"VAL{sfx}")]
+    meta = {"from": df.index[0], "to": df.index[-1], "poc": (float(edges[poc]), float(edges[poc + 1])),
+            "vah": float(vah), "val": float(val)}
+    return [Level("vp", edges[poc], edges[poc + 1], f"POC{sfx}", meta),
+            Level("vp", vah, vah, f"VAH{sfx}", meta), Level("vp", val, val, f"VAL{sfx}", meta)]
 
 
 def anchored_vwap(df: pd.DataFrame, anchor, name: str = "") -> list[Level]:
@@ -249,8 +258,9 @@ def anchored_vwap(df: pd.DataFrame, anchor, name: str = "") -> list[Level]:
     if d.empty:
         return []
     tp = (d["high"] + d["low"] + d["close"]) / 3
-    v = float((tp * d["volume"]).sum() / d["volume"].sum())
-    return [Level("vwap", v, v, f"VWAP ancré {name}".strip())]
+    curve = (tp * d["volume"]).cumsum() / d["volume"].cumsum()
+    v = float(curve.iloc[-1])
+    return [Level("vwap", v, v, f"VWAP ancré {name}".strip(), {"curve": curve, "anchor": d.index[0]})]
 
 
 # --------------------------------------------------------------------------- #

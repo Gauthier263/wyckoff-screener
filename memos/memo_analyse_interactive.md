@@ -147,6 +147,7 @@ comportements de rendu que la page d'analyse ; seul le contenu est allégé.
 | `forecast` | `{"bars", "fut", "range": [lo, hi], "levels", "bands", "marks": [{"at", "label"}], "scenarios": [{"id", "label", "prob", "style": "dash\|dot\|long\|solid", "points": [[décalage, prix, "étiquette"]…]}], "caption"}` | Graphe de la section 5 (`[[forecast]]`) : trajets Wyckoff depuis le dernier cours, flèches noires distinguées par le trait, repères de timing (multiples de la Phase A) ; `prob` = probabilité appréciée (non mesurée) ; horizon ~120 bougies ; tracé aussi en grand sur le graphe principal (bouton « Scénarios ») |
 | `entries` | `{"bars", "fut", "levels": [IDs], "bands": [{"lo", "hi", "label"}], "atr", "setups": [{"id", "side", "entry", "stop", "target", "verdict", "score", "r", "name", "target_label", "stop_level", "box": [début, fin], "main_only", "path": [[décalage, prix]…]}], "caption"}` | Graphe de la section 6 (`[[entries]]`) : entrées **vertes** seulement, une flèche noire par scénario depuis le dernier cours ; point mort / partiel calculés |
 | `alerts` | `{"levels": [IDs], "zones": [{"id", "lo", "hi"}], "rules": [{"name", "price", "dir": "above\|below"}]}` ; défauts : `entries.levels` et `zone` de chaque entrée (rouges marquées « rouge ») | Bloc `[[alerts]]` (fin de la section 6) : code d'alertes TradingView + bouton « Copier » ; script Pine fixe replié (installation unique) |
+| `cores` | `[{"id": "C1", "lo", "hi", "score", "note", "items": [{"family", "label", "lo", "hi", "draw"}]}]` (18/12), calculés avec `screener/confluence.py` à la clôture de l'analyse ; `draw` = tracé (box / fib / curve / liq / vp / line, horodatages UTC en secondes) | Boîtes titrées « Cœur 46,6k, score 4 » (`bands` avec `core`) ; références `{C1}` ; chapitre `[[cores]]` |
 | `text` | Les sections, en mini-markdown | Voir §5 |
 | `footer` | La phrase « mémo théorie » propre à cette structure | Obligatoire |
 
@@ -191,6 +192,7 @@ page (titres, emplacement des schémas et des tableaux, navigation).
 ### 4. Scénarios Wyckoff                 [[forecast]] + timing + une puce par scénario + « Ce qui départagera »
                                          (graphe : traits fins, seul le 1er scénario (D1) affiché à l'ouverture, légende pour les autres — 15/12 ;
                                          noms D / B / A + chiffre de variante — 13/12)
+### 5. Cœurs de confluence               [[cores]] (18/12) : par cœur, sa lecture puis ses confluences, chacune un lien qui la trace sur le graphe
 ### 6. Entrées possibles                 [[entries]] = bouton + fiches standardisées calculées depuis `entries.setups` (15/12, cf. CLAUDE.md) ; avant le 15/12 : une puce par entrée (vertes, puis rouges), chacune suivie de
                                          deux [[fold.plain]] (sans cadre) : « S1 — pourquoi cette entrée » (noms : S/L = short/long, 1 = vert, 2 = rouge) (rouges : « pourquoi elle tente,
                                          pourquoi elle est rouge ») et « Sx — conditions de validation et d'invalidation » ;
