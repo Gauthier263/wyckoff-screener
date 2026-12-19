@@ -71,6 +71,19 @@ class StructureTF:
         """Plage d'origine d'un niveau (en points) < 1 ATR de structure → niveau interne."""
         return span < LEVEL_MIN_ATR * self.atr
 
+    def local_line(self, low: float, high: float, tf: str, tf_atr: float) -> str:
+        """Structure locale (Gauthier, 19/12) : plage ``low``–``high`` lue à l'unité ``tf`` (ATR
+        ``tf_atr``), plus petite que la plage de structure (ex. accumulation 4h de 3,4 ATR dans une
+        grande plage 8h). Elle peut porter un **scénario** (balayage `window.scan_local`, règle de
+        la relecture à rebours) ; entrées, stops et niveaux « internes » restent calibrés sur l'ATR
+        de l'unité de structure."""
+        h = high - low
+        f = lambda v: f"{v:.1f}".replace(".", ",")
+        return (f"Structure locale {tf} : {_n(low)}–{_n(high)} = {f(h / tf_atr)} ATR {tf}, "
+                f"{f(h / self.atr)} ATR {self.tf} (unité de structure). Elle peut porter un scénario ; "
+                f"entrées et stops restent calibrés sur l'ATR {self.tf} ({_n(self.atr)}), "
+                f"stop à au moins {_n(STOP_MARGIN_ATR * self.atr)} points au-delà de l'invalidation.")
+
     def header(self) -> str:
         """Ligne d'en-tête imposée en tête de chaque analyse / suivi."""
         tag = "" if self.eligible else " (aucune unité ne remplit 5 ATR / 20–80 bougies : la plus proche)"
