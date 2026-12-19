@@ -31,9 +31,9 @@ def test_fvg_bullish_unfilled_and_filled():
 def test_order_block_bearish_then_invalidated():
     rows = _flat(20) + [(100, 103, 99.5, 102.5)] + [(102, 102, 96, 96.5), (96.5, 97, 94, 94.5)]
     obs = C.order_blocks(_df(rows))
-    assert any(o.lo == 99.5 and o.hi == 103 and "baissier" in o.label for o in obs)
+    assert any(o.lo == 99.5 and o.hi == 103 and "bearish order block" in o.label for o in obs)
     inv = C.order_blocks(_df(rows + [(95, 104, 95, 103.5)]))
-    assert not any(o.lo == 99.5 and "baissier" in o.label for o in inv)
+    assert not any(o.lo == 99.5 and "bearish" in o.label for o in inv)
 
 
 def test_fib_levels_deep_and_shallow():
@@ -110,7 +110,7 @@ def test_levels_carry_drawing_meta():
     """Chaque niveau garde de quoi être retracé sur le graphe (18/12)."""
     rows = _flat(20) + [(100, 103, 99.5, 102.5)] + [(102, 102, 96, 96.5), (96.5, 97, 94, 94.5)]
     df = _df(rows)
-    ob = [o for o in C.order_blocks(df) if "baissier" in o.label][0]
+    ob = [o for o in C.order_blocks(df) if "bearish" in o.label][0]
     assert ob.meta["t"] == df.index[20]
     fib = C.fib_levels(110, 100, "jambe", t_start=df.index[0], t_end=df.index[5])
     assert fib[0].meta["leg"] == (df.index[0], 110.0, df.index[5], 100.0) and fib[0].meta["ratio"] == 0.75

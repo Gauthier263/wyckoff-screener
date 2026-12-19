@@ -143,12 +143,12 @@ def order_blocks(df: pd.DataFrame, lookback: int | None = None, tf: str = "",
         if c["close"] > c["open"] and c["low"] - nxt["close"].min() >= disp_atr * atr_i:
             if not (after["close"] > c["high"]).any():
                 out.append(Level("ob", float(c["low"]), float(c["high"]),
-                                 f"order block baissier {tf} {d.index[i]:%d/%m %Hh}",
+                                 f"bearish order block {tf} {d.index[i]:%d/%m %Hh}",
                                  {"t": d.index[i], "tf": tf}))
         elif c["close"] < c["open"] and nxt["close"].max() - c["high"] >= disp_atr * atr_i:
             if not (after["close"] < c["low"]).any():
                 out.append(Level("ob", float(c["low"]), float(c["high"]),
-                                 f"order block haussier {tf} {d.index[i]:%d/%m %Hh}",
+                                 f"bullish order block {tf} {d.index[i]:%d/%m %Hh}",
                                  {"t": d.index[i], "tf": tf}))
     return out
 

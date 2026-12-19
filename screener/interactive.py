@@ -64,7 +64,7 @@ KIND_COLOR = {
 # Familles de confluence (cœurs, 18/12) : couleur, nom, et ce que la famille veut dire
 FAMILY_STYLE = {
     "wyckoff": ("#3b82f6", "Wyckoff", "niveau de la structure Wyckoff (borne, zone cassée, test) : là où l'offre ou la demande s'est déjà montrée."),
-    "ob": ("#e0473e", "Order block", "dernière bougie de sens opposé avant un déplacement d'au moins 2 ATR en 3 bougies, jamais clôturée au-delà depuis : ceux qui y ont ouvert défendent souvent la zone au retour."),
+    "ob": ("#e0473e", "Order block", "bearish order block : dernière bougie haussière avant une baisse d'au moins 2 ATR en 3 bougies ; bullish order block : dernière bougie baissière avant une hausse de même ampleur ; jamais clôturé au-delà depuis : ceux qui y ont ouvert défendent souvent la zone au retour."),
     "fvg": ("#f08c1a", "FVG", "trou entre la mèche de la bougie 1 et celle de la bougie 3 : le prix y est passé sans échanger ; il revient souvent le combler, et son milieu (CE) sert de repère."),
     "fib": ("#9b5de5", "Fibonacci", "retracement d'une jambe : 0,75 et 0,786 (retracement profond) par défaut, là où un retour profond se place ; 0,5 et 0,618 (retracement faible) seulement sur l'hypothèse d'un signal fort, après un SOS ou un SOW franc."),
     "ema": ("#0ea5a4", "EMA", "EMA 50 en 4h, 1D et 1W seulement : support ou résistance dynamique suivi par beaucoup de traders."),
@@ -736,7 +736,7 @@ def cores_model(notes: dict | None, T=None) -> list[dict]:
                 dr["ts"] = [conv(u) for u in dr["ts"]]
             if dr.get("pts"):
                 dr["pts"] = [[conv(u), v] for u, v in dr["pts"]]
-            lab = re.sub(r"^order block ", "", it["label"])
+            lab = it["label"]
             items.append(dict(family=it["family"], fam_name=name, color=col, label=lab,
                               lo=float(it["lo"]), hi=float(it["hi"]), draw=dr))
         lo, hi = float(c["lo"]), float(c["hi"])
@@ -763,7 +763,9 @@ def cores_html(cores: list[dict]) -> str:
             price = _sp(it["lo"]) if abs(it["hi"] - it["lo"]) < 1 else f'{_sp(it["lo"])}–{_sp(it["hi"])}'
             rows.append(f'<li><button class="ref tx conf" data-conf="{c["id"]}:{k}" '
                         f'style="text-decoration-color:{it["color"]}"><b style="color:{it["color"]}">'
-                        f'{html.escape(it["fam_name"])}</b> · {html.escape(it["label"])}</button> · {price}</li>')
+                        + (f'{html.escape(it["label"])}</b>' if "order block" in it["label"]
+                           else f'{html.escape(it["fam_name"])}</b> · {html.escape(it["label"])}')
+                        + f'</button> · {price}</li>')
         note = f'<p>{html.escape(c["note"])}</p>' if c.get("note") else ""
         o.append(f'<div class="cell core"><div class="ch"><span class="anc" id="anc-{html.escape(c["id"])}"></span>'
                  f'{html.escape(c["title"])} · {_sp(c["lo"])}–{_sp(c["hi"])}</div>{note}'
@@ -1998,7 +2000,7 @@ function drawMarkers() {
   markersApi.setMarkers(D.events.map(e => ({
     time: e.time, position: e.where === 'high' ? 'aboveBar' : 'belowBar', color: e.color,
     shape: 'circle', text: e.id,
-    size: focusId === e.id ? 2 : 1,
+    size: focusId === e.id ? 1 : 0.5,                // ronds plus petits (19/12)
   })));
 }
 
@@ -2429,7 +2431,7 @@ let confSel = null, confSeries = null;
 const fmtP = v => Math.round(v).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ');
 function drawConf(it, plotW, bw) {
   const d = it.draw, ts = chart.timeScale(), Y = v => candles.priceToCoordinate(v), X = t => ts.timeToCoordinate(t);
-  const col = it.color, txt = it.fam_name + ' · ' + it.label;
+  const col = it.color, txt = it.label.includes('order block') ? it.label : it.fam_name + ' · ' + it.label;
   ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1.5; ctx.font = '11px sans-serif'; ctx.textAlign = 'left';
   const hline = (v, x0, lab, w) => { const y = Y(v); if (y == null) return; ctx.lineWidth = w || 1.5; ctx.beginPath();
     ctx.moveTo(x0, y); ctx.lineTo(plotW, y); ctx.stroke(); if (lab) { ctx.fillStyle = col; ctx.fillText(lab, Math.max(x0, 4) + 4, y - 4); } };

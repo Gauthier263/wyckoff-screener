@@ -245,7 +245,8 @@ python -m screener.theory_table $SP/memo_theorie.html
 - Niveaux = **pointillés qui partent de leur bougie d'origine** (sommet ou creux), hors
   autoscale. Ancrage : bougie dont le high/low vaut le prix (± 0.02 %), sinon `from`, sinon
   toute la largeur.
-- Marqueurs d'événement = **nom seul** (le ×vol est dans le tableau).
+- Marqueurs d'événement = **nom seul** (le ×vol est dans le tableau) ; ronds petits (taille 0,5, 1 à la sélection ; 19/12).
+- Order blocks : toujours **« bearish order block » / « bullish order block »** (19/12), dans les notes comme dans le texte.
 - **Pas de verticales**, même à la sélection (18/12) : l'événement cliqué / survolé n'a que son rond agrandi.
 - **Niveaux hiérarchisés** (18/12, style du 19/12) : majeurs en pointillé discret, secondaires en pointillé espacé plus pâle, masqués derrière « Tous les niveaux » ; étiquettes d'axe toutes gardées, en plus petit (10 px).
 - **Boîtes d'entrée** (18/12) : ni nom ni verdict / R sur le graphe (ils sont dans le texte) ; restent la règle du stop et le niveau visé.
