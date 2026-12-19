@@ -602,3 +602,25 @@ def test_double_reading_alt_labels():
     assert e["alt"] == {"D": "SOW", "A": "SC"} and m["label_family"] == "A"
     h = m["text_html"]
     assert 'class="suivi double"' in h and "<b>SC</b>" in h and "A 42 % accu." in h and "AR à OI en baisse" in h
+
+
+def test_verdict_per_reading_and_chains():
+    """19/12 : verdict dans chaque lecture (`alt_verdict`), critères de l'étiquette alternative
+    (`alt_theory`) et bilan des maillons par scénario (`[[maillons]]`)."""
+    df = _df()
+    notes = {"events": [
+        {"id": "SOW3", "name": "SOW", "time": "04/11 05:00", "where": "low", "kind": "supply",
+         "verdict": "ambigu", "alt": {"D": "SOW", "A": "spring"},
+         "alt_verdict": {"D": "ambigu", "A": "validé"},
+         "alt_theory": {"A": "cassure du SC reprise en une bougie à volume"}}],
+        "chains": {"A": [{"step": "spring", "ref": "SOW3"},
+                         {"step": "test du spring", "verdict": "ambigu", "note": "pas sec"},
+                         {"step": "LPS", "note": "attendu"}]},
+        "forecast": {"families": {"A": "A 42 % accu."}, "scenarios": []},
+        "text": "### Synthèse\n[[maillons]]\n[[double]]"}
+    m = build_model("TEST/USDT", "1h", df, notes=notes, min_bars=10)
+    e = m["events"][0]
+    assert e["alt_verdict"] == {"D": "ambigu", "A": "validé"} and "cassure du SC" in e["alt_theory"]["A"]
+    h = m["text_html"]
+    assert 'class="suivi chains"' in h and "1 validé, 1 ambigu, 1 en attente" in h
+    assert '<td class="v-ok">validé</td>' in h and '<div class="v-ok">validé</div>' in h

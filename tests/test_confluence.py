@@ -36,6 +36,21 @@ def test_order_block_bearish_then_invalidated():
     assert not any(o.lo == 99.5 and "bearish" in o.label for o in inv)
 
 
+def test_order_block_bos_rule():
+    """19/12 (règle ICT) : bougie baissière suivie d'une clôture qui casse le dernier sommet de
+    pivot, à moins de 2 ATR de la bougie mais à plus de 1 ATR de sa clôture = bullish order block."""
+    rows = (_flat(20, w=2) + [(100, 104, 99, 100)] + _flat(3, w=2)
+            + [(100, 101, 97, 97.5)] + [(97.5, 104.8, 97.4, 104.5)] + _flat(2, 104.5, w=1))
+    df = _df(rows)
+    obs = [o for o in C.order_blocks(df) if o.lo == 97 and o.hi == 101]
+    assert len(obs) == 1 and "bullish order block" in obs[0].label
+    assert obs[0].meta["why"] == "cassure du sommet 104"
+    assert not [o for o in C.order_blocks(df, bos=False) if o.lo == 97]
+    # sans cassure du sommet (clôture 103,5 < 104) : pas d'order block
+    low = rows[:-3] + [(97.5, 103.8, 97.4, 103.5)] + _flat(2, 103.5, w=1)
+    assert not [o for o in C.order_blocks(_df(low)) if o.lo == 97]
+
+
 def test_fib_levels_deep_and_shallow():
     """19/12 : profond 0,75 / 0,786 par défaut ; faible 0,5 / 0,618 sur hypothèse de signal fort."""
     lv = C.fib_levels(48767, 42507, "jambe")

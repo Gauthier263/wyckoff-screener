@@ -79,7 +79,8 @@ Déclencheur balayage + MSS, gain à 2 R avant le stop :
 - La famille Wyckoff manque : la thèse exacte de Gauthier (« scénario Wyckoff **et** confluence »)
   n'est pas testée. Piste : rejouer sur les entrées archivées (`analyses/btc_4h`), quand il y en aura
   assez, en comparant les entrées sur un cœur de score ≥ 3 aux autres.
-- Une seule définition par détecteur (order block à 2 ATR en 3 bougies, FVG à 3 bougies, jambe =
+- Une seule définition par détecteur (order block à 2 ATR en 3 bougies — la règle ICT ajoutée le 19/12,
+  cassure du dernier pivot dès 1 ATR, n'est pas mesurée ici : `bos=False` dans l'étude ; FVG à 3 bougies, jambe =
   extrêmes de 180 bougies) ; d'autres réglages donneraient d'autres effectifs.
 - Pas de correction pour tests multiples ; les groupes « 4+ » ont moins de 60 cas.
 - Pas de 15m (1h seulement pour le MSS) ; pas de séance ni de catalyseur.

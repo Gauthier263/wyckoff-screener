@@ -125,7 +125,12 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   `volume_profile`, `anchored_vwap`), `zones` (cœurs où ≥ 3 familles se superposent, score = nombre de
   familles), `stop_beyond` (extrême le plus lointain + 0,5 ATR de structure), `mss_after_sweep`
   (déclencheur 15m / 1h). Dans les cœurs (19/12) : bearish / bullish order blocks **4h seulement**
-  (`OB_TFS`), Fibonacci **sans 0,705**, EMA 50 seule. Mesuré le 17/12 : pas d'avantage du score seul (`research/confluence.md`).
+  (`OB_TFS`), Fibonacci **sans 0,705**, EMA 50 seule. **Order block = règle ICT** (Gauthier, 19/12) :
+  dernière bougie opposée avant un déplacement d'au moins 2 ATR en 3 bougies, **ou** d'au moins 1 ATR depuis
+  sa clôture qui **casse le dernier pivot** (sommet pour un bullish, creux pour un bearish, situé au-delà de la
+  bougie) ; `meta["why"]` dit lequel (« cassure du sommet 46 493 ») ; bullish en vert sur le graphe. Erreur
+  corrigée : la bougie du 18/12 21h, dernière baissière avant le jump (0,97 ATR), n'entrait pas dans le cœur
+  45,8k. L'étude du 17/12 garde la règle à 2 ATR (`bos=False`). Mesuré le 17/12 : pas d'avantage du score seul (`research/confluence.md`).
 - `screener/journal.py` — **journal des trades (A7)** : CSV `journal/trades.csv` (heures de
   Paris), `add` / `close` / `attempts_today` (→ point « tentatives » du garde-fou) /
   `weekly_summary`. CLI `python -m screener.journal add|close|list|week`. **Versionné** dans le
@@ -211,7 +216,14 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   séquence opposée remplit **trois maillons** (climax, AR à OI en baisse, ST / spring, test à creux
   plus haut, SOS), elle reçoit **son propre scénario**, avec ses étiquettes, sa probabilité et son
   signe attendu (BUEC / LPS sec au-dessus du creek) ; (5) les étiquettes restent **conditionnelles par
-  scénario** (« SOW2 = SOW dans D, SC dans A ») tant que la plage n'est pas cassée.
+  scénario** (« SOW2 = SOW dans D, SC dans A ») tant que la plage n'est pas cassée ; (6) **un verdict par
+  lecture** (Gauthier, 19/12) : chaque événement relu porte son verdict dans chaque grammaire (`alt_verdict` :
+  « D ambigu · A validé, profond ») et les **critères de l'étiquette alternative confrontés aux chiffres**
+  (`alt_theory`, ex. spring : cassure du support, pénétration, clôture de retour, demande sur la reprise) ;
+  (7) **bilan des maillons** en Synthèse (`chains`, `[[maillons]]`) : par scénario, les maillons du schéma,
+  l'événement qui les remplit et son verdict dans cette lecture, avec le compte validés / ambigus / manquants /
+  en attente, **cité pour justifier les probabilités** (des maillons validés renforcent leur scénario ; le
+  cadre top-down, hors décompte, se pèse à part).
 - **Wyckoff est FRACTAL — séparer les échelles.** Chaque TF a son **schéma complet** : une
   consolidation locale (ex. H1) est une **structure entière** (BC/AR/ST/UTAD/SOW propres) qui,
   sur la TF supérieure (H4/D1), n'est qu'**un seul événement** (ex. un test de Phase B). La
