@@ -553,3 +553,52 @@ def test_suivi_plan_fige():
     # trajets ancrés sur la bougie du plan, pas sur la dernière bougie
     first_t = m["proj"]["forecast"]["paths"][0]["data"][0]["time"]
     assert first_t < m["candles"][-1]["time"]
+
+
+def test_level_rank_defaults_to_minor():
+    """Hiérarchie des niveaux (18/12) : rang lu dans les notes, « minor » par défaut ou si inconnu."""
+    df = _df()
+    notes = {"levels": [
+        {"id": "N1", "price": 100.0, "label": "borne", "rank": "major"},
+        {"id": "N2", "price": 101.0, "label": "caduc", "rank": "hidden"},
+        {"id": "N3", "price": 102.0, "label": "sans rang"},
+        {"id": "N4", "price": 103.0, "label": "faux rang", "rank": "énorme"}]}
+    m = build_model("TEST/USDT", "1h", df, notes=notes, min_bars=10)
+    rk = {l["id"]: l["rank"] for l in m["levels"]}
+    assert rk == {"N1": "major", "N2": "hidden", "N3": "minor", "N4": "minor"}
+
+
+def test_cores_chapter_and_confluence_links():
+    """Cœurs (18/12) : titre « Cœur …k, score n », référence {C1} vers le chapitre, une confluence
+    = un lien qui la trace (temps convertis en heure d'affichage)."""
+    df = _df()
+    u = int(df.index[5].timestamp())
+    notes = {"cores": [{"id": "C1", "lo": 100, "hi": 101, "score": 3, "note": "lecture", "items": [
+        {"family": "ob", "label": "bearish order block 4h", "lo": 99, "hi": 102, "draw": {"kind": "box", "t": u}},
+        {"family": "fib", "label": "Fib 0,618", "lo": 100.5, "hi": 100.5,
+         "draw": {"kind": "fib", "leg": [u, 110, u, 90], "ratio": 0.618}},
+        {"family": "ema", "label": "EMA 50 4h", "lo": 100.2, "hi": 100.2, "draw": {"kind": "curve", "pts": [[u, 100.2]]}}]}],
+        "text": "### 5. Cœurs\nVoir {C1}.\n[[cores]]"}
+    m = build_model("TEST/USDT", "1h", df, notes=notes, min_bars=10)
+    c = m["cores"][0]
+    assert c["title"] == "Cœur 0,1k, score 3" and c["items"][0]["label"] == "bearish order block 4h"
+    t5 = next(x["time"] for x in m["candles"] if x["time"] == c["items"][0]["draw"]["t"])
+    assert c["items"][1]["draw"]["leg"][0] == t5 and c["items"][2]["draw"]["pts"][0][0] == t5
+    h = m["text_html"]
+    assert 'data-coreref="C1"' in h and 'data-conf="C1:0"' in h and 'id="anc-C1"' in h
+    assert "Les familles de confluence" in h and "Order block" in h
+
+
+def test_double_reading_alt_labels():
+    """Relecture à rebours (19/12) : `alt` par famille, tableau [[double]], famille d'étiquettes par défaut."""
+    df = _df()
+    notes = {"label_family": "A", "events": [
+        {"id": "SOW2", "name": "SOW", "time": "04/11 05:00", "where": "low", "kind": "supply",
+         "alt": {"D": "SOW", "A": "SC"}, "alt_why": "volume climatique puis AR à OI en baisse"}],
+        "forecast": {"families": {"D": "D 30 % redistrib.", "A": "A 42 % accu."}, "scenarios": []},
+        "text": "### Double lecture\n[[double]]"}
+    m = build_model("TEST/USDT", "1h", df, notes=notes, min_bars=10)
+    e = m["events"][0]
+    assert e["alt"] == {"D": "SOW", "A": "SC"} and m["label_family"] == "A"
+    h = m["text_html"]
+    assert 'class="suivi double"' in h and "<b>SC</b>" in h and "A 42 % accu." in h and "AR à OI en baisse" in h

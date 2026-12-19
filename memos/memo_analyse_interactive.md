@@ -141,12 +141,14 @@ comportements de rendu que la page d'analyse ; seul le contenu est allégé.
 | `view` | `{"from": "JJ/MM HH:MM", "to": "JJ/MM HH:MM"}` | Vue initiale ≥ 80 bougies |
 | `macro` | `{"points": [{"date", "price", "label"}…], "lines": [{"price", "label"}], "caption"}` | Sommets / creux de la tendance primaire jusqu'au prix actuel (dernier point). Placé par `[[macro]]` en tête de la section 1 |
 | `phase` | `{"tf", "title", "points": [{"label", "price", "date"}…], "range": {"hi", "lo"}, "phases": [{"from", "to", "label"}], "caption"}` | Épisode Wyckoff à l'échelle intermédiaire ; `from`/`to` = indices de points ; dernier point = « ici ». Placé par `[[phase]]` à la fin de la section 1 |
-| `levels[]` | `id` N1…, `tag` (événement qui cause le niveau : AR, UT, SC… ; affiché à la place de l'ID), `price`, `label`, `reason`, `kind`, `from` (optionnel) | `reason` obligatoire (pourquoi ce niveau). Ancrage du pointillé : voir §7 |
+| `levels[]` | `id` N1…, `tag` (événement qui cause le niveau : AR, UT, SC… ; affiché à la place de l'ID), `price`, `label`, `reason`, `kind`, `from` (optionnel), `rank` (`major` / `minor` / `hidden`, défaut `minor`) | `reason` obligatoire (pourquoi ce niveau). Ancrage du pointillé : voir §7. **Rang** (18/12) : `major` = niveaux qui servent au tracé des scénarios Wyckoff (où les trajets tournent, cassent ou visent), pointillé discret (19/12) ; `minor` = secondaires ; `hidden` = caducs ou internes (masqués, bouton « Tous les niveaux ») |
 | `zones[]` | `id` M1…, `from`, `to`, `label`, `reason`, `kind` | Un mouvement cité = une zone. `reason` chiffrée (prix %, OI %, liq, foule, volume) |
 | `events[]` | `id`, `name`, `time`, `where` (high/low), `kind`, `verdict`, `sense`, `theory_of` + `bias` **ou** `theory` ; pour un libellé maison : `full` + `naming` | Voir « Règles des événements » ci-dessous |
 | `forecast` | `{"bars", "fut", "range": [lo, hi], "levels", "bands", "marks": [{"at", "label"}], "scenarios": [{"id", "label", "prob", "style": "dash\|dot\|long\|solid", "points": [[décalage, prix, "étiquette"]…]}], "caption"}` | Graphe de la section 5 (`[[forecast]]`) : trajets Wyckoff depuis le dernier cours, flèches noires distinguées par le trait, repères de timing (multiples de la Phase A) ; `prob` = probabilité appréciée (non mesurée) ; horizon ~120 bougies ; tracé aussi en grand sur le graphe principal (bouton « Scénarios ») |
 | `entries` | `{"bars", "fut", "levels": [IDs], "bands": [{"lo", "hi", "label"}], "atr", "setups": [{"id", "side", "entry", "stop", "target", "verdict", "score", "r", "name", "target_label", "stop_level", "box": [début, fin], "main_only", "path": [[décalage, prix]…]}], "caption"}` | Graphe de la section 6 (`[[entries]]`) : entrées **vertes** seulement, une flèche noire par scénario depuis le dernier cours ; point mort / partiel calculés |
 | `alerts` | `{"levels": [IDs], "zones": [{"id", "lo", "hi"}], "rules": [{"name", "price", "dir": "above\|below"}]}` ; défauts : `entries.levels` et `zone` de chaque entrée (rouges marquées « rouge ») | Bloc `[[alerts]]` (fin de la section 6) : code d'alertes TradingView + bouton « Copier » ; script Pine fixe replié (installation unique) |
+| `cores` | `[{"id": "C1", "lo", "hi", "score", "note", "items": [{"family", "label", "lo", "hi", "draw"}]}]` (18/12), calculés avec `screener/confluence.py` à la clôture de l'analyse ; `draw` = tracé (box / fib / curve / liq / vp / line, horodatages UTC en secondes) | Boîtes titrées « Cœur 46,6k, score 4 » (`bands` avec `core`) ; références `{C1}` ; chapitre `[[cores]]` |
+| `events[].alt`, `alt_why`, `label_family` | Double lecture (19/12) : nom de l'événement par famille de scénarios, raison de l'autre nom ; famille des étiquettes par défaut | Étiquettes du graphe selon le scénario choisi ; tableau `[[double]]` en tête de la Synthèse, suivi du verdict de `detect_window_structure` |
 | `text` | Les sections, en mini-markdown | Voir §5 |
 | `footer` | La phrase « mémo théorie » propre à cette structure | Obligatoire |
 
@@ -188,9 +190,10 @@ page (titres, emplacement des schémas et des tableaux, navigation).
 ###+ Tierces : positionnement            replié ; synthèse en sens commun + « Lecture froide » (risque)
 ###+ 3. Note fractale                    replié ; échelle locale / échelles supérieures / confluence ou divergence
 ### 4. Synthèse                          visible ; séquence, scénarios, biais + conviction, verdict
-### 5. Prospective Wyckoff               [[forecast]] + timing + une puce par scénario + « Ce qui départagera »
+### 4. Scénarios Wyckoff                 [[forecast]] + timing + une puce par scénario + « Ce qui départagera »
                                          (graphe : traits fins, seul le 1er scénario (D1) affiché à l'ouverture, légende pour les autres — 15/12 ;
                                          noms D / B / A + chiffre de variante — 13/12)
+### 5. Cœurs de confluence               [[cores]] (18/12) : par cœur, sa lecture puis ses confluences, chacune un lien qui la trace sur le graphe
 ### 6. Entrées possibles                 [[entries]] = bouton + fiches standardisées calculées depuis `entries.setups` (15/12, cf. CLAUDE.md) ; avant le 15/12 : une puce par entrée (vertes, puis rouges), chacune suivie de
                                          deux [[fold.plain]] (sans cadre) : « S1 — pourquoi cette entrée » (noms : S/L = short/long, 1 = vert, 2 = rouge) (rouges : « pourquoi elle tente,
                                          pourquoi elle est rouge ») et « Sx — conditions de validation et d'invalidation » ;
@@ -243,8 +246,12 @@ python -m screener.theory_table $SP/memo_theorie.html
 - Niveaux = **pointillés qui partent de leur bougie d'origine** (sommet ou creux), hors
   autoscale. Ancrage : bougie dont le high/low vaut le prix (± 0.02 %), sinon `from`, sinon
   toute la largeur.
-- Marqueurs d'événement = **nom seul** (le ×vol est dans le tableau).
-- **Pas de verticales** au repos (seul l'événement cliqué / survolé en a une).
+- Marqueurs d'événement = **nom seul** (le ×vol est dans le tableau) ; ronds petits (taille 0,5, 1 à la sélection ; 19/12).
+- Order blocks : toujours **« bearish order block » / « bullish order block »** (19/12), dans les notes comme dans le texte.
+- Clic sur une confluence (chapitre des cœurs, 19/12) : le texte ne bouge pas ; le graphe ne garde que les bougies, la bande du cœur et le tracé de la confluence ; tout le reste revient avec « Masquer le tracé » ou un second clic.
+- **Pas de verticales**, même à la sélection (18/12) : l'événement cliqué / survolé n'a que son rond agrandi.
+- **Niveaux hiérarchisés** (18/12, style du 19/12) : majeurs en pointillé discret, secondaires en pointillé espacé plus pâle, masqués derrière « Tous les niveaux » ; étiquettes d'axe toutes gardées, en plus petit (10 px).
+- **Boîtes d'entrée** (18/12) : ni nom ni verdict / R sur le graphe (ils sont dans le texte) ; restent la règle du stop et le niveau visé.
 - **Pas de vignettes** sous les mouvements (réactivables : `"thumbs": true`).
 - Rectangles des zones M **masqués par défaut** (11/12), affichables par le bouton (zone cliquée
   toujours visible ; choix mémorisé par navigateur).

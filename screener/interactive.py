@@ -61,6 +61,17 @@ KIND_COLOR = {
     "pivot": "#9b5de5",    # violet: spring / pivot / Phase C
     "neutral": "#8a8f98",
 }
+# Familles de confluence (cœurs, 18/12) : couleur, nom, et ce que la famille veut dire
+FAMILY_STYLE = {
+    "wyckoff": ("#3b82f6", "Wyckoff", "niveau de la structure Wyckoff (borne, zone cassée, test) : là où l'offre ou la demande s'est déjà montrée."),
+    "ob": ("#e0473e", "Order block", "bearish order block : dernière bougie haussière avant une baisse d'au moins 2 ATR en 3 bougies ; bullish order block : dernière bougie baissière avant une hausse de même ampleur ; jamais clôturé au-delà depuis : ceux qui y ont ouvert défendent souvent la zone au retour."),
+    "fvg": ("#f08c1a", "FVG", "trou entre la mèche de la bougie 1 et celle de la bougie 3 : le prix y est passé sans échanger ; il revient souvent le combler, et son milieu (CE) sert de repère."),
+    "fib": ("#9b5de5", "Fibonacci", "retracement d'une jambe : 0,75 et 0,786 (retracement profond) par défaut, là où un retour profond se place ; 0,5 et 0,618 (retracement faible) seulement sur l'hypothèse d'un signal fort, après un SOS ou un SOW franc."),
+    "ema": ("#0ea5a4", "EMA", "EMA 50 en 4h, 1D et 1W seulement : support ou résistance dynamique suivi par beaucoup de traders."),
+    "liq": ("#c8961a", "Liquidité", "sommets ou creux égaux : des stops reposent juste au-delà ; le prix va souvent les chercher avant de repartir."),
+    "vp": ("#6b7280", "Volume profile", "POC = prix le plus échangé depuis le SC ; VAH et VAL = bornes de la zone de valeur (70 % du volume)."),
+    "vwap": ("#22a861", "VWAP", "prix moyen pondéré par le volume depuis le SC : le coût moyen des positions prises dans la plage."),
+}
 EVENT_KIND = {
     "SC": "demand", "SOS": "demand", "BC": "supply", "SOW": "supply",
     "UTAD": "trap", "SPRING": "pivot", "AR": "range", "ST": "range",
@@ -169,6 +180,8 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
                 found.append(rid)
             if r["type"] == "scenario":
                 return f'<button class="ref tx" data-scref="{html.escape(rid)}">{html.escape(rid)}</button>'
+            if r["type"] == "core":                     # {C2} → passage du chapitre des cœurs
+                return f'<button class="ref tx" data-coreref="{html.escape(rid)}">{html.escape(r["chip"])}</button>'
             # référence neutre et discrète (13/12) : texte souligné en pointillé, sans cadre ;
             # un niveau porte son prix à sa première mention dans la section, son nom ensuite
             label = r["chip"]
@@ -254,7 +267,7 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
         line = raw.strip()
         if not line:
             flush()
-        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast|alerts|suivi)\]\]", line):
+        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast|alerts|suivi|cores|double)\]\]", line):
             flush()
             out.append(f'<div class="slot" data-slot="{line[2:-2]}"></div>')
         elif line == "[[space]]":
@@ -467,6 +480,12 @@ def suivi_html(notes: dict, df: pd.DataFrame, df_plan: pd.DataFrame) -> str:
             + "".join(rows) + "</table>")
 
 
+# Hiérarchie des niveaux (Gauthier, 18/12) : « major » = trait plein épais (bornes et climax de la
+# plage, niveaux de TF supérieure, niveaux des trajets) ; « minor » = pointillé fin (défaut) ;
+# « hidden » = caduc ou interne, masqué (bouton « Tous les niveaux »).
+LEVEL_RANKS = ("major", "minor", "hidden")
+
+
 def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
                 struct: WindowStructure | None = None, notes: dict | None = None,
                 oi_ohlc: pd.DataFrame | None = None, tz_hours: int | None = None,
@@ -530,7 +549,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
             oi_chg=_note_oi(e, oi_pct, df.index[i]), why=e.get("why", ""),
             theory=e.get("theory") or _note_theory(e, bias_notes),
             verdict=e.get("verdict", ""), sense=e.get("sense", ""), full=e.get("full", ""),
-            naming=e.get("naming", ""), auto=False)
+            naming=e.get("naming", ""), auto=False, alt=e.get("alt") or {}, alt_why=e.get("alt_why", ""))
     events = sorted(ev_by_id.values(), key=lambda e: e["ts"])
 
     zones = []
@@ -594,7 +613,8 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
                     oi_chg=None if e["oi_chg"] is None else round(e["oi_chg"], 2),
                     why=_plain(e["why"]), theory=_plain(e["theory"]),
                     verdict=e.get("verdict", ""), sense=_plain(e.get("sense", "")),
-                    full=e.get("full", ""), naming=_plain(e.get("naming", "")), auto=e["auto"])
+                    full=e.get("full", ""), naming=_plain(e.get("naming", "")), auto=e["auto"],
+                    alt=e.get("alt") or {}, alt_why=_plain(e.get("alt_why", "")))
 
     def lv_anchor(lv):
         """Bougie d'origine du niveau : `from` des notes (CEST), sinon la bougie dont le
@@ -611,6 +631,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
                    price_txt=_fmt_price(float(lv["price"])),
                    t0=lv_anchor(lv),
                    label=lv.get("label", ""), reason=lv.get("reason", ""), kind=lv["kind"],
+                   rank=lv.get("rank") if lv.get("rank") in LEVEL_RANKS else "minor",
                    color=KIND_COLOR.get(lv["kind"], KIND_COLOR["neutral"]))
               for lv in sorted(levels, key=lambda x: -float(x["price"]))]
     zn_out = [dict(z, color=KIND_COLOR.get(z["kind"], KIND_COLOR["neutral"]),
@@ -623,6 +644,8 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
     refs.update({z["id"]: dict(type="zone", color=z["color"],
                                chip=f'{z["id"]} {z["label"]}'.strip()) for z in zn_out})
     refs.update({e["id"]: dict(type="event", color=e["color"], chip=e["id"]) for e in ev_list})
+    cores = cores_model(notes, T)
+    refs.update({c["id"]: dict(type="core", color="", chip=c["title"]) for c in cores})
     # scénarios de la prospective : {D3} → bouton qui affiche ce trajet seul sur le graphe (15/12)
     for sc in ((notes or {}).get("forecast") or {}).get("scenarios", []):
         sid = str(sc.get("id", ""))
@@ -640,6 +663,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
         last_time=_fmt(df.index[-1], tz_hours),
         precision=pr, candles=candles, volume=volume, vol_ma=vol_ma, oi=oi, oi_unit=oi_unit,
         levels=lv_out, zones=zn_out, events=ev_list, first=first, last_i=last_i,
+        label_family=notes.get("label_family"), cores=cores,
         subtitle=notes.get("subtitle", ""), footer=notes.get("footer", ""),
         page_title=notes.get("page_title", ""),
         proj=_projections(notes, df_plan, T(df_plan.index[-1]), step, {lv["id"]: lv for lv in lv_out}),
@@ -652,6 +676,8 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
             '<div class="slot" data-slot="forecast"></div>',
             forecast_svg(notes.get("forecast"), df_plan, {lv["id"]: lv for lv in lv_out})).replace(
             '<div class="slot" data-slot="suivi"></div>', suivi_html(notes, df, df_plan)).replace(
+            '<div class="slot" data-slot="double"></div>', double_html(ev_list, notes)).replace(
+            '<div class="slot" data-slot="cores"></div>', cores_html(cores)).replace(
             '<div class="slot" data-slot="alerts"></div>',
             # code d'alertes du plan : mêmes fenêtres, mêmes probabilités → rien à recoller en suivi
             alerts_html(plan_notes(notes), {lv["id"]: lv for lv in lv_out}, timeframe,
@@ -685,6 +711,88 @@ def _note_theory(e: dict, bias: "str | None") -> str:
     if not b or (b, key) not in _THEORY_DESC:
         return ""
     return _theory(b, key, Thresholds())
+
+
+def double_html(events: list[dict], notes: dict) -> str:
+    """Tableau de double lecture (`[[double]]`, 19/12) : chaque événement qui change de nom selon le
+    cadre, avec son étiquette dans chaque famille de scénarios (`alt` : {"D": "SOW", "A": "SC"}) et
+    la raison du nom alternatif (`alt_why`). Règle « Relecture à rebours » de CLAUDE.md."""
+    rows = [e for e in events if e.get("alt")]
+    if not rows:
+        return ""
+    fams = [f for f in ("D", "A", "B") if any(f in e["alt"] for e in rows)]
+    names = (notes.get("forecast") or {}).get("families", {})
+    head = "".join(f"<th>{html.escape(names.get(f, f))}</th>" for f in fams)
+    body = "".join(
+        f'<tr><td><button class="ref dot" data-ref="{html.escape(e["id"])}">{html.escape(e["id"])}</button>'
+        f'<div class="why">{html.escape(e["label"])}</div></td>'
+        + "".join(f'<td><b>{html.escape(e["alt"].get(f, e["name"]))}</b></td>' for f in fams)
+        + f'<td class="why">{html.escape(e.get("alt_why", ""))}</td></tr>' for e in rows)
+    return (f'<table class="suivi double"><tr><th>Événement</th>{head}<th>Pourquoi l\'autre nom</th></tr>'
+            f'{body}</table>')
+
+
+def core_title(lo: float, hi: float, score: int) -> str:
+    """« Cœur 46,5k, score 4 » (Gauthier, 18/12)."""
+    return f"Cœur {(lo + hi) / 2000:.1f}k, score {score}".replace(".", ",")
+
+
+def cores_model(notes: dict | None, T=None) -> list[dict]:
+    """Cœurs de confluence des notes (`cores`, calculés avec `screener.confluence`) → modèle de la
+    page : titre, confluences avec leur famille, couleur et tracé (`draw`, horodatages UTC en
+    secondes convertis en heure d'affichage par ``T``)."""
+    conv = (lambda u: T(pd.Timestamp(int(u), unit="s", tz="UTC"))) if T else (lambda u: int(u))
+    out = []
+    for c in (notes or {}).get("cores", []) or []:
+        items = []
+        for it in c.get("items", []):
+            col, name, _ = FAMILY_STYLE.get(it["family"], ("#8a8f98", it["family"], ""))
+            dr = dict(it.get("draw") or {"kind": "line"})
+            for k in ("t", "t1"):
+                if dr.get(k) is not None:
+                    dr[k] = conv(dr[k])
+            if dr.get("leg"):
+                ts_, ps, te, pe = dr["leg"]
+                dr["leg"] = [conv(ts_) if ts_ else None, ps, conv(te) if te else None, pe]
+            if dr.get("ts"):
+                dr["ts"] = [conv(u) for u in dr["ts"]]
+            if dr.get("pts"):
+                dr["pts"] = [[conv(u), v] for u, v in dr["pts"]]
+            lab = it["label"]
+            items.append(dict(family=it["family"], fam_name=name, color=col, label=lab,
+                              lo=float(it["lo"]), hi=float(it["hi"]), draw=dr))
+        lo, hi = float(c["lo"]), float(c["hi"])
+        score = int(c.get("score") or len({i["family"] for i in items}))
+        out.append(dict(id=c["id"], lo=lo, hi=hi, score=score, items=items,
+                        title=core_title(lo, hi, score), note=c.get("note", "")))
+    return out
+
+
+def cores_html(cores: list[dict]) -> str:
+    """Chapitre des cœurs (`[[cores]]`, 18/12) : par cœur, sa plage, sa lecture, puis chaque
+    confluence en lien qui la trace sur le graphe (order block / FVG : la bougie ; Fibonacci : la
+    jambe et ses retracements ; EMA / VWAP : la courbe ; niveau, liquidité, POC : la ligne)."""
+    if not cores:
+        return ""
+    fams = sorted({i["family"] for c in cores for i in c["items"]}, key=list(FAMILY_STYLE).index)
+    legend = "".join(f'<li><b style="color:{FAMILY_STYLE[f][0]}">{FAMILY_STYLE[f][1]}</b> : '
+                     f'{html.escape(FAMILY_STYLE[f][2])}</li>' for f in fams if f in FAMILY_STYLE)
+    o = [f'<details class="fold plain"><summary>Les familles de confluence</summary><div class="foldbody">'
+         f'<ul>{legend}</ul></div></details>']
+    for c in cores:
+        rows = []
+        for k, it in enumerate(c["items"]):
+            price = _sp(it["lo"]) if abs(it["hi"] - it["lo"]) < 1 else f'{_sp(it["lo"])}–{_sp(it["hi"])}'
+            rows.append(f'<li><button class="ref tx conf" data-conf="{c["id"]}:{k}" '
+                        f'style="text-decoration-color:{it["color"]}"><b style="color:{it["color"]}">'
+                        + (f'{html.escape(it["label"])}</b>' if "order block" in it["label"]
+                           else f'{html.escape(it["fam_name"])}</b> · {html.escape(it["label"])}')
+                        + f'</button> · {price}</li>')
+        note = f'<p>{html.escape(c["note"])}</p>' if c.get("note") else ""
+        o.append(f'<div class="cell core"><div class="ch"><span class="anc" id="anc-{html.escape(c["id"])}"></span>'
+                 f'{html.escape(c["title"])} · {_sp(c["lo"])}–{_sp(c["hi"])}</div>{note}'
+                 f'<ul class="conflist">{"".join(rows)}</ul></div>')
+    return '<div class="cores">' + "".join(o) + "</div>"
 
 
 def macro_svg(macro: dict | None) -> str:
@@ -1450,7 +1558,7 @@ def forecast_svg(fc: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> 
     sc = fc["scenarios"]
     extra = [float(p[1]) for s in sc for p in s.get("points", [])]
     o, X, Y, nb, fut, last, R = _mini_chart(df, fc, levels, extra, 36, 60, 470,
-                                            "forecast", "Prospective Wyckoff")
+                                            "forecast", "Scénarios Wyckoff")
     for m in fc.get("marks", []):
         x = X(nb - 1 + float(m["at"]))
         o.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="24" y2="436" class="fmark"/>'
@@ -1730,6 +1838,8 @@ details.fold[open]>.foldbody{border-left:2px solid var(--border);padding-left:10
 details.fold .foldbody{padding:0 0 6px}
 details.fold.plain{border:none;background:transparent;padding:0;margin:2px 0 4px}
 .vspace{height:14px}
+.cores .core{margin:8px 0 12px}.conflist{margin:4px 0 0}.conflist li{margin:2px 0}
+button.conf.on{background:var(--panel)}
 /* fiches d'entrée standardisées (15/12) */
 .efiche{margin:6px 0}
 .ecmp{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:12px}
@@ -1808,6 +1918,8 @@ td.why details.evd>summary{color:var(--muted)}
         <button id="fcbtn" hidden title="Afficher les scénarios de la prospective Wyckoff sur le graphe" aria-pressed="false">Scénarios</button>
         <button id="enbtn" hidden title="Afficher les entrées possibles sur le graphe" aria-pressed="false">Entrées</button>
         <button id="zonesbtn" title="Afficher / masquer les rectangles des mouvements M1, M2…" aria-pressed="false">Zones M</button>
+        <button id="confhide" hidden title="Effacer le tracé de la confluence">Masquer le tracé</button>
+        <button id="lvbtn" hidden title="Afficher aussi les niveaux caducs ou internes" aria-pressed="false">Tous les niveaux</button>
         <button id="fit" title="Revenir à la vue initiale">Vue initiale</button>
         <button id="all" title="Tout l'historique chargé">Tout</button>
         <button id="theme" title="Thème clair / sombre">◐</button>
@@ -1850,7 +1962,7 @@ if (D.subtitle) $('#sub').textContent = D.subtitle; else $('#sub').hidden = true
 const el = $('#chart');
 const chart = LW.createChart(el, {
   autoSize: true,
-  layout: {attributionLogo: false, panes: {separatorColor: css('--border')}},
+  layout: {attributionLogo: false, fontSize: 10, panes: {separatorColor: css('--border')}},
   rightPriceScale: {borderVisible: false},
   timeScale: {timeVisible: true, secondsVisible: false, borderVisible: false, rightOffset: 6},
   crosshair: {mode: LW.CrosshairMode.Normal},
@@ -1886,8 +1998,23 @@ function levelData(lv, a, b) {
   const t0 = Math.max(lv.t0 ?? a, a);
   return t0 <= b ? (t0 === b ? [{time: b, value: lv.price}] : [{time: t0, value: lv.price}, {time: b, value: lv.price}]) : [];
 }
+// Rang du niveau (18/12) : majeur = plein épais, secondaire = pointillé fin et plus pâle, masqué = caché
+// tant que « Tous les niveaux » n'est pas activé.
+let showAllLv = false;
+// étiquettes d'événement selon le cadre du scénario choisi (19/12) : `alt` = {"D": "SOW", "A": "SC"}
+let labelFam = D.label_family || null;
+const evLabel = e => (labelFam && e.alt && e.alt[labelFam]) || e.id;
+let confSel = null, confSeries = null, confCore = null;   // confluence tracée (19/12)
+function lvStyle(lv, on) {
+  if (confSel) return {visible: false};   // tracé d'une confluence : rien d'autre (19/12)
+  if (on) return {lineWidth: 3, lineStyle: LW.LineStyle.Solid, visible: true, color: lv.color};
+  // 19/12 : majeurs en pointillé discret, secondaires en pointillé espacé et plus pâle encore
+  const major = lv.rank === 'major';
+  return {lineWidth: 1, lineStyle: major ? LW.LineStyle.Dotted : LW.LineStyle.SparseDotted,
+    color: lv.color + (major ? 'b3' : '59'), visible: lv.rank !== 'hidden' || showAllLv};
+}
 for (const lv of D.levels) {
-  const ls = chart.addSeries(LW.LineSeries, {color: lv.color, lineWidth: 1, lineStyle: LW.LineStyle.Dashed,
+  const ls = chart.addSeries(LW.LineSeries, {...lvStyle(lv, false),
     priceLineVisible: false, lastValueVisible: true, title: lv.tag, crosshairMarkerVisible: false,
     pointMarkersVisible: false, autoscaleInfoProvider: () => null, priceFormat}, 0);
   ls.setData(levelData(lv, D.candles[0].time, D.candles[D.candles.length - 1].time));
@@ -1897,10 +2024,11 @@ for (const lv of D.levels) {
 let focusId = null;
 const markersApi = LW.createSeriesMarkers(candles, []);
 function drawMarkers() {
+  if (confSel) { markersApi.setMarkers([]); return; }
   markersApi.setMarkers(D.events.map(e => ({
     time: e.time, position: e.where === 'high' ? 'aboveBar' : 'belowBar', color: e.color,
-    shape: 'circle', text: e.id,
-    size: focusId === e.id ? 2 : 1,
+    shape: 'circle', text: '',                        // nom écrit en petit par l'overlay (19/12)
+    size: focusId === e.id ? 1 : 0.5,                // ronds plus petits (19/12)
   })));
 }
 
@@ -1932,6 +2060,7 @@ function drawOverlay() {
   const bw = Math.max(ts.options().barSpacing, 2);
   // zones (mouvements cités dans l'analyse)
   for (const z of D.zones) {
+    if (confSel) break;                                     // tracé d'une confluence : rien d'autre
     if (!showZones && focusId !== z.id) continue;          // masquées : seule la zone cliquée reste
     const x0 = ts.timeToCoordinate(z.t0), x1 = ts.timeToCoordinate(z.t1);
     if (x0 == null || x1 == null) continue;
@@ -1943,12 +2072,16 @@ function drawOverlay() {
     ctx.fillRect(X, Y, W, H); ctx.strokeRect(X, Y, W, H);
     ctx.fillStyle = z.color; ctx.font = '600 11px sans-serif'; ctx.fillText(z.id, X + 3, Y - 4);
   }
-  // trait vertical uniquement pour l'événement cliqué / survolé (graphe allégé au repos)
-  const fe = D.events.find(e => e.id === focusId);
-  if (fe) { const x = ts.timeToCoordinate(fe.time);
-    if (x != null) { ctx.strokeStyle = fe.color; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, bottom); ctx.stroke(); } }
+  // événement cliqué / survolé : plus de trait vertical (18/12), seul son rond grossit (drawMarkers)
+  // noms des événements en petit (9 px, 19/12), au-dessus / au-dessous du rond
+  if (!confSel) { ctx.font = '9px sans-serif'; ctx.textAlign = 'center';
+    for (const e of D.events) { const x = ts.timeToCoordinate(e.time), c = D.candles[idxOf(e.time)];
+      if (x == null || !c) continue; const hi = e.where === 'high';
+      const y = candles.priceToCoordinate(hi ? c.high : c.low); if (y == null) continue;
+      ctx.fillStyle = e.color; ctx.fillText(evLabel(e), x, hi ? y - 13 : y + 19); }
+    ctx.textAlign = 'left'; }
   // trajets en grand : repères de timing (prospective) ou boîtes risque / gain (entrées)
-  if (mode && D.proj && D.proj[mode]) {
+  if (mode && D.proj && D.proj[mode] && !confSel) {
     const P = D.proj[mode], tx = css('--text'), mu = css('--muted');
     ctx.font = '11px sans-serif';
     for (const m of (P.marks || [])) { const x = ts.timeToCoordinate(m.time); if (x == null) continue;
@@ -1976,9 +2109,7 @@ function drawOverlay() {
       // légendes ancrées à la boîte, juste à droite de son bord droit, à la hauteur du niveau
       const lab = (v, dy, t, col) => { const y = Y(v); if (y == null) return; ctx.fillStyle = col;
         ctx.textAlign = 'left'; ctx.fillText(t, x1 + 6, y + dy); };
-      // légendes à droite : nom de l'entrée + note et R, règle du stop, niveau visé
-      if (b.name) lab(b.entry, sh ? 13 : -18, b.name, tx);
-      lab(b.entry, sh ? (b.name ? 26 : 13) : -5, b.verd, css(b.red ? '--down' : '--up'));
+      // légendes à droite : règle du stop, niveau visé (nom et verdict de l'entrée : dans le texte, 18/12)
       if (b.rule) lab(b.stop, 4, b.rule, css('--down'));
       if (b.tgt) lab(b.target, 4, b.tgt, css('--up'));
       if (on) {                       // issue de l'entrée sur ce trajet, au-dessus de la boîte
@@ -1987,6 +2118,13 @@ function drawOverlay() {
           const w = ctx.measureText(on.msg).width, xm = Math.max(4, Math.min(x0, plotW - w - 8));
           ctx.textAlign = 'left'; ctx.fillText(on.msg, xm, yt - 6); } }
     }
+  }
+  if (confSel) {                                            // bande du cœur, puis la confluence
+    const c = confCore, ya = c && candles.priceToCoordinate(c.hi), yb = c && candles.priceToCoordinate(c.lo);
+    if (ya != null && yb != null) { ctx.fillStyle = css('--text') + '14'; ctx.fillRect(0, ya, plotW, Math.max(yb - ya, 2));
+      ctx.strokeStyle = css('--muted'); ctx.lineWidth = 1; ctx.setLineDash([4, 3]); ctx.strokeRect(0, ya, plotW, Math.max(yb - ya, 2)); ctx.setLineDash([]);
+      ctx.fillStyle = css('--muted'); ctx.font = '600 11px sans-serif'; ctx.textAlign = 'right'; ctx.fillText(c.title, plotW - 6, ya - 4); ctx.textAlign = 'left'; }
+    drawConf(confSel, plotW, bw);
   }
   // niveau focalisé : bandeau
   const lv = D.levels.find(l => l.id === focusId);
@@ -2009,8 +2147,7 @@ function showPrice(p) {
 function setFocus(id, move) {
   focusId = id;
   document.querySelectorAll('[data-ref]').forEach(n => n.classList.toggle('on', n.dataset.ref === id));
-  for (const [k, pl] of Object.entries(plines)) pl.applyOptions({lineWidth: k === id ? 3 : 1,
-    lineStyle: k === id ? LW.LineStyle.Solid : LW.LineStyle.Dashed});
+  for (const [k, pl] of Object.entries(plines)) pl.applyOptions(lvStyle(D.levels.find(l => l.id === k), k === id));
   drawMarkers();
   if (move) {
     const e = D.events.find(x => x.id === id), z = D.zones.find(x => x.id === id), lv = D.levels.find(x => x.id === id);
@@ -2039,6 +2176,7 @@ function syncProjBtns() {
     b.classList.toggle('on', mode === m); }
 }
 function setMode(m) {
+  labelFam = D.label_family || null;               // hors choix de scénario : grammaire du scénario principal
   mode = mode === m ? null : m; clearProj(); pathSeries = {}; entryScen = null; escSeries = null;
   if (mode && D.proj && D.proj[mode]) {
     const P = D.proj[mode];
@@ -2047,7 +2185,7 @@ function setMode(m) {
     futAxis.setData(D.proj.future.map(t => ({time: t})));
     const tEnd = D.proj.future[D.proj.future.length - 1], tNow = D.candles[N - 1].time;
     for (const id of (P.levels || [])) { const lv = D.levels.find(l => l.id === id); if (!lv) continue;
-      const ext = chart.addSeries(LW.LineSeries, {color: lv.color, lineWidth: 1, lineStyle: LW.LineStyle.Dashed,
+      const ext = chart.addSeries(LW.LineSeries, {...lvStyle(lv, false), visible: true,
         priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, pointMarkersVisible: false,
         autoscaleInfoProvider: () => null}, 0);
       ext.setData([{time: tNow, value: lv.price}, {time: tEnd, value: lv.price}]); projSeries.push(ext); }
@@ -2130,6 +2268,8 @@ function goSection(fig) {          // titre de la section qui contient la figure
 }
 function fcShow(ids, sel) {        // scénarios : n'affiche que `ids` ; `sel` = bouton sélectionné
   solo = sel; hiddenIds.clear();
+  const fam = String(sel || ids[0] || '').replace(/^fam:/, '')[0];          // famille du choix → grammaire des étiquettes
+  labelFam = D.events.some(e => e.alt && e.alt[fam]) ? fam : (D.label_family || null);
   (D.proj.forecast.paths || []).forEach(p => { if (!ids.includes(p.id)) hiddenIds.add(p.id); });
   applyHidden();
 }
@@ -2236,6 +2376,9 @@ $('#zonesbtn').onclick = () => { showZones = !showZones; syncZonesBtn();
   try { localStorage.setItem('wy-zones', showZones ? '1' : '0'); } catch (e) {}
   requestAnimationFrame(drawOverlay); };
 if (!D.zones.length) $('#zonesbtn').hidden = true;
+if (D.levels.some(l => l.rank === 'hidden')) { const b = $('#lvbtn'); b.hidden = false;
+  b.onclick = () => { showAllLv = !showAllLv; b.setAttribute('aria-pressed', String(showAllLv));
+    for (const [k, pl] of Object.entries(plines)) pl.applyOptions(lvStyle(D.levels.find(l => l.id === k), k === focusId)); }; }
 syncZonesBtn();
 $('#theme').onclick = () => {
   const r = document.documentElement;
@@ -2303,6 +2446,11 @@ el.addEventListener('mousemove', ev => {
 });
 chart.subscribeClick(p => {
   if (!p || p.time == null) return;
+  if (mode && D.proj && D.proj[mode] && p.point && p.paneIndex === 0 && p.time > D.candles[N - 1].time) {
+    const pr = candles.coordinateToPrice(p.point.y);
+    const bd = (D.proj[mode].bands || []).find(b => b.core && pr != null && pr >= b.lo - 40 && pr <= b.hi + 40);
+    if (bd) { goAnchor(bd.core); return; }
+  }
   if (p.point && levelAtLegend(p.point.x, p.point.y)) return;   // clic sur une légende de niveau : traité à part
   const i = idxOf(p.time);
   let best = null;
@@ -2323,6 +2471,87 @@ chart.subscribeClick(p => {
   }
 });
 
+// ---------------- Confluences d'un cœur (18/12) : tracé d'une confluence à la fois ----------------
+// confSel / confSeries / confCore : déclarés avec les niveaux (utilisés par lvStyle et drawMarkers)
+const fmtP = v => Math.round(v).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ');
+function drawConf(it, plotW, bw) {
+  const d = it.draw, ts = chart.timeScale(), Y = v => candles.priceToCoordinate(v), X = t => ts.timeToCoordinate(t);
+  const col = it.color, txt = it.label.includes('order block') ? it.label : it.fam_name + ' · ' + it.label;
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1.5; ctx.font = '11px sans-serif'; ctx.textAlign = 'left';
+  const hline = (v, x0, lab, w) => { const y = Y(v); if (y == null) return; ctx.lineWidth = w || 1.5; ctx.beginPath();
+    ctx.moveTo(x0, y); ctx.lineTo(plotW, y); ctx.stroke(); if (lab) { ctx.fillStyle = col; ctx.fillText(lab, Math.max(x0, 4) + 4, y - 4); } };
+  const band = (lo, hi, x0, a) => { const y0 = Y(hi), y1 = Y(lo); if (y0 == null || y1 == null) return;
+    ctx.fillStyle = col + (a || '30'); ctx.fillRect(x0, y0, plotW - x0, Math.max(y1 - y0, 2)); ctx.fillStyle = col; };
+  if (d.kind === 'box') {                                   // order block / FVG : la bougie, puis la zone projetée
+    const x0 = X(d.t), x1 = d.t1 != null ? X(d.t1) : x0, lo = d.lo ?? it.lo, hi = d.hi ?? it.hi;
+    if (x0 != null) { const y0 = Y(hi), y1 = Y(lo);
+      if (y0 != null && y1 != null) { band(lo, hi, x0 - bw / 2, '26'); ctx.lineWidth = 2;
+        ctx.strokeRect(x0 - bw / 2 - 2, y0 - 2, (x1 ?? x0) - x0 + bw + 4, y1 - y0 + 4);
+        ctx.fillText(txt, x0 + bw, y0 - 6); }
+      if (d.line != null) hline(d.line, x0, 'milieu (CE) · ' + fmtP(d.line), 1); }
+  } else if (d.kind === 'fib' && d.leg) {                    // la jambe et ses retracements
+    const [ta, pa, tb, pb] = d.leg, xa = X(ta), xb = X(tb);
+    if (xa != null && xb != null) { const ya = Y(pa), yb = Y(pb);
+      if (ya != null && yb != null) { ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xb, yb); ctx.stroke(); ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(xa, ya, 4, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(xb, yb, 4, 0, 7); ctx.fill(); }
+      const bd = d.band || [0.618, 0.786];
+      if (d.ratio == null) band(pb + (pa - pb) * bd[0], pb + (pa - pb) * bd[1], xb, '22');
+      for (const r of [0, ...(d.ratios || [0.5, 0.618, 0.705, 0.786]), 1]) { const v = pb + (pa - pb) * r, on = d.ratio === r;
+        ctx.setLineDash(on || r === 0 || r === 1 ? [] : [3, 3]);
+        hline(v, xb, String(r).replace('.', ',') + ' · ' + fmtP(v), on ? 2.5 : 1); ctx.setLineDash([]); }
+      ctx.fillText(it.label, Math.min(xa, xb) + 4, Math.min(Y(pa) ?? 20, Y(pb) ?? 20) - 18); }
+  } else if (d.kind === 'liq') {                             // les sommets / creux égaux
+    const xs = (d.ts || []).map(X).filter(x => x != null); hline(it.lo, xs.length ? Math.min(...xs) : 0, txt);
+    for (const x of xs) { const y = Y(it.lo); if (y != null) { ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.stroke(); } }
+  } else if (d.kind === 'vp') {                              // POC (bande), VAH, VAL depuis le SC
+    const x0 = Math.max(X(d.t) ?? 0, 0); band(d.poc[0], d.poc[1], x0, '40');
+    const yp = Y(d.poc[1]); if (yp != null) ctx.fillText('POC · ' + fmtP(d.poc[0]) + '–' + fmtP(d.poc[1]), x0 + 4, yp - 4);
+    hline(d.vah, x0, 'VAH · ' + fmtP(d.vah), 1); hline(d.val, x0, 'VAL · ' + fmtP(d.val), 1);
+  } else if (d.kind === 'curve') {                           // la courbe est une série ; étiquette au bout
+    const p = d.pts[d.pts.length - 1], x = X(p[0]), y = Y(p[1]); if (x != null && y != null) ctx.fillText(txt + ' · ' + fmtP(p[1]), Math.min(x + 8, plotW - 200), y - 6);
+  } else {                                                   // niveau Wyckoff : la bande ou la ligne
+    if (it.hi - it.lo > 1) band(it.lo, it.hi, 0); hline(it.hi, 0, txt + ' · ' + (it.hi - it.lo > 1 ? fmtP(it.lo) + '–' + fmtP(it.hi) : fmtP(it.lo)));
+  }
+  ctx.textAlign = 'left';
+}
+function confRange(it) {          // instants et prix à montrer pour lire le tracé
+  const d = it.draw, t = [], p = [it.lo, it.hi];
+  if (d.t != null) t.push(d.t); if (d.t1 != null) t.push(d.t1);
+  if (d.leg) { if (d.leg[0] != null) t.push(d.leg[0]); if (d.leg[2] != null) t.push(d.leg[2]); p.push(d.leg[1], d.leg[3]); }
+  if (d.ts) t.push(...d.ts); if (d.kind === 'vp') p.push(d.vah, d.val);
+  if (d.pts) { t.push(d.pts[0][0]); p.push(...d.pts.map(q => q[1])); }
+  return {t, p};
+}
+function confIsolate() {          // niveaux, ronds, trajets : masqués pendant le tracé, rétablis après
+  for (const [k, pl] of Object.entries(plines)) pl.applyOptions(lvStyle(D.levels.find(l => l.id === k), k === focusId));
+  for (const x of projSeries) x.applyOptions({visible: !confSel && !(Object.entries(pathSeries).some(([id, s]) => s === x && hiddenIds.has(id)))});
+  drawMarkers();
+}
+function hideConf() { const had = !!confSel; confSel = null; confCore = null; if (confSeries) { chart.removeSeries(confSeries); confSeries = null; }
+  if (had) confIsolate();
+  $('#confhide').hidden = true; document.querySelectorAll('button.conf').forEach(n => n.classList.remove('on'));
+  candles.applyOptions({autoscaleInfoProvider: undefined}); requestAnimationFrame(drawOverlay); }
+function showConf(key) {
+  const [cid, k] = key.split(':'), c = (D.cores || []).find(x => x.id === cid), it = c && c.items[+k];
+  if (!it) return;
+  const same = confSel === it; hideConf(); if (same) return;
+  confSel = it; confCore = c; $('#confhide').hidden = false; confIsolate();
+  document.querySelectorAll(`button.conf[data-conf="${CSS.escape(key)}"]`).forEach(n => n.classList.add('on'));
+  if (it.draw.kind === 'curve') { confSeries = chart.addSeries(LW.LineSeries, {color: it.color, lineWidth: 2,
+      priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: () => null}, 0);
+    confSeries.setData(it.draw.pts.map(([time, value]) => ({time, value}))); }
+  const {t, p} = confRange(it), lo = Math.min(...p), hi = Math.max(...p);
+  candles.applyOptions({autoscaleInfoProvider: orig => { const r = orig(); if (!r) return r;
+    return {priceRange: {minValue: Math.min(r.priceRange.minValue, lo), maxValue: Math.max(r.priceRange.maxValue, hi)}, margins: r.margins}; }});
+  if (t.length) { const i0 = idxOf(Math.min(...t)); chart.timeScale().setVisibleLogicalRange({from: Math.min(i0 - 6, N - 40), to: N + 6}); }
+  requestAnimationFrame(drawOverlay);                      // le texte reste sur la confluence (19/12)
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button.conf[data-conf]'); if (b) { showConf(b.dataset.conf); return; }
+  const r = ev.target.closest('[data-coreref]'); if (r) goAnchor(r.dataset.coreref);
+});
+$('#confhide').onclick = hideConf;
+
 // ---------------- Tables ----------------
 $('#levels tbody').innerHTML = D.levels.map(l => `<tr class="row" data-ref="${esc(l.id)}">
   <td><button class="ref sq" data-ref="${esc(l.id)}">${esc(l.tag)}</button> ${esc(l.label)}</td>
@@ -2341,7 +2570,7 @@ function vcls(v) {                 // couleur du verdict : validé / ambigu / no
   return 'v-pend';
 }
 $('#events tbody').innerHTML = D.events.map(e => `<tr class="row" data-ref="${esc(e.id)}">
-  <td><button class="ref dot" data-ref="${esc(e.id)}">${esc(e.id)}</button></td>
+  <td><button class="ref dot" data-ref="${esc(e.id)}">${esc(e.id)}</button>${e.alt && Object.keys(e.alt).length ? `<div class="why">${Object.entries(e.alt).map(([f, n]) => esc(f + ' : ' + n)).join(' · ')}</div>` : ''}</td>
   <td class="num">${esc(e.price_txt)}</td>
   <td class="num">${e.vol_ratio != null ? '×' + e.vol_ratio.toFixed(2) : '—'}</td>
   <td class="num">${e.spread_atr != null ? e.spread_atr.toFixed(2) + ' ATR' : '—'}</td>

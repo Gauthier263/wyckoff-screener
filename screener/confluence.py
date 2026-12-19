@@ -1,0 +1,383 @@
+"""Zones de confluence pour placer une entrée et un stop (demande de Gauthier, 17/12/2026).
+
+Le schéma Wyckoff et les tierces fixent les **scénarios** ; une entrée exacte se place là où
+plusieurs raisons indépendantes tombent au même prix. Ce module rassemble ces raisons, chacune
+dans une **famille**, et compte les familles distinctes qui se recouvrent :
+
+==========  ==============================================================================
+famille     détecteur
+==========  ==============================================================================
+wyckoff     niveaux fournis par l'analyste (borne, zone cassée, LPSY, SC…)
+ob          order block : dernière bougie opposée avant un déplacement ≥ 2 ATR en 3 bougies,
+            non invalidé (aucune clôture au-delà de son extrémité opposée)
+fvg         fair value gap à 3 bougies non comblé ; son milieu (consequent encroachment)
+fib         retracements 0,5 / 0,618 / 0,705 / 0,786 d'une jambe ; OTE = 0,618–0,786
+ema         EMA 20 et 50 (4h, 8h, 1D) et EMA 50 1W
+liq         pools de liquidité : sommets / creux égaux (stops au-delà), extrêmes récents
+vp          volume profile de la plage : POC, VAH, VAL (zone de valeur à 70 %)
+vwap        VWAP ancré sur le climax
+==========  ==============================================================================
+
+**Rien de tout cela n'est mesuré** à ce jour (17/12) : les études publiques trouvées ne montrent
+pas d'avantage pour un order block ou un FVG pris seul face à un rectangle au hasard, et la thèse
+« la confluence fait le retournement » reste à tester (étude prévue, même protocole que
+`screener/htf/rules_study.py`). Le score est donc un **décompte transparent**, pas une
+probabilité : chaque zone liste ses raisons.
+
+Placement retenu par Gauthier (17/12) :
+- **déclencheur** : balayage de la liquidité de la zone, puis cassure de structure (MSS) en
+  15m / 1h, entrée sur le retour dans le FVG ou l'order block de cette TF basse
+  (:func:`mss_after_sweep`) ;
+- **stop** : au-delà de l'extrême le plus lointain de la confluence (order block, Fibonacci
+  0,786, pool de liquidité) + 0,5 ATR de l'unité de structure (:func:`stop_beyond`).
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+import pandas as pd
+
+from screener.features import atr as _atr
+
+FIB_DEEP = (0.75, 0.786)    # retracement profond : défaut (Gauthier, 19/12)
+FIB_SHALLOW = (0.5, 0.618)  # retracement faible : seulement sur hypothèse de signal fort (ex. LPS après SOS)
+FIB_STUDY = (0.5, 0.618, 0.705, 0.786)   # réglage de l'étude du 17/12 (research/confluence.md)
+EMA_PERIODS = {"4h": 50, "1d": 50, "1w": 50}   # EMA retenues dans les cœurs (Gauthier, 19/12)
+OB_TFS = ("4h",)            # bearish / bullish order blocks retenus dans les cœurs : 4h seulement (19/12)
+OB_DISPLACEMENT_ATR = 2.0   # déplacement minimal après la bougie d'order block…
+OB_WITHIN = 3               # … en 3 bougies au plus
+EQUAL_TOL_ATR = 0.15        # sommets / creux « égaux » à 0,15 ATR près
+POINT_TOL_ATR = 0.1         # épaisseur d'un niveau-ligne (Fibonacci, EMA, POC), ATR de structure
+GRID_STEP_ATR = 0.02        # pas de la grille de score
+STOP_MARGIN_ATR = 0.5       # marge du stop au-delà de l'extrême de la confluence
+VALUE_AREA = 0.70           # zone de valeur du volume profile
+
+
+@dataclass
+class Level:
+    family: str
+    lo: float
+    hi: float
+    label: str
+    meta: dict = field(default_factory=dict)    # de quoi retracer le niveau (bougie, jambe…)
+
+    @property
+    def mid(self) -> float:
+        return (self.lo + self.hi) / 2
+
+
+@dataclass
+class Zone:
+    lo: float
+    hi: float
+    levels: list[Level] = field(default_factory=list)
+
+    @property
+    def families(self) -> list[str]:
+        return sorted({lv.family for lv in self.levels})
+
+    @property
+    def score(self) -> int:
+        return len(self.families)
+
+    @property
+    def mid(self) -> float:
+        return (self.lo + self.hi) / 2
+
+    def reasons(self) -> list[str]:
+        return [f"{lv.family} : {lv.label}" for lv in sorted(self.levels, key=lambda l: l.mid)]
+
+
+def _band(a: float, b: float) -> tuple[float, float]:
+    return (min(a, b), max(a, b))
+
+
+# --------------------------------------------------------------------------- #
+# Détecteurs (purs, index quelconque)
+# --------------------------------------------------------------------------- #
+def fair_value_gaps(df: pd.DataFrame, lookback: int | None = None, tf: str = "") -> list[Level]:
+    """FVG à 3 bougies non comblés à la dernière barre. Haussier : low(3) > high(1) ; baissier :
+    high(3) < low(1). Comblé = une barre ultérieure traverse tout le gap. Renvoie le gap entier
+    et, en plus, son milieu (consequent encroachment) comme niveau fin."""
+    d = df if lookback is None else df.iloc[-lookback:]
+    out: list[Level] = []
+    for i in range(2, len(d)):
+        h1, l1 = d["high"].iloc[i - 2], d["low"].iloc[i - 2]
+        h3, l3 = d["high"].iloc[i], d["low"].iloc[i]
+        after = d.iloc[i + 1:]
+        if l3 > h1:
+            lo, hi, kind = h1, l3, "haussier"
+            filled = len(after) and after["low"].min() <= lo
+        elif h3 < l1:
+            lo, hi, kind = h3, l1, "baissier"
+            filled = len(after) and after["high"].max() >= hi
+        else:
+            continue
+        if filled:
+            continue
+        when = d.index[i - 1]
+        tag = f"FVG {kind} {tf} {when:%d/%m %Hh}".replace("  ", " ")
+        meta = {"t": d.index[i - 1], "t0": d.index[i - 2], "t1": d.index[i], "tf": tf}
+        out.append(Level("fvg", float(lo), float(hi), tag, meta))
+        ce = (lo + hi) / 2
+        out.append(Level("fvg", ce, ce, f"{tag}, milieu (CE)", dict(meta, band=(float(lo), float(hi)))))
+    return out
+
+
+def order_blocks(df: pd.DataFrame, lookback: int | None = None, tf: str = "",
+                 disp_atr: float = OB_DISPLACEMENT_ATR, within: int = OB_WITHIN) -> list[Level]:
+    """Order blocks non invalidés. Baissier : bougie haussière suivie, en ``within`` bougies,
+    d'une clôture d'au moins ``disp_atr`` ATR sous son low. Invalidé dès qu'une clôture
+    ultérieure dépasse son high. Miroir pour le haussier. Zone = la bougie entière."""
+    a = _atr(df)
+    d = df if lookback is None else df.iloc[-lookback:]
+    a = a.reindex(d.index)
+    out: list[Level] = []
+    for i in range(len(d) - 1):
+        c = d.iloc[i]
+        nxt = d.iloc[i + 1:i + 1 + within]
+        atr_i = a.iloc[i]
+        if not atr_i == atr_i or atr_i <= 0 or nxt.empty:
+            continue
+        after = d.iloc[i + 1:]
+        if c["close"] > c["open"] and c["low"] - nxt["close"].min() >= disp_atr * atr_i:
+            if not (after["close"] > c["high"]).any():
+                out.append(Level("ob", float(c["low"]), float(c["high"]),
+                                 f"bearish order block {tf} {d.index[i]:%d/%m %Hh}",
+                                 {"t": d.index[i], "tf": tf}))
+        elif c["close"] < c["open"] and nxt["close"].max() - c["high"] >= disp_atr * atr_i:
+            if not (after["close"] < c["low"]).any():
+                out.append(Level("ob", float(c["low"]), float(c["high"]),
+                                 f"bullish order block {tf} {d.index[i]:%d/%m %Hh}",
+                                 {"t": d.index[i], "tf": tf}))
+    return out
+
+
+def fib_levels(start: float, end: float, name: str, ratios=None, mode: str = "deep",
+               t_start=None, t_end=None, band=None) -> list[Level]:
+    """Retracements d'une jambe ``start`` → ``end`` (ex. AR 48 767 → creux 42 507 : niveaux de
+    retour vers le haut) et la bande entre le plus petit et le plus grand ratio.
+
+    ``mode`` (Gauthier, 19/12) : « deep » (défaut) = retracement profond 0,75 et 0,786, là où un
+    retour profond se place (LPSY, test, back-up d'une structure qui hésite) ; « shallow » = 0,5 et
+    0,618, seulement sur l'hypothèse d'un signal fort (LPS après un SOS, LPSY après un SOW franc),
+    où le retour reste faible. ``ratios`` force une liste (étude du 17/12 : ``FIB_STUDY``, avec la
+    bande OTE 0,618–0,786 via ``band``)."""
+    ratios = tuple(ratios or (FIB_SHALLOW if mode == "shallow" else FIB_DEEP))
+    b0, b1 = band or (min(ratios), max(ratios))
+    kind = "faible" if mode == "shallow" else "profond"
+    fmt = lambda r: f"{r:g}".replace(".", ",")
+    leg = {"leg": (t_start, float(start), t_end, float(end)), "ratios": ratios, "band": (b0, b1)}
+    out = [Level("fib", end + (start - end) * r, end + (start - end) * r,
+                 f"Fibonacci {fmt(r)} de {name}", dict(leg, ratio=r)) for r in ratios]
+    lo, hi = _band(end + (start - end) * b0, end + (start - end) * b1)
+    out.append(Level("fib", lo, hi, f"retracement {kind} {fmt(b0)}–{fmt(b1)} de {name}",
+                     dict(leg, ratio=None)))
+    return out
+
+
+def ema_levels(frames: dict[str, pd.DataFrame], periods=None) -> list[Level]:
+    """EMA des unités données. Par défaut (Gauthier, 19/12) : la seule EMA 50, en 4h, 1D et 1W
+    (`EMA_PERIODS`) ; les autres unités de ``frames`` sont ignorées. ``periods`` force une liste
+    pour toutes les unités (étude du 17/12 : 20 et 50)."""
+    out = []
+    for tf, df in frames.items():
+        if periods is None and tf not in EMA_PERIODS:
+            continue
+        ps = periods if periods is not None else (EMA_PERIODS[tf],)
+        for p in ps:
+            if len(df) < p:
+                continue
+            e = df["close"].ewm(span=p, adjust=False).mean()
+            v = float(e.iloc[-1])
+            out.append(Level("ema", v, v, f"EMA {p} {tf}", {"curve": e, "tf": tf, "period": p}))
+    return out
+
+
+def _pivots(s: pd.Series, k: int, high: bool) -> pd.Series:
+    w = s.rolling(2 * k + 1, center=True)
+    ext = w.max() if high else w.min()
+    return s[(s == ext)]
+
+
+def liquidity_pools(df: pd.DataFrame, lookback: int = 168, swing: int = 3,
+                    tol_atr: float = EQUAL_TOL_ATR, tf: str = "") -> list[Level]:
+    """Sommets / creux égaux non balayés (au moins deux pivots à ``tol_atr`` ATR près, aucune
+    clôture au-delà depuis) : les stops reposent juste au-delà. La bande va du plus bas au plus
+    haut des pivots du groupe."""
+    d = df.iloc[-lookback:]
+    a = float(_atr(df).iloc[-1])
+    tol = tol_atr * a
+    out: list[Level] = []
+    for high in (True, False):
+        piv = _pivots(d["high" if high else "low"], swing, high)
+        vals = sorted(piv.items(), key=lambda kv: kv[1])
+        groups: list[list] = []
+        for ts, v in vals:
+            if groups and v - groups[-1][-1][1] <= tol:
+                groups[-1].append((ts, v))
+            else:
+                groups.append([(ts, v)])
+        for g in groups:
+            if len(g) < 2:
+                continue
+            lo, hi = min(v for _, v in g), max(v for _, v in g)
+            last_ts = max(ts for ts, _ in g)
+            after = d[d.index > last_ts]
+            swept = (after["close"] > hi).any() if high else (after["close"] < lo).any()
+            if swept:
+                continue
+            side = "sommets égaux" if high else "creux égaux"
+            prices = " / ".join(f"{v:,.0f}".replace(",", " ") for _, v in sorted(g))
+            out.append(Level("liq", lo, hi, f"{side} {tf} ({prices}) : stops au-delà",
+                             {"ts": [ts for ts, _ in sorted(g)], "tf": tf}))
+    return out
+
+
+def volume_profile(df: pd.DataFrame, bins: int = 60,
+                   value_area: float = VALUE_AREA, name: str = "") -> list[Level]:
+    """POC, VAH et VAL sur ``df`` (volume de chaque bougie réparti uniformément entre son low et
+    son high). Zone de valeur = les tranches les plus chargées autour du POC jusqu'à 70 %."""
+    lo, hi = float(df["low"].min()), float(df["high"].max())
+    if hi <= lo:
+        return []
+    edges = np.linspace(lo, hi, bins + 1)
+    vol = np.zeros(bins)
+    for l, h, v in zip(df["low"].to_numpy(), df["high"].to_numpy(), df["volume"].to_numpy()):
+        i0 = max(int(np.searchsorted(edges, l, "right")) - 1, 0)
+        i1 = min(int(np.searchsorted(edges, h, "left")), bins)
+        n = max(i1 - i0, 1)
+        vol[i0:i0 + n] += v / n
+    poc = int(vol.argmax())
+    sel, tot = {poc}, vol[poc]
+    a, b = poc - 1, poc + 1
+    while tot < value_area * vol.sum() and (a >= 0 or b < bins):
+        va = vol[a] if a >= 0 else -1
+        vb = vol[b] if b < bins else -1
+        if va >= vb:
+            sel.add(a); tot += va; a -= 1
+        else:
+            sel.add(b); tot += vb; b += 1
+    mid = (edges[:-1] + edges[1:]) / 2
+    vah, val = edges[max(sel) + 1], edges[min(sel)]
+    sfx = f" {name}" if name else ""
+    meta = {"from": df.index[0], "to": df.index[-1], "poc": (float(edges[poc]), float(edges[poc + 1])),
+            "vah": float(vah), "val": float(val)}
+    return [Level("vp", edges[poc], edges[poc + 1], f"POC{sfx}", meta),
+            Level("vp", vah, vah, f"VAH{sfx}", meta), Level("vp", val, val, f"VAL{sfx}", meta)]
+
+
+def anchored_vwap(df: pd.DataFrame, anchor, name: str = "") -> list[Level]:
+    """VWAP ancré sur ``anchor`` (horodatage de l'index), prix typique (H+L+C)/3."""
+    t = pd.Timestamp(anchor)
+    if df.index.tz is not None and t.tzinfo is None:
+        t = t.tz_localize(df.index.tz)
+    d = df[df.index >= t]
+    if d.empty:
+        return []
+    tp = (d["high"] + d["low"] + d["close"]) / 3
+    curve = (tp * d["volume"]).cumsum() / d["volume"].cumsum()
+    v = float(curve.iloc[-1])
+    return [Level("vwap", v, v, f"VWAP ancré {name}".strip(), {"curve": curve, "anchor": d.index[0]})]
+
+
+# --------------------------------------------------------------------------- #
+# Regroupement
+# --------------------------------------------------------------------------- #
+def score_profile(levels: list[Level], atr: float, lo: float, hi: float,
+                  tol: float = POINT_TOL_ATR, step: float = GRID_STEP_ATR):
+    """Score par prix : nombre de familles distinctes dont la bande (élargie de ``tol`` ATR,
+    pour qu'une ligne — Fibonacci, EMA, POC — ait une épaisseur) couvre ce prix."""
+    grid = np.arange(lo, hi + step * atr, step * atr)
+    t = tol * atr
+    fams = sorted({l.family for l in levels})
+    cover = {f: np.zeros(len(grid), bool) for f in fams}
+    for l in levels:
+        cover[l.family] |= (grid >= l.lo - t) & (grid <= l.hi + t)
+    score = np.sum([cover[f] for f in fams], axis=0) if fams else np.zeros(len(grid), int)
+    return grid, score
+
+
+def zones(levels: list[Level], atr: float, lo: float, hi: float, min_score: int = 3,
+          tol: float = POINT_TOL_ATR, step: float = GRID_STEP_ATR) -> list[Zone]:
+    """Cœurs de confluence : plages de prix contiguës où le score atteint un maximum local
+    d'au moins ``min_score`` familles. La zone garde les niveaux qui la recoupent. Un cœur est
+    étroit par construction (là où les raisons se superposent vraiment) ; un order block ou une
+    OTE larges ne l'étirent pas."""
+    lv = [l for l in levels if l.hi >= lo and l.lo <= hi]
+    grid, sc = score_profile(lv, atr, lo, hi, tol, step)
+    t = tol * atr
+    out: list[Zone] = []
+    i, n = 0, len(grid)
+    while i < n:
+        j = i
+        while j + 1 < n and sc[j + 1] == sc[i]:
+            j += 1
+        left = sc[i - 1] if i > 0 else -1
+        right = sc[j + 1] if j + 1 < n else -1
+        if sc[i] >= min_score and sc[i] > left and sc[i] > right:
+            zlo, zhi = float(grid[i]), float(grid[j])
+            mem = [l for l in lv if l.hi + t >= zlo and l.lo - t <= zhi]
+            out.append(Zone(zlo, zhi, mem))
+        i = j + 1
+    return out
+
+
+def stop_beyond(zone: Zone, side: str, atr: float, margin: float = STOP_MARGIN_ATR,
+                pools: list[Level] | None = None, max_width: float = 1.0) -> float:
+    """Stop au-delà de l'extrême le plus lointain de la zone (order block, OTE, pool de
+    liquidité recoupé) et de tout pool de liquidité situé à moins d'une marge au-delà, plus
+    ``margin`` ATR de structure. ``side`` = short (stop au-dessus) / long. Une bande plus large
+    que ``max_width`` ATR (OTE d'une grande jambe, order block géant) ne fixe pas l'extrême : ce
+    n'est plus un prix précis (repli sur toutes les bandes si aucune n'est assez étroite)."""
+    lv = [l for l in zone.levels if l.hi - l.lo <= max_width * atr] or zone.levels
+    if side == "short":
+        ext = max(l.hi for l in lv)
+        for p in pools or []:
+            if ext < p.lo <= ext + margin * atr:
+                ext = max(ext, p.hi)
+        return ext + margin * atr
+    ext = min(l.lo for l in lv)
+    for p in pools or []:
+        if ext - margin * atr <= p.hi < ext:
+            ext = min(ext, p.lo)
+    return ext - margin * atr
+
+
+def mss_after_sweep(ltf: pd.DataFrame, level: float, side: str, swing: int = 2):
+    """Déclencheur en TF basse : balayage de ``level`` puis cassure de structure.
+
+    short : une barre dépasse ``level`` (balayage des stops au-dessus), puis une clôture passe
+    sous le dernier creux de pivot formé avant le sommet du balayage → MSS. long : miroir.
+    Renvoie {sweep_ts, extreme, mss_ts, mss_level} ou None si la séquence n'est pas complète."""
+    hi_col, lo_col = ("high", "low") if side == "short" else ("low", "high")
+    beyond = ltf[ltf[hi_col] > level] if side == "short" else ltf[ltf[hi_col] < level]
+    if beyond.empty:
+        return None
+    t0 = beyond.index[0]
+    post = ltf[ltf.index >= t0]
+    ext_ts = post[hi_col].idxmax() if side == "short" else post[hi_col].idxmin()
+    before = ltf[ltf.index < ext_ts]
+    piv = _pivots(before[lo_col], swing, high=(side == "long"))
+    if piv.empty:
+        return None
+    ref = float(piv.iloc[-1])
+    after = ltf[ltf.index > ext_ts]
+    hit = after[after["close"] < ref] if side == "short" else after[after["close"] > ref]
+    if hit.empty:
+        return None
+    return {"sweep_ts": t0, "extreme": float(ltf.loc[ext_ts, hi_col]),
+            "mss_ts": hit.index[0], "mss_level": ref}
+
+
+def table(zs: list[Zone], price: float) -> str:
+    """Rendu texte (une zone par bloc, raisons triées par prix)."""
+    def n(x):
+        return f"{x:,.0f}".replace(",", " ")
+    out = []
+    for z in sorted(zs, key=lambda z: -z.mid):
+        where = "au-dessus" if z.mid > price else "en dessous"
+        out.append(f"{n(z.lo)}–{n(z.hi)} ({where}) score {z.score} : {', '.join(z.families)}")
+        out += [f"   · {r}" for r in z.reasons()]
+    return "\n".join(out)

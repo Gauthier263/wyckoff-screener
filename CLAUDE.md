@@ -94,7 +94,7 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   **désactivées par défaut** (Gauthier : le graphe principal suffit ; clic sur `{M…}` → le graphe
   s'y recentre) ; réactivables avec `"thumbs": true` dans les notes. Pas de traits verticaux d'événement
   au repos (seul l'événement cliqué/survolé en reçoit un) ; bouton « Masquer / Afficher zones M »
-  pour les rectangles des mouvements (zone cliquée toujours visible ; choix mémorisé par navigateur). Marqueurs d'événement = nom seul
+  pour les rectangles des mouvements (zone cliquée toujours visible ; choix mémorisé par navigateur). **Niveaux hiérarchisés** (18/12, `rank` major / minor / hidden : **pointillé discret** pour les majeurs, pointillé espacé encore plus pâle pour les secondaires (19/12), masqué derrière « Tous les niveaux » ; étiquettes plus petites ; **majeurs = les niveaux qui servent au tracé des scénarios Wyckoff** : là où les trajets tournent, cassent ou visent ; caducs ou internes masqués) ; **cœurs de confluence** (18/12, `cores` dans les notes, calculés avec `screener/confluence.py` à la clôture de l'analyse, chaque confluence avec son tracé `draw`) : boîtes des vues Scénarios / Entrées titrées « Cœur 46,6k, score 4 » (`bands` avec `core`) ; clic sur une boîte → son passage du chapitre **`### 5. Cœurs de confluence`** (`[[cores]]`, entre Scénarios et Entrées : les scénarios d'abord, puis les entrées tirées des scénarios et des cœurs) ; dans ce chapitre, chaque confluence est un lien qui la **trace sur le graphe** (order block / FVG : la bougie encadrée ; Fibonacci : la jambe et ses retracements ; EMA / VWAP : la courbe ; niveau, liquidité, POC : la ligne), un tracé à la fois, « Masquer le tracé » l'efface ; **pendant le tracé, le graphe ne garde que les bougies, la bande du cœur et la confluence** (niveaux, ronds, zones, trajets et boîtes masqués, rétablis après) et **le texte reste sur la confluence** (19/12) ; référence `{C2}` dans le texte → le passage du chapitre ; **double lecture** (19/12) : chaque événement peut porter `alt` ({"D": "SOW", "A": "SC"}) et `alt_why` ; les étiquettes du graphe suivent la famille du scénario choisi (défaut `label_family` des notes = famille du scénario principal) ; tableau `[[double]]` en tête de la Synthèse (événement, nom dans chaque famille, pourquoi l'autre nom) ; **plus de trait vertical même à la sélection** (rond agrandi seul) ; **ronds d'événement petits** (taille 0,5, 1 à la sélection ; 19/12) et **noms d'événement en 9 px**, écrits par l'overlay ; order blocks nommés **« bearish order block » / « bullish order block »** (19/12, termes familiers de Gauthier) ; boîtes d'entrée sans nom ni verdict. Marqueurs d'événement = nom seul
   (pas de ×vol, lu dans le tableau). **Clic sur une bougie d'événement du graphe (± 1 bougie) →
   défile jusqu'à sa ligne du tableau** (verdict + sens + théorie), surlignée brièvement. Niveaux : **seul un clic sur la
   légende du niveau à droite** (étiquette près de l'axe des prix) le met en surbrillance et amène
@@ -120,6 +120,12 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   séance, stop ≥ 0,5 ATR au-delà de l'invalidation et pas collé à l'extrême 24 h, gain/risque ≥ 2,
   tentatives ≤ 2, protection du gain (point mort +1 R, partiel +2 R), plan miroir). Rouge = un
   point critique (cadre, niveau, stop, gain/risque, tentatives) en défaut. Seuils en tête du module.
+- `screener/confluence.py` — **zones de confluence** (17/12) pour placer entrée et stop : détecteurs
+  purs (`order_blocks`, `fair_value_gaps`, `fib_levels`, `ema_levels`, `liquidity_pools`,
+  `volume_profile`, `anchored_vwap`), `zones` (cœurs où ≥ 3 familles se superposent, score = nombre de
+  familles), `stop_beyond` (extrême le plus lointain + 0,5 ATR de structure), `mss_after_sweep`
+  (déclencheur 15m / 1h). Dans les cœurs (19/12) : bearish / bullish order blocks **4h seulement**
+  (`OB_TFS`), Fibonacci **sans 0,705**, EMA 50 seule. Mesuré le 17/12 : pas d'avantage du score seul (`research/confluence.md`).
 - `screener/journal.py` — **journal des trades (A7)** : CSV `journal/trades.csv` (heures de
   Paris), `add` / `close` / `attempts_today` (→ point « tentatives » du garde-fou) /
   `weekly_summary`. CLI `python -m screener.journal add|close|list|week`. **Versionné** dans le
@@ -187,6 +193,25 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   (OI↑ à la résistance dans un downtrend = demande qui se fait *piéger*, pas signal haussier) ;
   (5) **re-questionner le cadre** dès que le prix fait l'inattendu (un aller-retour = signal de
   réévaluation). Ne jamais *présumer* l'accumulation : il faut la *gagner*.
+- **Relecture à rebours à chaque mise à niveau — l'autre grammaire, à l'échelle locale** (Gauthier,
+  19/12). **Erreur à ne plus refaire** (BTC 4h, 15 → 19/12) : le cadre top-down « redistribution »
+  a fait étiqueter chaque baisse SOW et chaque rebond LPSY, et les étiquettes ont été recopiées
+  d'une mise à jour à l'autre. Lue en accumulation locale, la même suite était : SOW2 (15/12 5h,
+  43 675, ×3,40) = **SC** ; back-up à 46 185 porté par des shorts qui sortent (OI −4,53 %) = **AR** ;
+  creux du 16/12 (44 127) = ST ; SOW3 (16/12, 42 507) cassé sous le SC puis **racheté dès la bougie
+  suivante** (×1,82, CLV 0,93) = **spring** ; T10 (18/12, 43 818, creux plus haut) = **test du
+  spring** ; cassure de 46 880 le 19/12 = **jump across the creek**. Le détecteur
+  `detect_window_structure` disait « accumulation (SC, AR, SOS) » le 18/12 au soir, et je ne l'avais
+  pas lancé (`--no-detect`). Règles : (1) à chaque mise à niveau, **relire les événements depuis le
+  dernier climax avec la grammaire opposée au cadre**, à l'échelle locale, et écrire le résultat dans
+  la page (tableau « double lecture » : événement → étiquette dans chaque cadre) ; (2) **lancer
+  `detect_window_structure` (lookback 30 et 40)** et citer son verdict, même s'il contredit le cadre
+  (le cadre décide, mais le désaccord se dit) ; (3) une **cassure du climax rachetée en une ou deux
+  bougies à volume** est un **spring candidat**, jamais un simple « SOW ambigu » ; (4) dès que la
+  séquence opposée remplit **trois maillons** (climax, AR à OI en baisse, ST / spring, test à creux
+  plus haut, SOS), elle reçoit **son propre scénario**, avec ses étiquettes, sa probabilité et son
+  signe attendu (BUEC / LPS sec au-dessus du creek) ; (5) les étiquettes restent **conditionnelles par
+  scénario** (« SOW2 = SOW dans D, SC dans A ») tant que la plage n'est pas cassée.
 - **Wyckoff est FRACTAL — séparer les échelles.** Chaque TF a son **schéma complet** : une
   consolidation locale (ex. H1) est une **structure entière** (BC/AR/ST/UTAD/SOW propres) qui,
   sur la TF supérieure (H4/D1), n'est qu'**un seul événement** (ex. un test de Phase B). La
@@ -509,9 +534,9 @@ sans mémo théorie. Procédure :
      seuils : ils sont dans « Théorie »), puis `[[fold: Lecture des mouvements (M1 à Mn)]]` ;
      `####+ Tierces : CVD / absorption`, `####+ Tierces : positionnement`, `####+ Note fractale`
      (sous-parties repliées de la section 2, sans numéro, 13/12) ; `### 3. Synthèse` (visible) ;
-     `### 4. Prospective Wyckoff` (`[[fold: Graphe des scénarios]]` + `[[forecast]]` + `[[/fold]]` : graphe **replié** par défaut, **sans légende sous le graphe**, 13/12) ;
-     `### 5. Entrées possibles` (`[[entries]]`) ; `###+ 6. Niveaux (justifiés)` (`[[levels]]`,
-     replié) ; `###+ 7. Mouvements` (`[[zones]]`, replié) — ordre et pliage revus le 12/12, renumérotés le 13/12. Dans le tableau des événements, seule la ligne de
+     `### 4. Scénarios Wyckoff` (renommée le 18/12 ; `[[fold: Graphe des scénarios]]` + `[[forecast]]` + `[[/fold]]` : graphe **replié** par défaut, **sans légende sous le graphe**, 13/12) ;
+     `### 5. Cœurs de confluence` (`[[cores]]`, 18/12) ; `### 6. Entrées possibles` (`[[entries]]`) ; `###+ 7. Niveaux (justifiés)` (`[[levels]]`,
+     replié) ; `###+ 8. Mouvements` (`[[zones]]`, replié) — ordre et pliage revus le 12/12, renumérotés le 13/12. Dans le tableau des événements, seule la ligne de
      verdict reste visible ; le texte (sens, pourquoi ce nom, théorie) est replié sous « Détail ».
      Références `{N1}`, `{M2}`, `{SOW}`.
    - `entries` (section 6, validée par Gauthier le 11/12) : **depuis le 13/12, plus de figure dans le texte** —
@@ -704,6 +729,21 @@ Règles du tableau :
   tableau du fil, dans la section 5 de la page (sous-titres « Shorts » / « Longs », sans phrase
   d'introduction de groupe) et dans la légende du graphe. **Boutons de la légende = identifiant seul**
   (S1, S1b, L2…).
+- **Confluences pour placer entrée et stop** (Gauthier, 17/12) : Wyckoff + tierces fixent les
+  **scénarios** ; le **prix exact** d'une entrée se place sur un **cœur de confluence**
+  (`screener/confluence.py` : familles wyckoff, order block, FVG + milieu, **Fibonacci 0,75 / 0,786**
+  (retracement profond, défaut ; **0,5 / 0,618** seulement sur l'hypothèse d'un signal fort : LPS après un SOS,
+  LPSY après un SOW franc ; Gauthier, 19/12), **EMA 50 seule, en 4h, 1D et 1W** (19/12), pools de liquidité (sommets / creux égaux), volume
+  profile POC / VAH / VAL de la plage, VWAP ancré sur le climax ; score = nombre de **familles**
+  distinctes qui se superposent, chaque raison listée). **Déclencheur** : balayage de la liquidité de
+  la zone, puis **MSS en 15m / 1h** (`mss_after_sweep`), entrée sur le retour dans le FVG / order
+  block de cette TF basse (TF basses = timing seulement, A8). **Stop** : au-delà de l'extrême le plus
+  lointain de la confluence (order block, Fibonacci 0,786, pool de liquidité) **+ 0,5 ATR de
+  structure** (`stop_beyond`). **Mesuré le 17/12** (`research/confluence.md`, BTC / ETH 4h, 6 ans) :
+  le score automatisable (sans la famille Wyckoff) ne sépare pas les zones d'un témoin au hasard, et
+  balayage + MSS seul a une espérance ≈ 0 R. La confluence **place** l'ordre et le stop ; elle ne
+  donne **pas** la probabilité, qui vient des scénarios. Dans la fiche d'entrée : « Confluence
+  (score n, sans avantage mesuré) » avec ses raisons.
 - **Plage et ATR** = ceux de l'unité de structure (A8) ; tentatives lues au journal du jour.
 - **Quatre lignes en général** : les deux entrées aux **bornes** de la plage (short en haut, long
   en bas), puis les **entrées tentantes au milieu** (sur l'événement du jour, sur le niveau qui

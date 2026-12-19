@@ -189,6 +189,11 @@ dans la conversation.
   symétrique (test miroir 1e-13) ; un désaccord per-barre vs `absorption_w` vient du *contexte de
   marché* (rallyes plus directionnels que les baisses), pas d'un bug de signe. (Déjà dans CLAUDE.md ;
   listé ici car c'était une affirmation fausse corrigée en séance.)
+- **Ne pas laisser le cadre recopier les étiquettes** (BTC 4h, 15 → 19/12) : un « SOW » racheté dès la
+  bougie suivante à volume était un spring ; un « LPSY » porté par des shorts qui sortent (OI en
+  baisse) était un AR. La relecture à rebours dans la grammaire opposée, à chaque mise à niveau, est
+  obligatoire (règle dans CLAUDE.md, « Relecture à rebours »). L'inverse vaut aussi : ne pas
+  présumer l'accumulation sans la gagner (ci-dessous).
 - **Ne pas étiqueter l'accumulation sans la gagner.** Une base sur apathie (volume ET OI qui
   drainent) n'est PAS une accumulation tant qu'aucune demande fraîche ne se construit. Ex. VELVET
   23/08 : SC + higher lows mais OI −25 % (26,5M→20M) + 73 % long = base ambiguë à biais baissier, pas
