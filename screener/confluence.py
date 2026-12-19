@@ -44,6 +44,7 @@ FIB_DEEP = (0.75, 0.786)    # retracement profond : défaut (Gauthier, 19/12)
 FIB_SHALLOW = (0.5, 0.618)  # retracement faible : seulement sur hypothèse de signal fort (ex. LPS après SOS)
 FIB_STUDY = (0.5, 0.618, 0.705, 0.786)   # réglage de l'étude du 17/12 (research/confluence.md)
 EMA_PERIODS = {"4h": 50, "1d": 50, "1w": 50}   # EMA retenues dans les cœurs (Gauthier, 19/12)
+OB_TFS = ("4h",)            # bearish / bullish order blocks retenus dans les cœurs : 4h seulement (19/12)
 OB_DISPLACEMENT_ATR = 2.0   # déplacement minimal après la bougie d'order block…
 OB_WITHIN = 3               # … en 3 bougies au plus
 EQUAL_TOL_ATR = 0.15        # sommets / creux « égaux » à 0,15 ATR près

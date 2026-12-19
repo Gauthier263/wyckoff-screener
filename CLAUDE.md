@@ -94,7 +94,7 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   **désactivées par défaut** (Gauthier : le graphe principal suffit ; clic sur `{M…}` → le graphe
   s'y recentre) ; réactivables avec `"thumbs": true` dans les notes. Pas de traits verticaux d'événement
   au repos (seul l'événement cliqué/survolé en reçoit un) ; bouton « Masquer / Afficher zones M »
-  pour les rectangles des mouvements (zone cliquée toujours visible ; choix mémorisé par navigateur). **Niveaux hiérarchisés** (18/12, `rank` major / minor / hidden : **pointillé discret** pour les majeurs, pointillé espacé encore plus pâle pour les secondaires (19/12), masqué derrière « Tous les niveaux » ; étiquettes plus petites ; **majeurs = les niveaux qui servent au tracé des scénarios Wyckoff** : là où les trajets tournent, cassent ou visent ; caducs ou internes masqués) ; **cœurs de confluence** (18/12, `cores` dans les notes, calculés avec `screener/confluence.py` à la clôture de l'analyse, chaque confluence avec son tracé `draw`) : boîtes des vues Scénarios / Entrées titrées « Cœur 46,6k, score 4 » (`bands` avec `core`) ; clic sur une boîte → son passage du chapitre **`### 5. Cœurs de confluence`** (`[[cores]]`, entre Scénarios et Entrées : les scénarios d'abord, puis les entrées tirées des scénarios et des cœurs) ; dans ce chapitre, chaque confluence est un lien qui la **trace sur le graphe** (order block / FVG : la bougie encadrée ; Fibonacci : la jambe et ses retracements ; EMA / VWAP : la courbe ; niveau, liquidité, POC : la ligne), un tracé à la fois, « Masquer le tracé » l'efface ; **pendant le tracé, le graphe ne garde que les bougies, la bande du cœur et la confluence** (niveaux, ronds, zones, trajets et boîtes masqués, rétablis après) et **le texte reste sur la confluence** (19/12) ; référence `{C2}` dans le texte → le passage du chapitre ; **plus de trait vertical même à la sélection** (rond agrandi seul) ; **ronds d'événement petits** (taille 0,5, 1 à la sélection ; 19/12) ; order blocks nommés **« bearish order block » / « bullish order block »** (19/12, termes familiers de Gauthier) ; boîtes d'entrée sans nom ni verdict. Marqueurs d'événement = nom seul
+  pour les rectangles des mouvements (zone cliquée toujours visible ; choix mémorisé par navigateur). **Niveaux hiérarchisés** (18/12, `rank` major / minor / hidden : **pointillé discret** pour les majeurs, pointillé espacé encore plus pâle pour les secondaires (19/12), masqué derrière « Tous les niveaux » ; étiquettes plus petites ; **majeurs = les niveaux qui servent au tracé des scénarios Wyckoff** : là où les trajets tournent, cassent ou visent ; caducs ou internes masqués) ; **cœurs de confluence** (18/12, `cores` dans les notes, calculés avec `screener/confluence.py` à la clôture de l'analyse, chaque confluence avec son tracé `draw`) : boîtes des vues Scénarios / Entrées titrées « Cœur 46,6k, score 4 » (`bands` avec `core`) ; clic sur une boîte → son passage du chapitre **`### 5. Cœurs de confluence`** (`[[cores]]`, entre Scénarios et Entrées : les scénarios d'abord, puis les entrées tirées des scénarios et des cœurs) ; dans ce chapitre, chaque confluence est un lien qui la **trace sur le graphe** (order block / FVG : la bougie encadrée ; Fibonacci : la jambe et ses retracements ; EMA / VWAP : la courbe ; niveau, liquidité, POC : la ligne), un tracé à la fois, « Masquer le tracé » l'efface ; **pendant le tracé, le graphe ne garde que les bougies, la bande du cœur et la confluence** (niveaux, ronds, zones, trajets et boîtes masqués, rétablis après) et **le texte reste sur la confluence** (19/12) ; référence `{C2}` dans le texte → le passage du chapitre ; **plus de trait vertical même à la sélection** (rond agrandi seul) ; **ronds d'événement petits** (taille 0,5, 1 à la sélection ; 19/12) et **noms d'événement en 9 px**, écrits par l'overlay ; order blocks nommés **« bearish order block » / « bullish order block »** (19/12, termes familiers de Gauthier) ; boîtes d'entrée sans nom ni verdict. Marqueurs d'événement = nom seul
   (pas de ×vol, lu dans le tableau). **Clic sur une bougie d'événement du graphe (± 1 bougie) →
   défile jusqu'à sa ligne du tableau** (verdict + sens + théorie), surlignée brièvement. Niveaux : **seul un clic sur la
   légende du niveau à droite** (étiquette près de l'axe des prix) le met en surbrillance et amène
@@ -124,7 +124,8 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   purs (`order_blocks`, `fair_value_gaps`, `fib_levels`, `ema_levels`, `liquidity_pools`,
   `volume_profile`, `anchored_vwap`), `zones` (cœurs où ≥ 3 familles se superposent, score = nombre de
   familles), `stop_beyond` (extrême le plus lointain + 0,5 ATR de structure), `mss_after_sweep`
-  (déclencheur 15m / 1h). Mesuré le 17/12 : pas d'avantage du score seul (`research/confluence.md`).
+  (déclencheur 15m / 1h). Dans les cœurs (19/12) : bearish / bullish order blocks **4h seulement**
+  (`OB_TFS`), Fibonacci **sans 0,705**, EMA 50 seule. Mesuré le 17/12 : pas d'avantage du score seul (`research/confluence.md`).
 - `screener/journal.py` — **journal des trades (A7)** : CSV `journal/trades.csv` (heures de
   Paris), `add` / `close` / `attempts_today` (→ point « tentatives » du garde-fou) /
   `weekly_summary`. CLI `python -m screener.journal add|close|list|week`. **Versionné** dans le
@@ -192,6 +193,25 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   (OI↑ à la résistance dans un downtrend = demande qui se fait *piéger*, pas signal haussier) ;
   (5) **re-questionner le cadre** dès que le prix fait l'inattendu (un aller-retour = signal de
   réévaluation). Ne jamais *présumer* l'accumulation : il faut la *gagner*.
+- **Relecture à rebours à chaque mise à niveau — l'autre grammaire, à l'échelle locale** (Gauthier,
+  19/12). **Erreur à ne plus refaire** (BTC 4h, 15 → 19/12) : le cadre top-down « redistribution »
+  a fait étiqueter chaque baisse SOW et chaque rebond LPSY, et les étiquettes ont été recopiées
+  d'une mise à jour à l'autre. Lue en accumulation locale, la même suite était : SOW2 (15/12 5h,
+  43 675, ×3,40) = **SC** ; back-up à 46 185 porté par des shorts qui sortent (OI −4,53 %) = **AR** ;
+  creux du 16/12 (44 127) = ST ; SOW3 (16/12, 42 507) cassé sous le SC puis **racheté dès la bougie
+  suivante** (×1,82, CLV 0,93) = **spring** ; T10 (18/12, 43 818, creux plus haut) = **test du
+  spring** ; cassure de 46 880 le 19/12 = **jump across the creek**. Le détecteur
+  `detect_window_structure` disait « accumulation (SC, AR, SOS) » le 18/12 au soir, et je ne l'avais
+  pas lancé (`--no-detect`). Règles : (1) à chaque mise à niveau, **relire les événements depuis le
+  dernier climax avec la grammaire opposée au cadre**, à l'échelle locale, et écrire le résultat dans
+  la page (tableau « double lecture » : événement → étiquette dans chaque cadre) ; (2) **lancer
+  `detect_window_structure` (lookback 30 et 40)** et citer son verdict, même s'il contredit le cadre
+  (le cadre décide, mais le désaccord se dit) ; (3) une **cassure du climax rachetée en une ou deux
+  bougies à volume** est un **spring candidat**, jamais un simple « SOW ambigu » ; (4) dès que la
+  séquence opposée remplit **trois maillons** (climax, AR à OI en baisse, ST / spring, test à creux
+  plus haut, SOS), elle reçoit **son propre scénario**, avec ses étiquettes, sa probabilité et son
+  signe attendu (BUEC / LPS sec au-dessus du creek) ; (5) les étiquettes restent **conditionnelles par
+  scénario** (« SOW2 = SOW dans D, SC dans A ») tant que la plage n'est pas cassée.
 - **Wyckoff est FRACTAL — séparer les échelles.** Chaque TF a son **schéma complet** : une
   consolidation locale (ex. H1) est une **structure entière** (BC/AR/ST/UTAD/SOW propres) qui,
   sur la TF supérieure (H4/D1), n'est qu'**un seul événement** (ex. un test de Phase B). La

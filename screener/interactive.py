@@ -2002,7 +2002,7 @@ function drawMarkers() {
   if (confSel) { markersApi.setMarkers([]); return; }
   markersApi.setMarkers(D.events.map(e => ({
     time: e.time, position: e.where === 'high' ? 'aboveBar' : 'belowBar', color: e.color,
-    shape: 'circle', text: e.id,
+    shape: 'circle', text: '',                        // nom écrit en petit par l'overlay (19/12)
     size: focusId === e.id ? 1 : 0.5,                // ronds plus petits (19/12)
   })));
 }
@@ -2048,6 +2048,13 @@ function drawOverlay() {
     ctx.fillStyle = z.color; ctx.font = '600 11px sans-serif'; ctx.fillText(z.id, X + 3, Y - 4);
   }
   // événement cliqué / survolé : plus de trait vertical (18/12), seul son rond grossit (drawMarkers)
+  // noms des événements en petit (9 px, 19/12), au-dessus / au-dessous du rond
+  if (!confSel) { ctx.font = '9px sans-serif'; ctx.textAlign = 'center';
+    for (const e of D.events) { const x = ts.timeToCoordinate(e.time), c = D.candles[idxOf(e.time)];
+      if (x == null || !c) continue; const hi = e.where === 'high';
+      const y = candles.priceToCoordinate(hi ? c.high : c.low); if (y == null) continue;
+      ctx.fillStyle = e.color; ctx.fillText(e.id, x, hi ? y - 13 : y + 19); }
+    ctx.textAlign = 'left'; }
   // trajets en grand : repères de timing (prospective) ou boîtes risque / gain (entrées)
   if (mode && D.proj && D.proj[mode] && !confSel) {
     const P = D.proj[mode], tx = css('--text'), mu = css('--muted');
