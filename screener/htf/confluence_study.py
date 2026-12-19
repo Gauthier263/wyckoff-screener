@@ -44,14 +44,14 @@ def levels_at(df: pd.DataFrame, i: int, look: int = 180) -> list[C.Level]:
     hi_ts, lo_ts = past["high"].idxmax(), past["low"].idxmin()
     hi, lo = float(past["high"].max()), float(past["low"].min())
     if hi_ts > lo_ts:      # dernière jambe haussière : retracements vers le bas
-        lv += C.fib_levels(lo, hi, "jambe")
+        lv += C.fib_levels(lo, hi, "jambe", ratios=C.FIB_STUDY, band=(0.618, 0.786))
         anchor = lo_ts
     else:
-        lv += C.fib_levels(hi, lo, "jambe")
+        lv += C.fib_levels(hi, lo, "jambe", ratios=C.FIB_STUDY, band=(0.618, 0.786))
         anchor = hi_ts
     daily = full.resample("1D").agg({"open": "first", "high": "max", "low": "min",
                                      "close": "last", "volume": "sum"}).dropna()
-    lv += C.ema_levels({"4h": full.iloc[-400:], "1d": daily.iloc[-200:]})
+    lv += C.ema_levels({"4h": full.iloc[-400:], "1d": daily.iloc[-200:]}, periods=(20, 50))   # réglage du 17/12
     lv += C.volume_profile(past, bins=60)
     lv += C.anchored_vwap(full, anchor)
     return lv

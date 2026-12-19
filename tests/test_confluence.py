@@ -36,12 +36,26 @@ def test_order_block_bearish_then_invalidated():
     assert not any(o.lo == 99.5 and "baissier" in o.label for o in inv)
 
 
-def test_fib_levels_and_ote():
+def test_fib_levels_deep_and_shallow():
+    """19/12 : profond 0,75 / 0,786 par défaut ; faible 0,5 / 0,618 sur hypothèse de signal fort."""
     lv = C.fib_levels(48767, 42507, "jambe")
-    p = {l.label.split()[1]: l.lo for l in lv if l.label.startswith("Fibonacci")}
-    assert p["0.618"] == pytest.approx(46375.7, abs=0.1)
-    ote = [l for l in lv if l.label.startswith("OTE")][0]
-    assert ote.lo == pytest.approx(42507 + 6260 * 0.618) and ote.hi == pytest.approx(42507 + 6260 * 0.786)
+    pts = {l.meta["ratio"]: l.lo for l in lv if l.meta["ratio"] is not None}
+    assert set(pts) == {0.75, 0.786} and pts[0.75] == pytest.approx(42507 + 6260 * 0.75)
+    band = [l for l in lv if l.meta["ratio"] is None][0]
+    assert band.label.startswith("retracement profond 0,75–0,786") and band.hi == pytest.approx(42507 + 6260 * 0.786)
+    sh = C.fib_levels(48767, 42507, "jambe", mode="shallow")
+    assert {l.meta["ratio"] for l in sh} == {0.5, 0.618, None}
+    assert [l for l in sh if l.meta["ratio"] is None][0].label.startswith("retracement faible 0,5–0,618")
+    study = C.fib_levels(48767, 42507, "jambe", ratios=C.FIB_STUDY, band=(0.618, 0.786))
+    assert len(study) == 5 and [l for l in study if l.meta["ratio"] is None][0].lo == pytest.approx(42507 + 6260 * 0.618)
+
+
+def test_ema_levels_default_50_only():
+    rows = _flat(60)
+    df = _df(rows)
+    lv = C.ema_levels({"4h": df, "8h": df, "1d": df, "1w": df})
+    assert sorted(l.label for l in lv) == ["EMA 50 1d", "EMA 50 1w", "EMA 50 4h"]
+    assert len(C.ema_levels({"4h": df}, periods=(20, 50))) == 2
 
 
 def test_liquidity_pool_equal_highs_unswept():
@@ -99,7 +113,7 @@ def test_levels_carry_drawing_meta():
     ob = [o for o in C.order_blocks(df) if "baissier" in o.label][0]
     assert ob.meta["t"] == df.index[20]
     fib = C.fib_levels(110, 100, "jambe", t_start=df.index[0], t_end=df.index[5])
-    assert fib[0].meta["leg"] == (df.index[0], 110.0, df.index[5], 100.0) and fib[0].meta["ratio"] == 0.5
+    assert fib[0].meta["leg"] == (df.index[0], 110.0, df.index[5], 100.0) and fib[0].meta["ratio"] == 0.75
     ema = C.ema_levels({"1h": df}, periods=(5,))[0]
     assert len(ema.meta["curve"]) == len(df) and ema.meta["period"] == 5
     vw = C.anchored_vwap(df, df.index[3])[0]

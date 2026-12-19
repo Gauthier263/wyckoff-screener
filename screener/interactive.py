@@ -66,8 +66,8 @@ FAMILY_STYLE = {
     "wyckoff": ("#3b82f6", "Wyckoff", "niveau de la structure Wyckoff (borne, zone cassée, test) : là où l'offre ou la demande s'est déjà montrée."),
     "ob": ("#e0473e", "Order block", "dernière bougie de sens opposé avant un déplacement d'au moins 2 ATR en 3 bougies, jamais clôturée au-delà depuis : ceux qui y ont ouvert défendent souvent la zone au retour."),
     "fvg": ("#f08c1a", "FVG", "trou entre la mèche de la bougie 1 et celle de la bougie 3 : le prix y est passé sans échanger ; il revient souvent le combler, et son milieu (CE) sert de repère."),
-    "fib": ("#9b5de5", "Fibonacci", "retracement de la dernière jambe : 0,5, 0,618, 0,705, 0,786 ; la bande 0,618–0,786 (OTE) est la zone où l'école ICT attend la fin d'un retour."),
-    "ema": ("#0ea5a4", "EMA", "moyenne mobile exponentielle suivie par beaucoup de traders : support ou résistance dynamique."),
+    "fib": ("#9b5de5", "Fibonacci", "retracement d'une jambe : 0,75 et 0,786 (retracement profond) par défaut, là où un retour profond se place ; 0,5 et 0,618 (retracement faible) seulement sur l'hypothèse d'un signal fort, après un SOS ou un SOW franc."),
+    "ema": ("#0ea5a4", "EMA", "EMA 50 en 4h, 1D et 1W seulement : support ou résistance dynamique suivi par beaucoup de traders."),
     "liq": ("#c8961a", "Liquidité", "sommets ou creux égaux : des stops reposent juste au-delà ; le prix va souvent les chercher avant de repartir."),
     "vp": ("#6b7280", "Volume profile", "POC = prix le plus échangé depuis le SC ; VAH et VAL = bornes de la zone de valeur (70 % du volume)."),
     "vwap": ("#22a861", "VWAP", "prix moyen pondéré par le volume depuis le SC : le coût moyen des positions prises dans la plage."),
@@ -1979,9 +1979,10 @@ function levelData(lv, a, b) {
 let showAllLv = false;
 function lvStyle(lv, on) {
   if (on) return {lineWidth: 3, lineStyle: LW.LineStyle.Solid, visible: true, color: lv.color};
+  // 19/12 : majeurs en pointillé discret, secondaires en pointillé espacé et plus pâle encore
   const major = lv.rank === 'major';
-  return {lineWidth: 1, lineStyle: major ? LW.LineStyle.Solid : LW.LineStyle.Dotted,   // majeurs : plein et fin (18/12)
-    color: major ? lv.color : lv.color + 'aa', visible: lv.rank !== 'hidden' || showAllLv};
+  return {lineWidth: 1, lineStyle: major ? LW.LineStyle.Dotted : LW.LineStyle.SparseDotted,
+    color: lv.color + (major ? 'b3' : '59'), visible: lv.rank !== 'hidden' || showAllLv};
 }
 for (const lv of D.levels) {
   const ls = chart.addSeries(LW.LineSeries, {...lvStyle(lv, false),
@@ -2446,8 +2447,9 @@ function drawConf(it, plotW, bw) {
     if (xa != null && xb != null) { const ya = Y(pa), yb = Y(pb);
       if (ya != null && yb != null) { ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xb, yb); ctx.stroke(); ctx.setLineDash([]);
         ctx.beginPath(); ctx.arc(xa, ya, 4, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(xb, yb, 4, 0, 7); ctx.fill(); }
-      if (d.ratio == null) band(pb + (pa - pb) * 0.618, pb + (pa - pb) * 0.786, xb, '22');
-      for (const r of [0, 0.5, 0.618, 0.705, 0.786, 1]) { const v = pb + (pa - pb) * r, on = d.ratio === r;
+      const bd = d.band || [0.618, 0.786];
+      if (d.ratio == null) band(pb + (pa - pb) * bd[0], pb + (pa - pb) * bd[1], xb, '22');
+      for (const r of [0, ...(d.ratios || [0.5, 0.618, 0.705, 0.786]), 1]) { const v = pb + (pa - pb) * r, on = d.ratio === r;
         ctx.setLineDash(on || r === 0 || r === 1 ? [] : [3, 3]);
         hline(v, xb, String(r).replace('.', ',') + ' · ' + fmtP(v), on ? 2.5 : 1); ctx.setLineDash([]); }
       ctx.fillText(it.label, Math.min(xa, xb) + 4, Math.min(Y(pa) ?? 20, Y(pb) ?? 20) - 18); }

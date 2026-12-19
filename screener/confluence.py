@@ -40,7 +40,10 @@ import pandas as pd
 
 from screener.features import atr as _atr
 
-FIB_RATIOS = (0.5, 0.618, 0.705, 0.786)
+FIB_DEEP = (0.75, 0.786)    # retracement profond : défaut (Gauthier, 19/12)
+FIB_SHALLOW = (0.5, 0.618)  # retracement faible : seulement sur hypothèse de signal fort (ex. LPS après SOS)
+FIB_STUDY = (0.5, 0.618, 0.705, 0.786)   # réglage de l'étude du 17/12 (research/confluence.md)
+EMA_PERIODS = {"4h": 50, "1d": 50, "1w": 50}   # EMA retenues dans les cœurs (Gauthier, 19/12)
 OB_DISPLACEMENT_ATR = 2.0   # déplacement minimal après la bougie d'order block…
 OB_WITHIN = 3               # … en 3 bougies au plus
 EQUAL_TOL_ATR = 0.15        # sommets / creux « égaux » à 0,15 ATR près
@@ -150,23 +153,38 @@ def order_blocks(df: pd.DataFrame, lookback: int | None = None, tf: str = "",
     return out
 
 
-def fib_levels(start: float, end: float, name: str,
-               ratios=FIB_RATIOS, t_start=None, t_end=None) -> list[Level]:
+def fib_levels(start: float, end: float, name: str, ratios=None, mode: str = "deep",
+               t_start=None, t_end=None, band=None) -> list[Level]:
     """Retracements d'une jambe ``start`` → ``end`` (ex. AR 48 767 → creux 42 507 : niveaux de
-    retour vers le haut). Ajoute la bande OTE 0,618–0,786."""
-    leg = {"leg": (t_start, float(start), t_end, float(end))}
+    retour vers le haut) et la bande entre le plus petit et le plus grand ratio.
+
+    ``mode`` (Gauthier, 19/12) : « deep » (défaut) = retracement profond 0,75 et 0,786, là où un
+    retour profond se place (LPSY, test, back-up d'une structure qui hésite) ; « shallow » = 0,5 et
+    0,618, seulement sur l'hypothèse d'un signal fort (LPS après un SOS, LPSY après un SOW franc),
+    où le retour reste faible. ``ratios`` force une liste (étude du 17/12 : ``FIB_STUDY``, avec la
+    bande OTE 0,618–0,786 via ``band``)."""
+    ratios = tuple(ratios or (FIB_SHALLOW if mode == "shallow" else FIB_DEEP))
+    b0, b1 = band or (min(ratios), max(ratios))
+    kind = "faible" if mode == "shallow" else "profond"
+    fmt = lambda r: f"{r:g}".replace(".", ",")
+    leg = {"leg": (t_start, float(start), t_end, float(end)), "ratios": ratios, "band": (b0, b1)}
     out = [Level("fib", end + (start - end) * r, end + (start - end) * r,
-                 f"Fibonacci {r:g} de {name}", dict(leg, ratio=r)) for r in ratios]
-    lo, hi = _band(end + (start - end) * 0.618, end + (start - end) * 0.786)
-    out.append(Level("fib", lo, hi, f"OTE 0,618–0,786 de {name}", dict(leg, ratio=None)))
+                 f"Fibonacci {fmt(r)} de {name}", dict(leg, ratio=r)) for r in ratios]
+    lo, hi = _band(end + (start - end) * b0, end + (start - end) * b1)
+    out.append(Level("fib", lo, hi, f"retracement {kind} {fmt(b0)}–{fmt(b1)} de {name}",
+                     dict(leg, ratio=None)))
     return out
 
 
-def ema_levels(frames: dict[str, pd.DataFrame], periods=(20, 50),
-               weekly: tuple[str, int] = ("1w", 50)) -> list[Level]:
+def ema_levels(frames: dict[str, pd.DataFrame], periods=None) -> list[Level]:
+    """EMA des unités données. Par défaut (Gauthier, 19/12) : la seule EMA 50, en 4h, 1D et 1W
+    (`EMA_PERIODS`) ; les autres unités de ``frames`` sont ignorées. ``periods`` force une liste
+    pour toutes les unités (étude du 17/12 : 20 et 50)."""
     out = []
     for tf, df in frames.items():
-        ps = (weekly[1],) if tf == weekly[0] else periods
+        if periods is None and tf not in EMA_PERIODS:
+            continue
+        ps = periods if periods is not None else (EMA_PERIODS[tf],)
         for p in ps:
             if len(df) < p:
                 continue
