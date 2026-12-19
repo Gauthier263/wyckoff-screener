@@ -149,6 +149,8 @@ comportements de rendu que la page d'analyse ; seul le contenu est allégé.
 | `alerts` | `{"levels": [IDs], "zones": [{"id", "lo", "hi"}], "rules": [{"name", "price", "dir": "above\|below"}]}` ; défauts : `entries.levels` et `zone` de chaque entrée (rouges marquées « rouge ») | Bloc `[[alerts]]` (fin de la section 6) : code d'alertes TradingView + bouton « Copier » ; script Pine fixe replié (installation unique) |
 | `cores` | `[{"id": "C1", "lo", "hi", "score", "note", "items": [{"family", "label", "lo", "hi", "draw"}]}]` (18/12), calculés avec `screener/confluence.py` à la clôture de l'analyse ; `draw` = tracé (box / fib / curve / liq / vp / line, horodatages UTC en secondes) | Boîtes titrées « Cœur 46,6k, score 4 » (`bands` avec `core`) ; références `{C1}` ; chapitre `[[cores]]` |
 | `events[].alt`, `alt_why`, `label_family` | Double lecture (19/12) : nom de l'événement par famille de scénarios, raison de l'autre nom ; famille des étiquettes par défaut | Étiquettes du graphe selon le scénario choisi ; tableau `[[double]]` en tête de la Synthèse, suivi du verdict de `detect_window_structure` |
+| `events[].alt_verdict`, `alt_theory` | Verdict par lecture ({"D": "ambigu", "A": "validé, profond"}) et critères de l'étiquette alternative confrontés aux chiffres ({"A": "Spring : cassure… → oui ; pénétration… → non…"}) (19/12) | Colonne verdict « D ambigu / A validé » ; onglet « Critères en A (spring) » sous Détail ; verdicts dans le tableau `[[double]]` |
+| `chains` | `{"A": [{"step": "Spring", "ref": "SOW3", "note"}, {"step": "SOS", "verdict": "à venir"}…], "D": […]}` (19/12) ; verdict lu dans `alt_verdict` de l'événement, sinon `verdict` du maillon | Bilan des maillons `[[maillons]]` en Synthèse : compte validés / ambigus / manquants / en attente par scénario, cité pour justifier les probabilités |
 | `text` | Les sections, en mini-markdown | Voir §5 |
 | `footer` | La phrase « mémo théorie » propre à cette structure | Obligatoire |
 
@@ -247,7 +249,7 @@ python -m screener.theory_table $SP/memo_theorie.html
   autoscale. Ancrage : bougie dont le high/low vaut le prix (± 0.02 %), sinon `from`, sinon
   toute la largeur.
 - Marqueurs d'événement = **nom seul** (le ×vol est dans le tableau) ; ronds petits (taille 0,5, 1 à la sélection ; 19/12).
-- Order blocks : toujours **« bearish order block » / « bullish order block »** (19/12), dans les notes comme dans le texte.
+- Order blocks : toujours **« bearish order block » / « bullish order block »** (19/12), dans les notes comme dans le texte, avec la raison entre parenthèses (« cassure du sommet 46 493 » / « déplacement 2,0 ATR ») ; bullish tracé en vert, bearish en rouge.
 - Clic sur une confluence (chapitre des cœurs, 19/12) : le texte ne bouge pas ; le graphe ne garde que les bougies, la bande du cœur et le tracé de la confluence ; tout le reste revient avec « Masquer le tracé » ou un second clic.
 - **Pas de verticales**, même à la sélection (18/12) : l'événement cliqué / survolé n'a que son rond agrandi.
 - **Niveaux hiérarchisés** (18/12, style du 19/12) : majeurs en pointillé discret, secondaires en pointillé espacé plus pâle, masqués derrière « Tous les niveaux » ; étiquettes d'axe toutes gardées, en plus petit (10 px).

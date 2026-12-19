@@ -47,6 +47,8 @@ EMA_PERIODS = {"4h": 50, "1d": 50, "1w": 50}   # EMA retenues dans les cœurs (G
 OB_TFS = ("4h",)            # bearish / bullish order blocks retenus dans les cœurs : 4h seulement (19/12)
 OB_DISPLACEMENT_ATR = 2.0   # déplacement minimal après la bougie d'order block…
 OB_WITHIN = 3               # … en 3 bougies au plus
+OB_BOS_ATR = 1.0            # règle ICT (19/12) : déplacement d'au moins 1 ATR depuis la clôture de la
+OB_BOS_SWING = 2            # bougie, qui clôture au-delà du dernier pivot (2 bougies de chaque côté)
 EQUAL_TOL_ATR = 0.15        # sommets / creux « égaux » à 0,15 ATR près
 POINT_TOL_ATR = 0.1         # épaisseur d'un niveau-ligne (Fibonacci, EMA, POC), ATR de structure
 GRID_STEP_ATR = 0.02        # pas de la grille de score
@@ -126,13 +128,33 @@ def fair_value_gaps(df: pd.DataFrame, lookback: int | None = None, tf: str = "")
 
 
 def order_blocks(df: pd.DataFrame, lookback: int | None = None, tf: str = "",
-                 disp_atr: float = OB_DISPLACEMENT_ATR, within: int = OB_WITHIN) -> list[Level]:
-    """Order blocks non invalidés. Baissier : bougie haussière suivie, en ``within`` bougies,
-    d'une clôture d'au moins ``disp_atr`` ATR sous son low. Invalidé dès qu'une clôture
-    ultérieure dépasse son high. Miroir pour le haussier. Zone = la bougie entière."""
+                 disp_atr: float = OB_DISPLACEMENT_ATR, within: int = OB_WITHIN,
+                 bos: bool = True, bos_atr: float = OB_BOS_ATR,
+                 swing: int = OB_BOS_SWING) -> list[Level]:
+    """Order blocks non invalidés. Zone = la bougie entière. Invalidé dès qu'une clôture
+    ultérieure dépasse son côté lointain (high d'un bearish, low d'un bullish).
+
+    Bearish order block : bougie haussière suivie, en ``within`` bougies, d'un déplacement
+    baissier ; bullish : miroir. Deux façons de valider le déplacement :
+    - **ampleur** : une clôture à au moins ``disp_atr`` ATR au-delà de la bougie (sous son low,
+      au-dessus de son high) ;
+    - **cassure de structure** (``bos``, règle ICT, Gauthier 19/12) : une clôture à au moins
+      ``bos_atr`` ATR de la clôture de la bougie **et** au-delà du dernier pivot (``swing``
+      bougies de chaque côté) formé avant elle et situé au-delà d'elle : creux sous son low pour un
+      bearish, sommet au-dessus de son high pour un bullish (sinon la « cassure » est acquise d'avance).
+    ``meta["why"]`` dit laquelle (« déplacement 2,3 ATR » / « cassure du sommet 46 880 »)."""
     a = _atr(df)
     d = df if lookback is None else df.iloc[-lookback:]
     a = a.reindex(d.index)
+    ph = _pivots(d["high"], swing, True) if bos else pd.Series(dtype=float)
+    pl = _pivots(d["low"], swing, False) if bos else pd.Series(dtype=float)
+    pos = {ts: k for k, ts in enumerate(d.index)}
+    fmt = lambda v: f"{v:,.0f}".replace(",", " ")
+
+    def last_pivot(piv, i):
+        prior = [v for ts, v in piv.items() if pos[ts] <= i - swing]
+        return prior[-1] if prior else None
+
     out: list[Level] = []
     for i in range(len(d) - 1):
         c = d.iloc[i]
@@ -141,16 +163,31 @@ def order_blocks(df: pd.DataFrame, lookback: int | None = None, tf: str = "",
         if not atr_i == atr_i or atr_i <= 0 or nxt.empty:
             continue
         after = d.iloc[i + 1:]
-        if c["close"] > c["open"] and c["low"] - nxt["close"].min() >= disp_atr * atr_i:
-            if not (after["close"] > c["high"]).any():
+        why = None
+        if c["close"] > c["open"]:
+            lo_c = nxt["close"].min()
+            if c["low"] - lo_c >= disp_atr * atr_i:
+                why = f"déplacement {(c['low'] - lo_c) / atr_i:.1f} ATR".replace(".", ",")
+            elif bos and c["close"] - lo_c >= bos_atr * atr_i:
+                p = last_pivot(pl, i)
+                if p is not None and p < c["low"] and lo_c < p:
+                    why = f"cassure du creux {fmt(p)}"
+            if why and not (after["close"] > c["high"]).any():
                 out.append(Level("ob", float(c["low"]), float(c["high"]),
                                  f"bearish order block {tf} {d.index[i]:%d/%m %Hh}",
-                                 {"t": d.index[i], "tf": tf}))
-        elif c["close"] < c["open"] and nxt["close"].max() - c["high"] >= disp_atr * atr_i:
-            if not (after["close"] < c["low"]).any():
+                                 {"t": d.index[i], "tf": tf, "why": why}))
+        elif c["close"] < c["open"]:
+            hi_c = nxt["close"].max()
+            if hi_c - c["high"] >= disp_atr * atr_i:
+                why = f"déplacement {(hi_c - c['high']) / atr_i:.1f} ATR".replace(".", ",")
+            elif bos and hi_c - c["close"] >= bos_atr * atr_i:
+                p = last_pivot(ph, i)
+                if p is not None and p > c["high"] and hi_c > p:
+                    why = f"cassure du sommet {fmt(p)}"
+            if why and not (after["close"] < c["low"]).any():
                 out.append(Level("ob", float(c["low"]), float(c["high"]),
                                  f"bullish order block {tf} {d.index[i]:%d/%m %Hh}",
-                                 {"t": d.index[i], "tf": tf}))
+                                 {"t": d.index[i], "tf": tf, "why": why}))
     return out
 
 

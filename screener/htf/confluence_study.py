@@ -38,7 +38,7 @@ def levels_at(df: pd.DataFrame, i: int, look: int = 180) -> list[C.Level]:
     past = df.iloc[max(0, i - look + 1):i + 1]
     full = df.iloc[:i + 1]
     lv: list[C.Level] = []
-    lv += C.order_blocks(full.iloc[-look - 20:], lookback=look)
+    lv += C.order_blocks(full.iloc[-look - 20:], lookback=look, bos=False)
     lv += C.fair_value_gaps(past, lookback=120)
     lv += C.liquidity_pools(full, lookback=120, swing=2)
     hi_ts, lo_ts = past["high"].idxmax(), past["low"].idxmin()

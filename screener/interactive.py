@@ -62,9 +62,10 @@ KIND_COLOR = {
     "neutral": "#8a8f98",
 }
 # Familles de confluence (cœurs, 18/12) : couleur, nom, et ce que la famille veut dire
+OB_BULL_COLOR = "#26a69a"   # couleur des bougies haussières
 FAMILY_STYLE = {
     "wyckoff": ("#3b82f6", "Wyckoff", "niveau de la structure Wyckoff (borne, zone cassée, test) : là où l'offre ou la demande s'est déjà montrée."),
-    "ob": ("#e0473e", "Order block", "bearish order block : dernière bougie haussière avant une baisse d'au moins 2 ATR en 3 bougies ; bullish order block : dernière bougie baissière avant une hausse de même ampleur ; jamais clôturé au-delà depuis : ceux qui y ont ouvert défendent souvent la zone au retour."),
+    "ob": ("#e0473e", "Order block", "bearish order block (rouge) : dernière bougie haussière avant une baisse d'au moins 2 ATR en 3 bougies, ou d'au moins 1 ATR qui casse le dernier creux de pivot (règle ICT, 19/12) ; bullish order block (vert) : miroir, dernière bougie baissière avant une hausse qui casse le dernier sommet ; jamais clôturé au-delà depuis : ceux qui y ont ouvert défendent souvent la zone au retour."),
     "fvg": ("#f08c1a", "FVG", "trou entre la mèche de la bougie 1 et celle de la bougie 3 : le prix y est passé sans échanger ; il revient souvent le combler, et son milieu (CE) sert de repère."),
     "fib": ("#9b5de5", "Fibonacci", "retracement d'une jambe : 0,75 et 0,786 (retracement profond) par défaut, là où un retour profond se place ; 0,5 et 0,618 (retracement faible) seulement sur l'hypothèse d'un signal fort, après un SOS ou un SOW franc."),
     "ema": ("#0ea5a4", "EMA", "EMA 50 en 4h, 1D et 1W seulement : support ou résistance dynamique suivi par beaucoup de traders."),
@@ -267,7 +268,7 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
         line = raw.strip()
         if not line:
             flush()
-        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast|alerts|suivi|cores|double)\]\]", line):
+        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast|alerts|suivi|cores|double|maillons)\]\]", line):
             flush()
             out.append(f'<div class="slot" data-slot="{line[2:-2]}"></div>')
         elif line == "[[space]]":
@@ -549,7 +550,8 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
             oi_chg=_note_oi(e, oi_pct, df.index[i]), why=e.get("why", ""),
             theory=e.get("theory") or _note_theory(e, bias_notes),
             verdict=e.get("verdict", ""), sense=e.get("sense", ""), full=e.get("full", ""),
-            naming=e.get("naming", ""), auto=False, alt=e.get("alt") or {}, alt_why=e.get("alt_why", ""))
+            naming=e.get("naming", ""), auto=False, alt=e.get("alt") or {}, alt_why=e.get("alt_why", ""),
+            alt_verdict=e.get("alt_verdict") or {}, alt_theory=e.get("alt_theory") or {})
     events = sorted(ev_by_id.values(), key=lambda e: e["ts"])
 
     zones = []
@@ -614,7 +616,9 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
                     why=_plain(e["why"]), theory=_plain(e["theory"]),
                     verdict=e.get("verdict", ""), sense=_plain(e.get("sense", "")),
                     full=e.get("full", ""), naming=_plain(e.get("naming", "")), auto=e["auto"],
-                    alt=e.get("alt") or {}, alt_why=_plain(e.get("alt_why", "")))
+                    alt=e.get("alt") or {}, alt_why=_plain(e.get("alt_why", "")),
+                    alt_verdict=e.get("alt_verdict") or {},
+                    alt_theory={k: _plain(v) for k, v in (e.get("alt_theory") or {}).items()})
 
     def lv_anchor(lv):
         """Bougie d'origine du niveau : `from` des notes (CEST), sinon la bougie dont le
@@ -677,6 +681,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
             forecast_svg(notes.get("forecast"), df_plan, {lv["id"]: lv for lv in lv_out})).replace(
             '<div class="slot" data-slot="suivi"></div>', suivi_html(notes, df, df_plan)).replace(
             '<div class="slot" data-slot="double"></div>', double_html(ev_list, notes)).replace(
+            '<div class="slot" data-slot="maillons"></div>', chains_html(ev_list, notes)).replace(
             '<div class="slot" data-slot="cores"></div>', cores_html(cores)).replace(
             '<div class="slot" data-slot="alerts"></div>',
             # code d'alertes du plan : mêmes fenêtres, mêmes probabilités → rien à recoller en suivi
@@ -713,23 +718,82 @@ def _note_theory(e: dict, bias: "str | None") -> str:
     return _theory(b, key, Thresholds())
 
 
+def _vcls(v: str) -> str:
+    """Classe de couleur d'un verdict (même règle que `vcls` côté page)."""
+    v = str(v or "").lower()
+    if v.startswith("non valid") or v.startswith("manquant"):
+        return "v-no"
+    if v.startswith("valid"):
+        return "v-ok"
+    if v.startswith("ambigu"):
+        return "v-amb"
+    return "v-pend"
+
+
+def _verdict_in(e: dict, fam: str) -> str:
+    """Verdict d'un événement dans la lecture ``fam`` : `alt_verdict` des notes, sinon le verdict
+    général."""
+    return (e.get("alt_verdict") or {}).get(fam) or e.get("verdict", "")
+
+
 def double_html(events: list[dict], notes: dict) -> str:
     """Tableau de double lecture (`[[double]]`, 19/12) : chaque événement qui change de nom selon le
-    cadre, avec son étiquette dans chaque famille de scénarios (`alt` : {"D": "SOW", "A": "SC"}) et
-    la raison du nom alternatif (`alt_why`). Règle « Relecture à rebours » de CLAUDE.md."""
+    cadre, avec son étiquette dans chaque famille de scénarios (`alt` : {"D": "SOW", "A": "SC"}), son
+    verdict dans chaque lecture (`alt_verdict` : {"D": "ambigu", "A": "validé"}) et la raison du nom
+    alternatif (`alt_why`). Règle « Relecture à rebours » de CLAUDE.md."""
     rows = [e for e in events if e.get("alt")]
     if not rows:
         return ""
     fams = [f for f in ("D", "A", "B") if any(f in e["alt"] for e in rows)]
     names = (notes.get("forecast") or {}).get("families", {})
     head = "".join(f"<th>{html.escape(names.get(f, f))}</th>" for f in fams)
+
+    def cell(e, f):
+        v = _verdict_in(e, f) if (e.get("alt_verdict") or {}) else ""
+        vd = f'<div class="{_vcls(v)}">{html.escape(v)}</div>' if v else ""
+        return f'<td><b>{html.escape(e["alt"].get(f, e["name"]))}</b>{vd}</td>'
+
     body = "".join(
         f'<tr><td><button class="ref dot" data-ref="{html.escape(e["id"])}">{html.escape(e["id"])}</button>'
         f'<div class="why">{html.escape(e["label"])}</div></td>'
-        + "".join(f'<td><b>{html.escape(e["alt"].get(f, e["name"]))}</b></td>' for f in fams)
+        + "".join(cell(e, f) for f in fams)
         + f'<td class="why">{html.escape(e.get("alt_why", ""))}</td></tr>' for e in rows)
     return (f'<table class="suivi double"><tr><th>Événement</th>{head}<th>Pourquoi l\'autre nom</th></tr>'
             f'{body}</table>')
+
+
+def chains_html(events: list[dict], notes: dict) -> str:
+    """Bilan des maillons par scénario (`[[maillons]]`, Gauthier 19/12) : pour chaque famille de
+    `notes["chains"]`, les maillons attendus du schéma (climax, AR, ST, spring, test, SOS, LPS…),
+    l'événement qui les remplit (`ref`) et son verdict **dans cette lecture** (`alt_verdict`, à
+    défaut `verdict` du maillon) ; un maillon sans événement est « manquant » ou « à venir ». En tête
+    de chaque famille, le compte validés / ambigus / manquants, cité pour justifier les probabilités."""
+    chains = notes.get("chains") or {}
+    if not chains:
+        return ""
+    by_id = {e["id"]: e for e in events}
+    names = (notes.get("forecast") or {}).get("families", {})
+    out = []
+    for fam, steps in chains.items():
+        rows, n = [], {"v-ok": 0, "v-amb": 0, "v-no": 0, "v-pend": 0}
+        for st in steps:
+            e = by_id.get(st.get("ref", ""))
+            v = st.get("verdict") or (_verdict_in(e, fam) if e else "à venir")
+            n[_vcls(v)] += 1
+            ev = (f'<button class="ref dot" data-ref="{html.escape(e["id"])}">{html.escape(e["id"])}</button>'
+                  f'<div class="why">{html.escape(e["label"])}</div>') if e else "—"
+            rows.append(f'<tr><td>{html.escape(st["step"])}</td><td>{ev}</td>'
+                        f'<td class="{_vcls(v)}">{html.escape(v)}</td>'
+                        f'<td class="why">{html.escape(st.get("note", ""))}</td></tr>')
+        tally = ", ".join(t for t in (
+            f'{n["v-ok"]} validé{"s" * (n["v-ok"] > 1)}' if n["v-ok"] else "",
+            f'{n["v-amb"]} ambigu{"s" * (n["v-amb"] > 1)}' if n["v-amb"] else "",
+            f'{n["v-no"]} manquant{"s" * (n["v-no"] > 1)} ou non validé{"s" * (n["v-no"] > 1)}' if n["v-no"] else "",
+            f'{n["v-pend"]} en attente' if n["v-pend"] else "") if t)
+        out.append(f'<tr class="sfam"><td colspan="4"><b>{html.escape(names.get(fam, fam))}</b> : '
+                   f'{tally}</td></tr>' + "".join(rows))
+    return ('<table class="suivi chains"><tr><th>Maillon</th><th>Événement</th><th>Verdict</th>'
+            f'<th>Pourquoi</th></tr>{"".join(out)}</table>')
 
 
 def core_title(lo: float, hi: float, score: int) -> str:
@@ -747,6 +811,8 @@ def cores_model(notes: dict | None, T=None) -> list[dict]:
         items = []
         for it in c.get("items", []):
             col, name, _ = FAMILY_STYLE.get(it["family"], ("#8a8f98", it["family"], ""))
+            if it["family"] == "ob" and "bullish" in it.get("label", ""):
+                col = OB_BULL_COLOR                    # bullish order block en vert (19/12)
             dr = dict(it.get("draw") or {"kind": "line"})
             for k in ("t", "t1"):
                 if dr.get(k) is not None:
@@ -2476,7 +2542,7 @@ chart.subscribeClick(p => {
 const fmtP = v => Math.round(v).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ');
 function drawConf(it, plotW, bw) {
   const d = it.draw, ts = chart.timeScale(), Y = v => candles.priceToCoordinate(v), X = t => ts.timeToCoordinate(t);
-  const col = it.color, txt = it.label.includes('order block') ? it.label : it.fam_name + ' · ' + it.label;
+  const col = it.color, txt = it.label.includes('order block') ? it.label.replace(/ \(.*\)$/, '') : it.fam_name + ' · ' + it.label;
   ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1.5; ctx.font = '11px sans-serif'; ctx.textAlign = 'left';
   const hline = (v, x0, lab, w) => { const y = Y(v); if (y == null) return; ctx.lineWidth = w || 1.5; ctx.beginPath();
     ctx.moveTo(x0, y); ctx.lineTo(plotW, y); ctx.stroke(); if (lab) { ctx.fillStyle = col; ctx.fillText(lab, Math.max(x0, 4) + 4, y - 4); } };
@@ -2564,10 +2630,16 @@ if (D.zones.length) {
 } else { $('#zones').style.display = 'none'; $('#zh').style.display = 'none'; }
 function vcls(v) {                 // couleur du verdict : validé / ambigu / non validé / en attente
   v = String(v || '').toLowerCase();
-  if (v.startsWith('non valid')) return 'v-no';
+  if (v.startsWith('non valid') || v.startsWith('manquant')) return 'v-no';
   if (v.startsWith('valid')) return 'v-ok';
   if (v.startsWith('ambigu')) return 'v-amb';
   return 'v-pend';
+}
+// verdict par lecture (19/12) : « D ambigu / A validé » quand l'événement change de nom selon le cadre
+function vdCell(e) {
+  const av = e.alt_verdict || {};
+  if (!Object.keys(av).length) return esc(e.verdict || '');
+  return Object.entries(av).map(([f, v]) => `<div class="${vcls(v)}">${esc(f)} ${esc(v)}</div>`).join('');
 }
 $('#events tbody').innerHTML = D.events.map(e => `<tr class="row" data-ref="${esc(e.id)}">
   <td><button class="ref dot" data-ref="${esc(e.id)}">${esc(e.id)}</button>${e.alt && Object.keys(e.alt).length ? `<div class="why">${Object.entries(e.alt).map(([f, n]) => esc(f + ' : ' + n)).join(' · ')}</div>` : ''}</td>
@@ -2576,10 +2648,11 @@ $('#events tbody').innerHTML = D.events.map(e => `<tr class="row" data-ref="${es
   <td class="num">${e.spread_atr != null ? e.spread_atr.toFixed(2) + ' ATR' : '—'}</td>
   <td class="num">${e.clv != null ? 'CLV ' + e.clv.toFixed(2) : '—'}</td>
   <td class="num">${e.oi_chg != null ? (e.oi_chg > 0 ? '+' : '') + e.oi_chg.toFixed(2) + ' %' : '—'}</td>
-  <td class="vd ${vcls(e.verdict)}">${esc(e.verdict || '')}</td></tr>
-  ${(e.full || e.sense || e.why || e.theory || e.naming) ? `<tr data-ref="${esc(e.id)}" class="row"><td colspan="7" class="why">${e.verdict ? `<span class="vd-m">Verdict : <span class="${vcls(e.verdict)}">${esc(e.verdict)}</span></span>` : ''}<details class="evd"><summary>Détail</summary>${e.full ? `<span class="full">${esc(e.id)} : ${esc(e.full)}</span>` : ''}${esc(e.sense || e.why)}
+  <td class="vd ${vcls(e.verdict)}">${vdCell(e)}</td></tr>
+  ${(e.full || e.sense || e.why || e.theory || e.naming) ? `<tr data-ref="${esc(e.id)}" class="row"><td colspan="7" class="why">${e.verdict ? `<span class="vd-m">Verdict : ${Object.keys(e.alt_verdict || {}).length ? Object.entries(e.alt_verdict).map(([f, v]) => `${esc(f)} <span class="${vcls(v)}">${esc(v)}</span>`).join(' · ') : `<span class="${vcls(e.verdict)}">${esc(e.verdict)}</span>`}</span>` : ''}<details class="evd"><summary>Détail</summary>${e.full ? `<span class="full">${esc(e.id)} : ${esc(e.full)}</span>` : ''}${esc(e.sense || e.why)}
     ${e.naming ? `<details><summary>Pourquoi ce nom</summary>${esc(e.naming)}</details>` : ''}
-    ${e.theory ? `<details><summary>Théorie</summary>${esc(e.theory)}</details>` : ''}</details></td></tr>` : ''}`).join('')
+    ${e.theory ? `<details><summary>Théorie</summary>${esc(e.theory)}</details>` : ''}
+    ${Object.entries(e.alt_theory || {}).map(([f, t]) => `<details><summary>Critères en ${esc(f)} (${esc((e.alt || {})[f] || e.name)})</summary>${esc(t)}</details>`).join('')}</details></td></tr>` : ''}`).join('')
   || '<tr><td colspan="7" class="why">—</td></tr>';
 // Tables placées dans le texte ([[events]] / [[levels]] / [[zones]]) : on les déplace.
 for (const [slot, tid, hid] of [['events', '#events', '#eh'], ['levels', '#levels', '#lh'], ['zones', '#zones', '#zh']]) {
