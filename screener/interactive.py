@@ -660,6 +660,12 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
     )
 
 
+SEARCH_DEFAULT = ("Page d'analyse Wyckoff d'un marché : graphe en chandeliers (cours et volume) relié au texte "
+                  "de l'analyse, avec niveaux, événements, scénarios et entrées cliquables. On zoome sur le graphe "
+                  "et on clique une référence du texte pour s'y recentrer. Aussi appelée lecture VSA, analyse "
+                  "technique ou plan de trading.")
+
+
 def _note_oi(e: dict, oi_pct: "pd.Series | None", ts: pd.Timestamp) -> "float | None":
     """ΔOI coin % de la barre de l'événement : valeur des notes si fournie, sinon calculée."""
     if e.get("oi_chg") is not None:
@@ -1556,6 +1562,7 @@ def build_interactive_html(symbol: str, timeframe: str, df: pd.DataFrame, out_pa
     payload = json.dumps(model, ensure_ascii=False).replace("</", "<\\/")
     lib = _VENDOR.read_text(encoding="utf-8")
     page = (_TEMPLATE.replace("__TITLE__", html.escape(model.get("page_title") or model["title"]))
+            .replace("__SEARCH__", html.escape(model.get("search") or SEARCH_DEFAULT))
             .replace("__LIB__", lib).replace("__DATA__", payload))
     Path(out_path).write_text(page, encoding="utf-8")
     return out_path
@@ -1567,6 +1574,7 @@ _TEMPLATE = r"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITLE__</title>
+<meta name="claude:search" content="__SEARCH__">
 <style>
 :root{
   --bg:#ffffff; --panel:#f6f7f9; --text:#16181d; --muted:#626a76; --border:#dfe2e7;
@@ -2473,8 +2481,10 @@ def main(argv: list[str] | None = None) -> None:
     df = add_features(raw)
     oi = data_mod.fetch_open_interest(a.symbol, a.timeframe, a.limit, source=a.oi_source)
     struct = None if a.no_detect else detect_window_structure(df, lookback=a.window, th=Thresholds(), oi=oi)
+    step = df.index.to_series().diff().median() if len(df) > 1 else pd.Timedelta(0)
+    # fin = clôture de la dernière bougie (pas son ouverture) : sinon son OI se réduit au 1er point fin
     oi_ohlc = data_mod.fetch_open_interest_ohlc(a.symbol, a.timeframe, a.limit, source=a.oi_source,
-                                                start=df.index[0], end=df.index[-1])
+                                                start=df.index[0], end=df.index[-1] + step - pd.Timedelta(seconds=1))
     notes = json.loads(Path(a.notes).read_text(encoding="utf-8")) if a.notes else None
     out = a.out or f"chart_{a.symbol.replace('/', '').lower()}_{a.timeframe}.html"
     build_interactive_html(a.symbol, a.timeframe, df, out, struct=struct, notes=notes, oi_ohlc=oi_ohlc)

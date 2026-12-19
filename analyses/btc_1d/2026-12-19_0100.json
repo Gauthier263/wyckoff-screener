@@ -1,0 +1,1199 @@
+{
+ "page_title": "BTC 1D Wyckoff",
+ "title": "BTCUSDT 1D — 19/12 (1h) : plage 40 833–51 100 après le climax du 04/12, Phase B, prix au milieu (45 742) ; biais neutre",
+ "subtitle": "Unité de structure : 8h (ATR 1 628 ; plage 40 833–51 460 = 6,5 ATR, 44 bougies). Niveau < 1 628 points = interne, ne pas trader seul. En 1D, la plage du climax ne compte que 16 bougies (5,1 ATR 1D) : le 1D donne le cadre et les étiquettes de cette échelle, l'ATR 8h fixe stops et niveaux. Le haut 51 460 vient de la bougie 8h du 04/12 17h CET, avant le SC : la plage réelle reste 40 833–51 100. Prix + CVD spot : Binance 1D. OI coin, delta perp, ratio L/S, liquidations, funding : Binance via Coinalyze. Heures de Paris (bougie 1D ouverte à 1h CET, 2h CEST avant le 25/10). Données du 19/12 (samedi) à 1h CET : dernière bougie close, le 18/12.",
+ "bias": "distribution",
+ "view": {
+  "from": "15/09 02:00",
+  "to": "26/12 01:00"
+ },
+ "macro": {
+  "points": [
+   {
+    "date": "10/25",
+    "price": 126200,
+    "label": "ATH"
+   },
+   {
+    "date": "11/25",
+    "price": 80600,
+    "label": "bas"
+   },
+   {
+    "date": "14/01",
+    "price": 97924,
+    "label": "LH"
+   },
+   {
+    "date": "06/02",
+    "price": 60000,
+    "label": "bas"
+   },
+   {
+    "date": "06/05",
+    "price": 82850,
+    "label": "LH"
+   },
+   {
+    "date": "01/07",
+    "price": 57800,
+    "label": "bas"
+   },
+   {
+    "date": "21/09",
+    "price": 87396,
+    "label": "BC"
+   },
+   {
+    "date": "05/12",
+    "price": 40833,
+    "label": "climax"
+   },
+   {
+    "date": "18/12",
+    "price": 45742,
+    "label": "ici"
+   }
+  ],
+  "lines": [
+   {
+    "price": 60000,
+    "label": "plancher 1D (cassé le 03/12)"
+   },
+   {
+    "price": 81341,
+    "label": "plafond 1D"
+   }
+  ],
+  "caption": "Tendance primaire baissière depuis l'ATH (126 200, 10/2025) : sommets 98k → 87k, creux 80,6k → 60k → 57,8k → 40,8k. Le range 1D 60 000–81 341 a cédé le 03/12 avec acceptance ; le markdown a fini en climax à 40 833 (−53 % depuis 87 396)."
+ },
+ "phase": {
+  "tf": "1D",
+  "title": "Phase B : retour au milieu de la plage, sous la zone cassée",
+  "points": [
+   {
+    "label": "SOW",
+    "price": 50855,
+    "date": "03/12"
+   },
+   {
+    "label": "SC",
+    "price": 42000,
+    "date": "04/12"
+   },
+   {
+    "label": "ST",
+    "price": 40833,
+    "date": "05/12"
+   },
+   {
+    "label": "AR",
+    "price": 48767,
+    "date": "07/12"
+   },
+   {
+    "label": "UT",
+    "price": 51100,
+    "date": "09/12"
+   },
+   {
+    "label": "T3",
+    "price": 45649,
+    "date": "11/12"
+   },
+   {
+    "label": "T4",
+    "price": 48745,
+    "date": "13/12"
+   },
+   {
+    "label": "ST-B",
+    "price": 42507,
+    "date": "16/12"
+   },
+   {
+    "label": "TZ",
+    "price": 46493,
+    "date": "17/12"
+   },
+   {
+    "label": "ici",
+    "price": 45742,
+    "date": "18/12"
+   }
+  ],
+  "range": {
+   "hi": 51100,
+   "lo": 40833
+  },
+  "phases": [
+   {
+    "from": 1,
+    "to": 3,
+    "label": "A"
+   },
+   {
+    "from": 3,
+    "to": 9,
+    "label": "B"
+   }
+  ],
+  "caption": "Phase A en trois bougies (SC 04/12, ST 05/12, AR 07/12). Phase B depuis onze bougies : UT à 51 100 rejeté (09–10/12), T3 racheté, T4 sous l'AR sans demande (week-end), ST-B à 42 507 au-dessus du SC à volume en repli, test de la zone cassée rejeté à 46 493 (17/12), reprise à 45 742 (18/12). Aucune Phase C (spring ou UTAD) à cette échelle."
+ },
+ "levels": [
+  {
+   "id": "N1",
+   "tag": "UT",
+   "price": 51100,
+   "label": "plafond (UT)",
+   "reason": "high de l'UT du 09/12 : plafond de la plage ; 245 points au-dessus de 50 855 (low de la bougie de cassure du 03/12, ancien support devenu résistance).",
+   "kind": "supply"
+  },
+  {
+   "id": "N2",
+   "tag": "SOW",
+   "price": 50855,
+   "label": "low du 03/12",
+   "reason": "low de la bougie 1D de cassure du 03/12 (×4,31) : premier achat de la cassure, ancien support ; l'UT a calé 245 points au-dessus. Avec l'UT, zone 50 855–51 100 (niveau interne seul : 245 points < 1 ATR 8h).",
+   "kind": "supply",
+   "from": "03/12 01:00"
+  },
+  {
+   "id": "N3",
+   "tag": "AR",
+   "price": 48767,
+   "label": "AR",
+   "reason": "sommet de l'AR du 07/12 (rebond à OI coin −2,1 %, des shorts sortent ou sont liquidés) : borne haute de la Phase A ; cassé par l'UT puis repris par en dessous ; testé le 13/12 à 48 745 (×0,39) et rejeté.",
+   "kind": "range"
+  },
+  {
+   "id": "N4",
+   "tag": "TZ",
+   "price": 46493,
+   "label": "haut de la zone cassée",
+   "reason": "high du 17/12 : passage au-dessus du haut du back-up 4h (46 185) rejeté dans la journée (clôture 44 843, CLV 0,37) : haut de la zone cassée 45 649–46 493.",
+   "kind": "supply"
+  },
+  {
+   "id": "N5",
+   "tag": "T3",
+   "price": 45649,
+   "label": "bas de la zone cassée",
+   "reason": "low du 11/12 (×0,67, CLV 0,73 : vente rachetée) ; perdu en clôture le 15/12 : bas de la zone cassée, résistance depuis. Zone 45 649–46 493 = 844 points (niveau interne seul, < 1 ATR 8h).",
+   "kind": "supply",
+   "from": "11/12 01:00"
+  },
+  {
+   "id": "N6",
+   "tag": "Milieu",
+   "price": 45967,
+   "label": "milieu de plage",
+   "reason": "milieu de la plage 40 833–51 100 : le prix y est (45 742, 48 %) ; aucun avantage de position.",
+   "kind": "pivot",
+   "from": "04/12 01:00"
+  },
+  {
+   "id": "N7",
+   "tag": "ST-B",
+   "price": 42507,
+   "label": "ST-B",
+   "reason": "low du 16/12 : test du SC à volume ×0,82 (×3,70 au SC) et spread 0,69 ATR, 507 points au-dessus du SC ; le comptant achète (+1 441).",
+   "kind": "demand"
+  },
+  {
+   "id": "N8",
+   "tag": "SC",
+   "price": 42000,
+   "label": "SC",
+   "reason": "low du SC du 04/12 (×3,70, 2,95 ATR, 10 271 BTC de longs liquidés) : zone de capitulation.",
+   "kind": "demand"
+  },
+  {
+   "id": "N9",
+   "tag": "ST",
+   "price": 40833,
+   "label": "ST, plancher",
+   "reason": "low du ST du 05/12, plus-bas du cycle : plancher de la plage ; deux clôtures 1D dessous confirment la redistribution.",
+   "kind": "demand"
+  },
+  {
+   "id": "N10",
+   "tag": "Bas nov",
+   "price": 55130,
+   "label": "bas de novembre",
+   "reason": "low du 21/11 (×2,23, climax du range de novembre), plancher de ce range cassé le 03/12 : premier objectif d'une sortie par le haut.",
+   "kind": "supply",
+   "from": "21/11 01:00"
+  },
+  {
+   "id": "N11",
+   "tag": "Plancher 1D",
+   "price": 60000,
+   "label": "plancher 1D",
+   "reason": "plancher du range 1D 60 000–81 341 (CrypNuevo, 22/11), cassé le 03/12 avec acceptance : résistance majeure, objectif d'un vrai retournement.",
+   "kind": "supply",
+   "from": "02/12 01:00"
+  }
+ ],
+ "zones": [
+  {
+   "id": "M1",
+   "from": "03/12 01:00",
+   "to": "05/12 01:00",
+   "kind": "supply",
+   "label": "cassure et capitulation",
+   "reason": "prix −26,9 % (58 935 → 43 079, low 40 833), volume ×3,78 en moyenne, OI coin +8,6 % (105 630 → 114 694 ; pic à 124 223 dans la journée du 04/12), delta spot −2 554 / perp −98 791, 19 391 BTC de longs liquidés contre 5 043 de shorts, foule 71 → 77 % de comptes longs : des shorts d'initiative ouvrent pendant que des longs sont liquidés en masse"
+  },
+  {
+   "id": "M2",
+   "from": "06/12 01:00",
+   "to": "07/12 01:00",
+   "kind": "range",
+   "label": "AR",
+   "reason": "prix +10,1 % (43 079 → 47 428, high 48 767), volume ×1,13, OI coin −2,1 %, funding négatif (−0,003 % par 8h), delta spot −6 294 / perp +15 733, 2 440 BTC de shorts liquidés contre 1 230 de longs, foule 77 → 74 % : des shorts sortent ou sont liquidés, le comptant vend"
+  },
+  {
+   "id": "M3",
+   "from": "08/12 01:00",
+   "to": "09/12 01:00",
+   "kind": "trap",
+   "label": "test de 51 100",
+   "reason": "prix +6,3 % (47 428 → 50 433, high 51 100), volume ×0,79, OI coin −1,1 % sur deux jours (−2,4 % puis +1,4 % le 09/12), delta spot −1 493 / perp +20 398, 2 156 BTC de shorts liquidés contre 1 207 de longs, foule 74 → 68 % : sorties de shorts puis longs neufs au perp le 09/12, sans acheteur au comptant"
+  },
+  {
+   "id": "M4",
+   "from": "10/12 01:00",
+   "to": "11/12 01:00",
+   "kind": "supply",
+   "label": "retour dans la plage",
+   "reason": "prix −6,9 % (50 433 → 46 963, low 45 649), volume ×0,72, OI coin −2,8 % (+1,1 % le 10/12, −3,8 % le 11/12), delta spot −3 253 / perp +1 900, 1 484 BTC de longs liquidés contre 656 de shorts : shorts d'initiative le 10/12, puis des longs sortent"
+  },
+  {
+   "id": "M5",
+   "from": "12/12 01:00",
+   "to": "13/12 01:00",
+   "kind": "range",
+   "label": "week-end, T4",
+   "reason": "prix +1,4 % (46 963 → 47 601, high 48 745), volume ×0,39, OI coin −3,5 %, delta spot −2 964 / perp +2 263, 643 BTC de shorts liquidés contre 279 de longs : remontée de week-end en sorties de positions, sans demande au comptant"
+  },
+  {
+   "id": "M6",
+   "from": "14/12 01:00",
+   "to": "16/12 01:00",
+   "kind": "supply",
+   "label": "descente vers le ST-B",
+   "reason": "prix −7,5 % (47 601 → 44 038, low 42 507), volume ×0,82, OI coin +10,5 % (104 093 → 115 034), delta spot +3 245 / perp −4 970, 2 735 BTC de longs liquidés contre 1 449 de shorts, foule 68 → 72 %, funding repassé positif (0,007 % par 8h) : des shorts d'initiative ouvrent au perp, le comptant achète la baisse et des longs sont liquidés"
+  },
+  {
+   "id": "M7",
+   "from": "17/12 01:00",
+   "to": "18/12 01:00",
+   "kind": "demand",
+   "label": "rebond vers la zone cassée",
+   "reason": "prix +3,9 % (44 038 → 45 742, high 46 493), volume ×0,65, OI coin −0,8 % (−3,0 % puis +2,3 %), delta spot +3 497 / perp +758, 1 464 BTC de shorts liquidés contre 702 de longs, foule 72 → 70 % : des shorts sortent ou sont liquidés, le comptant achète, des longs neufs entrent le 18/12"
+  }
+ ],
+ "events": [
+  {
+   "id": "BC",
+   "name": "BC",
+   "theory_of": "BC",
+   "bias": "distribution",
+   "time": "21/09 02:00",
+   "where": "high",
+   "kind": "supply",
+   "verdict": "validé (sommet de septembre)",
+   "sense": "+6,7 % dans la journée (81 178 → 86 620), high 87 396. Le 23/09 (87 279) et le 02/10 (87 220, ×1,55, CLV 0,19) échouent sous ce sommet : plus-hauts plus bas, puis 80 394 le 08/10. Clôture haute le jour même (CLV 0,88) : le climax se lit par l'absence de suite. Sommet de la distribution qui précède le markdown d'octobre à décembre."
+  },
+  {
+   "id": "SOW",
+   "name": "SOW",
+   "theory_of": "SOW",
+   "bias": "distribution",
+   "time": "03/12 01:00",
+   "where": "low",
+   "kind": "supply",
+   "verdict": "validé",
+   "sense": "Cassure du plancher 1D 60 000 et du bas de novembre (55 130) : −10,3 % (58 935 → 52 853, low 50 855). OI coin +12,1 % (105 630 → 118 408), delta perp −41 278 avec un spot presque neutre (+460) : la vente vient des dérivés. Des shorts d'initiative ouvrent pendant que 6 113 BTC de longs sont liquidés. Le range de novembre était une redistribution."
+  },
+  {
+   "id": "SC",
+   "name": "SC",
+   "theory_of": "SC",
+   "bias": "accumulation",
+   "time": "04/12 01:00",
+   "where": "low",
+   "kind": "demand",
+   "verdict": "validé, clôture basse",
+   "sense": "Mèche à 42 000, clôture 45 500 (CLV 0,30). 10 271 BTC de longs liquidés, le plus gros flush du cycle ; l'OI coin monte à 124 223 dans la journée puis clôture à 115 515 (−2,4 %) : des longs sont liquidés en masse. Delta perp −36 659, spot −1 085 : la capitulation est celle des dérivés, le comptant vend peu. Pas de clôture haute : l'absorption n'apparaît pas le jour même."
+  },
+  {
+   "id": "ST",
+   "name": "ST",
+   "theory_of": "ST",
+   "bias": "accumulation",
+   "time": "05/12 01:00",
+   "where": "low",
+   "kind": "demand",
+   "verdict": "ambigu, sous le SC",
+   "sense": "Plus-bas à 40 833, 1 167 points (0,3 ATR 1D) sous le SC. Spread divisé par plus de deux (1,31 ATR contre 2,95), mais volume encore ×3,33 : pas sec. 3 006 BTC de longs et 2 524 de shorts liquidés, OI −0,7 % ; delta perp −20 854 (effort presque divisé par deux), spot −1 929. Clôture au milieu (CLV 0,44) : la vente ralentit sans s'éteindre."
+  },
+  {
+   "id": "AR",
+   "name": "AR",
+   "theory_of": "AR",
+   "bias": "accumulation",
+   "time": "07/12 01:00",
+   "where": "high",
+   "kind": "range",
+   "verdict": "validé, en sorties de shorts",
+   "sense": "Rebond 40 833 → 48 767 (+19 %) en deux jours, volume ×1,11 puis ×1,15. OI coin −2,1 % sur les deux jours, funding négatif (−0,004 % par 8h le 07/12), 2 440 BTC de shorts liquidés contre 1 230 de longs : des shorts sortent ou sont liquidés. Le perp achète (+15 733), le spot vend (−6 294) : pas d'acheteur au comptant. L'AR fixe la borne haute de la Phase A ; il ne tranche pas entre accumulation et redistribution."
+  },
+  {
+   "id": "UT",
+   "name": "UT",
+   "time": "09/12 01:00",
+   "where": "high",
+   "kind": "trap",
+   "verdict": "validé (clôture du 10/12 sous l'AR)",
+   "theory": "UT (upthrust) en Phase B : passage au-dessus de la résistance (ici l'AR) qui ne tient pas, puis reclôture dans la plage. Volume souvent ≥ ×1,3 sur la poussée, clôture qui retombe (CLV ≤ 0,5) sur la bougie du rejet. OI : en redistribution, des longs neufs ouverts sur la résistance (OI↑) puis piégés ; en accumulation (« upthrust action »), plutôt des sorties de shorts (OI↓). Il ne tranche pas seul entre les deux schémas.",
+   "sense": "Le 09/12 passe l'AR jusqu'à 51 100 et clôture haut (50 433, CLV 0,84) à volume ×0,96 : perp +16 098, OI +1,4 %, spot −867 : des longs neufs entrent au perp, sans acheteur au comptant. Le 10/12 efface tout (46 920, CLV 0,06) : OI +1,1 %, spot −2 434, perp −1 658 : des shorts d'initiative ouvrent, les longs du 09/12 sont piégés. Signature de redistribution à cette échelle."
+  },
+  {
+   "id": "T4",
+   "name": "T4",
+   "full": "T4 : test de l'AR par en dessous, le week-end",
+   "time": "13/12 01:00",
+   "where": "high",
+   "kind": "trap",
+   "verdict": "validé, sans demande",
+   "naming": "Pas un ST : un ST teste le climax (le SC), pas l'AR. Pas un UT : le prix ne passe pas l'AR (22 points dessous). Pas un LPSY : aucun SOW 1D ne le précède. Nom neutre, repris de l'analyse 4h : quatrième test de la Phase B.",
+   "theory": "Test de la borne haute en Phase B : une remontée vers la résistance à volume faible (≤ ×0,85) qui clôture bas montre l'absence de demande ; une clôture haute à volume croissant (≥ ×1,3) serait le début d'un SOS. OI attendu : stable ou en baisse s'il ne s'agit que de sorties de positions.",
+   "sense": "Le week-end du 12–13/12, le prix remonte à 48 745, 22 points sous l'AR, à ×0,39 deux jours de suite (séance de week-end : volume habituellement moitié moindre), et clôture bas le 13/12 (CLV 0,12). OI coin −3,5 % sur les deux jours, spot −2 964 : des positions se ferment, aucune demande au comptant."
+  },
+  {
+   "id": "STB",
+   "name": "ST-B",
+   "theory_of": "ST",
+   "bias": "accumulation",
+   "time": "16/12 01:00",
+   "where": "low",
+   "kind": "demand",
+   "verdict": "validé en volume, OI ambigu",
+   "sense": "Plus-bas à 42 507, 507 points au-dessus du SC, à volume ×0,82 (×3,70 au SC) et spread 0,69 ATR ; clôture au milieu (CLV 0,56). En 1D, la baisse du 14 au 16/12 ne fait jamais de SOW (volume ≤ ×1,04, spread < 0,8 ATR) : les deux SOW 4h du 15 et du 16/12 ne sont ici qu'un test du plancher. Mais l'OI coin prend +5,3 % (115 034) : des positions s'ouvrent des deux côtés sur le creux, 853 BTC de longs et 539 de shorts liquidés. Le comptant achète (+1 441), le perp aussi (+1 224)."
+  },
+  {
+   "id": "TZ",
+   "name": "TZ",
+   "full": "TZ : test de la zone cassée par en dessous",
+   "time": "17/12 01:00",
+   "where": "high",
+   "kind": "supply",
+   "verdict": "rejeté, ambigu",
+   "naming": "Pas un LPSY : aucun SOW 1D ne le précède (la cassure du 15/12 n'est un SOW qu'en 4h) et la clôture n'est pas assez basse (CLV 0,37). Pas un UT : il ne passe pas la borne haute (48 767 / 51 100). Pas un SOS : clôture basse à ×0,67. Nom neutre : test de la zone cassée 45 649–46 493.",
+   "theory": "Test d'une résistance interne (support cassé) en Phase B : un rejet à volume sec (≤ ×0,85) et clôture basse (CLV ≤ 0,3) avec OI stable ou en hausse montre l'offre au-dessus ; une clôture au-dessus à ≥ ×1,3, spread ≥ 1,3 ATR et OI en hausse serait un SOS.",
+   "sense": "Passage au-dessus du haut du back-up 4h (46 185) jusqu'à 46 493, puis clôture à 44 843 (CLV 0,37) à ×0,67. Le comptant achète fort (+3 297, le plus fort depuis le crash) mais le prix clôture bas : l'offre absorbe la demande au comptant sur la journée. OI coin −3,0 %, perp −1 931, 655 BTC de shorts liquidés à la hausse puis 352 de longs à la baisse. Le 18/12 remonte à 45 742 (CLV 0,80, ×0,63) : OI +2,3 %, perp +2 688, 809 BTC de shorts liquidés, des longs neufs entrent sous la zone."
+  }
+ ],
+ "forecast": {
+  "bars": 60,
+  "fut": 58,
+  "range": [
+   29000,
+   60500
+  ],
+  "levels": [
+   "N10",
+   "N1",
+   "N3",
+   "N4",
+   "N5",
+   "N7",
+   "N8",
+   "N9"
+  ],
+  "bands": [
+   {
+    "lo": 45649,
+    "hi": 46493,
+    "label": "Zone cassée"
+   },
+   {
+    "lo": 50855,
+    "hi": 51100,
+    "label": "Zone UT"
+   }
+  ],
+  "marks": [
+   {
+    "at": -5,
+    "label": "2×A"
+   },
+   {
+    "at": -2,
+    "label": "3×A"
+   },
+   {
+    "at": 1,
+    "label": "4×A"
+   },
+   {
+    "at": 7,
+    "label": "6×A"
+   }
+  ],
+  "families": {
+   "D": "D 40 % redistrib.",
+   "A": "A 25 % accu."
+  },
+  "scenarios": [
+   {
+    "id": "D1",
+    "label": "LPSY dans la zone cassée, puis cassure du plancher",
+    "prob": "25 %",
+    "style": "solid",
+    "legend": "D1 25 % LPSY zone",
+    "track": "lpsy-zone-cassee",
+    "points": [
+     [
+      1,
+      46050,
+      ""
+     ],
+     [
+      2,
+      46350,
+      "LPSY"
+     ],
+     [
+      3,
+      45500,
+      ""
+     ],
+     [
+      4,
+      44800,
+      ""
+     ],
+     [
+      5,
+      44100,
+      ""
+     ],
+     [
+      7,
+      43200,
+      ""
+     ],
+     [
+      9,
+      42200,
+      "test SC"
+     ],
+     [
+      10,
+      43300,
+      "LPSY"
+     ],
+     [
+      12,
+      41600,
+      ""
+     ],
+     [
+      14,
+      40300,
+      "cassure"
+     ],
+     [
+      16,
+      41400,
+      "LPSY"
+     ],
+     [
+      30,
+      36000,
+      ""
+     ],
+     [
+      55,
+      31000,
+      "E"
+     ]
+    ]
+   },
+   {
+    "id": "D2",
+    "label": "UTAD dans la zone de l'UT, puis cassure",
+    "prob": "15 %",
+    "style": "dash",
+    "legend": "D2 15 % UTAD haut",
+    "track": "utad-zone-ut",
+    "points": [
+     [
+      1,
+      45900,
+      ""
+     ],
+     [
+      2,
+      45600,
+      ""
+     ],
+     [
+      3,
+      46600,
+      ""
+     ],
+     [
+      4,
+      47300,
+      ""
+     ],
+     [
+      6,
+      48300,
+      ""
+     ],
+     [
+      8,
+      47600,
+      ""
+     ],
+     [
+      10,
+      50200,
+      ""
+     ],
+     [
+      11,
+      51300,
+      "UTAD"
+     ],
+     [
+      12,
+      49600,
+      ""
+     ],
+     [
+      14,
+      47800,
+      "SOW"
+     ],
+     [
+      16,
+      48600,
+      "LPSY"
+     ],
+     [
+      20,
+      45500,
+      ""
+     ],
+     [
+      24,
+      43000,
+      ""
+     ],
+     [
+      26,
+      42000,
+      "SC"
+     ],
+     [
+      28,
+      43000,
+      "LPSY"
+     ],
+     [
+      32,
+      40300,
+      "cassure"
+     ],
+     [
+      55,
+      33500,
+      "E"
+     ]
+    ]
+   },
+   {
+    "id": "B",
+    "label": "Phase B prolongée entre 42 500 et 48 767",
+    "prob": "35 %",
+    "style": "dot",
+    "legend": "B 35 % Phase B prolong.",
+    "track": "phase-b-prolongee",
+    "points": [
+     [
+      1,
+      45900,
+      ""
+     ],
+     [
+      2,
+      46150,
+      ""
+     ],
+     [
+      3,
+      45400,
+      ""
+     ],
+     [
+      4,
+      44600,
+      ""
+     ],
+     [
+      5,
+      43800,
+      ""
+     ],
+     [
+      7,
+      42900,
+      "ST-B"
+     ],
+     [
+      9,
+      44000,
+      ""
+     ],
+     [
+      12,
+      46000,
+      ""
+     ],
+     [
+      15,
+      47800,
+      "test AR"
+     ],
+     [
+      18,
+      46500,
+      ""
+     ],
+     [
+      22,
+      44200,
+      ""
+     ],
+     [
+      26,
+      43300,
+      "ST-B"
+     ],
+     [
+      31,
+      45500,
+      ""
+     ],
+     [
+      37,
+      47600,
+      ""
+     ],
+     [
+      44,
+      45200,
+      ""
+     ],
+     [
+      55,
+      44800,
+      ""
+     ]
+    ]
+   },
+   {
+    "id": "A1",
+    "label": "SOS au-dessus de la zone cassée, puis LPS",
+    "prob": "17 %",
+    "style": "long",
+    "legend": "A1 17 % SOS zone",
+    "track": "sos-zone-cassee",
+    "points": [
+     [
+      1,
+      46000,
+      ""
+     ],
+     [
+      2,
+      46250,
+      ""
+     ],
+     [
+      3,
+      47300,
+      "SOS"
+     ],
+     [
+      4,
+      47000,
+      ""
+     ],
+     [
+      5,
+      46700,
+      "LPS"
+     ],
+     [
+      7,
+      47900,
+      ""
+     ],
+     [
+      9,
+      48900,
+      ""
+     ],
+     [
+      11,
+      48000,
+      "LPS"
+     ],
+     [
+      14,
+      49900,
+      ""
+     ],
+     [
+      17,
+      51600,
+      "SOS plage"
+     ],
+     [
+      20,
+      50300,
+      "BU"
+     ],
+     [
+      26,
+      52800,
+      ""
+     ],
+     [
+      36,
+      55100,
+      ""
+     ],
+     [
+      55,
+      58500,
+      ""
+     ]
+    ]
+   },
+   {
+    "id": "A2",
+    "label": "Spring sous 40 833, repris",
+    "prob": "8 %",
+    "style": "long",
+    "legend": "A2 8 % spring",
+    "track": "spring-plancher",
+    "points": [
+     [
+      1,
+      45700,
+      ""
+     ],
+     [
+      2,
+      45400,
+      ""
+     ],
+     [
+      3,
+      44600,
+      ""
+     ],
+     [
+      5,
+      43300,
+      ""
+     ],
+     [
+      7,
+      42300,
+      ""
+     ],
+     [
+      8,
+      41700,
+      "test SC"
+     ],
+     [
+      10,
+      42900,
+      ""
+     ],
+     [
+      12,
+      40400,
+      "spring"
+     ],
+     [
+      13,
+      41900,
+      "test"
+     ],
+     [
+      15,
+      43600,
+      ""
+     ],
+     [
+      18,
+      46000,
+      ""
+     ],
+     [
+      21,
+      47600,
+      "SOS"
+     ],
+     [
+      24,
+      46700,
+      "LPS"
+     ],
+     [
+      30,
+      49600,
+      ""
+     ],
+     [
+      40,
+      51600,
+      ""
+     ],
+     [
+      55,
+      54500,
+      ""
+     ]
+    ]
+   }
+  ],
+  "caption": ""
+ },
+ "entries": {
+  "bars": 40,
+  "fut": 30,
+  "range": [
+   39000,
+   53000
+  ],
+  "atr": 1628,
+  "levels": [
+   "N1",
+   "N3",
+   "N4",
+   "N5",
+   "N7",
+   "N8",
+   "N9"
+  ],
+  "bands": [
+   {
+    "lo": 45649,
+    "hi": 46493,
+    "label": "Zone cassée"
+   },
+   {
+    "lo": 50855,
+    "hi": 51100,
+    "label": "Zone UT"
+   }
+  ],
+  "setups": [
+   {
+    "id": "S1",
+    "side": "short",
+    "entry": 50900,
+    "stop": 51950,
+    "target": 48767,
+    "verdict": "VERT",
+    "score": "9/9",
+    "target_label": "N3",
+    "stop_level": "N1",
+    "stop_rule": "UT + 0,5 ATR",
+    "name": "Short dans la zone de l'UT",
+    "zone": [
+     50855,
+     51100
+    ],
+    "scenarios": "auto",
+    "entry_why": "Dans la zone 50 855–51 100 (low de la cassure du 03/12 et high de l'UT) : c'est là que l'offre a déjà repoussé le prix le 09/12. Plus haut, l'ordre ne serait rempli que par une cassure ; plus bas (50 000), on shorterait au milieu de la remontée.",
+    "stop_why": "0,5 ATR 8h au-dessus de l'UT (51 100 + 814 = 51 914), arrondi à 51 950.",
+    "target_why": "L'AR (48 767), premier niveau structurel sous la zone.",
+    "cut": "clôture 1D au-dessus de 51 100",
+    "body": "[[fold.plain: S1 — pourquoi cette entrée]]\n- **Scénario porteur : {D2}** (15 %, 38 % de D) : l'UTAD dans la zone de l'UT, puis le retour sous l'AR (onglets de D et D2, section 4).\n- **Scénarios qui la font échouer** : {A1} et {A2} passent la zone de l'UT en SOS de plage.\n- **Scénarios où elle ne se prend pas** : {D1} et {B} ne remontent pas jusque-là.\n- **Lecture froide** : borne haute de la plage, la meilleure position pour un short ; mais le prix en est à 5 158 points.\n[[/fold]]\n[[fold.plain: S1 — conditions de validation et d'invalidation]]\n**Validation (à voir avant d'entrer)** :\n- arrivée dans la zone à volume en repli ou mèche reprise dans la journée (CLV ≤ 0,4) ;\n- perp acheteur avec un OI en hausse et un comptant vendeur (longs neufs piégés, comme le 09/12).\n\n**Invalidation (ne pas entrer, ou couper)** :\n- clôture 1D au-dessus de 51 100 à ≥ ×1,3 avec un comptant acheteur : SOS de plage ;\n- arrivée un week-end ou pendant les fêtes sans volume : attendre la séance suivante.\n[[/fold]]"
+   },
+   {
+    "id": "S1b",
+    "side": "short",
+    "entry": 46300,
+    "stop": 47350,
+    "target": 42507,
+    "verdict": "ORANGE",
+    "score": "8/9",
+    "target_label": "N7",
+    "stop_level": "N4",
+    "stop_rule": "TZ + 0,5 ATR",
+    "name": "Short sur un LPSY sec dans la zone cassée",
+    "zone": [
+     45649,
+     46493
+    ],
+    "cond": "si LPSY sec",
+    "scenarios": {
+     "D1": "auto",
+     "D2": "auto",
+     "B": "auto",
+     "A1": "na",
+     "A2": "na"
+    },
+    "scen_notes": {
+     "A1": "la zone est franchie par la bougie du SOS (≥ ×1,3) : condition « LPSY sec » non remplie, pas d'entrée",
+     "A2": "la zone est franchie par le SOS qui suit le spring : pas d'entrée"
+    },
+    "why_red": "Orange : entrée à 51 % de la plage 8h (le quart haut est attendu pour un short). Elle ne se justifie que dans le cadre D, sur un test sec.",
+    "entry_why": "Dans le haut de la zone cassée, 193 points sous le sommet du 17/12 (46 493) : un LPSY revient en général près du haut du test précédent sans le dépasser en clôture. Plus bas (45 800), on shorterait le milieu de plage sans test ; plus haut, on serait au-dessus du sommet du 17/12.",
+    "stop_why": "0,5 ATR 8h au-dessus du sommet du 17/12 (46 493 + 814 = 47 307), arrondi à 47 350 ; il passe aussi le haut 4h de 46 880 (14/12 21h).",
+    "target_why": "Le ST-B (42 507), premier niveau structurel sous la zone.",
+    "cut": "clôture 1D au-dessus de 46 493",
+    "body": "[[fold.plain: S1b — pourquoi cette entrée]]\n- **Scénario porteur : {D1}** (25 %, 62 % de D) : le LPSY dans la zone cassée, puis la descente vers le SC (onglets de D et D1, section 4).\n- **Scénarios qui la font échouer** : {D2} (remontée vers l'UTAD) et {B} (test de l'AR) passent le stop.\n- **Scénarios où elle ne se prend pas** : {A1} et {A2} franchissent la zone sur un SOS volumique.\n- **Fait** : le 17/12, la zone a repoussé le prix (46 493 → 44 843) ; le 18/12 la reteste à 46 222 sans la passer.\n[[/fold]]\n[[fold.plain: S1b — conditions de validation et d'invalidation]]\n**Validation (à voir avant d'entrer)** :\n- test de la zone à volume ≤ ×0,85, clôture 1D basse (CLV ≤ 0,3) ;\n- OI coin stable ou en hausse, comptant qui cesse d'acheter.\n\n**Invalidation (ne pas entrer, ou couper)** :\n- clôture 1D au-dessus de 46 493, surtout à ≥ ×1,3 avec OI en hausse (SOS) ;\n- comptant qui continue d'acheter fort sur le test (> +3 000 sur la journée) : demande, pas offre ;\n- test du week-end seul : attendre la confirmation du lundi.\n[[/fold]]"
+   },
+   {
+    "id": "L1",
+    "side": "long",
+    "entry": 41800,
+    "stop": 40000,
+    "target": 45649,
+    "verdict": "VERT",
+    "score": "9/9",
+    "target_label": "N5",
+    "stop_level": "N9",
+    "stop_rule": "ST − 0,5 ATR",
+    "name": "Long dans la zone du plancher, sur test sec ou spring repris",
+    "zone": [
+     40833,
+     42000
+    ],
+    "scenarios": {
+     "D1": [
+      "stop",
+      0.5
+     ],
+     "D2": [
+      "stop",
+      0.5
+     ],
+     "B": "auto",
+     "A1": "auto",
+     "A2": "auto"
+    },
+    "scen_notes": {
+     "D1, D2": "le plancher est atteint ; la moitié du temps l'arrivée ressemble à un test (entrée prise, puis cassure du plancher), l'autre moitié elle est volumique (pas d'entrée)"
+    },
+    "entry_why": "200 points sous le low du SC (42 000), dans la zone SC–ST : l'ordre n'est rempli que si le plancher est vraiment testé. Plus haut, il serait pris par la simple arrivée au SC ; plus bas, un spring repris au-dessus de 41 000 le manquerait.",
+    "stop_why": "0,5 ATR 8h sous le ST (40 833 − 814 = 40 019), arrondi à 40 000 ; un spring plus profond la fait sauter.",
+    "target_why": "T3 (45 649), bas de la zone cassée, premier niveau structurel au-dessus du milieu de plage.",
+    "cut": "deux clôtures 1D sous 40 833",
+    "body": "[[fold.plain: L1 — pourquoi cette entrée]]\n- **Scénario porteur : {A2}** (8 %, 32 % de A) : le spring sous 40 833, repris (onglets de A et A2, section 4).\n- **Scénarios qui la font échouer** : {D1} et {D2} arrivent au plancher puis le cassent ; la moitié du temps l'arrivée ressemble à un test.\n- **Scénarios où elle ne se prend pas** : {B} et {A1} ne reviennent pas au plancher.\n- **Lecture froide** : borne basse de la plage ; espérance faible tant que D domine.\n[[/fold]]\n[[fold.plain: L1 — conditions de validation et d'invalidation]]\n**Validation (à voir avant d'entrer)** :\n- test du plancher à volume ≤ ×0,85, spread étroit, clôture 1D haute (CLV ≥ 0,6), OI coin en baisse ;\n- ou spring sous 40 833 repris en une ou deux bougies 1D, avec un comptant qui repasse acheteur et des longs liquidés sans suite.\n\n**Invalidation (ne pas entrer, ou couper)** :\n- arrivée au plancher à ≥ ×1,3, spread large, clôture basse et OI en hausse : c'est la cassure ;\n- deux clôtures 1D sous 40 833 : redistribution confirmée.\n[[/fold]]"
+   },
+   {
+    "id": "L1a",
+    "side": "long",
+    "entry": 42900,
+    "stop": 41650,
+    "target": 45649,
+    "verdict": "VERT",
+    "score": "9/9",
+    "target_label": "N5",
+    "stop_level": "N7",
+    "stop_rule": "ST-B − 0,5 ATR",
+    "name": "Long sur un nouveau test sec du ST-B",
+    "zone": [
+     42507,
+     43000
+    ],
+    "scenarios": "auto",
+    "entry_why": "393 points au-dessus du ST-B (42 507) : un nouveau test de Phase B s'arrête souvent au-dessus du précédent. Plus bas, on serait sur le SC ; plus haut (43 500), le gain/risque passe sous 2.",
+    "stop_why": "0,5 ATR 8h sous le ST-B (42 507 − 814 = 41 693), arrondi à 41 650 : sous le SC aussi, une simple mèche sur 42 000 ne la fait pas sauter.",
+    "target_why": "T3 (45 649), bas de la zone cassée.",
+    "cut": "clôture 1D sous 42 000",
+    "body": "[[fold.plain: L1a — pourquoi cette entrée]]\n- **Scénario porteur : {B}** (35 %) : la Phase B se prolonge, nouveau test au-dessus du ST-B puis retour vers la zone cassée (onglets de B, section 4).\n- **Scénarios qui la font échouer** : {D1}, {D2} (descente vers le SC puis cassure) et {A2} (spring sous le plancher).\n- **Scénarios où elle ne se prend pas** : {A1} ne redescend pas.\n[[/fold]]\n[[fold.plain: L1a — conditions de validation et d'invalidation]]\n**Validation (à voir avant d'entrer)** :\n- arrivée vers 42 900 à volume ≤ ×0,85, spread étroit, clôture 1D haute (CLV ≥ 0,6) ;\n- comptant acheteur, OI stable ou en baisse.\n\n**Invalidation (ne pas entrer, ou couper)** :\n- arrivée à ≥ ×1,3 avec OI en hausse et clôture basse (SOW vers le SC) ;\n- clôture 1D sous 42 000.\n[[/fold]]"
+   },
+   {
+    "id": "L1b",
+    "side": "long",
+    "entry": 46650,
+    "stop": 45650,
+    "target": 48767,
+    "verdict": "ORANGE",
+    "score": "8/9",
+    "target_label": "N3",
+    "stop_level": "N4",
+    "stop_rule": "TZ − 0,5 ATR",
+    "name": "Long sur le LPS après un SOS au-dessus de la zone cassée",
+    "zone": [
+     46493,
+     46800
+    ],
+    "cond": "si SOS",
+    "scenarios": {
+     "D1": "auto",
+     "D2": "auto",
+     "B": [
+      "stop",
+      0.4
+     ],
+     "A1": "auto",
+     "A2": "auto"
+    },
+    "scen_notes": {
+     "B": "le test de l'AR de B se fait sans volume de SOS : entrée prise dans 40 % des cas seulement, puis stop au retour dans la plage"
+    },
+    "why_red": "Orange : entrée à 55 % de la plage 8h (le quart bas est attendu pour un long). Elle ne vaut qu'après un SOS 1D, qui installe un cadre haussier.",
+    "entry_why": "157 points au-dessus du sommet du 17/12 (46 493) : le LPS revient tester par au-dessus la zone que le SOS a franchie. Plus bas, on achèterait dans la zone cassée ; plus haut, le gain/risque vers l'AR passe sous 2.",
+    "stop_why": "0,5 ATR 8h sous le haut de la zone (46 493 − 814 = 45 679), arrondi à 45 650 : sous la zone entière, un retour dessous annule le SOS.",
+    "target_why": "L'AR (48 767), premier niveau structurel au-dessus.",
+    "cut": "clôture 1D sous 45 649",
+    "body": "[[fold.plain: L1b — pourquoi cette entrée]]\n- **Scénarios porteurs : {A1}** (17 %, 68 % de A) : SOS au-dessus de la zone puis LPS ; et {D2} (15 %) : la remontée vers l'UTAD passe l'AR avant d'échouer plus haut (onglets de A, A1 et D2, section 4).\n- **Scénario qui la fait échouer** : {B}, quand un test de l'AR sans volume est pris pour un SOS.\n- **Scénario où elle ne se prend pas** : {D1}.\n[[/fold]]\n[[fold.plain: L1b — conditions de validation et d'invalidation]]\n**Validation (à voir avant d'entrer)** :\n- SOS 1D : clôture au-dessus de 46 493 à ≥ ×1,3, spread ≥ 1,3 ATR, CLV ≥ 0,7, OI coin en hausse, comptant acheteur ;\n- puis repli à volume sec qui tient au-dessus de 46 493 (LPS).\n\n**Invalidation (ne pas entrer, ou couper)** :\n- franchissement sans volume (≤ ×1) ou un week-end : test de B, pas un SOS ;\n- clôture 1D sous 45 649.\n[[/fold]]"
+   }
+  ],
+  "caption": ""
+ },
+ "alerts": {
+  "levels": [
+   "N1",
+   "N3",
+   "N4",
+   "N5",
+   "N6",
+   "N7",
+   "N8",
+   "N9"
+  ],
+  "rules": [
+   {
+    "name": "Invalidation scénario baissier",
+    "price": 51100,
+    "dir": "above"
+   },
+   {
+    "name": "Zone cassée reprise",
+    "price": 46493,
+    "dir": "above"
+   },
+   {
+    "name": "Confirmation redistribution",
+    "price": 40833,
+    "dir": "below"
+   }
+  ],
+  "signals": [
+   {
+    "name": "D1 LPSY sec zone",
+    "lo": 45649,
+    "hi": 46493,
+    "checks": {
+     "vol_max": 0.85,
+     "clv_max": 0.3
+    },
+    "window": [
+     0,
+     4
+    ]
+   },
+   {
+    "name": "A1 SOS 46 493",
+    "price": 46493,
+    "dir": "above",
+    "checks": {
+     "vol_min": 1.3,
+     "spread_min": 1.3,
+     "clv_min": 0.7,
+     "oi": "up"
+    },
+    "note": "comptant acheteur à vérifier (delta spot positif)"
+   },
+   {
+    "name": "D cassure SC",
+    "price": 42000,
+    "dir": "below",
+    "checks": {
+     "vol_min": 1.3,
+     "spread_min": 1.3,
+     "clv_max": 0.3,
+     "oi": "up"
+    }
+   },
+   {
+    "name": "B test sec ST-B",
+    "lo": 42507,
+    "hi": 43000,
+    "checks": {
+     "vol_max": 0.85,
+     "clv_min": 0.6
+    },
+    "window": [
+     3,
+     12
+    ]
+   },
+   {
+    "name": "D2 UTAD zone UT",
+    "lo": 50855,
+    "hi": 51100,
+    "checks": {
+     "vol_min": 1.3,
+     "clv_max": 0.4,
+     "oi": "up"
+    },
+    "window": [
+     6,
+     16
+    ]
+   },
+   {
+    "name": "A2 spring repris",
+    "price": 40833,
+    "dir": "below",
+    "checks": {
+     "clv_min": 0.6
+    },
+    "note": "repris en une ou deux bougies 1D ?"
+   }
+  ],
+  "boxes": [
+   {
+    "text": "Zone cassée : LPSY ou SOS",
+    "lo": 45649,
+    "hi": 46493,
+    "color": "red",
+    "window": [
+     -3,
+     6
+    ]
+   },
+   {
+    "text": "Plancher SC–ST",
+    "lo": 40833,
+    "hi": 42000,
+    "color": "green",
+    "window": [
+     -15,
+     20
+    ]
+   }
+  ]
+ },
+ "footer": "Le mémo théorie est joint. Il permet ici de trancher à la prochaine sortie de la zone 45 649–46 493 : un SOS demande ≥ ×1,3, un spread ≥ 1,3 ATR, une clôture haute et un OI en hausse (sinon ce n'est qu'un rebond en sorties de shorts) ; un LPSY demande un volume ≤ ×0,85 et une clôture basse.",
+ "text": "### 1. Contexte macro (top-down)\n[[fold: Tendance primaire, range 1D, position et séquence de décembre]]\n[[macro]]\n- **Tendance primaire (1W / 3D)** : baissière depuis l'ATH de 126 200 (10/2025), sommets décroissants (97 924, 87 396), creux décroissants (80 600, 60 000, 57 800, 40 833). La semaine du 30/11 fait le plus gros volume du cycle (×3,69, spread 2,61 ATR hebdo) et la bougie 3D du 04/12 ×4,21 : un arrêt de la baisse, pas encore un retournement.\n- **Distribution de septembre** : {BC} à 87 396 le 21/09, retests plus bas le 23/09 et le 02/10, puis markdown d'octobre à décembre ({M1} en fin de course). Le range de novembre (55 130–64 603) a cédé le 03/12 ({SOW}) : c'était une redistribution.\n- **Range 1D** : le plancher {N11} du range 60 000–81 341 est cassé avec acceptance depuis le 03/12. La plage de décembre se forme 15 000 à 19 000 points sous ce plancher.\n- **Position** : plage neuve après un markdown de −53 % depuis 87 396. Par défaut, une plage dans une tendance baissière est une **redistribution**, jusqu'à preuve du contraire ; l'accumulation reste à gagner par un SOS et un LPS.\n- **Séquence 1D de décembre** : {SOW} (03/12), {SC} (04/12), {ST} (05/12), {AR} (07/12), {UT} (09/12) confirmé le 10/12 sous l'AR, {T4} sous l'AR sans demande (13/12), {STB} au-dessus du SC à volume en repli (16/12), {TZ} rejeté à 46 493 (17/12), reprise à 45 742 (18/12).\n- **Séance** : les deux prochaines bougies sont un week-end (19 et 20/12), puis viennent Noël et le Nouvel An. Volume habituellement moitié moindre, et 76 % des cassures de week-end reviennent dans la plage sous 12 h : une sortie de la plage avant lundi serait une tentative.\n[[/fold]]\n[[phase]]\n\n### 2. Lecture événement par événement\n[[events]]\n[[fold: Lecture des mouvements (M1 à M7)]]\n- {M1} : cassure de 60 000 puis capitulation, menées par les dérivés : delta perp −98 791 en trois jours contre −2 554 au comptant. L'OI coin monte de 8,6 % (pic à 124 223 le 04/12) pendant que 19 391 BTC de longs sont liquidés : des shorts d'initiative ouvrent, des longs sont liquidés.\n- {M2} : l'AR se fait en sorties de shorts (OI −2,1 %, funding négatif, 2 440 BTC de shorts liquidés) pendant que le comptant vend (−6 294). Rebond ambigu.\n- {M3} : la montée vers 51 100 change d'acteur le 09/12 : l'OI repart en hausse (+1,4 %) avec un perp acheteur (+16 098) et un comptant vendeur. Des longs neufs entrent sur la résistance sans acheteur au comptant.\n- {M4} : retour dans la plage le 10/12 (OI +1,1 %, comptant −2 434 : des shorts d'initiative ouvrent), puis des longs sortent le 11/12 (OI −3,8 %). La vente est rachetée sur T3 (45 649, CLV 0,73).\n- {M5} : remontée de week-end jusqu'à 48 745 à ×0,39, OI −3,5 %, comptant vendeur : aucune demande, et le prix ne reprend pas l'AR.\n- {M6} : descente vers le ST-B à volume moyen (×0,82). L'OI coin prend +10,5 % : des shorts d'initiative ouvrent au perp (−4 970), des longs achètent la baisse et sont liquidés (2 735 BTC). Le comptant, lui, achète (+3 245) : premier achat net au comptant depuis le crash.\n- {M7} : rebond vers la zone cassée à ×0,65, porté par des shorts qui sortent ou sont liquidés (1 464 BTC) et par le comptant (+3 497). Le 17/12, la zone repousse le prix ; le 18/12, des longs neufs entrent dessous (OI +2,3 %).\n[[/fold]]\n####+ Tierces : CVD / absorption\n- {SC} et {ST} : vente au comptant modeste (−1 085 puis −1 929) face au perp (−36 659 puis −20 854) ; absorption −0,25 et −0,14 (prix et flux baissent ensemble). La capitulation est celle des dérivés ; le comptant n'a ni capitulé ni absorbé. **Rien d'exploitable** côté absorption.\n- {AR} : le comptant vend (−6 294) pendant que le perp achète (+15 733) à OI en baisse : des sorties de shorts face à une offre réelle au comptant. **Affaiblit l'accumulation.**\n- {UT} : le 09/12, delta_z −0,48 et absorption +0,33 : la vente au comptant est absorbée, mais par des longs neufs au perp, pas par des acheteurs au comptant. Le 10/12, delta_z −1,41, absorption −1,24, absorption_w −0,65 : baisse honnête, comptant et prix ensemble. **Confirme l'UT, penche redistribution.**\n- {T4} : delta_z −0,59, absorption −0,44 ; comptant −2 964 sur le week-end. Pas de demande sous l'AR. **Confirme l'offre sous 48 767.**\n- {M6} et {STB} : le 14/12, delta_z +0,93, CLV 0,23, absorption +0,50 : le comptant achète mais le prix clôture bas, l'offre des dérivés absorbe la demande. Le 16/12, absorption −0,10 sur la bougie mais absorption_w +0,37 sur trois jours : le comptant achète la baisse (+3 245) et le prix perd 7,5 %. Le per-barre et la fenêtre disent la même chose : l'offre absorbe, au perp. **Penche redistribution sur la descente**, mais le comptant ne cède pas.\n- {TZ} : delta_z +1,76, CLV 0,37, absorption +0,45 : l'achat au comptant le plus fort depuis le crash (+3 297) est absorbé sous 46 493. Le 18/12, absorption −0,06, absorption_w −0,71 : le prix suit enfin le flux (comptant +199, perp +2 688). **Affaiblit D à court terme sans confirmer A** : la demande au comptant existe depuis le 14/12, mais elle n'a pas encore repris la zone.\n- **Sur toute la plage** : du 06 au 13/12, le comptant vend (−14 004) ; du 14 au 18/12, il achète (+6 742). Le perp a acheté sur toute la plage (+36 081) à OI coin stable (−0,5 %) : rotation de positions plus que demande nouvelle.\n####+ Tierces : positionnement\nL'OI coin reste au plus haut du cycle (114 074 BTC, contre 118 408 le 03/12) : les positions ouvertes pendant le crash n'ont pas été soldées, elles ont tourné. La foule est longue en comptes depuis le crash (70 à 77 % ; 69,5 % le 18/12), le funding est revenu positif mais sous la norme (0,006 % par 8h, négatif du 06 au 13/12), et les liquidations se répartissent des deux côtés depuis le 06/12 (8 809 BTC de shorts, 7 636 de longs). **Sens commun** : un marché très chargé des deux côtés, sans vainqueur ; la sortie de la plage liquidera l'un des deux. **Lecture froide** : une foule à 70 % de comptes longs au-dessus d'un plancher à 42 000 est le carburant d'un flush (D) ; mais un funding sous la norme avec un OI aussi haut dit que des shorts importants en montant tiennent la plage, carburant d'un squeeze (A). Le positionnement ne tranche pas.\n####+ Note fractale\n- **Échelle 1D** : plage 40 833–51 100 en Phase B, onze bougies après l'AR. Aucun SOW 1D depuis l'AR : la baisse du 14–16/12 se fait à volume ≤ ×1,04 et spread < 0,8 ATR.\n- **Échelle 4h / 8h** : la même baisse contient deux SOW 4h (15 et 16/12) et un back-up rejeté sous 46 185 : la structure 4h était en Phase D de redistribution (analyse du 17/12, biais neutre). En 1D, ce n'est qu'un test du plancher, le {STB}, à volume en repli.\n- **Échelle 3D / 1W** : toute la plage tient en cinq bougies 3D ; la semaine du 30/11 est le climax du cycle baissier (×3,69). Un arrêt de tendance à cette échelle prend en général plusieurs semaines de plage.\n- **Divergence** : la 4h penchait redistribution par ses SOW, la 1D ne les voit pas et lit un test sec. Tant que le prix reste entre 42 507 et 46 493, aucune des deux échelles ne prend le dessus.\n\n### 3. Synthèse\n- **Séquence** : {BC} (21/09) → markdown → {SOW} (03/12) → {SC} → {ST} → {AR} → {UT}, confirmé sous l'AR → retour dans la plage → {T4} sans demande → {STB} au-dessus du SC → {TZ} rejeté sous 46 493 → 45 742. Phase A en 3 bougies 1D, Phase B depuis 11 bougies (3,7 fois la Phase A). Pas de Phase C.\n- **Ce qui penche redistribution** : le cadre (tendance primaire baissière, range 1D cassé), l'UT avec des longs neufs piégés et un comptant vendeur, T4 sans demande, l'OI qui ne s'est pas vidé.\n- **Ce qui penche accumulation** : le climax de cycle (×3,69 en hebdo, 10 271 BTC de longs liquidés au SC), le ST-B tenu au-dessus du SC à volume en repli, le comptant acheteur depuis le 14/12 (+6 742), le volume qui sèche sur toute la Phase B.\n- **Scénario D, redistribution (40 %)** : LPSY dans la zone cassée puis cassure du plancher (D1, 25 %), ou UTAD dans la zone de l'UT avant la cassure (D2, 15 %).\n- **Scénario B, Phase B prolongée (35 %)** : oscillation entre 42 500 et 48 767 pendant les fêtes.\n- **Scénario A, accumulation (25 %, à gagner)** : SOS au-dessus de 46 493 puis LPS (A1, 17 %), ou spring sous 40 833 repris (A2, 8 %).\n- **Biais** : **neutre**, conviction faible. Le cadre donne la redistribution par défaut, les tests de Phase B penchent légèrement accumulation : les deux s'équilibrent.\n- **Verdict** : **trop tôt**. Prix à 45 742, 48 % de la plage, sous la zone cassée 45 649–46 493. Attendre une Phase C (spring sous 40 833 ou UTAD au-dessus de 51 100) ou une sortie volumique de la zone : SOS au-dessus de 46 493, ou rejet sec puis SOW vers le SC. Pas avant lundi : le week-end et les fêtes donnent des cassures peu fiables.\n\n### 4. Prospective Wyckoff\n[[fold: Graphe des scénarios]]\n[[forecast]]\n[[/fold]]\n**Timing** : la Phase A a duré 3 bougies 1D, du SC (04/12) à l'AR (07/12). La Phase B dure depuis 11 bougies ; repères classiques (non mesurés) : quatre fois la Phase A le 19/12, six fois le 25/12. Sur un arrêt de tendance de cette taille (climax hebdomadaire), une Phase B de plusieurs semaines est courante. Les bougies du 19, 20, 24 au 26/12 et du 31/12 au 01/01 sont creuses (week-end, fêtes).\n- {#D}**D, redistribution, 40 %** : la Phase B finit par un dernier rebond qui échoue (LPSY ou UTAD), puis le prix casse {N9} (fin de Phase D) et entre en markdown de Phase E. Projection de la hauteur de plage : 40 833 − 10 267 ≈ 30 600, non mesurée. Confirmation : deux clôtures 1D sous {N9}.\n[[fold.plain: D — schéma Wyckoff]]\n- **Pour** :\n  - Cadre top-down : tendance primaire baissière, plage neuve sous un range 1D cassé avec acceptance ; par défaut, une redistribution.\n  - {UT} validé : des longs neufs piégés au-dessus de l'AR, puis reclôture dans la plage.\n  - {T4} sous l'AR sans demande, et {TZ} rejeté sous la zone cassée : les rebonds calent de plus en plus bas (51 100, 48 745, 46 493).\n- **Contre** :\n  - Aucun SOW 1D : la baisse vers le ST-B s'est faite à volume en repli.\n  - Le ST-B tient 507 points au-dessus du SC : un creux plus haut.\n  - Le climax hebdomadaire a la taille d'une fin de tendance.\n[[/fold]]\n[[fold.plain: D — comportement récent du cours]]\n- **Pour** : l'OI coin est au plus haut du cycle avec une foule à 70 % de comptes longs : carburant d'un flush. Le comptant a vendu tout le début de la plage (−14 004 du 06 au 13/12).\n- **Contre** : le comptant achète depuis le 14/12 (+6 742) ; le prix↓ / CVD↑ de la descente vers le ST-B est une divergence contre D. Le volume sèche au lieu de s'élargir à la baisse.\n[[/fold]]\n  - {#D1}**D1, LPSY dans la zone cassée, 25 %** (62 % de D) : le 19/12 (samedi) vers 46 050, le 20/12 (dimanche) LPSY vers 46 350 à volume sec, le 21/12 retour à 45 500, le 22/12 44 800, le 23/12 44 100, le 25/12 43 200, test du SC vers 42 200 le 27/12, dernier rebond vers 43 300 le 28/12, cassure de {N9} vers le 01/01, LPSY sous le plancher vers 41 400 le 03/01, puis Phase E vers 31 000 mi-février. Signe attendu : un sommet sec sous 46 493 (≤ ×0,85, CLV ≤ 0,3), puis une clôture 1D sous 45 000 avec un OI en hausse et un comptant vendeur.\n[[fold.plain: D1 — schéma Wyckoff]]\n- **Pour** : le LPSY classique revient tester le support cassé (45 649–46 493) par en dessous, à volume sec ; la zone a déjà repoussé le prix le 17/12.\n- **Contre** : sans SOW 1D avant lui, ce « LPSY » n'est qu'un test de Phase B ; il faudra ensuite un SOW vers le SC.\n[[/fold]]\n[[fold.plain: D1 — comportement récent du cours]]\n- **Pour** : le 17/12, l'achat au comptant le plus fort depuis le crash a été absorbé sous 46 493 ; le week-end donne un rebond sans volume.\n- **Contre** : le 18/12, des longs neufs entrent (OI +2,3 %) et des shorts sont liquidés (809 BTC) : la pression est encore acheteuse.\n[[/fold]]\n  - {#D2}**D2, UTAD dans la zone de l'UT, 15 %** (38 % de D) : le 19/12 vers 45 900, le 20/12 45 600, le 21/12 passage de la zone cassée vers 46 600, le 22/12 47 300, l'AR vers 48 300 le 24/12, UTAD vers 51 300 le 29/12, retour sous l'AR (SOW) vers 47 800 le 01/01, LPSY vers 48 600 le 03/01, SC vers 42 000 le 13/01, cassure de {N9} vers le 19/01. Signe attendu : une poussée au-dessus de 50 855 menée par le perp (OI en hausse, comptant vendeur), reprise dans la journée.\n[[fold.plain: D2 — schéma Wyckoff]]\n- **Pour** : en redistribution, la Phase C est souvent un UTAD qui dépasse l'UT de Phase B pour piéger les acheteurs de la cassure.\n- **Contre** : il faut d'abord reprendre la zone cassée et l'AR, que les deux derniers tests n'ont pas passés.\n[[/fold]]\n[[fold.plain: D2 — comportement récent du cours]]\n- **Pour** : la foule qui se retourne vers le short (77 → 70 %) laisse des stops au-dessus de l'AR ; le comptant acheteur peut porter un rebond jusque-là.\n- **Contre** : un UTAD demande des longs neufs sur le haut ; depuis le 09/12, chaque poussée perp vers le haut a été repoussée plus bas.\n[[/fold]]\n- {#B}**B, Phase B prolongée, 35 %** : le 19/12 vers 45 900, le 20/12 46 150 sous la zone, le 21/12 45 400, le 22/12 44 600, le 23/12 43 800, nouveau test vers 42 900 le 25/12, retour à 46 000 le 30/12, test de l'AR vers 47 800 le 02/01, puis oscillation entre 43 000 et 48 000 jusqu'à fin janvier. Signe attendu : des rejets secs aux deux bornes (46 493 et 42 507), volume qui continue de sécher.\n[[fold.plain: B — schéma Wyckoff]]\n- **Pour** : une Phase B après un climax hebdomadaire dure souvent plusieurs semaines ; aucun test n'a encore fait sortir le prix de la plage.\n- **Contre** : sans Phase C, B ne décide rien : elle repousse seulement l'échéance entre D et A.\n[[/fold]]\n[[fold.plain: B — comportement récent du cours]]\n- **Pour** : le volume sèche (×0,63 le 18/12), les positions tournent sans vainqueur (OI stable sur la plage), et les fêtes vident la liquidité.\n- **Contre** : un OI aussi haut tient rarement longtemps sans se purger.\n[[/fold]]\n- {#A}**A, accumulation, 25 % (à gagner)** : le ST-B est le dernier test de la vente ; SOS au-dessus de la zone cassée, LPS, puis l'AR et l'UT. Objectifs : {N10}, puis {N11}. **Pourquoi pas plus** : aucun SOS à volume, l'UT a piégé les acheteurs, et la tendance primaire reste baissière.\n[[fold.plain: A — schéma Wyckoff]]\n- **Pour** : climax de cycle (hebdo ×3,69) ; ST-B en creux plus haut à volume en repli ; aucune cassure du plancher depuis le 05/12.\n- **Contre** : UT validé, rebonds qui calent de plus en plus bas ; l'accumulation reste à gagner par un SOS et un LPS.\n[[/fold]]\n[[fold.plain: A — comportement récent du cours]]\n- **Pour** : le comptant achète depuis le 14/12 (+6 742) ; les shorts sortent sur chaque rebond (1 464 BTC liquidés les 17–18/12).\n- **Contre** : la demande au comptant a été absorbée sous 46 493 le 17/12 ; le perp n'a ouvert que des positions qui tournent.\n[[/fold]]\n  - {#A1}**A1, SOS au-dessus de la zone cassée, puis LPS, 17 %** (68 % de A) : le 19/12 vers 46 000, le 20/12 46 250 sans volume, SOS le 21/12 (lundi) vers 47 300 à ≥ ×1,3, LPS vers 46 700 le 23/12 au-dessus de 46 493, 48 900 le 27/12, LPS vers 48 000 le 29/12, SOS de plage au-dessus de 51 100 vers le 04/01, back-up vers 50 300, puis {N10} fin janvier. Signe attendu : une clôture 1D au-dessus de 46 493 à ≥ ×1,3, spread ≥ 1,3 ATR, CLV ≥ 0,7, OI en hausse et comptant acheteur, puis un repli sec qui tient au-dessus.\n[[fold.plain: A1 — schéma Wyckoff]]\n- **Pour** : SOS au-dessus de la résistance interne puis LPS dessus : le schéma d'accumulation classique après un ST-B en creux plus haut.\n- **Contre** : un SOS au-dessus de 46 493 n'est qu'un SOS interne ; il faudra ensuite l'AR puis l'UT.\n[[/fold]]\n[[fold.plain: A1 — comportement récent du cours]]\n- **Pour** : le comptant achète, des longs neufs entrent le 18/12 sous la zone.\n- **Contre** : volume ×0,63 : rien d'un SOS ; un SOS un week-end serait une tentative.\n[[/fold]]\n  - {#A2}**A2, spring sous 40 833, repris, 8 %** (32 % de A) : le 19/12 vers 45 700, le 20/12 45 400, le 21/12 44 600, 43 300 le 23/12, test du SC vers 41 700 le 26/12, spring vers 40 400 le 30/12, repris le 31/12, SOS vers 47 600 le 08/01, LPS vers 46 700 le 11/01. Signe attendu : une mèche sous 40 833 reprise en une ou deux bougies 1D, des longs liquidés puis un OI en baisse et un comptant acheteur.\n[[fold.plain: A2 — schéma Wyckoff]]\n- **Pour** : la purge sous le plancher avant le SOS est l'accumulation la plus fréquente ; la foule longue fournirait les stops.\n- **Contre** : le prix est à 4 900 points du plancher, et le ST-B l'a déjà testé.\n[[/fold]]\n[[fold.plain: A2 — comportement récent du cours]]\n- **Pour** : 70 % de comptes longs au-dessus de 42 000 : de quoi alimenter un balayage.\n- **Contre** : le comptant achète au-dessus du plancher : il ne laisse pas le prix y revenir facilement.\n[[/fold]]\n- **Ce qui départagera** :\n  - la zone 45 649–46 493 : rejet sec et clôture basse pour D1 ; clôture au-dessus à ≥ ×1,3 avec OI en hausse et comptant acheteur pour A1 ; passage sans volume pour B ou D2 ;\n  - le comptant : s'il cesse d'acheter, D reprend la main ; s'il continue au-dessus de 46 493, A1 ;\n  - le plancher : arrivée volumique (SOW) pour D, test sec au-dessus de 42 507 pour B, mèche reprise sous 40 833 pour A2 ;\n  - pas avant lundi : une sortie de la zone le week-end ou pendant les fêtes est une tentative.\n\n### 5. Entrées possibles\nGarde-fou calculé avec l'unité de structure 8h (ATR 1 628, marge de stop 0,5 ATR = 814 points). Aucune tentative au journal aujourd'hui ; séance de week-end jusqu'à lundi 21/12. Probabilités dérivées des scénarios, non mesurées. Aucune entrée n'est retirée (toutes ≥ 5 % de déclenchement).\n[[entries]]\n[[space]]\n[[fold.cell: Alertes TradingView]]\nUne seule alerte couvre les zones des entrées (S1, S1b, L1, L1a, L1b), les clôtures 1D qui franchissent les niveaux, l'invalidation / la confirmation, et **six signaux à surveiller** : à chaque déclenchement, le message dit ce qu'il faut valider (volume, spread, clôture, OI coin) avec la valeur mesurée sur la bougie et le compte des conditions remplies. **Mettre le graphe TradingView en 1D** (l'alerte lit la TF du graphe). Script inchangé (v17/12-g) : coller le code ci-dessous dans l'indicateur, puis recréer l'alerte « Tout appel de fonction alert() ». L'OI se lit sur BTCUSDT.P ; ailleurs, le message dit de le vérifier à la main.\n[[alerts]]\n[[/fold]]\n[[space]]\n\n###+ 6. Niveaux (justifiés)\n[[levels]]\n- **Plafond** : {N1} et {N2}, zone 50 855–51 100 (UT et low de la cassure du 03/12).\n- **Résistance intermédiaire** : {N3} (AR, testé par en dessous le 13/12 à 48 745).\n- **Zone cassée** : {N5}–{N4}, 45 649–46 493 (T3 perdu le 15/12, sommet du test du 17/12) ; le milieu de plage {N6} est dedans.\n- **Supports** : {N7} (ST-B), puis {N8}–{N9}, 42 000–40 833 (SC et ST).\n- **Stops** : short de la zone de l'UT à 51 950 (UT + 0,5 ATR 8h) ; short du LPSY à 47 350 (46 493 + 0,5 ATR) ; long du plancher à 40 000 (ST − 0,5 ATR) ; long du ST-B à 41 650 ; long du LPS à 45 650.\n- **Cibles baissières** : {N7}, {N8}–{N9}, puis la projection de la plage (≈ 30 600, non mesurée) après deux clôtures 1D sous {N9}. **Cibles haussières** (scénario A) : {N3}, {N1}, puis {N10} et {N11}.\n- **Invalidation du scénario baissier** : deux clôtures 1D au-dessus de {N1}. **Confirmation** : deux clôtures 1D sous {N9}.\n\n###+ 7. Mouvements\n[[zones]]\n"
+}
