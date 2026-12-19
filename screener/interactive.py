@@ -1979,7 +1979,9 @@ function levelData(lv, a, b) {
 // Rang du niveau (18/12) : majeur = plein épais, secondaire = pointillé fin et plus pâle, masqué = caché
 // tant que « Tous les niveaux » n'est pas activé.
 let showAllLv = false;
+let confSel = null, confSeries = null, confCore = null;   // confluence tracée (19/12)
 function lvStyle(lv, on) {
+  if (confSel) return {visible: false};   // tracé d'une confluence : rien d'autre (19/12)
   if (on) return {lineWidth: 3, lineStyle: LW.LineStyle.Solid, visible: true, color: lv.color};
   // 19/12 : majeurs en pointillé discret, secondaires en pointillé espacé et plus pâle encore
   const major = lv.rank === 'major';
@@ -1997,6 +1999,7 @@ for (const lv of D.levels) {
 let focusId = null;
 const markersApi = LW.createSeriesMarkers(candles, []);
 function drawMarkers() {
+  if (confSel) { markersApi.setMarkers([]); return; }
   markersApi.setMarkers(D.events.map(e => ({
     time: e.time, position: e.where === 'high' ? 'aboveBar' : 'belowBar', color: e.color,
     shape: 'circle', text: e.id,
@@ -2032,6 +2035,7 @@ function drawOverlay() {
   const bw = Math.max(ts.options().barSpacing, 2);
   // zones (mouvements cités dans l'analyse)
   for (const z of D.zones) {
+    if (confSel) break;                                     // tracé d'une confluence : rien d'autre
     if (!showZones && focusId !== z.id) continue;          // masquées : seule la zone cliquée reste
     const x0 = ts.timeToCoordinate(z.t0), x1 = ts.timeToCoordinate(z.t1);
     if (x0 == null || x1 == null) continue;
@@ -2045,7 +2049,7 @@ function drawOverlay() {
   }
   // événement cliqué / survolé : plus de trait vertical (18/12), seul son rond grossit (drawMarkers)
   // trajets en grand : repères de timing (prospective) ou boîtes risque / gain (entrées)
-  if (mode && D.proj && D.proj[mode]) {
+  if (mode && D.proj && D.proj[mode] && !confSel) {
     const P = D.proj[mode], tx = css('--text'), mu = css('--muted');
     ctx.font = '11px sans-serif';
     for (const m of (P.marks || [])) { const x = ts.timeToCoordinate(m.time); if (x == null) continue;
@@ -2083,7 +2087,13 @@ function drawOverlay() {
           ctx.textAlign = 'left'; ctx.fillText(on.msg, xm, yt - 6); } }
     }
   }
-  if (confSel) drawConf(confSel, plotW, bw);
+  if (confSel) {                                            // bande du cœur, puis la confluence
+    const c = confCore, ya = c && candles.priceToCoordinate(c.hi), yb = c && candles.priceToCoordinate(c.lo);
+    if (ya != null && yb != null) { ctx.fillStyle = css('--text') + '14'; ctx.fillRect(0, ya, plotW, Math.max(yb - ya, 2));
+      ctx.strokeStyle = css('--muted'); ctx.lineWidth = 1; ctx.setLineDash([4, 3]); ctx.strokeRect(0, ya, plotW, Math.max(yb - ya, 2)); ctx.setLineDash([]);
+      ctx.fillStyle = css('--muted'); ctx.font = '600 11px sans-serif'; ctx.textAlign = 'right'; ctx.fillText(c.title, plotW - 6, ya - 4); ctx.textAlign = 'left'; }
+    drawConf(confSel, plotW, bw);
+  }
   // niveau focalisé : bandeau
   const lv = D.levels.find(l => l.id === focusId);
   if (lv) { const y = candles.priceToCoordinate(lv.price);
@@ -2427,7 +2437,7 @@ chart.subscribeClick(p => {
 });
 
 // ---------------- Confluences d'un cœur (18/12) : tracé d'une confluence à la fois ----------------
-let confSel = null, confSeries = null;
+// confSel / confSeries / confCore : déclarés avec les niveaux (utilisés par lvStyle et drawMarkers)
 const fmtP = v => Math.round(v).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ');
 function drawConf(it, plotW, bw) {
   const d = it.draw, ts = chart.timeScale(), Y = v => candles.priceToCoordinate(v), X = t => ts.timeToCoordinate(t);
@@ -2477,14 +2487,20 @@ function confRange(it) {          // instants et prix à montrer pour lire le tr
   if (d.pts) { t.push(d.pts[0][0]); p.push(...d.pts.map(q => q[1])); }
   return {t, p};
 }
-function hideConf() { confSel = null; if (confSeries) { chart.removeSeries(confSeries); confSeries = null; }
+function confIsolate() {          // niveaux, ronds, trajets : masqués pendant le tracé, rétablis après
+  for (const [k, pl] of Object.entries(plines)) pl.applyOptions(lvStyle(D.levels.find(l => l.id === k), k === focusId));
+  for (const x of projSeries) x.applyOptions({visible: !confSel && !(Object.entries(pathSeries).some(([id, s]) => s === x && hiddenIds.has(id)))});
+  drawMarkers();
+}
+function hideConf() { const had = !!confSel; confSel = null; confCore = null; if (confSeries) { chart.removeSeries(confSeries); confSeries = null; }
+  if (had) confIsolate();
   $('#confhide').hidden = true; document.querySelectorAll('button.conf').forEach(n => n.classList.remove('on'));
   candles.applyOptions({autoscaleInfoProvider: undefined}); requestAnimationFrame(drawOverlay); }
 function showConf(key) {
   const [cid, k] = key.split(':'), c = (D.cores || []).find(x => x.id === cid), it = c && c.items[+k];
   if (!it) return;
   const same = confSel === it; hideConf(); if (same) return;
-  confSel = it; $('#confhide').hidden = false;
+  confSel = it; confCore = c; $('#confhide').hidden = false; confIsolate();
   document.querySelectorAll(`button.conf[data-conf="${CSS.escape(key)}"]`).forEach(n => n.classList.add('on'));
   if (it.draw.kind === 'curve') { confSeries = chart.addSeries(LW.LineSeries, {color: it.color, lineWidth: 2,
       priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: () => null}, 0);
@@ -2493,8 +2509,7 @@ function showConf(key) {
   candles.applyOptions({autoscaleInfoProvider: orig => { const r = orig(); if (!r) return r;
     return {priceRange: {minValue: Math.min(r.priceRange.minValue, lo), maxValue: Math.max(r.priceRange.maxValue, hi)}, margins: r.margins}; }});
   if (t.length) { const i0 = idxOf(Math.min(...t)); chart.timeScale().setVisibleLogicalRange({from: Math.min(i0 - 6, N - 40), to: N + 6}); }
-  if (window.matchMedia('(max-width: 900px)').matches) window.scrollTo({top: 0, behavior: 'smooth'});
-  requestAnimationFrame(drawOverlay);
+  requestAnimationFrame(drawOverlay);                      // le texte reste sur la confluence (19/12)
 }
 document.addEventListener('click', ev => {
   const b = ev.target.closest('button.conf[data-conf]'); if (b) { showConf(b.dataset.conf); return; }
