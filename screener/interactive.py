@@ -267,7 +267,7 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
         line = raw.strip()
         if not line:
             flush()
-        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast|alerts|suivi|cores)\]\]", line):
+        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast|alerts|suivi|cores|double)\]\]", line):
             flush()
             out.append(f'<div class="slot" data-slot="{line[2:-2]}"></div>')
         elif line == "[[space]]":
@@ -549,7 +549,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
             oi_chg=_note_oi(e, oi_pct, df.index[i]), why=e.get("why", ""),
             theory=e.get("theory") or _note_theory(e, bias_notes),
             verdict=e.get("verdict", ""), sense=e.get("sense", ""), full=e.get("full", ""),
-            naming=e.get("naming", ""), auto=False)
+            naming=e.get("naming", ""), auto=False, alt=e.get("alt") or {}, alt_why=e.get("alt_why", ""))
     events = sorted(ev_by_id.values(), key=lambda e: e["ts"])
 
     zones = []
@@ -613,7 +613,8 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
                     oi_chg=None if e["oi_chg"] is None else round(e["oi_chg"], 2),
                     why=_plain(e["why"]), theory=_plain(e["theory"]),
                     verdict=e.get("verdict", ""), sense=_plain(e.get("sense", "")),
-                    full=e.get("full", ""), naming=_plain(e.get("naming", "")), auto=e["auto"])
+                    full=e.get("full", ""), naming=_plain(e.get("naming", "")), auto=e["auto"],
+                    alt=e.get("alt") or {}, alt_why=_plain(e.get("alt_why", "")))
 
     def lv_anchor(lv):
         """Bougie d'origine du niveau : `from` des notes (CEST), sinon la bougie dont le
@@ -661,7 +662,8 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
         last=last, last_txt=_fmt_price(last),
         last_time=_fmt(df.index[-1], tz_hours),
         precision=pr, candles=candles, volume=volume, vol_ma=vol_ma, oi=oi, oi_unit=oi_unit,
-        levels=lv_out, zones=zn_out, events=ev_list, first=first, last_i=last_i, cores=cores,
+        levels=lv_out, zones=zn_out, events=ev_list, first=first, last_i=last_i,
+        label_family=notes.get("label_family"), cores=cores,
         subtitle=notes.get("subtitle", ""), footer=notes.get("footer", ""),
         page_title=notes.get("page_title", ""),
         proj=_projections(notes, df_plan, T(df_plan.index[-1]), step, {lv["id"]: lv for lv in lv_out}),
@@ -674,6 +676,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
             '<div class="slot" data-slot="forecast"></div>',
             forecast_svg(notes.get("forecast"), df_plan, {lv["id"]: lv for lv in lv_out})).replace(
             '<div class="slot" data-slot="suivi"></div>', suivi_html(notes, df, df_plan)).replace(
+            '<div class="slot" data-slot="double"></div>', double_html(ev_list, notes)).replace(
             '<div class="slot" data-slot="cores"></div>', cores_html(cores)).replace(
             '<div class="slot" data-slot="alerts"></div>',
             # code d'alertes du plan : mêmes fenêtres, mêmes probabilités → rien à recoller en suivi
@@ -708,6 +711,25 @@ def _note_theory(e: dict, bias: "str | None") -> str:
     if not b or (b, key) not in _THEORY_DESC:
         return ""
     return _theory(b, key, Thresholds())
+
+
+def double_html(events: list[dict], notes: dict) -> str:
+    """Tableau de double lecture (`[[double]]`, 19/12) : chaque événement qui change de nom selon le
+    cadre, avec son étiquette dans chaque famille de scénarios (`alt` : {"D": "SOW", "A": "SC"}) et
+    la raison du nom alternatif (`alt_why`). Règle « Relecture à rebours » de CLAUDE.md."""
+    rows = [e for e in events if e.get("alt")]
+    if not rows:
+        return ""
+    fams = [f for f in ("D", "A", "B") if any(f in e["alt"] for e in rows)]
+    names = (notes.get("forecast") or {}).get("families", {})
+    head = "".join(f"<th>{html.escape(names.get(f, f))}</th>" for f in fams)
+    body = "".join(
+        f'<tr><td><button class="ref dot" data-ref="{html.escape(e["id"])}">{html.escape(e["id"])}</button>'
+        f'<div class="why">{html.escape(e["label"])}</div></td>'
+        + "".join(f'<td><b>{html.escape(e["alt"].get(f, e["name"]))}</b></td>' for f in fams)
+        + f'<td class="why">{html.escape(e.get("alt_why", ""))}</td></tr>' for e in rows)
+    return (f'<table class="suivi double"><tr><th>Événement</th>{head}<th>Pourquoi l\'autre nom</th></tr>'
+            f'{body}</table>')
 
 
 def core_title(lo: float, hi: float, score: int) -> str:
@@ -1979,6 +2001,9 @@ function levelData(lv, a, b) {
 // Rang du niveau (18/12) : majeur = plein épais, secondaire = pointillé fin et plus pâle, masqué = caché
 // tant que « Tous les niveaux » n'est pas activé.
 let showAllLv = false;
+// étiquettes d'événement selon le cadre du scénario choisi (19/12) : `alt` = {"D": "SOW", "A": "SC"}
+let labelFam = D.label_family || null;
+const evLabel = e => (labelFam && e.alt && e.alt[labelFam]) || e.id;
 let confSel = null, confSeries = null, confCore = null;   // confluence tracée (19/12)
 function lvStyle(lv, on) {
   if (confSel) return {visible: false};   // tracé d'une confluence : rien d'autre (19/12)
@@ -2053,7 +2078,7 @@ function drawOverlay() {
     for (const e of D.events) { const x = ts.timeToCoordinate(e.time), c = D.candles[idxOf(e.time)];
       if (x == null || !c) continue; const hi = e.where === 'high';
       const y = candles.priceToCoordinate(hi ? c.high : c.low); if (y == null) continue;
-      ctx.fillStyle = e.color; ctx.fillText(e.id, x, hi ? y - 13 : y + 19); }
+      ctx.fillStyle = e.color; ctx.fillText(evLabel(e), x, hi ? y - 13 : y + 19); }
     ctx.textAlign = 'left'; }
   // trajets en grand : repères de timing (prospective) ou boîtes risque / gain (entrées)
   if (mode && D.proj && D.proj[mode] && !confSel) {
@@ -2151,6 +2176,7 @@ function syncProjBtns() {
     b.classList.toggle('on', mode === m); }
 }
 function setMode(m) {
+  labelFam = D.label_family || null;               // hors choix de scénario : grammaire du scénario principal
   mode = mode === m ? null : m; clearProj(); pathSeries = {}; entryScen = null; escSeries = null;
   if (mode && D.proj && D.proj[mode]) {
     const P = D.proj[mode];
@@ -2242,6 +2268,8 @@ function goSection(fig) {          // titre de la section qui contient la figure
 }
 function fcShow(ids, sel) {        // scénarios : n'affiche que `ids` ; `sel` = bouton sélectionné
   solo = sel; hiddenIds.clear();
+  const fam = String(sel || ids[0] || '').replace(/^fam:/, '')[0];          // famille du choix → grammaire des étiquettes
+  labelFam = D.events.some(e => e.alt && e.alt[fam]) ? fam : (D.label_family || null);
   (D.proj.forecast.paths || []).forEach(p => { if (!ids.includes(p.id)) hiddenIds.add(p.id); });
   applyHidden();
 }
@@ -2542,7 +2570,7 @@ function vcls(v) {                 // couleur du verdict : validé / ambigu / no
   return 'v-pend';
 }
 $('#events tbody').innerHTML = D.events.map(e => `<tr class="row" data-ref="${esc(e.id)}">
-  <td><button class="ref dot" data-ref="${esc(e.id)}">${esc(e.id)}</button></td>
+  <td><button class="ref dot" data-ref="${esc(e.id)}">${esc(e.id)}</button>${e.alt && Object.keys(e.alt).length ? `<div class="why">${Object.entries(e.alt).map(([f, n]) => esc(f + ' : ' + n)).join(' · ')}</div>` : ''}</td>
   <td class="num">${esc(e.price_txt)}</td>
   <td class="num">${e.vol_ratio != null ? '×' + e.vol_ratio.toFixed(2) : '—'}</td>
   <td class="num">${e.spread_atr != null ? e.spread_atr.toFixed(2) + ' ATR' : '—'}</td>

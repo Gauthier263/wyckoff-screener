@@ -587,3 +587,18 @@ def test_cores_chapter_and_confluence_links():
     h = m["text_html"]
     assert 'data-coreref="C1"' in h and 'data-conf="C1:0"' in h and 'id="anc-C1"' in h
     assert "Les familles de confluence" in h and "Order block" in h
+
+
+def test_double_reading_alt_labels():
+    """Relecture à rebours (19/12) : `alt` par famille, tableau [[double]], famille d'étiquettes par défaut."""
+    df = _df()
+    notes = {"label_family": "A", "events": [
+        {"id": "SOW2", "name": "SOW", "time": "04/11 05:00", "where": "low", "kind": "supply",
+         "alt": {"D": "SOW", "A": "SC"}, "alt_why": "volume climatique puis AR à OI en baisse"}],
+        "forecast": {"families": {"D": "D 30 % redistrib.", "A": "A 42 % accu."}, "scenarios": []},
+        "text": "### Double lecture\n[[double]]"}
+    m = build_model("TEST/USDT", "1h", df, notes=notes, min_bars=10)
+    e = m["events"][0]
+    assert e["alt"] == {"D": "SOW", "A": "SC"} and m["label_family"] == "A"
+    h = m["text_html"]
+    assert 'class="suivi double"' in h and "<b>SC</b>" in h and "A 42 % accu." in h and "AR à OI en baisse" in h
