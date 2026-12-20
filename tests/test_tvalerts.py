@@ -84,6 +84,9 @@ def test_alert_code_time_windows_from_scenarios():
     # 20/12-f : shorts en rouge, longs en vert ; plus d'infos-bulles ; code collé deux fois lu une fois
     assert 'str.contains(nmZ, " short")' in pine and "color.red : lg and not sh ? color.green" in pine
     assert 'str.split(code, "WY1;")' in pine and "array.includes(seen, kk)" in pine
+    # 20/12-g : alerte au contact d'une bande clé, en cours de bougie, au premier contact
+    i = pine.find("nbA = array.size(bdLo)")
+    assert i > 0 and "touchée" in pine[i:i + 900] and "alert.freq_once_per_bar)" in pine[i:i + 900]
     assert "tooltip" not in pine and "ⓘ" not in pine
 
 

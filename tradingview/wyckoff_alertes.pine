@@ -1,4 +1,4 @@
-// Script Wyckoff – alertes de l'analyse · version v20/12-f (la même que dans « Alertes actives »)
+// Script Wyckoff – alertes de l'analyse · version v20/12-g (la même que dans « Alertes actives »)
 //@version=5
 // Wyckoff – alertes de l'analyse (script FIXE du dépôt wyckoff-screener).
 //
@@ -24,7 +24,8 @@
 //                   hausse / en baisse (OI du perp, symbole « _OI » de TradingView ; graphe .P requis)
 //   !NOM=bas-haut|d0.85|c0.3        signal de zone : bougie close qui touche la zone
 //   #TEXTE=bas-haut|couleur          rectangle annoté (red, green, blue, gray, orange), sans alerte
-//   %TEXTE=bas-haut                  (20/12-d) bande clé de structure haute : bleu clair, toute la largeur, sans alerte
+//   %TEXTE=bas-haut                  (20/12-d) bande clé de structure haute : bleu clair, toute la largeur ;
+//                   (20/12-g) alerte dès que le cours la touche (en cours de bougie, une fois par bougie)
 //   …=bas-haut@t0-t1                 (16/12) fenêtre de temps du cadre, en secondes UTC : le cadre
 //                   est posé sur la période où l'entrée ou le signal est probable (L1 après un
 //                   spring, plusieurs jours plus tard). Sans « @ », cadre autour de la dernière bougie.
@@ -56,7 +57,7 @@ showB   = input.bool(true, "Trajets B (Phase B prolongée)", group = "Trajets de
 showD   = input.bool(true, "Trajets D (redistribution)", group = "Trajets des scénarios")
 // version du script, rappelée dans la notification « Alertes actives » : si elle manque ou
 // diffère de celle de la page, recopier le script
-scriptVer = "v20/12-f"
+scriptVer = "v20/12-g"
 
 var string[] lvName = array.new_string()
 var float[]  lvPx   = array.new_float()
@@ -434,7 +435,7 @@ if barstate.isrealtime and not armed
     if array.size(scName) > 0
         msg += " · trajets : " + array.join(scName, ", ")
     if array.size(bdText) > 0
-        msg += " · bandes : " + array.join(bdText, ", ")
+        msg += " · bandes (alerte au contact) : " + array.join(bdText, ", ")
     if array.size(sgName) > 0 and na(oiC)
         msg += " · OI indisponible sur ce graphe (prendre BTCUSDT.P) : contrôle OI à faire à la main"
     if tfCode != "" and timeframe.period != tfCode
@@ -456,6 +457,19 @@ if nzA > 0
         inPrev = prevHigh >= lo and prevLow <= hi
         if inNow and not inPrev
             alert(syminfo.ticker + " – " + array.get(zName, i) + " : prix dans la zone " + str.tostring(lo, "#") + "–" + str.tostring(hi, "#"), alert.freq_once_per_bar)
+
+// (20/12-g) bande clé : alerte dès que le cours la touche, sans attendre la clôture (une fois par
+// bougie, au premier contact : la bougie d'avant ne la touchait pas), qu'elle soit affichée ou non
+nbA = array.size(bdLo)
+if nbA > 0
+    for i = 0 to nbA - 1
+        lo = array.get(bdLo, i)
+        hi = array.get(bdHi, i)
+        inNow  = high >= lo and low <= hi
+        inPrev = prevHigh >= lo and prevLow <= hi
+        if inNow and not inPrev
+            side = prevClose > hi ? " par le haut" : prevClose < lo ? " par le bas" : ""
+            alert(syminfo.ticker + " – bande « " + array.get(bdText, i) + " » (" + str.tostring(lo, "#") + "–" + str.tostring(hi, "#") + ") touchée" + side + " à " + str.tostring(close, "#"), alert.freq_once_per_bar)
 
 if barstate.isconfirmed
     // niveau franchi en clôture
