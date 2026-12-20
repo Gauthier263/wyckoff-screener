@@ -1,4 +1,4 @@
-// Script Wyckoff – alertes de l'analyse · version v20/12-b (la même que dans « Alertes actives »)
+// Script Wyckoff – alertes de l'analyse · version v20/12-c (la même que dans « Alertes actives »)
 //@version=5
 // Wyckoff – alertes de l'analyse (script FIXE du dépôt wyckoff-screener).
 //
@@ -43,10 +43,13 @@ showZn  = input.bool(true, "Entrées", group = "Afficher (les alertes restent ac
 showSg  = input.bool(true, "Signaux", group = "Afficher (les alertes restent actives)")
 showBx  = input.bool(true, "Rectangles annotés", group = "Afficher (les alertes restent actives)")
 // (17/12-e) trajet des scénarios : un ID (D1, B…), « tous » ou « aucun » ; vide = le premier du code (20/12-b)
-scSel   = input.string("", "Scénario tracé (A1, D1, B… ; tous ; aucun ; vide = principal)", group = "Afficher (les alertes restent actives)")
+// (20/12-c) trajets à cocher, par famille : A = accumulation, B = Phase B prolongée, D = redistribution
+showA   = input.bool(true, "Trajets A (accumulation)", group = "Trajets des scénarios")
+showB   = input.bool(true, "Trajets B (Phase B prolongée)", group = "Trajets des scénarios")
+showD   = input.bool(true, "Trajets D (redistribution)", group = "Trajets des scénarios")
 // version du script, rappelée dans la notification « Alertes actives » : si elle manque ou
 // diffère de celle de la page, recopier le script
-scriptVer = "v20/12-b"
+scriptVer = "v20/12-c"
 
 var string[] lvName = array.new_string()
 var float[]  lvPx   = array.new_float()
@@ -390,17 +393,17 @@ if barstate.islast and not drawn
                 line.new(bar_index - 8, a, bar_index + 30, a, color = color.new(col, 30), width = 1)
                 label.new(bar_index + 12, a, " \n" + array.get(sgName, i) + " : clôture " + (kind == 1 ? "au-dessus" : "dessous") + what, style = label.style_label_left, color = color(na), textcolor = col, size = size.tiny)
     // trajets des scénarios (17/12-e) : segments noirs fins, flèche au bout, repères Wyckoff aux
-    // points clés, nom + probabilité au bout . « tous » : traits distincts
+    // points clés, nom + probabilité au bout ; une case par famille (20/12-c)
     nsc = array.size(scName)
-    if nsc > 0 and scSel != "aucun"
-        int pick = 0                 // (20/12-b) par défaut, le premier trajet du code = scénario principal
+    if nsc > 0
         for i = 0 to nsc - 1
             nm = array.get(scName, i)
-            showSc = scSel == "tous" or (scSel == "" and i == pick) or str.startswith(nm, scSel + " ")
+            fam = str.substring(nm, 0, 1)
+            showSc = (fam == "A" and showA) or (fam == "B" and showB) or (fam == "D" and showD)
             s0 = array.get(scStart, i)
             s1 = array.get(scEnd, i)
             if showSc and s1 - s0 >= 2
-                stl = scSel == "tous" ? (i % 3 == 0 ? line.style_solid : i % 3 == 1 ? line.style_dashed : line.style_dotted) : line.style_solid
+                stl = fam == "A" ? line.style_solid : fam == "D" ? line.style_dashed : line.style_dotted   // A plein, D tirets, B pointillés
                 for j = s0 to s1 - 2
                     line.new(int(array.get(ptT, j)), array.get(ptP, j), int(array.get(ptT, j + 1)), array.get(ptP, j + 1), xloc = xloc.bar_time, color = color.new(color.black, 15), width = 1, style = j == s1 - 2 ? line.style_arrow_right : stl)
                     lb = array.get(ptL, j + 1)
