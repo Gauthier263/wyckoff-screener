@@ -407,7 +407,9 @@ def plan_notes(notes: dict) -> dict:
     fc = notes.get("forecast")
     if not probs or not fc:
         return notes
-    scs = [{**sc, "prob": probs.get(str(sc.get("id")), sc.get("prob"))} for sc in fc.get("scenarios", [])]
+    def fmt(v):   # probabilités du plan en nombres (« 32 ») → « 32 % », comme dans les scénarios
+        return f"{v:g} %" if isinstance(v, (int, float)) else v
+    scs = [{**sc, "prob": fmt(probs.get(str(sc.get("id")), sc.get("prob")))} for sc in fc.get("scenarios", [])]
     return {**notes, "forecast": {**fc, "scenarios": scs}}
 
 

@@ -553,6 +553,10 @@ def test_suivi_plan_fige():
     # trajets ancrés sur la bougie du plan, pas sur la dernière bougie
     first_t = m["proj"]["forecast"]["paths"][0]["data"][0]["time"]
     assert first_t < m["candles"][-1]["time"]
+    # probabilités du plan en nombres → « 50 % » dans le code d'alertes (bug du 20/12 : « ~D1 50= »)
+    from screener.interactive import plan_notes
+    pn = plan_notes({**notes, "plan": {**notes["plan"], "probs": {"D1": 50, "B": 50}}})
+    assert [sc["prob"] for sc in pn["forecast"]["scenarios"]] == ["50 %", "50 %"]
 
 
 def test_level_rank_defaults_to_minor():
