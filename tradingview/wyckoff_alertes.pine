@@ -1,4 +1,4 @@
-// Script Wyckoff – alertes de l'analyse · version v20/12-e (la même que dans « Alertes actives »)
+// Script Wyckoff – alertes de l'analyse · version v20/12-f (la même que dans « Alertes actives »)
 //@version=5
 // Wyckoff – alertes de l'analyse (script FIXE du dépôt wyckoff-screener).
 //
@@ -32,7 +32,9 @@
 //   Trajets : « ~D1 27 %=t0/pas|0:prix,1:prix,2:prix:repère… ».
 //   (17/12-d) Un seul cadre par zone : un signal ou un rectangle de même zone qu'une entrée est
 //   écrit dans le cadre de l'entrée (« S1b short si LPSY · D1 LPSY sec »). Textes en très petit.
-//   Entrées : bordure fine ; shorts en rouge, longs en orange (20/12-a). Signaux et rectangles
+//   Entrées : bordure fine ; shorts en rouge, longs en vert (20/12-f ; orange avant), cadre commun
+//   short / long en orange. (20/12-f) Code collé deux fois : seul le dernier « WY1; » est lu et une
+//   clé déjà vue est ignorée (les entrées étaient écrites deux fois, en haut et en bas du cadre). Signaux et rectangles
 //   sans bordure. (17/12) Cadres qui se chevauchent (prix et temps) : textes empilés en haut / en
 //   bas / au milieu du cadre ; texte des rectangles annotés écrit au-dessus de leur bord haut.
 indicator("Wyckoff – alertes de l'analyse", overlay = true, max_lines_count = 300, max_labels_count = 300, max_boxes_count = 40)
@@ -44,6 +46,9 @@ showZn  = input.bool(true, "Entrées", group = "Afficher (les alertes restent ac
 // (20/12-e) signaux : plus tracés sur le graphe, leurs alertes restent actives
 showBx  = input.bool(true, "Rectangles annotés", group = "Afficher (les alertes restent actives)")
 showBd  = input.bool(true, "Bandes clés (structure haute)", group = "Afficher (les alertes restent actives)")
+// (20/12-f) Pine ne connaît pas l'espace vide à droite de la dernière bougie : quand elle est à
+// l'écran, le nom des bandes finit ce nombre de bougies après elle (à régler sur son écran)
+bdOff   = input.int(22, "Noms des bandes : bougies après la dernière", minval = 0, group = "Afficher (les alertes restent actives)")
 // (17/12-e) trajet des scénarios : un ID (D1, B…), « tous » ou « aucun » ; vide = le premier du code (20/12-b)
 // (20/12-c) trajets à cocher, par famille : A = accumulation, B = Phase B prolongée, D = redistribution
 showA   = input.bool(true, "Trajets A (accumulation)", group = "Trajets des scénarios")
@@ -51,7 +56,7 @@ showB   = input.bool(true, "Trajets B (Phase B prolongée)", group = "Trajets de
 showD   = input.bool(true, "Trajets D (redistribution)", group = "Trajets des scénarios")
 // version du script, rappelée dans la notification « Alertes actives » : si elle manque ou
 // diffère de celle de la page, recopier le script
-scriptVer = "v20/12-e"
+scriptVer = "v20/12-f"
 
 var string[] lvName = array.new_string()
 var float[]  lvPx   = array.new_float()
@@ -127,7 +132,16 @@ oiC    = request.security(syminfo.tickerid + "_OI", timeframe.period, close, ign
 dOi    = na(oiC) or na(oiC[1]) or oiC[1] == 0 ? na : (oiC - oiC[1]) / oiC[1] * 100
 
 if barstate.isfirst
-    for tok0 in str.split(code, ";")
+    // (20/12-f) code collé deux fois (ou ajouté à l'ancien) : seul le dernier « WY1; » compte,
+    // et une clé déjà vue est sautée (sinon chaque entrée est tracée deux fois)
+    segs = str.split(code, "WY1;")
+    src = array.size(segs) > 0 ? array.get(segs, array.size(segs) - 1) : code
+    seen = array.new_string()
+    for tok0 in str.split(src, ";")
+        kk = array.get(str.split(array.get(str.split(tok0, "^"), 0), "="), 0)
+        if array.includes(seen, kk)
+            continue
+        array.push(seen, kk)
         ti = str.split(tok0, "^")
         tok = array.get(ti, 0)
         inf = array.size(ti) > 1 ? str.replace_all(array.get(ti, 1), "¦", "\n") : ""
@@ -326,13 +340,15 @@ if barstate.islast and not drawn
     // bandes clés (20/12-d) : sur toute la largeur, bleu clair ; nom justifié à droite de l'écran (20/12-e)
     nbd = array.size(bdLo)
     // nom calé sur le bord droit de l'écran (dernière bougie visible) ; à défaut, 30 bougies après la dernière
-    rx = na(chart.right_visible_bar_time) ? time + 30 * barMs : chart.right_visible_bar_time
+    // (20/12-f) graphe sur l'historique : bord droit de l'écran ; dernière bougie à l'écran : bdOff bougies après elle
+    rv = chart.right_visible_bar_time
+    rx = na(rv) or rv >= time ? time + bdOff * barMs : rv
     if nbd > 0 and showBd
         for i = 0 to nbd - 1
             bLo = array.get(bdLo, i)
             bHi = array.get(bdHi, i)
-            box.new(bar_index - 1, bHi, bar_index, bLo, extend = extend.both, border_color = color(na), border_width = 0, bgcolor = color.new(#5aa9ff, 82))
-            label.new(int(rx), (bLo + bHi) / 2, array.get(bdText, i), xloc = xloc.bar_time, style = label.style_label_right, color = color(na), textcolor = color.new(#1f6fd1, 0), size = size.tiny)
+            box.new(bar_index - 1, bHi, bar_index, bLo, extend = extend.both, border_color = color(na), border_width = 0, bgcolor = color.new(#5aa9ff, 88))
+            label.new(int(rx), (bLo + bHi) / 2, array.get(bdText, i), xloc = xloc.bar_time, style = label.style_label_right, color = color(na), textcolor = color.new(#1f6fd1, 35), size = size.tiny)
     nl = array.size(lvPx)
     if nl > 0 and showLv
         for i = 0 to nl - 1
@@ -341,13 +357,14 @@ if barstate.islast and not drawn
             // nom seul (le prix est sur l'échelle), à droite des bougies, juste au-dessus du pointillé (16/12-c) :
             // étiquette centrée sur le prix + ligne vide dessous → le texte touche presque le trait, sans le chevaucher
             label.new(bar_index + 12, p, array.get(lvName, i) + "\n ", style = label.style_label_left, color = color(na), textcolor = color.gray, size = size.tiny)
-    // zones d'entrée : bordure fine, sur leur fenêtre de temps ; shorts en rouge, longs en orange (20/12-a)
+    // zones d'entrée : bordure fine, sur leur fenêtre de temps ; shorts en rouge, longs en vert (20/12-f)
     nZones = array.size(zLo)
     if nZones > 0 and showZn
         for i = 0 to nZones - 1
             nmZ = array.get(zName, i)
-            red = str.contains(nmZ, " short") and not str.contains(nmZ, " long")
-            zc = red ? color.red : color.orange
+            sh = str.contains(nmZ, " short")
+            lg = str.contains(nmZ, " long")
+            zc = sh and not lg ? color.red : lg and not sh ? color.green : color.orange
             zb = color.new(zc, 0)
             zs = line.style_solid
             zt = color.new(zc, 0)
