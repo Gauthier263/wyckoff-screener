@@ -2020,6 +2020,7 @@ td.why details.evd>summary{color:var(--muted)}
       <div class="tools">
         <button id="fcbtn" hidden title="Afficher les scénarios de la prospective Wyckoff sur le graphe" aria-pressed="false">Scénarios</button>
         <button id="enbtn" hidden title="Afficher les entrées possibles sur le graphe" aria-pressed="false">Entrées</button>
+        <button id="corebtn" hidden title="Afficher / masquer les cœurs de confluence" aria-pressed="false">Cœurs</button>
         <button id="zonesbtn" title="Afficher / masquer les rectangles des mouvements M1, M2…" aria-pressed="false">Zones M</button>
         <button id="confhide" hidden title="Effacer le tracé de la confluence">Masquer le tracé</button>
         <button id="lvbtn" hidden title="Afficher aussi les niveaux caducs ou internes" aria-pressed="false">Tous les niveaux</button>
@@ -2118,7 +2119,7 @@ function lvStyle(lv, on) {
 }
 for (const lv of D.levels) {
   const ls = chart.addSeries(LW.LineSeries, {...lvStyle(lv, false),
-    priceLineVisible: false, lastValueVisible: true, title: lv.tag, crosshairMarkerVisible: false,
+    priceLineVisible: false, lastValueVisible: true, title: '', crosshairMarkerVisible: false,   // (20/12) prix seul sur l'échelle
     pointMarkersVisible: false, autoscaleInfoProvider: () => null, priceFormat}, 0);
   ls.setData(levelData(lv, D.candles[0].time, D.candles[D.candles.length - 1].time));
   plines[lv.id] = ls;
@@ -2127,13 +2128,10 @@ for (const lv of D.levels) {
 let focusId = null;
 const markersApi = LW.createSeriesMarkers(candles, []);
 function drawMarkers() {
-  if (confSel) { markersApi.setMarkers([]); return; }
-  markersApi.setMarkers(D.events.map(e => ({
-    time: e.time, position: e.where === 'high' ? 'aboveBar' : 'belowBar', color: e.color,
-    shape: 'circle', text: '',                        // nom écrit en petit par l'overlay (19/12)
-    color: e.color + 'b3',                            // légère transparence (20/12)
-    size: focusId === e.id ? 0.5 : 0.25,             // ronds deux fois plus petits (20/12)
-  })));
+  // (20/12) ronds dessinés par l'overlay (rayon 2 px, 3,5 à la sélection, transparents) : les marqueurs
+  // de la bibliothèque ne descendent pas sous une taille minimale
+  markersApi.setMarkers([]);
+  requestAnimationFrame(drawOverlay);
 }
 
 function applyTheme() {
@@ -2151,6 +2149,8 @@ function applyTheme() {
 
 // ---------------- Overlay : zones + traits d'événements + surbrillance ----------------
 const cv = $('#overlay'), ctx = cv.getContext('2d');
+let showCores = false;                       // cœurs de confluence masqués par défaut (Gauthier, 20/12)
+try { showCores = localStorage.getItem('wy-cores') === '1'; } catch (e) {}
 let showZones = false;                       // zones M masquées par principe (Gauthier, 11/12)
 try { showZones = localStorage.getItem('wy-zones') === '1'; } catch (e) {}
 let mode = null;                             // 'forecast' | 'entries' : trajets affichés en grand
@@ -2164,14 +2164,21 @@ function drawOverlay() {
   const bw = Math.max(ts.options().barSpacing, 2);
   // bandes clés de structure haute (20/12) : bleu clair sur toute la largeur, nom calé à droite
   if (!confSel) { ctx.font = '10px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-    // les noms des niveaux (étiquettes d'axe) débordent dans le graphe : le nom de la bande se cale à leur gauche
-    const tagW = Math.max(0, ...D.levels.map(l => ctx.measureText(l.tag || '').width)) + 16;
     for (const kb of (D.key_bands || [])) {
       const ya = candles.priceToCoordinate(kb.hi), yb = candles.priceToCoordinate(kb.lo);
       if (ya == null || yb == null) continue;
       ctx.fillStyle = 'rgba(90,169,255,.16)'; ctx.fillRect(0, ya, plotW, yb - ya);
-      ctx.fillStyle = '#1f6fd1'; ctx.fillText(kb.text, plotW - tagW - 4, (ya + yb) / 2); }
+      ctx.fillStyle = '#1f6fd1'; ctx.fillText(kb.text, plotW - 6, (ya + yb) / 2); }
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
+  // cœurs de confluence en vue normale (20/12, bouton « Afficher cœurs ») : de la dernière bougie au bord droit
+  if (showCores && !confSel && !(mode && D.proj && D.proj[mode])) {
+    const xa = Math.max(0, ts.timeToCoordinate(D.candles[D.candles.length - 1].time) || 0);
+    ctx.font = '11px sans-serif';
+    for (const c of (D.cores || [])) { const ya = candles.priceToCoordinate(c.hi), yb = candles.priceToCoordinate(c.lo);
+      if (ya == null || yb == null) continue;
+      ctx.fillStyle = 'rgba(239,83,80,.10)'; ctx.fillRect(xa, ya - 1, plotW - xa, Math.max(yb - ya, 2) + 2);
+      ctx.fillStyle = 'rgba(239,83,80,.75)';
+      ctx.fillText('Cœur ' + ((c.lo + c.hi) / 2000).toFixed(1).replace('.', ',') + 'k, ' + c.score, xa + 4, ya - 3); } }
   // zones (mouvements cités dans l'analyse)
   for (const z of D.zones) {
     if (confSel) break;                                     // tracé d'une confluence : rien d'autre
@@ -2192,7 +2199,9 @@ function drawOverlay() {
     for (const e of D.events) { const x = ts.timeToCoordinate(e.time), c = D.candles[idxOf(e.time)];
       if (x == null || !c) continue; const hi = e.where === 'high';
       const y = candles.priceToCoordinate(hi ? c.high : c.low); if (y == null) continue;
-      ctx.fillStyle = e.color; ctx.fillText(evLabel(e), x, hi ? y - 13 : y + 19); }
+      const yc = hi ? y - 5 : y + 5, r = focusId === e.id ? 3.5 : 2;
+      ctx.globalAlpha = 0.7; ctx.fillStyle = e.color; ctx.beginPath(); ctx.arc(x, yc, r, 0, 2 * Math.PI); ctx.fill();
+      ctx.globalAlpha = 1; ctx.fillText(evLabel(e), x, hi ? y - 11 : y + 17); }
     ctx.textAlign = 'left'; }
   // trajets en grand : repères de timing (prospective) ou boîtes risque / gain (entrées)
   if (mode && D.proj && D.proj[mode] && !confSel) {
@@ -2203,6 +2212,7 @@ function drawOverlay() {
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, bottom); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = mu; ctx.fillText(m.label, x + 3, 64); }
     for (const bd of (P.bands || [])) {
+      if (bd.core && !showCores) continue;
       const xa = ts.timeToCoordinate(D.candles[N - 1].time), xb = ts.timeToCoordinate(D.proj.future[D.proj.future.length - 1]);
       const ya = candles.priceToCoordinate(bd.hi), yb = candles.priceToCoordinate(bd.lo);
       if (xa != null && xb != null && ya != null && yb != null) { ctx.fillStyle = 'rgba(239,83,80,.10)'; ctx.fillRect(xa, ya, xb - xa, yb - ya);
@@ -2492,6 +2502,12 @@ $('#zonesbtn').onclick = () => { showZones = !showZones; syncZonesBtn();
   try { localStorage.setItem('wy-zones', showZones ? '1' : '0'); } catch (e) {}
   requestAnimationFrame(drawOverlay); };
 if (!D.zones.length) $('#zonesbtn').hidden = true;
+function syncCoresBtn() { const b = $('#corebtn'); b.setAttribute('aria-pressed', String(showCores));
+  b.textContent = showCores ? 'Masquer cœurs' : 'Afficher cœurs'; }
+if ((D.cores || []).length) { $('#corebtn').hidden = false; syncCoresBtn();
+  $('#corebtn').onclick = () => { showCores = !showCores; syncCoresBtn();
+    try { localStorage.setItem('wy-cores', showCores ? '1' : '0'); } catch (e) {}
+    requestAnimationFrame(drawOverlay); }; }
 if (D.levels.some(l => l.rank === 'hidden')) { const b = $('#lvbtn'); b.hidden = false;
   b.onclick = () => { showAllLv = !showAllLv; b.setAttribute('aria-pressed', String(showAllLv));
     for (const [k, pl] of Object.entries(plines)) pl.applyOptions(lvStyle(D.levels.find(l => l.id === k), k === focusId)); }; }
@@ -2564,7 +2580,7 @@ chart.subscribeClick(p => {
   if (!p || p.time == null) return;
   if (mode && D.proj && D.proj[mode] && p.point && p.paneIndex === 0 && p.time > D.candles[N - 1].time) {
     const pr = candles.coordinateToPrice(p.point.y);
-    const bd = (D.proj[mode].bands || []).find(b => b.core && pr != null && pr >= b.lo - 40 && pr <= b.hi + 40);
+    const bd = (D.proj[mode].bands || []).find(b => b.core && showCores && pr != null && pr >= b.lo - 40 && pr <= b.hi + 40);
     if (bd) { goAnchor(bd.core); return; }
   }
   if (p.point && levelAtLegend(p.point.x, p.point.y)) return;   // clic sur une légende de niveau : traité à part
@@ -2747,7 +2763,7 @@ document.querySelectorAll('.thumb[data-zone]').forEach(box => {
   for (const lv of D.levels) if (lv.price >= lo - m && lv.price <= hi + m) {
     const d = levelData(lv, sub[0].time, sub[sub.length - 1].time); if (!d.length) continue;
     tc.addSeries(LW.LineSeries, {color: lv.color, lineWidth: 1, lineStyle: LW.LineStyle.Dashed, priceLineVisible: false,
-      lastValueVisible: false, crosshairMarkerVisible: false, pointMarkersVisible: false, title: lv.tag,
+      lastValueVisible: false, crosshairMarkerVisible: false, pointMarkersVisible: false, title: '',
       autoscaleInfoProvider: () => null}).setData(d);
   }
   const ev = D.events.filter(e => e.time >= sub[0].time && e.time <= sub[sub.length - 1].time);
