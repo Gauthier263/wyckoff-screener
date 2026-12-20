@@ -113,3 +113,20 @@ def test_alert_code_infos_and_scenario_paths():
     assert "~D1 60 %=1000/100|0:100,1:98,3:94:SC;" in code + ";"
     assert code.index("~D1") < code.index("~B 40 %")          # ordre des notes : D1 tracé par défaut
     assert len(code) <= CODE_MAX
+
+
+def test_alert_code_light():
+    """20/12 : code allégé. Un niveau tracé par un signal n'est pas repris ; un signal de zone qui
+    recouvre une entrée prend ses bornes (un seul cadre) ; `alerts.paths` choisit les trajets."""
+    levels = {"N1": {"id": "N1", "tag": "LPS", "price": 46148.0}, "N3": {"id": "N3", "tag": "AR", "price": 48767.0}}
+    fc = {"scenarios": [{"id": "A1", "prob": "32 %", "points": [[1, 46500, ""]]},
+                        {"id": "A2", "prob": "13 %", "points": [[1, 46400, ""]]},
+                        {"id": "D1", "prob": "16 %", "points": [[1, 46450, ""]]}]}
+    notes = {"forecast": fc, "entries": {"setups": [{"id": "L1b", "side": "long", "zone": [45759, 45787]}]},
+             "alerts": {"levels": ["N1", "N3"], "paths": ["A1", "D1"],
+                        "signals": [{"name": "D1 sous le LPS", "price": 46148, "dir": "below"},
+                                    {"name": "A2 LPS profond", "lo": 45649, "hi": 45875}]}}
+    code = alert_code(notes, levels, "4h", {"t_last": 1000, "step": 100, "last": 46500.0})
+    assert ";LPS=46148" not in code and ";AR=48767" in code and "!D1 sous le LPS=46148<" in code
+    assert "!A2 LPS profond=45759-45787" in code
+    assert "~A1 32 %" in code and "~D1 16 %" in code and "~A2" not in code

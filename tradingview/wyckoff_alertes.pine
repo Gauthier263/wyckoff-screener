@@ -1,4 +1,4 @@
-// Script Wyckoff – alertes de l'analyse · version v20/12-a (la même que dans « Alertes actives »)
+// Script Wyckoff – alertes de l'analyse · version v20/12-b (la même que dans « Alertes actives »)
 //@version=5
 // Wyckoff – alertes de l'analyse (script FIXE du dépôt wyckoff-screener).
 //
@@ -42,11 +42,11 @@ showLv  = input.bool(true, "Niveaux", group = "Afficher (les alertes restent act
 showZn  = input.bool(true, "Entrées", group = "Afficher (les alertes restent actives)")
 showSg  = input.bool(true, "Signaux", group = "Afficher (les alertes restent actives)")
 showBx  = input.bool(true, "Rectangles annotés", group = "Afficher (les alertes restent actives)")
-// (17/12-e) trajet des scénarios : un ID (D1, B…), « tous » ou « aucun » ; vide = D1, à défaut le premier
-scSel   = input.string("", "Scénario tracé (D1, B… ; tous ; aucun)", group = "Afficher (les alertes restent actives)")
+// (17/12-e) trajet des scénarios : un ID (D1, B…), « tous » ou « aucun » ; vide = le premier du code (20/12-b)
+scSel   = input.string("", "Scénario tracé (A1, D1, B… ; tous ; aucun ; vide = principal)", group = "Afficher (les alertes restent actives)")
 // version du script, rappelée dans la notification « Alertes actives » : si elle manque ou
 // diffère de celle de la page, recopier le script
-scriptVer = "v20/12-a"
+scriptVer = "v20/12-b"
 
 var string[] lvName = array.new_string()
 var float[]  lvPx   = array.new_float()
@@ -393,10 +393,7 @@ if barstate.islast and not drawn
     // points clés, nom + probabilité au bout . « tous » : traits distincts
     nsc = array.size(scName)
     if nsc > 0 and scSel != "aucun"
-        int pick = 0
-        for i = nsc - 1 to 0
-            if str.startswith(array.get(scName, i), "D1 ")
-                pick := i
+        int pick = 0                 // (20/12-b) par défaut, le premier trajet du code = scénario principal
         for i = 0 to nsc - 1
             nm = array.get(scName, i)
             showSc = scSel == "tous" or (scSel == "" and i == pick) or str.startswith(nm, scSel + " ")

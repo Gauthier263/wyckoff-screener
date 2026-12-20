@@ -203,9 +203,11 @@ def alert_code(notes: dict, levels: dict[str, dict], timeframe: str, ctx: dict |
     tf = tv_period(timeframe)
     if tf:
         parts.append(f"TF={tf}")
+    # (20/12) code allégé : un niveau déjà tracé par un signal (même prix) n'est pas repris
+    sig_px = {round(float(sg["price"])) for sg in spec.get("signals", []) if "price" in sg}
     for i in spec.get("levels") or entries.get("levels", []):
         lv = levels.get(i)
-        if lv:
+        if lv and round(float(lv["price"])) not in sig_px:
             parts.append(f"{_name(lv.get('tag') or lv['id'])}={_px(lv['price'])}")
     zones = spec.get("zones")
     if zones is None:                      # toutes les entrées qui ont une zone, même format (20/12 :
@@ -224,7 +226,17 @@ def alert_code(notes: dict, levels: dict[str, dict], timeframe: str, ctx: dict |
                      + (f"^{z['info']}" if z.get("info") else ""))
     for r in spec.get("rules", []):
         parts.append(f"{_name(r['name'])}={_px(r['price'])}{'>' if r.get('dir') == 'above' else '<'}")
+    # (20/12) un signal de zone qui recouvre une zone d'entrée prend ses bornes : il s'écrit dans
+    # le cadre de l'entrée au lieu d'en ouvrir un second
+    ez = [(min(st["zone"]), max(st["zone"])) for st in entries.get("setups", []) if st.get("zone")]
     for sg in spec.get("signals", []):
+        if "lo" in sg:
+            lo, hi = float(sg["lo"]), float(sg["hi"])
+            for a, b in ez:
+                ov = min(hi, b) - max(lo, a)
+                if ov > 0 and ov >= 0.5 * min(hi - lo, b - a):
+                    sg = dict(sg, lo=a, hi=b)
+                    break
         parts.append(signal_token(sg, ctx))
     for b in spec.get("boxes", []):
         parts.append(f'#{_name(b["text"]).replace("|", " ")}={_px(b["lo"])}-{_px(b["hi"])}{_when(b.get("window"), ctx)}'
@@ -236,7 +248,11 @@ def alert_code(notes: dict, levels: dict[str, dict], timeframe: str, ctx: dict |
     code = ";".join(parts)
     if len(code) > CODE_MAX:
         code = ";".join(re.sub(r"\^[^;]*$", "", p) if not p.startswith("~") else p for p in parts)
-    for tok in _pick_scenarios(scenario_tokens(notes.get("forecast"), ctx), CODE_MAX - len(code)):
+    toks = scenario_tokens(notes.get("forecast"), ctx)
+    if spec.get("paths") is not None:      # (20/12) trajets retenus pour le code (un par famille, p. ex.)
+        want = [str(x) for x in spec["paths"]]
+        toks = [t for t in toks if t[1][1:].split(" ", 1)[0] in want]
+    for tok in _pick_scenarios(toks, CODE_MAX - len(code)):
         code += ";" + tok
     return code
 
