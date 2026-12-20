@@ -34,7 +34,8 @@ La page met ce fond en forme ; elle n'en change rien.
 | Nouvelle analyse, y compris une mise à jour de la même TF plus tard | **Nouveau fichier** (nouveau lien) ; l'ancienne page reste consultable |
 
 Réponse dans le fil après publication : le lien, quelques lignes (biais, ce qui a changé, signal
-attendu, niveaux justifiés), le mémo théorie joint. Le détail est dans la page. Pas d'emoji,
+attendu, niveaux justifiés), le mémo théorie joint. Le code d'alertes TradingView n'est jamais collé dans le fil : une ligne
+« nouveau code : bouton « Copier le code d'alertes » de la page » suffit (20/12) ; en « inline », pièce jointe texte. Le détail est dans la page. Pas d'emoji,
 pas de pastille de couleur.
 Structure et principes de ce texte, avec le tableau garde-fou des entrées possibles :
 `CLAUDE.md`, « Texte dans le fil qui accompagne la page » (validé le 11/12).
@@ -150,6 +151,7 @@ comportements de rendu que la page d'analyse ; seul le contenu est allégé.
 | `cores` | `[{"id": "C1", "lo", "hi", "score", "note", "items": [{"family", "label", "lo", "hi", "draw"}]}]` (18/12), calculés avec `screener/confluence.py` à la clôture de l'analyse ; `draw` = tracé (box / fib / curve / liq / vp / line, horodatages UTC en secondes) | Boîtes titrées « Cœur 46,6k, score 4 » (`bands` avec `core`) ; références `{C1}` ; chapitre `[[cores]]` |
 | `events[].alt`, `alt_why`, `label_family` | Double lecture (19/12) : nom de l'événement par famille de scénarios, raison de l'autre nom ; famille des étiquettes par défaut | Étiquettes du graphe selon le scénario choisi ; tableau `[[double]]` en tête de la Synthèse, suivi du verdict de `detect_window_structure` |
 | `events[].alt_verdict`, `alt_theory` | Verdict par lecture ({"D": "ambigu", "A": "validé, profond"}) et critères de l'étiquette alternative confrontés aux chiffres ({"A": "Spring : cassure… → oui ; pénétration… → non…"}) (19/12) | Colonne verdict « D ambigu / A validé » ; onglet « Critères en A (spring) » sous Détail ; verdicts dans le tableau `[[double]]` |
+| `local_scan` | `{"frame": "distribution", "lookbacks": [15, 20, 25, 30, 40]}` (19/12, facultatif : cadre = `bias` à défaut) | Tableau `[[local]]` en Synthèse : lecture du détecteur par fenêtre, événements datés et prix, statut « structure locale … naissante / confirmée » |
 | `chains` | `{"A": [{"step": "Spring", "ref": "SOW3", "note"}, {"step": "SOS", "verdict": "à venir"}…], "D": […]}` (19/12) ; verdict lu dans `alt_verdict` de l'événement, sinon `verdict` du maillon | Bilan des maillons `[[maillons]]` en Synthèse : compte validés / ambigus / manquants / en attente par scénario, cité pour justifier les probabilités |
 | `text` | Les sections, en mini-markdown | Voir §5 |
 | `footer` | La phrase « mémo théorie » propre à cette structure | Obligatoire |

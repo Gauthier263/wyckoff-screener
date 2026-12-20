@@ -10,6 +10,10 @@ milieu du lookback. Il identifie le schéma dominant :
   Accumulation  : SC  → AR → ST → SOS   (plancher défendu puis détente haussière)
   Distribution  : BC  → AR → ST → SOW   (plafond vendu puis cassure baissière)
 
+avec SPRING / UTAD (réancrés sur un climax antérieur quand l'extrême de la fenêtre le perce puis
+est racheté) et leur TEST, puis LPS / LPSY. `scan_local` lance le détecteur sur plusieurs fenêtres
+pour repérer une structure locale opposée au cadre (19/12).
+
 Tout reste transparent et ajustable (seuils `Thresholds`). Chaque événement porte
 deux textes : `why` (pourquoi volume+spread confirment le rôle, calculé sur la
 barre) et `theory` (rappel de ce que dit la théorie Wyckoff sur cet événement
@@ -51,6 +55,10 @@ _THEORY_DESC: dict[tuple[str, str], str] = {
         "creux plus haut sur volume sec, dernier appui avant la hausse.",
     ("distribution", "UTAD"): "Upthrust After Distribution — fausse cassure au-dessus du "
         "plafond puis rejet : piège les acheteurs avant le markdown. Phase C.",
+    ("accumulation", "TEST"): "Test du spring — retour vers la zone du spring et du SC sur un "
+        "creux plus HAUT que le spring : vérifie que l'offre est tarie après le shakeout. Phase C.",
+    ("distribution", "TEST"): "Test de l'UTAD — retour vers la zone de l'UTAD et du BC sur un "
+        "sommet plus BAS que l'UTAD : vérifie que la demande est tarie. Phase C.",
     ("distribution", "LPSY"): "Last Point of Supply — pullback après le SOW : sommet plus "
         "bas sur volume sec, dernier rebond avant la baisse.",
 }
@@ -75,6 +83,11 @@ def _theory(bias: str, name: str, th: Thresholds) -> str:
     elif name in ("SPRING", "UTAD"):
         rep = (f"Repère : pénétration BRÈVE hors borne (≈ {th.pen_atr} ATR) puis CLÔTURE qui "
                f"revient dans la plage (rejet, clv {'≥ 0.5' if acc else '≤ 0.5'}) — la cassure ne tient pas.")
+    elif name == "TEST":
+        rep = (f"Repère : volume SEC (≤ ×{th.test_vol}) ; "
+               f"{'creux plus HAUT que le spring' if acc else 'sommet plus BAS que l’UTAD'} "
+               f"et clôture {close_dir} (la {'demande' if acc else 'offre'} répond). Un spring profond à "
+               f"volume exige ce test ; non sec, il reste ambigu.")
     elif name in ("LPS", "LPSY"):
         rep = (f"Repère : réaction à volume SEC (≤ ×{th.test_vol}) ; "
                f"{'creux plus HAUT tenant le support' if acc else 'sommet plus BAS tenant la résistance'} "
@@ -116,7 +129,7 @@ class WindowStructure:
         names = {e.name for e in self.events}
         # un schéma exploitable = au moins le climax + un signe directionnel/test
         climax = {"SC", "BC"} & names
-        follow = {"SOS", "SOW", "ST"} & names
+        follow = {"SOS", "SOW", "ST", "SPRING", "UTAD"} & names
         return bool(climax and follow)
 
 
@@ -148,6 +161,12 @@ def _why(name: str, acc: bool, vr: float, sa: float, clv: float, th: Thresholds)
                 f"(clv {clv:.2f}) → fausse cassure : {piege} piégés, la borne tient." if acc else
                 f"vol ×{vr:.2f} + pénétration au-dessus du {borne} puis clôture revenue dans la plage "
                 f"(clv {clv:.2f}) → fausse cassure : {piege} piégés, la borne tient.")
+    if name == "TEST":
+        cote = "creux plus haut que le spring" if acc else "sommet plus bas que l'UTAD"
+        sec = "sec" if vr <= th.test_vol else "pas sec"
+        return (f"vol ×{vr:.2f} ({sec}) + {cote} + clôture {close_dir} (clv {clv:.2f}) → "
+                f"retour sur la zone du piège sans nouvel extrême : "
+                f"{'test réussi' if vr <= th.test_vol else 'la borne tient, mais l’effort reste présent'}.")
     if name in ("LPS", "LPSY"):
         cote = "creux plus haut tenant le support" if acc else "sommet plus bas tenant la résistance"
         return (f"vol ×{vr:.2f} (sec) + {cote} → dernier point d'appui avant la "
@@ -166,7 +185,7 @@ def _mk(df, i, name, bias, th) -> WindowEvent:
         s = np.clip(0.3 + 0.2 * (vr - th.climax_vol) + 0.3 * (clv if acc else 1 - clv), 0, 1)
     elif name in ("SOS", "SOW"):
         s = np.clip(0.4 + 0.1 * (vr - th.sos_vol) + 0.3 * (clv if acc else 1 - clv), 0, 1)
-    elif name in ("ST", "LPS", "LPSY"):
+    elif name in ("ST", "LPS", "LPSY", "TEST"):
         s = np.clip(0.5 * (1 - vr), 0, 1)
     elif name in ("SPRING", "UTAD"):
         s = np.clip(0.35 + 0.4 * (clv if acc else 1 - clv), 0, 1)
@@ -194,6 +213,58 @@ def _oi_pct(oi_aligned, gi: int, k: int = 3) -> float:
     return (a / b - 1.0) * 100.0
 
 
+SPRING_MAX_ATR = 1.5   # pénétration maxi d'un spring réancré (au-delà : nouvelle baisse, pas un piège)
+CLIMAX_MIN_GAP = 3     # le climax réancré précède l'extrême d'au moins 3 bougies
+
+
+def _f(b, col, default=1.0) -> float:
+    v = float(b[col])
+    return default if np.isnan(v) else v
+
+
+def _rejected(win: pd.DataFrame, pos: int, acc: bool) -> bool:
+    """Rejet du climax : clôture haute (acc) / basse (dist) sur la bougie, ou bougie suivante qui
+    clôture nettement de l'autre côté (CLV ≥ 0,6 et clôture au-delà de celle du climax) : le rejet
+    peut venir à la bougie suivante (SC du 15/12 : CLV 0,30 puis 0,87)."""
+    b = win.iloc[pos]
+    if (float(b["clv"]) >= 0.4) if acc else (float(b["clv"]) <= 0.6):
+        return True
+    if pos + 1 >= len(win):
+        return False
+    nx = win.iloc[pos + 1]
+    return ((float(nx["clv"]) >= 0.6 and float(nx["close"]) > float(b["close"])) if acc else
+            (float(nx["clv"]) <= 0.4 and float(nx["close"]) < float(b["close"])))
+
+
+def _reanchor(win: pd.DataFrame, cpos: int, acc: bool, th: Thresholds) -> int:
+    """Spring réancré (Gauthier, 19/12) : l'extrême de la fenêtre peut être un **spring** sous un
+    climax antérieur plutôt que le climax lui-même. Renvoie la position de ce climax antérieur si :
+    bougie climatique (vol ≥ 0,75 × climax_vol) au moins ``CLIMAX_MIN_GAP`` bougies avant, rejetée
+    (`_rejected`), suivie d'un rebond d'au moins 1 ATR (l'AR) ; l'extrême la dépasse de
+    ``pen_atr`` à ``SPRING_MAX_ATR`` ATR et une clôture revient au-delà d'elle dans les deux
+    bougies (la cassure est rachetée). Sinon ``cpos`` inchangé. Miroir pour l'UTAD."""
+    ext_c = float(win.iloc[cpos]["low"] if acc else win.iloc[cpos]["high"])
+    best = None
+    for p in range(0, cpos - CLIMAX_MIN_GAP + 1):
+        b = win.iloc[p]
+        if _f(b, "vol_ratio") < 0.75 * th.climax_vol or not _rejected(win, p, acc):
+            continue
+        lvl = float(b["low"] if acc else b["high"])
+        atr = _f(b, "atr", np.nan)
+        if np.isnan(atr) or atr <= 0:
+            continue
+        pen = (lvl - ext_c) if acc else (ext_c - lvl)
+        if not (th.pen_atr * atr <= pen <= SPRING_MAX_ATR * atr):
+            continue
+        mid = win.iloc[p + 1:cpos]
+        rebound = (float(mid["high"].max()) - lvl) if acc else (lvl - float(mid["low"].min()))
+        closes = win["close"].iloc[cpos:cpos + 2]
+        back = (closes >= lvl).any() if acc else (closes <= lvl).any()
+        if rebound >= atr and back and (best is None or (lvl < best[1] if acc else lvl > best[1])):
+            best = (p, lvl)
+    return best[0] if best else cpos
+
+
 def _scan(df: pd.DataFrame, lookback: int, th: Thresholds, bias: str,
           oi_aligned=None) -> WindowStructure:
     win = df.iloc[-lookback:]
@@ -209,10 +280,10 @@ def _scan(df: pd.DataFrame, lookback: int, th: Thresholds, bias: str,
     # 1) CLIMAX dans la première moitié : extrême + volume climactique + clôture rejetée
     head = win.iloc[:head_end]
     cpos = int(head["low"].values.argmin() if acc else head["high"].values.argmax())
+    cpos = _reanchor(win, cpos, acc, th)       # l'extrême est peut-être un spring sous un climax antérieur
     cbar = win.iloc[cpos]
     cvr = float(cbar["vol_ratio"]) if not np.isnan(cbar["vol_ratio"]) else 1.0
-    cclv = float(cbar["clv"])
-    climax_ok = cvr >= 0.75 * th.climax_vol and ((cclv >= 0.4) if acc else (cclv <= 0.6))
+    climax_ok = cvr >= 0.75 * th.climax_vol and _rejected(win, cpos, acc)
     if not climax_ok:
         return WindowStructure(bias, lo, hi)
     gi = len(df) - n + cpos  # index global
@@ -257,24 +328,12 @@ def _scan(df: pd.DataFrame, lookback: int, th: Thresholds, bias: str,
         sa = float(b["spread_atr"]) if not np.isnan(b["spread_atr"]) else 1.0
         clv = float(b["clv"])
         ok = (clv >= 0.6) if acc else (clv <= 0.4)
-        if vr >= th.sos_vol and sa >= th.wide_spread_atr and ok:
+        # une bougie qui perce le climax puis se retourne est un spring / UTAD, pas un signe
+        inside = (float(b["low"]) >= c_extreme) if acc else (float(b["high"]) <= c_extreme)
+        if vr >= th.sos_vol and sa >= th.wide_spread_atr and ok and inside:
             sig_pos = j
             break
     phase_b_end = sig_pos if sig_pos is not None else n  # ST/Spring se cherchent avant le signe
-
-    # 4) ST : entre l'AR et le signe, retour près du climax sur volume sec, sans nouvel extrême franc
-    st_pos, best = None, None
-    for j in range(apos + 1, phase_b_end):
-        b = win.iloc[j]
-        near = (abs(float(b["low"]) - c_extreme) <= tol) if acc else (abs(float(b["high"]) - c_extreme) <= tol)
-        vr = float(b["vol_ratio"]) if not np.isnan(b["vol_ratio"]) else 1.0
-        sa = float(b["spread_atr"]) if not np.isnan(b["spread_atr"]) else 1.0
-        no_break = (float(b["low"]) >= c_extreme - 0.1 * tol) if acc else (float(b["high"]) <= c_extreme + 0.1 * tol)
-        if near and vr <= th.test_vol * 1.15 and sa <= th.wide_spread_atr and no_break:
-            if best is None or vr < best:
-                best, st_pos = vr, j
-    if st_pos is not None:
-        events.append(_mk(df, g(st_pos), "ST", bias, th))
 
     # 5) SPRING / UTAD (Phase C) : fausse cassure de la borne du climax puis clôture revenue
     # dans la plage (rejet), entre l'AR et le signe. On retient la pénétration la plus nette.
@@ -292,6 +351,38 @@ def _scan(df: pd.DataFrame, lookback: int, th: Thresholds, bias: str,
             spr_best, spr_pos = pen, j
     if spr_pos is not None:
         events.append(_mk(df, g(spr_pos), "SPRING" if acc else "UTAD", bias, th))
+        # 5 bis) TEST du spring / de l'UTAD : après un départ d'au moins 1 ATR au-delà du climax,
+        # le retour le plus profond vers la zone (dans la tolérance du climax) sur un creux plus
+        # haut que le spring (sommet plus bas que l'UTAD), rejeté. Peut tomber sur la bougie du
+        # signe (T10 du 18/12 : test du spring et première poussée).
+        s_ext = float(win.iloc[spr_pos]["low"] if acc else win.iloc[spr_pos]["high"])
+        r = next((j for j in range(spr_pos + 1, n)
+                  if (float(win.iloc[j]["high"]) >= c_extreme + atr_ref if acc
+                      else float(win.iloc[j]["low"]) <= c_extreme - atr_ref)), None)
+        t_pos, t_ext = None, None
+        for j in range(r + 1, n) if r is not None else ():
+            b = win.iloc[j]
+            ext = float(b["low"] if acc else b["high"])
+            inside = (s_ext < ext <= c_extreme + tol) if acc else (c_extreme - tol <= ext < s_ext)
+            if inside and _rejected(win, j, acc) and (t_ext is None or (ext < t_ext if acc else ext > t_ext)):
+                t_pos, t_ext = j, ext
+        if t_pos is not None:
+            events.append(_mk(df, g(t_pos), "TEST", bias, th))
+
+    # 4) ST : entre l'AR et le spring (à défaut le signe), retour près du climax sur volume sec, sans
+    # nouvel extrême franc. Après un spring, un retour est le TEST du spring, pas un ST (Phase B).
+    st_pos, best = None, None
+    for j in range(apos + 1, spr_pos if spr_pos is not None else phase_b_end):
+        b = win.iloc[j]
+        near = (abs(float(b["low"]) - c_extreme) <= tol) if acc else (abs(float(b["high"]) - c_extreme) <= tol)
+        vr = float(b["vol_ratio"]) if not np.isnan(b["vol_ratio"]) else 1.0
+        sa = float(b["spread_atr"]) if not np.isnan(b["spread_atr"]) else 1.0
+        no_break = (float(b["low"]) >= c_extreme - 0.1 * tol) if acc else (float(b["high"]) <= c_extreme + 0.1 * tol)
+        if near and vr <= th.test_vol * 1.15 and sa <= th.wide_spread_atr and no_break:
+            if best is None or vr < best:
+                best, st_pos = vr, j
+    if st_pos is not None:
+        events.append(_mk(df, g(st_pos), "ST", bias, th))
 
     if sig_pos is not None:
         events.append(_mk(df, g(sig_pos), "SOS" if acc else "SOW", bias, th))
@@ -345,3 +436,71 @@ def detect_window_structure(
     if not cand:
         return WindowStructure("neutral", np.nan, np.nan)
     return max(cand, key=lambda c: c.score)
+
+
+# --------------------------------------------------------------------------- #
+# Balayage des structures locales (Gauthier, 19/12)
+# --------------------------------------------------------------------------- #
+LOCAL_LOOKBACKS = (15, 20, 25, 30, 40)   # fenêtres balayées à chaque mise à niveau
+LOCAL_SMALL = 30                         # « petites » fenêtres : celles qui voient le local
+LOCAL_MIN_AGREE = 2                      # petites fenêtres d'accord pour lever l'alerte
+
+_OPP = {"distribution": "accumulation", "accumulation": "distribution"}
+# extrême de la barre qui porte le prix de chaque événement (accumulation ; miroir en distribution)
+_LOW_ACC = {"SC", "ST", "SPRING", "TEST", "LPS"}
+
+
+def event_price(e: WindowEvent) -> float:
+    """Prix de l'événement : le creux de la barre pour SC / ST / spring / test / LPS en
+    accumulation, le sommet pour AR / SOS ; miroir en distribution."""
+    low = (e.name in _LOW_ACC) if e.bias == "accumulation" else (e.name in {"AR", "SOW"})
+    return e.bar_low if low else e.bar_high
+
+
+@dataclass
+class LocalScan:
+    """Détecteur lancé sur plusieurs fenêtres (``rows``, à la dernière clôture ; ``prev``, à la
+    clôture d'avant), confronté au cadre top-down ``frame`` (accumulation / distribution)."""
+    frame: str
+    rows: list = field(default_factory=list)    # [(lookback, WindowStructure)]
+    prev: list = field(default_factory=list)
+
+    @property
+    def opposite(self) -> str:
+        return _OPP.get(self.frame, "")
+
+    def agree(self, rows=None) -> list[int]:
+        """Petites fenêtres (≤ ``LOCAL_SMALL``) qui lisent la grammaire opposée au cadre."""
+        return [lb for lb, w in (self.rows if rows is None else rows)
+                if lb <= LOCAL_SMALL and w.bias == self.opposite]
+
+    @property
+    def status(self) -> str:
+        """« confirmée » : au moins deux petites fenêtres lisent l'autre grammaire à cette clôture
+        et à la précédente ; « naissante » : à cette clôture seulement ; « » sinon."""
+        if len(self.agree()) < LOCAL_MIN_AGREE:
+            return ""
+        return "confirmée" if len(self.agree(self.prev)) >= LOCAL_MIN_AGREE else "naissante"
+
+    def summary(self) -> str:
+        small = [lb for lb, _ in self.rows if lb <= LOCAL_SMALL]
+        n = len(self.agree())
+        if not self.status:
+            return (f"Pas de structure locale opposée au cadre ({self.frame}) : {n} petite"
+                    f"{'s' * (n > 1)} fenêtre{'s' * (n > 1)} sur {len(small)} lisent l'{self.opposite}.")
+        return (f"Structure locale en {self.opposite} {self.status} : {n} petites fenêtres sur "
+                f"{len(small)} la lisent{' à cette clôture et à la précédente' if self.status == 'confirmée' else ' à cette clôture'}. "
+                f"Le cadre ({self.frame}) décide, mais le désaccord se dit ; au troisième maillon, "
+                f"elle reçoit son propre scénario (règle du 19/12).")
+
+
+def scan_local(df: pd.DataFrame, frame: str = "distribution", lookbacks=LOCAL_LOOKBACKS,
+               th: Thresholds | None = None, oi=None) -> LocalScan:
+    """Lance `detect_window_structure` sur chaque fenêtre de ``lookbacks``, à la dernière clôture
+    et à la précédente (persistance). ``df`` porte les features ; ``oi`` comme pour le détecteur.
+    Sert à repérer une structure **locale** à la même unité (ex. accumulation 4h de 25 bougies
+    dans une grande plage de redistribution) que les grandes fenêtres écrasent."""
+    def run(d, o):
+        return [(lb, detect_window_structure(d, lb, th, oi=o)) for lb in lookbacks]
+    o_prev = None if oi is None else oi.loc[:df.index[-2]]
+    return LocalScan(frame, run(df, oi), run(df.iloc[:-1], o_prev) if len(df) > 1 else [])

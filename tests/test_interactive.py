@@ -624,3 +624,14 @@ def test_verdict_per_reading_and_chains():
     h = m["text_html"]
     assert 'class="suivi chains"' in h and "1 validé, 1 ambigu, 1 en attente" in h
     assert '<td class="v-ok">validé</td>' in h and '<div class="v-ok">validé</div>' in h
+
+
+def test_local_scan_slot():
+    """19/12 : `[[local]]` = balayage du détecteur sur plusieurs fenêtres, statut confronté au cadre."""
+    df = _df()
+    notes = {"bias": "distribution", "local_scan": {"lookbacks": [15, 20]},
+             "text": "### Synthèse\n[[local]]"}
+    m = build_model("TEST/USDT", "1h", df, notes=notes, min_bars=10)
+    h = m["text_html"]
+    assert 'class="suivi local"' in h and "15 bougies" in h and "20 bougies" in h
+    assert "cadre (distribution)" in h

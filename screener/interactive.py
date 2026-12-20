@@ -48,7 +48,7 @@ import numpy as np
 import pandas as pd
 
 from . import clock
-from .window import WindowStructure
+from .window import LocalScan, WindowStructure, event_price, scan_local
 
 _VENDOR = Path(__file__).with_name("vendor") / "lightweight-charts-5.0.8.js"
 
@@ -268,7 +268,7 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
         line = raw.strip()
         if not line:
             flush()
-        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast|alerts|suivi|cores|double|maillons)\]\]", line):
+        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast|alerts|suivi|cores|double|maillons|local)\]\]", line):
             flush()
             out.append(f'<div class="slot" data-slot="{line[2:-2]}"></div>')
         elif line == "[[space]]":
@@ -682,6 +682,8 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
             '<div class="slot" data-slot="suivi"></div>', suivi_html(notes, df, df_plan)).replace(
             '<div class="slot" data-slot="double"></div>', double_html(ev_list, notes)).replace(
             '<div class="slot" data-slot="maillons"></div>', chains_html(ev_list, notes)).replace(
+            '<div class="slot" data-slot="local"></div>', local_html(_local_scan(df_plan, notes, oi_ohlc),
+                                                                     tz_hours)).replace(
             '<div class="slot" data-slot="cores"></div>', cores_html(cores)).replace(
             '<div class="slot" data-slot="alerts"></div>',
             # code d'alertes du plan : mêmes fenêtres, mêmes probabilités → rien à recoller en suivi
@@ -794,6 +796,37 @@ def chains_html(events: list[dict], notes: dict) -> str:
                    f'{tally}</td></tr>' + "".join(rows))
     return ('<table class="suivi chains"><tr><th>Maillon</th><th>Événement</th><th>Verdict</th>'
             f'<th>Pourquoi</th></tr>{"".join(out)}</table>')
+
+
+def _local_scan(df: pd.DataFrame, notes: dict, oi_ohlc: "pd.DataFrame | None") -> "LocalScan | None":
+    """Balayage des structures locales (`[[local]]`, 19/12) sur les bougies du plan : cadre =
+    ``notes["local_scan"]["frame"]``, à défaut le cadre des notes (`bias`), à défaut distribution."""
+    if "[[local]]" not in (notes.get("text") or ""):
+        return None
+    cfg = notes.get("local_scan") or {}
+    frame = cfg.get("frame") or ("accumulation" if notes.get("bias") == "accumulation" else "distribution")
+    oi = None if oi_ohlc is None or not len(oi_ohlc) else oi_ohlc["close"].loc[:df.index[-1]]
+    kw = {"lookbacks": tuple(cfg["lookbacks"])} if cfg.get("lookbacks") else {}
+    return scan_local(df, frame, oi=oi, **kw)
+
+
+def local_html(scan: "LocalScan | None", tz_hours: int | None = None) -> str:
+    """Tableau du balayage : une ligne par fenêtre (lecture du détecteur, événements datés en heure
+    de Paris avec leur prix), puis le statut (structure locale opposée au cadre naissante /
+    confirmée). Le détecteur ne remplace pas la lecture : il dit où regarder."""
+    if scan is None:
+        return ""
+    fr = lambda v: f"{v:,.0f}".replace(",", " ")
+    rows = []
+    for lb, w in scan.rows:
+        opp = w.bias == scan.opposite
+        evs = " → ".join(f"{e.name} {_fmt(e.ts, tz_hours, '%d/%m %Hh')} ({fr(event_price(e))})"
+                         for e in w.events) or "—"
+        lec = {"accumulation": "accumulation", "distribution": "distribution"}.get(w.bias, "rien")
+        rows.append(f'<tr><td>{lb} bougies</td><td class="{"v-amb" if opp else ""}">{lec}</td>'
+                    f'<td class="why">{html.escape(evs)}</td></tr>')
+    return ('<table class="suivi local"><tr><th>Fenêtre</th><th>Lecture</th><th>Événements du détecteur</th></tr>'
+            + "".join(rows) + f'</table><p class="why">{html.escape(scan.summary())}</p>')
 
 
 def core_title(lo: float, hi: float, score: int) -> str:
@@ -1761,7 +1794,7 @@ header{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;padding:10px 14
   border-bottom:1px solid var(--border)}
 header h1{font-size:15px;margin:0}
 header .meta{color:var(--muted);font-size:12px}
-header .tools{margin-left:auto;display:flex;gap:6px}
+header .tools{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 header button{background:var(--panel);color:var(--text);border:1px solid var(--border);
   border-radius:6px;padding:3px 9px;font-size:12px;cursor:pointer}
 header button:focus-visible,#nav button:focus-visible,.ref:focus-visible{outline:2px solid var(--muted);outline-offset:1px}
@@ -1906,6 +1939,7 @@ details.fold.plain{border:none;background:transparent;padding:0;margin:2px 0 4px
 .vspace{height:14px}
 .cores .core{margin:8px 0 12px}.conflist{margin:4px 0 0}.conflist li{margin:2px 0}
 button.conf.on{background:var(--panel)}
+button.ref.tx.conf{white-space:normal;text-align:left}
 /* fiches d'entrée standardisées (15/12) */
 .efiche{margin:6px 0}
 .ecmp{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:12px}

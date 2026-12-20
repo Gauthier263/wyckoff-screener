@@ -71,11 +71,20 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   on s'arrête dès que l'extrême cale ; validé seulement si volume EN REPLI <1× **et OI en
   repli** si dispo — un rebond volumique/à OI montant est un SOS, pas un AR) → **SOS/SOW**
   (1ʳᵉ poussée large+volumique = *jump across
-  the creek* ; détecté avant l'ST/Spring pour les borner en Phase B) → **ST** & **SPRING/
+  the creek*, jamais une bougie qui perce le climax : celle-là est un spring / UTAD ; détecté avant l'ST/Spring pour les borner en Phase B) → **ST** & **SPRING/
   UTAD** (entre AR et signe) → **LPS/LPSY** (back-up à volume sec après le signe, tenant le
   bon côté de la borne). Événements triés par horodatage avant rendu. `detect_window_structure`
   accepte un `oi` (Open Interest) réaligné sur les barres : confirme l'AR (débouclage → OI
   en repli) et annote `WindowEvent.oi_chg` (ΔOI % sur ~3 barres). `--no-oi` pour désactiver.
+  **Spring réancré** (19/12, `_reanchor`) : si l'extrême de la fenêtre perce un climax antérieur
+  (bougie ≥ 0,75 × climax_vol, rejetée sur la bougie ou la suivante, suivie d'un rebond ≥ 1 ATR) de
+  0,1 à 1,5 ATR et qu'une clôture revient au-delà dans les deux bougies, le SC reste sur le climax et
+  l'extrême devient le **SPRING** (miroir : UTAD) ; puis **TEST** (creux plus haut que le spring,
+  retour le plus profond après un départ ≥ 1 ATR, rejeté). Avant, le spring devenait le SC (BTC 4h,
+  16/12). **Balayage des structures locales** (`scan_local`, `LocalScan`) : le détecteur sur les
+  fenêtres 15, 20, 25, 30, 40, à la dernière clôture et à la précédente ; statut **naissante** (≥ 2
+  petites fenêtres ≤ 30 lisent la grammaire opposée au cadre) ou **confirmée** (aussi à la clôture
+  d'avant). Rejoué sur BTC 4h : accumulation confirmée dès la clôture du spring (16/12 21h CET).
 - `screener/plot.py` — `plot_window_structure` : rendu PNG d'une structure, **3 panneaux**
   (cours / volume / Open Interest). Bougies **dans la MÊME TF que l'analyse** (H4→bougies H4,
   etc. — pas de TF inférieure). Bornes : **plancher = climax (SC), plafond = AR** (miroir en
@@ -209,9 +218,12 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   `detect_window_structure` disait « accumulation (SC, AR, SOS) » le 18/12 au soir, et je ne l'avais
   pas lancé (`--no-detect`). Règles : (1) à chaque mise à niveau, **relire les événements depuis le
   dernier climax avec la grammaire opposée au cadre**, à l'échelle locale, et écrire le résultat dans
-  la page (tableau « double lecture » : événement → étiquette dans chaque cadre) ; (2) **lancer
-  `detect_window_structure` (lookback 30 et 40)** et citer son verdict, même s'il contredit le cadre
-  (le cadre décide, mais le désaccord se dit) ; (3) une **cassure du climax rachetée en une ou deux
+  la page (tableau « double lecture » : événement → étiquette dans chaque cadre) ; (2) **lancer le
+  balayage `window.scan_local`** (fenêtres 15 à 40, à chaque mise à niveau et à chaque suivi) et mettre
+  son tableau dans la Synthèse (`[[local]]`, cadre dans `local_scan.frame` ou `bias`) ; citer son statut
+  (structure locale opposée **naissante** / **confirmée**), même s'il contredit le cadre (le cadre
+  décide, mais le désaccord se dit) ; une structure locale plus petite que la plage de structure
+  s'annonce avec `StructureTF.local_line` (scénario oui, stops sur l'ATR de l'unité de structure) ; (3) une **cassure du climax rachetée en une ou deux
   bougies à volume** est un **spring candidat**, jamais un simple « SOW ambigu » ; (4) dès que la
   séquence opposée remplit **trois maillons** (climax, AR à OI en baisse, ST / spring, test à creux
   plus haut, SOS), elle reçoit **son propre scénario**, avec ses étiquettes, sa probabilité et son
@@ -287,7 +299,10 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
     (fil ou page), la ligne `structure_tf(...).header()` : TF qui commande + son ATR + la plage de
     structure. Tout niveau tiré d'une plage < 1 ATR de cette TF est signalé « **niveau interne, ne
     pas trader seul** ». Les TF basses (5m/15m) restent pour le *timing*, jamais pour fixer seules
-    entrée et stop. **Erreur à ne plus refaire** : 22/11, plage 5 min 60 464–60 965 (501 pts) =
+    entrée et stop. **Structure locale** (19/12) : une structure de la même TF mais plus petite que
+    la plage de structure (accumulation 4h de 3,4 ATR, 15 → 19/12) peut porter un **scénario** ; elle
+    s'annonce sous la ligne A8 avec `local_line` (hauteur en ATR des deux unités), et ses entrées et stops
+    restent calibrés sur l'ATR de l'unité de structure. **Erreur à ne plus refaire** : 22/11, plage 5 min 60 464–60 965 (501 pts) =
     0,8 ATR 1h, stops à 0,2–0,3 ATR 1h → balayés par le spring de 03h et la poussée de 04h.
   - **A1 — garde-fou** : dès que Gauthier annonce une entrée (« je suis short à… », « je veux
     renforcer ») ou que je propose une entrée, **avant le reste**, une ligne
@@ -663,7 +678,7 @@ quoi faire à quel prix**. Modèle : réponses « Analyse BTC 4h » des 09, 10 e
    d'alertes TradingView** (`alerts.signals` : prix franchi en clôture ou zone touchée + contrôles
    `vol_min` / `vol_max` / `spread_min` / `clv_max` / `clv_min` / `oi`) ; le message de l'alerte dit ce qu'il
    faut valider avec la valeur mesurée et le compte « 3/4 ». Rectangles annotés (compression, plancher…) dans
-   `alerts.boxes`. Donner le code dans le fil quand il change. **Cadres TradingView** (Gauthier, 16/12) : **sans bordure** ;
+   `alerts.boxes`. **Le code d'alertes ne se colle jamais dans le fil** (Gauthier, 20/12 : trop long, illisible) : quand il change, le fil le dit en une ligne et renvoie au bouton « Copier le code d'alertes » de la page (section 6, bloc « Alertes TradingView »). En mode « inline » (sans page), le code part en pièce jointe (`SendUserFile`, fichier texte `code_alertes.txt`), jamais en bloc dans la réponse. **Cadres TradingView** (Gauthier, 16/12) : **sans bordure** ;
    entrées rouges en **jaune pâle**, texte réduit ; chaque cadre **posé dans le temps** (« @t0-t1 ») : entrée sur sa
    fenêtre de déclenchement probable (`entry_window` : médiane pondérée des bougies de déclenchement des scénarios
    qui la déclenchent, −1 / +3 bougies ; ex. L1 après le spring), signaux de zone et rectangles sur leur `window`

@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 
 from screener import journal
-from screener.guard import check_trade, structure_tf
+from screener.guard import StructureTF, check_trade, structure_tf
 
 
 def _frame(freq: str, n: int, start: str, step: float, wiggle: float) -> pd.DataFrame:
@@ -82,3 +82,11 @@ def test_journal_roundtrip_and_weekly_summary(tmp_path):
     assert wk["trades"] == 2 and wk["perdants"] == 2 and wk["points"] == -320 and wk["r_total"] == -2
     assert wk["garde_fou"] == {"rouge": 1, "non noté": 1}
     assert journal.weekly_summary("2026-11-23", p)["trades"] == 1   # nouvelle semaine
+
+
+def test_local_structure_line():
+    """19/12 : structure locale 4h sous 5 ATR = scénario possible, stops sur l'ATR de structure."""
+    st = StructureTF("8h", 1513.0, 40833.0, 51460.0, 46, 7.0, True)
+    line = st.local_line(42507, 46880, "4h", 1285.0).replace("\u202f", " ")
+    assert line.startswith("Structure locale 4h : 42 507–46 880 = 3,4 ATR 4h, 2,9 ATR 8h")
+    assert "ATR 8h (1 513)" in line and "756 points" in line

@@ -138,3 +138,33 @@ def test_no_structure_on_flat_drift():
     struct = detect_window_structure(_df(_drift(80, 100.0, seed=9)), lookback=30)
     assert struct.bias == "neutral"
     assert not struct.is_valid
+
+
+def test_deep_spring_reanchored_on_prior_climax():
+    """19/12 (BTC 4h, 15 → 18/12) : l'extrême de la fenêtre est un spring profond sous un SC
+    antérieur, racheté dès sa bougie ; le SC reste ancré sur le climax, le spring et son test
+    (creux plus haut, retour après un départ d'1 ATR) sont reconnus. Avant, le spring devenait le SC."""
+    rows = _drift(40, 100.0, seed=21)
+    rows += [[100.0, 100.3, 95.0, 96.4, 3200.0]]           # SC : climax, clôture basse (CLV ≈ 0,26)…
+    rows += [[96.4, 99.0, 96.0, 98.8, 1500.0]]             # … rejet à la bougie suivante (CLV 0,93)
+    rows += [[98.8, 101.0, 98.5, 100.0, 1400.0]]           # rebond (AR à volume, non validé)
+    rows += _drift(4, 98.0, vol=700.0, seed=22)
+    rows += [[97.0, 97.2, 95.8, 96.2, 800.0]]              # ST : creux plus haut, sec
+    rows += _drift(3, 97.5, vol=700.0, seed=23)
+    rows += [[97.0, 97.3, 94.3, 94.5, 1600.0]]             # cassure du SC (le « SOW »)…
+    rows += [[94.5, 96.6, 93.8, 96.4, 1800.0]]             # … rachetée : spring profond (≈ 0,8 ATR)
+    rows += [[96.4, 99.5, 96.2, 99.2, 900.0]]              # départ au-delà du SC (+ 1 ATR)
+    rows += _drift(2, 98.0, vol=700.0, seed=24)
+    rows += [[97.5, 98.6, 95.6, 98.4, 1100.0]]             # test du spring : creux plus haut, rejeté
+    rows += _drift(2, 98.5, vol=700.0, seed=25)
+
+    df = _df(rows)
+    struct = detect_window_structure(df, lookback=25)
+    names = [e.name for e in struct.events]
+    assert struct.bias == "accumulation", names
+    sc = next(e for e in struct.events if e.name == "SC")
+    spring = next(e for e in struct.events if e.name == "SPRING")
+    test = next(e for e in struct.events if e.name == "TEST")
+    assert sc.bar_low == 95.0 and spring.bar_low == 93.8 and test.bar_low == 95.6
+    assert sc.ts < spring.ts < test.ts
+    assert "creux plus haut que le spring" in test.why and "Test du spring" in test.theory
