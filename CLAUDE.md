@@ -678,7 +678,7 @@ quoi faire à quel prix**. Modèle : réponses « Analyse BTC 4h » des 09, 10 e
    d'alertes TradingView** (`alerts.signals` : prix franchi en clôture ou zone touchée + contrôles
    `vol_min` / `vol_max` / `spread_min` / `clv_max` / `clv_min` / `oi`) ; le message de l'alerte dit ce qu'il
    faut valider avec la valeur mesurée et le compte « 3/4 ». Rectangles annotés (compression, plancher…) dans
-   `alerts.boxes`. Donner le code dans le fil quand il change. **Cadres TradingView** (Gauthier, 16/12) : **sans bordure** ;
+   `alerts.boxes`. **Le code d'alertes ne se colle jamais dans le fil** (Gauthier, 20/12 : trop long, illisible) : quand il change, le fil le dit en une ligne et renvoie au bouton « Copier le code d'alertes » de la page (section 6, bloc « Alertes TradingView »). En mode « inline » (sans page), le code part en pièce jointe (`SendUserFile`, fichier texte `code_alertes.txt`), jamais en bloc dans la réponse. **Cadres TradingView** (Gauthier, 16/12) : **sans bordure** ;
    entrées rouges en **jaune pâle**, texte réduit ; chaque cadre **posé dans le temps** (« @t0-t1 ») : entrée sur sa
    fenêtre de déclenchement probable (`entry_window` : médiane pondérée des bougies de déclenchement des scénarios
    qui la déclenchent, −1 / +3 bougies ; ex. L1 après le spring), signaux de zone et rectangles sur leur `window`

@@ -34,7 +34,8 @@ La page met ce fond en forme ; elle n'en change rien.
 | Nouvelle analyse, y compris une mise à jour de la même TF plus tard | **Nouveau fichier** (nouveau lien) ; l'ancienne page reste consultable |
 
 Réponse dans le fil après publication : le lien, quelques lignes (biais, ce qui a changé, signal
-attendu, niveaux justifiés), le mémo théorie joint. Le détail est dans la page. Pas d'emoji,
+attendu, niveaux justifiés), le mémo théorie joint. Le code d'alertes TradingView n'est jamais collé dans le fil : une ligne
+« nouveau code : bouton « Copier le code d'alertes » de la page » suffit (20/12) ; en « inline », pièce jointe texte. Le détail est dans la page. Pas d'emoji,
 pas de pastille de couleur.
 Structure et principes de ce texte, avec le tableau garde-fou des entrées possibles :
 `CLAUDE.md`, « Texte dans le fil qui accompagne la page » (validé le 11/12).
