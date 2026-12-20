@@ -1,4 +1,4 @@
-// Script Wyckoff – alertes de l'analyse · version v20/12-c (la même que dans « Alertes actives »)
+// Script Wyckoff – alertes de l'analyse · version v20/12-d (la même que dans « Alertes actives »)
 //@version=5
 // Wyckoff – alertes de l'analyse (script FIXE du dépôt wyckoff-screener).
 //
@@ -24,6 +24,7 @@
 //                   hausse / en baisse (OI du perp, symbole « _OI » de TradingView ; graphe .P requis)
 //   !NOM=bas-haut|d0.85|c0.3        signal de zone : bougie close qui touche la zone
 //   #TEXTE=bas-haut|couleur          rectangle annoté (red, green, blue, gray, orange), sans alerte
+//   %TEXTE=bas-haut                  (20/12-d) bande clé de structure haute : bleu clair, toute la largeur, sans alerte
 //   …=bas-haut@t0-t1                 (16/12) fenêtre de temps du cadre, en secondes UTC : le cadre
 //                   est posé sur la période où l'entrée ou le signal est probable (L1 après un
 //                   spring, plusieurs jours plus tard). Sans « @ », cadre autour de la dernière bougie.
@@ -42,6 +43,7 @@ showLv  = input.bool(true, "Niveaux", group = "Afficher (les alertes restent act
 showZn  = input.bool(true, "Entrées", group = "Afficher (les alertes restent actives)")
 showSg  = input.bool(true, "Signaux", group = "Afficher (les alertes restent actives)")
 showBx  = input.bool(true, "Rectangles annotés", group = "Afficher (les alertes restent actives)")
+showBd  = input.bool(true, "Bandes clés (structure haute)", group = "Afficher (les alertes restent actives)")
 // (17/12-e) trajet des scénarios : un ID (D1, B…), « tous » ou « aucun » ; vide = le premier du code (20/12-b)
 // (20/12-c) trajets à cocher, par famille : A = accumulation, B = Phase B prolongée, D = redistribution
 showA   = input.bool(true, "Trajets A (accumulation)", group = "Trajets des scénarios")
@@ -49,7 +51,7 @@ showB   = input.bool(true, "Trajets B (Phase B prolongée)", group = "Trajets de
 showD   = input.bool(true, "Trajets D (redistribution)", group = "Trajets des scénarios")
 // version du script, rappelée dans la notification « Alertes actives » : si elle manque ou
 // diffère de celle de la page, recopier le script
-scriptVer = "v20/12-c"
+scriptVer = "v20/12-d"
 
 var string[] lvName = array.new_string()
 var float[]  lvPx   = array.new_float()
@@ -76,6 +78,10 @@ var float[]  sgCmax = array.new_float()
 var float[]  sgCmin = array.new_float()
 var int[]    sgOi   = array.new_int()
 // rectangles annotés
+// (20/12-d) bandes clés : supports / résistances de structure haute (8h, 1D), bleu clair, sans alerte
+var string[] bdText = array.new_string()
+var float[]  bdLo   = array.new_float()
+var float[]  bdHi   = array.new_float()
 var string[] bxText = array.new_string()
 var string[] bxCol  = array.new_string()
 var float[]  bxLo   = array.new_float()
@@ -191,6 +197,12 @@ if barstate.isfirst
                     array.push(bxT1, t1)
                     array.push(bxCol, array.size(parts) > 1 ? array.get(parts, 1) : "gray")
                     array.push(bxInfo, inf)
+            else if str.startswith(k, "%")
+                [lo, hi, t0, t1] = parseZone(array.get(str.split(v, "|"), 0))
+                if not na(hi)
+                    array.push(bdText, str.substring(k, 1))
+                    array.push(bdLo, lo)
+                    array.push(bdHi, hi)
             else if str.startswith(k, "~")
                 parts = str.split(v, "|")
                 tb = str.split(array.get(parts, 0), "/")
@@ -311,6 +323,14 @@ if barstate.islast and not drawn
     sHi = array.new_float()
     sT0 = array.new_float()
     sT1 = array.new_float()
+    // bandes clés (20/12-d) : sur toute la largeur, bleu clair, nom à droite des bougies, au milieu de la bande
+    nbd = array.size(bdLo)
+    if nbd > 0 and showBd
+        for i = 0 to nbd - 1
+            bLo = array.get(bdLo, i)
+            bHi = array.get(bdHi, i)
+            box.new(bar_index - 1, bHi, bar_index, bLo, extend = extend.both, border_color = color(na), border_width = 0, bgcolor = color.new(#5aa9ff, 82))
+            label.new(bar_index + 30, (bLo + bHi) / 2, array.get(bdText, i), style = label.style_label_left, color = color(na), textcolor = color.new(#1f6fd1, 0), size = size.tiny)
     nl = array.size(lvPx)
     if nl > 0 and showLv
         for i = 0 to nl - 1
@@ -428,6 +448,8 @@ if barstate.isrealtime and not armed
         msg += " · signaux : " + array.join(sgName, ", ")
     if array.size(scName) > 0
         msg += " · trajets : " + array.join(scName, ", ")
+    if array.size(bdText) > 0
+        msg += " · bandes : " + array.join(bdText, ", ")
     if array.size(sgName) > 0 and na(oiC)
         msg += " · OI indisponible sur ce graphe (prendre BTCUSDT.P) : contrôle OI à faire à la main"
     if tfCode != "" and timeframe.period != tfCode

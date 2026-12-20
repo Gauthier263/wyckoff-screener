@@ -130,3 +130,11 @@ def test_alert_code_light():
     assert ";LPS=46148" not in code and ";AR=48767" in code and "!D1 sous le LPS=46148<" in code
     assert "!A2 LPS profond=45759-45787" in code
     assert "~A1 32 %" in code and "~D1 16 %" in code and "~A2" not in code
+
+
+def test_alert_code_bands():
+    """20/12 : bandes clés de structure haute « %Nom=bas-haut », tracées en bleu clair par le script."""
+    code = alert_code({"alerts": {"bands": [{"text": "AR + EMA 50 8h", "lo": 48396, "hi": 48903}]}}, {}, "4h")
+    assert code == "WY1;TF=240;%AR + EMA 50 8h=48396-48903"
+    pine = PINE_PATH.read_text(encoding="utf-8")
+    assert 'str.startswith(k, "%")' in pine and "extend = extend.both" in pine and "showBd" in pine
