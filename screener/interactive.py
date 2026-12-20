@@ -1926,7 +1926,7 @@ svg.forecast .fmark{stroke:var(--muted);stroke-dasharray:1 3}
 .tvhow{font-size:12px;color:var(--muted);margin:4px 0}
 .tvalerts ol{font-size:12px;color:var(--muted);padding-left:18px;margin:4px 0}
 .bigbtn{display:block;margin:6px 0 2px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer}
-header button.on{background:var(--hl);border-color:var(--muted)}
+header button.on,header button[aria-pressed="true"]{background:var(--hl);border-color:var(--muted)}
 details.fold{margin:4px 0 8px;border:none;background:transparent;padding:0}
 details.fold>summary{cursor:pointer;color:var(--muted);font-weight:400;font-size:13px;padding:5px 0}
 /* sections repliées : même titre que les sections visibles, en gris (13/12) */
@@ -2023,10 +2023,10 @@ td.why details.evd>summary{color:var(--muted)}
         <button id="corebtn" hidden title="Afficher / masquer les cœurs de confluence" aria-pressed="false">Cœurs</button>
         <button id="zonesbtn" title="Afficher / masquer les rectangles des mouvements M1, M2…" aria-pressed="false">Zones M</button>
         <button id="confhide" hidden title="Effacer le tracé de la confluence">Masquer le tracé</button>
-        <button id="lvbtn" hidden title="Afficher aussi les niveaux caducs ou internes" aria-pressed="false">Tous les niveaux</button>
+        <button id="lvbtn" hidden title="Afficher aussi les niveaux caducs ou internes" aria-pressed="false">Niveaux</button>
         <button id="fit" title="Revenir à la vue initiale">Vue initiale</button>
-        <button id="all" title="Tout l'historique chargé">Tout</button>
-        <button id="theme" title="Thème clair / sombre">◐</button>
+        <button id="all" hidden title="Tout l'historique chargé">Tout</button>
+        <button id="theme" hidden title="Thème clair / sombre">◐</button>
       </div>
     </header>
     <div id="sclegend" hidden></div>
@@ -2149,7 +2149,7 @@ function applyTheme() {
 
 // ---------------- Overlay : zones + traits d'événements + surbrillance ----------------
 const cv = $('#overlay'), ctx = cv.getContext('2d');
-let showCores = false;                       // cœurs de confluence masqués par défaut (Gauthier, 20/12)
+let showCores = false, coreHits = [];                       // cœurs de confluence masqués par défaut (Gauthier, 20/12)
 try { showCores = localStorage.getItem('wy-cores') === '1'; } catch (e) {}
 let showZones = false;                       // zones M masquées par principe (Gauthier, 11/12)
 try { showZones = localStorage.getItem('wy-zones') === '1'; } catch (e) {}
@@ -2162,23 +2162,34 @@ function drawOverlay() {
   const bottom = h - ts.height();
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, plotW, bottom); ctx.clip();
   const bw = Math.max(ts.options().barSpacing, 2);
+  // colonne des cœurs (20/12) : à droite de la dernière bougie (place laissée par rightOffset) ; s'il reste moins
+  // de 150 px, le rectangle recouvre les dernières bougies
+  const xlC = ts.timeToCoordinate(D.candles[D.candles.length - 1].time);
+  const cxb = plotW - 4, cxa = Math.max(0, Math.min((xlC == null ? cxb : xlC + bw), cxb - 150));
   // bandes clés de structure haute (20/12) : bleu clair sur toute la largeur, nom calé à droite
-  if (!confSel) { ctx.font = '10px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  // (à gauche des rectangles des cœurs quand ils sont affichés)
+  if (!confSel) { ctx.font = '9px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
     for (const kb of (D.key_bands || [])) {
       const ya = candles.priceToCoordinate(kb.hi), yb = candles.priceToCoordinate(kb.lo);
       if (ya == null || yb == null) continue;
       ctx.fillStyle = 'rgba(90,169,255,.16)'; ctx.fillRect(0, ya, plotW, yb - ya);
-      ctx.fillStyle = '#1f6fd1'; ctx.fillText(kb.text, plotW - 6, (ya + yb) / 2); }
+      ctx.fillStyle = '#1f6fd1'; ctx.fillText(kb.text, (showCores ? cxa : plotW) - 6, (ya + yb) / 2); }
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
-  // cœurs de confluence en vue normale (20/12, bouton « Afficher cœurs ») : de la dernière bougie au bord droit
-  if (showCores && !confSel && !(mode && D.proj && D.proj[mode])) {
-    const xa = Math.max(0, ts.timeToCoordinate(D.candles[D.candles.length - 1].time) || 0);
-    ctx.font = '11px sans-serif';
-    for (const c of (D.cores || [])) { const ya = candles.priceToCoordinate(c.hi), yb = candles.priceToCoordinate(c.lo);
-      if (ya == null || yb == null) continue;
-      ctx.fillStyle = 'rgba(239,83,80,.10)'; ctx.fillRect(xa, ya - 1, plotW - xa, Math.max(yb - ya, 2) + 2);
-      ctx.fillStyle = 'rgba(239,83,80,.75)';
-      ctx.fillText('Cœur ' + ((c.lo + c.hi) / 2000).toFixed(1).replace('.', ',') + 'k, ' + c.score, xa + 4, ya - 3); } }
+  // cœurs de confluence (20/12, bouton « Cœurs ») : rectangles après la dernière bougie, titre au centre ;
+  // un clic sur un rectangle amène le texte au passage du cœur (coreHits, lu par le clic du graphe)
+  coreHits = [];
+  if (showCores && !confSel) {
+    const xa = cxa, xb = cxb;
+    ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const c of (D.cores || [])) { let ya = candles.priceToCoordinate(c.hi), yb = candles.priceToCoordinate(c.lo);
+      if (ya == null || yb == null || xb <= xa) continue;
+      if (yb - ya < 12) { const m = (ya + yb) / 2; ya = m - 6; yb = m + 6; }
+      ctx.fillStyle = 'rgba(239,83,80,.10)'; ctx.fillRect(xa, ya, xb - xa, yb - ya);
+      ctx.strokeStyle = 'rgba(239,83,80,.45)'; ctx.lineWidth = 1; ctx.strokeRect(xa + .5, ya + .5, xb - xa - 1, yb - ya - 1);
+      ctx.fillStyle = 'rgba(239,83,80,.8)';
+      ctx.fillText('Cœur ' + ((c.lo + c.hi) / 2000).toFixed(1).replace('.', ',') + 'k, ' + c.score, (xa + xb) / 2, (ya + yb) / 2);
+      coreHits.push({id: c.id, x0: xa, x1: xb, y0: ya, y1: yb}); }
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
   // zones (mouvements cités dans l'analyse)
   for (const z of D.zones) {
     if (confSel) break;                                     // tracé d'une confluence : rien d'autre
@@ -2212,7 +2223,7 @@ function drawOverlay() {
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, bottom); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = mu; ctx.fillText(m.label, x + 3, 64); }
     for (const bd of (P.bands || [])) {
-      if (bd.core && !showCores) continue;
+      if (bd.core) continue;                              // cœurs : rectangles dessinés plus haut (20/12)
       const xa = ts.timeToCoordinate(D.candles[N - 1].time), xb = ts.timeToCoordinate(D.proj.future[D.proj.future.length - 1]);
       const ya = candles.priceToCoordinate(bd.hi), yb = candles.priceToCoordinate(bd.lo);
       if (xa != null && xb != null && ya != null && yb != null) { ctx.fillStyle = 'rgba(239,83,80,.10)'; ctx.fillRect(xa, ya, xb - xa, yb - ya);
@@ -2497,15 +2508,18 @@ document.addEventListener('click', ev => { const b = ev.target.closest('.bigbtn'
 syncProjBtns();
 $('#all').onclick = () => chart.timeScale().fitContent();
 function syncZonesBtn() { const b = $('#zonesbtn'); b.setAttribute('aria-pressed', String(showZones));
-  b.textContent = showZones ? 'Masquer zones M' : 'Afficher zones M'; }
+  b.textContent = 'Zones M'; }                       // (20/12) état lu sur le bouton enfoncé
 $('#zonesbtn').onclick = () => { showZones = !showZones; syncZonesBtn();
   try { localStorage.setItem('wy-zones', showZones ? '1' : '0'); } catch (e) {}
   requestAnimationFrame(drawOverlay); };
 if (!D.zones.length) $('#zonesbtn').hidden = true;
 function syncCoresBtn() { const b = $('#corebtn'); b.setAttribute('aria-pressed', String(showCores));
-  b.textContent = showCores ? 'Masquer cœurs' : 'Afficher cœurs'; }
+  b.textContent = 'Cœurs'; }
 if ((D.cores || []).length) { $('#corebtn').hidden = false; syncCoresBtn();
-  $('#corebtn').onclick = () => { showCores = !showCores; syncCoresBtn();
+  // place à droite des bougies pour les rectangles des cœurs (rightOffset)
+  const coreSpace = () => chart.timeScale().applyOptions({rightOffset: showCores ? 30 : 6});
+  coreSpace();
+  $('#corebtn').onclick = () => { showCores = !showCores; syncCoresBtn(); coreSpace();
     try { localStorage.setItem('wy-cores', showCores ? '1' : '0'); } catch (e) {}
     requestAnimationFrame(drawOverlay); }; }
 if (D.levels.some(l => l.rank === 'hidden')) { const b = $('#lvbtn'); b.hidden = false;
@@ -2577,6 +2591,8 @@ el.addEventListener('mousemove', ev => {
   el.style.cursor = levelAtLegend(ev.clientX - r.left, ev.clientY - r.top) ? 'pointer' : '';
 });
 chart.subscribeClick(p => {
+  if (p && p.point) { const h = coreHits.find(r => p.point.x >= r.x0 && p.point.x <= r.x1 && p.point.y >= r.y0 - 3 && p.point.y <= r.y1 + 3);
+    if (h) { goAnchor(h.id); return; } }                 // clic sur un cœur → son passage du chapitre (20/12)
   if (!p || p.time == null) return;
   if (mode && D.proj && D.proj[mode] && p.point && p.paneIndex === 0 && p.time > D.candles[N - 1].time) {
     const pr = candles.coordinateToPrice(p.point.y);
