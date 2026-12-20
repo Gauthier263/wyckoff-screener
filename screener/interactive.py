@@ -407,7 +407,9 @@ def plan_notes(notes: dict) -> dict:
     fc = notes.get("forecast")
     if not probs or not fc:
         return notes
-    scs = [{**sc, "prob": probs.get(str(sc.get("id")), sc.get("prob"))} for sc in fc.get("scenarios", [])]
+    def fmt(v):   # probabilités du plan en nombres (« 32 ») → « 32 % », comme dans les scénarios
+        return f"{v:g} %" if isinstance(v, (int, float)) else v
+    scs = [{**sc, "prob": fmt(probs.get(str(sc.get("id")), sc.get("prob")))} for sc in fc.get("scenarios", [])]
     return {**notes, "forecast": {**fc, "scenarios": scs}}
 
 
@@ -1261,7 +1263,7 @@ def alerts_html(notes: dict, levels: dict[str, dict], timeframe: str, ctx: dict 
         out += [f'<p class="tvhow">Script attendu : <b>{html.escape(ver.group(1)) if ver else "?"}</b> (écrit dans la notification '
                 '« Alertes actives »). S\'il diffère ou manque, recopier le script ci-dessous : un ancien script ne lit pas '
                 'les cadres datés et n\'affiche aucun rectangle.</p>',
-                '<details><summary>Installation unique du script (depuis un ordinateur)</summary>',
+                '<details><summary>Installation unique du script (ordinateur ou application mobile)</summary>',
                 '<ol><li>Copier le script, ouvrir l\'éditeur Pine de TradingView, coller, enregistrer.</li>'
                 '<li>« Ajouter au graphe » sur BTCUSDT, dans l\'unité de temps de l\'analyse.</li>'
                 '<li>Ensuite, à chaque analyse : seulement le code ci-dessus.</li></ol>',
@@ -2175,13 +2177,13 @@ function drawOverlay() {
   coreHits = [];
   if (showCores && !confSel && !(mode && D.proj && D.proj[mode])) {
     const xa = Math.max(0, ts.timeToCoordinate(D.candles[D.candles.length - 1].time) || 0);
-    ctx.font = '11px sans-serif';
+    ctx.font = '9px sans-serif';   // titres des cœurs en 9 px (Gauthier, 20/12)
     for (const c of (D.cores || [])) { const ya = candles.priceToCoordinate(c.hi), yb = candles.priceToCoordinate(c.lo);
       if (ya == null || yb == null) continue;
       ctx.fillStyle = 'rgba(239,83,80,.10)'; ctx.fillRect(xa, ya - 1, plotW - xa, Math.max(yb - ya, 2) + 2);
       ctx.fillStyle = 'rgba(239,83,80,.75)';
       ctx.fillText('Cœur ' + ((c.lo + c.hi) / 2000).toFixed(1).replace('.', ',') + 'k, ' + c.score, xa + 4, ya - 3);
-      coreHits.push({id: c.id, x0: xa, x1: plotW, y0: ya - 14, y1: Math.max(yb, ya + 2) + 1}); } }
+      coreHits.push({id: c.id, x0: xa, x1: plotW, y0: ya - 11, y1: Math.max(yb, ya + 2) + 1}); } }
   // zones (mouvements cités dans l'analyse)
   for (const z of D.zones) {
     if (confSel) break;                                     // tracé d'une confluence : rien d'autre
@@ -2219,10 +2221,10 @@ function drawOverlay() {
       const xa = ts.timeToCoordinate(D.candles[N - 1].time), xb = ts.timeToCoordinate(D.proj.future[D.proj.future.length - 1]);
       const ya = candles.priceToCoordinate(bd.hi), yb = candles.priceToCoordinate(bd.lo);
       if (xa != null && xb != null && ya != null && yb != null) { ctx.fillStyle = 'rgba(239,83,80,.10)'; ctx.fillRect(xa, ya, xb - xa, yb - ya);
-        if (bd.core) coreHits.push({id: bd.core, x0: xa, x1: xb, y0: ya - 14, y1: Math.max(yb, ya + 2) + 1});
+        if (bd.core) coreHits.push({id: bd.core, x0: xa, x1: xb, y0: ya - 11, y1: Math.max(yb, ya + 2) + 1});
         // cœurs (20/12) : nom en rouge légèrement transparent, « Cœur 46,7k, 4 » (score sans le mot)
-        ctx.fillStyle = bd.core ? 'rgba(239,83,80,.75)' : mu;
-        ctx.fillText((bd.label || '').replace(/, score (\d+)/, ', $1'), xa + 4, ya - 3); }
+        ctx.fillStyle = bd.core ? 'rgba(239,83,80,.75)' : mu; ctx.font = bd.core ? '9px sans-serif' : '11px sans-serif';
+        ctx.fillText((bd.label || '').replace(/, score (\d+)/, ', $1'), xa + 4, ya - 3); ctx.font = '11px sans-serif'; }
     }
     for (const b of (P.boxes || [])) {
       if (hiddenIds.has(b.id)) continue;

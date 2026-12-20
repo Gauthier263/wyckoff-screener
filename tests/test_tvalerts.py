@@ -35,7 +35,7 @@ def test_pine_script_parses_the_same_format():
     ver = re.search(r'scriptVer = "([^"]+)"', pine).group(1)
     assert first.startswith("// Script Wyckoff") and f"version {ver} " in first
     assert pine.splitlines()[1] == "//@version=5"
-    for frag in ('input.text_area', 'str.split(code, ";")', 'k == "TF"', 'str.endswith(v, ">")',
+    for frag in ('input.text_area', 'str.split(src, ";")', 'k == "TF"', 'str.endswith(v, ">")',
                  'str.contains(v, "-")', "alert.freq_once_per_bar_close", "alert.freq_once_per_bar)",
                  "barstate.isrealtime and not armed", "Alertes actives"):
         assert frag in pine
@@ -81,8 +81,16 @@ def test_alert_code_time_windows_from_scenarios():
     assert "L1 long=40833-42000;" in alert_code(notes, {}, "4h") + ";"        # sans contexte : pas de fenêtre
     pine = PINE_PATH.read_text(encoding="utf-8")
     assert "xloc = xloc.bar_time" in pine and "border_color = color(na)" in pine
-    # 20/12 : shorts en rouge, longs en orange ; plus d'infos-bulles
-    assert 'str.contains(nmZ, " short")' in pine and "color.red : color.orange" in pine
+    # 20/12-f : shorts en rouge, longs en vert ; plus d'infos-bulles ; code collé deux fois lu une fois
+    assert 'str.contains(nmZ, " short")' in pine and "color.red : lg and not sh ? color.green" in pine
+    assert 'str.split(code, "WY1;")' in pine and "array.includes(seen, kk)" in pine
+    # 20/12-g : alerte au contact d'une bande clé, en cours de bougie, au premier contact
+    i = pine.find("nbA = array.size(bdLo)")
+    assert i > 0 and "touchée" in pine[i:i + 900] and "alert.freq_once_per_bar)" in pine[i:i + 900]
+    # 20/12-h : sous-scénarios tous tracés, ou un seul par famille ; sous-scénario 1 en noir, les autres en gris
+    assert 'subA    = input.string("tous"' in pine and 'sub == subD' in pine
+    # 20/12-i : trait selon le sous-scénario (1 plein, 2 pointillés, 3 tirets), plus selon la famille
+    assert 'stl = sub == "2" or sub == "4" ? line.style_dotted : sub == "3" ? line.style_dashed : line.style_solid' in pine
     assert "tooltip" not in pine and "ⓘ" not in pine
 
 
