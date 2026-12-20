@@ -89,6 +89,8 @@ def test_alert_code_time_windows_from_scenarios():
     assert i > 0 and "touchée" in pine[i:i + 900] and "alert.freq_once_per_bar)" in pine[i:i + 900]
     # 20/12-h : sous-scénarios tous tracés, ou un seul par famille ; sous-scénario 1 en noir, les autres en gris
     assert 'subA    = input.string("tous"' in pine and 'sub == subD' in pine
+    # 20/12-i : trait selon le sous-scénario (1 plein, 2 pointillés, 3 tirets), plus selon la famille
+    assert 'stl = sub == "2" or sub == "4" ? line.style_dotted : sub == "3" ? line.style_dashed : line.style_solid' in pine
     assert "tooltip" not in pine and "ⓘ" not in pine
 
 

@@ -1,4 +1,4 @@
-// Script Wyckoff – alertes de l'analyse · version v20/12-h (la même que dans « Alertes actives »)
+// Script Wyckoff – alertes de l'analyse · version v20/12-i (la même que dans « Alertes actives »)
 //@version=5
 // Wyckoff – alertes de l'analyse (script FIXE du dépôt wyckoff-screener).
 //
@@ -60,7 +60,7 @@ subA    = input.string("tous", "A : sous-scénario affiché", options = ["tous",
 subD    = input.string("tous", "D : sous-scénario affiché", options = ["tous", "1", "2", "3", "4"], group = "Trajets des scénarios")
 // version du script, rappelée dans la notification « Alertes actives » : si elle manque ou
 // diffère de celle de la page, recopier le script
-scriptVer = "v20/12-h"
+scriptVer = "v20/12-i"
 
 var string[] lvName = array.new_string()
 var float[]  lvPx   = array.new_float()
@@ -410,12 +410,13 @@ if barstate.islast and not drawn
             fam = str.substring(nm, 0, 1)
             sub = str.length(nm) > 1 ? str.substring(nm, 1, 2) : ""
             showSc = (fam == "A" and showA and (subA == "tous" or sub == subA)) or (fam == "B" and showB) or (fam == "D" and showD and (subD == "tous" or sub == subD))
-            // (20/12-h) sous-scénario 1 en noir, les suivants en gris (même trait que leur famille)
-            pc = fam != "B" and sub != "1" ? color.new(color.gray, 0) : color.new(color.black, 15)
+            // (20/12-i) le trait distingue les sous-scénarios, pas la famille : 1 (et B) trait plein,
+            // 2 pointillés, 3 tirets ; deux familles peuvent partager un trait. Tous en noir.
+            pc = color.new(color.black, 15)
             s0 = array.get(scStart, i)
             s1 = array.get(scEnd, i)
             if showSc and s1 - s0 >= 2
-                stl = fam == "A" ? line.style_solid : fam == "D" ? line.style_dashed : line.style_dotted   // A plein, D tirets, B pointillés
+                stl = sub == "2" or sub == "4" ? line.style_dotted : sub == "3" ? line.style_dashed : line.style_solid
                 for j = s0 to s1 - 2
                     line.new(int(array.get(ptT, j)), array.get(ptP, j), int(array.get(ptT, j + 1)), array.get(ptP, j + 1), xloc = xloc.bar_time, color = pc, width = 1, style = j == s1 - 2 ? line.style_arrow_right : stl)
                     lb = array.get(ptL, j + 1)
