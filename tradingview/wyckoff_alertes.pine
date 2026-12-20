@@ -2,7 +2,7 @@
 //@version=5
 // Wyckoff – alertes de l'analyse (script FIXE du dépôt wyckoff-screener).
 //
-// Installation unique (depuis un ordinateur) : coller ce script dans l'éditeur Pine,
+// Installation unique (ordinateur ou application mobile) : coller ce script dans l'éditeur Pine,
 // l'enregistrer, l'ajouter au graphe BTCUSDT dans l'unité de temps de l'analyse.
 // À chaque analyse : copier le « code d'alertes » de la page, le coller dans le paramètre
 // « Code d'alertes » de l'indicateur, puis recréer UNE alerte :
