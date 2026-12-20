@@ -139,7 +139,8 @@ def entry_info(st: dict, notes: dict) -> str:
 
 
 def scenario_tokens(fc: dict | None, ctx: dict | None) -> list[str]:
-    """Trajets des scénarios (17/12) : « ~D1 27 %=t0/pas|0:45246,1:44800,2:44300:LPSY…^libellé ».
+    """Trajets des scénarios (17/12) : « ~D1 27 %=t0/pas|0:45246,1:44800,2:44300:LPSY… » (sans libellé
+    d'info-bulle depuis le 20/12).
     t0 = ouverture de la dernière bougie (s UTC), pas = durée d'une bougie, puis décalage:prix[:repère].
     Triés du plus probable au moins probable (on retire par la fin si le code est trop long)."""
     if not fc or not ctx or "t_last" not in ctx:
@@ -155,7 +156,7 @@ def scenario_tokens(fc: dict | None, ctx: dict | None) -> list[str]:
         sid = str(sc.get("id", ""))
         name = _name(f"{sid} {sc.get('prob', '')}").replace("|", " ")
         out.append((probs.get(sid, 0.0), f"~{name}={int(ctx['t_last'])}/{int(ctx.get('step', 3600))}|"
-                    + ",".join(pts) + (f"^{_info(sc['label'])}" if sc.get("label") else "")))
+                    + ",".join(pts)))                 # plus d'info-bulle (20/12)
     return out
 
 
@@ -216,7 +217,7 @@ def alert_code(notes: dict, levels: dict[str, dict], timeframe: str, ctx: dict |
                       lo=min(st["zone"]), hi=max(st["zone"]),
                       window=(entry_window(st, notes.get("forecast"), float(ctx["last"]))
                               if ctx and "last" in ctx and all(k in st for k in ("entry", "stop", "target")) else None),
-                      info=entry_info(st, notes) if ctx else "")
+                      info="")                       # plus d'infos-bulles (20/12 : illisibles sur téléphone)
                  for st in entries.get("setups", []) if st.get("zone")]
     for z in merge_zones(zones):
         parts.append(f"{_name(z['id'])}={_px(z['lo'])}-{_px(z['hi'])}{_when(z.get('window'), ctx)}"

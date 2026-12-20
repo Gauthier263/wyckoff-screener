@@ -68,7 +68,7 @@ def test_alert_code_signals_and_boxes():
 def test_alert_code_time_windows_from_scenarios():
     """Cadres posés sur leur fenêtre de temps (16/12) : entrée sur sa fenêtre de déclenchement
     probable (scénarios qui la déclenchent), signaux et rectangles sur leur `window` ; sans
-    bordure dans le script, rouges en jaune pâle."""
+    bordure dans le script ; shorts en rouge (20/12)."""
     fc = {"scenarios": [{"id": "A1", "prob": "12 %", "points": [[4, 42000.0], [8, 40500.0], [10, 42400.0]]}]}
     notes = {"forecast": fc, "entries": {"setups": [
         {"id": "L1", "side": "long", "entry": 41800, "stop": 40200, "target": 45649, "verdict": "VERT",
@@ -80,7 +80,10 @@ def test_alert_code_time_windows_from_scenarios():
     assert f"#Plancher=40833-42000@{1_000_000 - 30 * 14400}-{1_000_000 + 41 * 14400}" in code
     assert "L1 long=40833-42000;" in alert_code(notes, {}, "4h") + ";"        # sans contexte : pas de fenêtre
     pine = PINE_PATH.read_text(encoding="utf-8")
-    assert "xloc = xloc.bar_time" in pine and "border_color = color(na)" in pine and "color.yellow" in pine
+    assert "xloc = xloc.bar_time" in pine and "border_color = color(na)" in pine
+    # 20/12 : shorts en rouge, longs en orange ; plus d'infos-bulles
+    assert 'str.contains(nmZ, " short")' in pine and "color.red : color.orange" in pine
+    assert "tooltip" not in pine and "ⓘ" not in pine
 
 
 def test_alert_code_merges_identical_zones():
@@ -95,7 +98,7 @@ def test_alert_code_merges_identical_zones():
 
 
 def test_alert_code_infos_and_scenario_paths():
-    """Infos-bulles des entrées (« ^ ») et trajets des scénarios (« ~ »), sous la limite Pine (17/12)."""
+    """Trajets des scénarios (« ~ »), sous la limite Pine (17/12) ; plus d'infos-bulles (« ^ », 20/12)."""
     from screener.tvalerts import CODE_MAX
     fc = {"scenarios": [
         {"id": "D1", "prob": "60 %", "label": "Rejet tient", "points": [[1, 98, ""], [3, 94, "SC"]]},
@@ -106,8 +109,7 @@ def test_alert_code_infos_and_scenario_paths():
          "scenarios": {"D1": "ok", "B": "stop"}}]}}
     ctx = {"t_last": 1000, "step": 100, "last": 100.0}
     code = alert_code(notes, {}, "4h", ctx)
-    assert "S1 short=101-103@" in code and "^Entrée 102 · stop 105 · cible 94 · 2,67 R¦VERT 9/9¦" in code
-    assert "Réussit : D1 · stop : B¦Couper : clôture au-dessus de 103" in code
-    assert "~D1 60 %=1000/100|0:100,1:98,3:94:SC^Rejet tient" in code
+    assert "S1 short=101-103@" in code and "^" not in code
+    assert "~D1 60 %=1000/100|0:100,1:98,3:94:SC;" in code + ";"
     assert code.index("~D1") < code.index("~B 40 %")          # ordre des notes : D1 tracé par défaut
     assert len(code) <= CODE_MAX
