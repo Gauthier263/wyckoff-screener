@@ -7,7 +7,7 @@ def test_tv_period():
 
 
 def test_alert_code_from_notes():
-    """Niveaux par leur tag, zones de toutes les entrées (rouges marquées), règles à 2 clôtures."""
+    """Niveaux par leur tag, zones de toutes les entrées au même format (20/12), règles à 2 clôtures."""
     levels = {"N1": {"id": "N1", "tag": "UT", "price": 51100.0},
               "N3": {"id": "N3", "tag": "AR", "price": 48767.0},
               "N7": {"id": "N7", "tag": "ST", "price": 40833.0}}
@@ -17,7 +17,7 @@ def test_alert_code_from_notes():
              "alerts": {"rules": [{"name": "Invalidation", "price": 51100, "dir": "above"},
                                   {"name": "Confirmation", "price": 40833, "dir": "below"}]}}
     code = alert_code(notes, levels, "4h")
-    assert code == ("WY1;TF=240;AR=48767;ST=40833;S1 short=50642-51100;R2 short rouge=48600-48767;"
+    assert code == ("WY1;TF=240;AR=48767;ST=40833;S1 short=50642-51100;R2 short=48600-48767;"
                     "Invalidation=51100>;Confirmation=40833<")
     # niveaux imposés par alerts.levels ; séparateurs retirés des noms
     code2 = alert_code({"alerts": {"levels": ["N1"], "zones": [{"id": "a;b=c", "lo": 1, "hi": 2.5}]}}, levels, "1h")
@@ -68,7 +68,7 @@ def test_alert_code_signals_and_boxes():
 def test_alert_code_time_windows_from_scenarios():
     """Cadres posés sur leur fenêtre de temps (16/12) : entrée sur sa fenêtre de déclenchement
     probable (scénarios qui la déclenchent), signaux et rectangles sur leur `window` ; sans
-    bordure dans le script, rouges en jaune pâle."""
+    bordure dans le script ; shorts en rouge (20/12)."""
     fc = {"scenarios": [{"id": "A1", "prob": "12 %", "points": [[4, 42000.0], [8, 40500.0], [10, 42400.0]]}]}
     notes = {"forecast": fc, "entries": {"setups": [
         {"id": "L1", "side": "long", "entry": 41800, "stop": 40200, "target": 45649, "verdict": "VERT",
@@ -80,7 +80,10 @@ def test_alert_code_time_windows_from_scenarios():
     assert f"#Plancher=40833-42000@{1_000_000 - 30 * 14400}-{1_000_000 + 41 * 14400}" in code
     assert "L1 long=40833-42000;" in alert_code(notes, {}, "4h") + ";"        # sans contexte : pas de fenêtre
     pine = PINE_PATH.read_text(encoding="utf-8")
-    assert "xloc = xloc.bar_time" in pine and "border_color = color(na)" in pine and "color.yellow" in pine
+    assert "xloc = xloc.bar_time" in pine and "border_color = color(na)" in pine
+    # 20/12 : shorts en rouge, longs en orange ; plus d'infos-bulles
+    assert 'str.contains(nmZ, " short")' in pine and "color.red : color.orange" in pine
+    assert "tooltip" not in pine and "ⓘ" not in pine
 
 
 def test_alert_code_merges_identical_zones():
@@ -90,12 +93,12 @@ def test_alert_code_merges_identical_zones():
         {"id": "L2", "side": "long", "zone": [43960, 43600], "verdict": "ROUGE"},
         {"id": "S1c", "side": "short", "zone": [44000, 44436], "verdict": "ORANGE"}]}}
     code = alert_code(notes, {}, "4h")
-    assert "S2 short / L2 long rouge=43600-43960" in code
+    assert "S2 short / L2 long=43600-43960" in code
     assert code.count("43600-43960") == 1 and "S1c short=44000-44436" in code
 
 
 def test_alert_code_infos_and_scenario_paths():
-    """Infos-bulles des entrées (« ^ ») et trajets des scénarios (« ~ »), sous la limite Pine (17/12)."""
+    """Trajets des scénarios (« ~ »), sous la limite Pine (17/12) ; plus d'infos-bulles (« ^ », 20/12)."""
     from screener.tvalerts import CODE_MAX
     fc = {"scenarios": [
         {"id": "D1", "prob": "60 %", "label": "Rejet tient", "points": [[1, 98, ""], [3, 94, "SC"]]},
@@ -106,8 +109,32 @@ def test_alert_code_infos_and_scenario_paths():
          "scenarios": {"D1": "ok", "B": "stop"}}]}}
     ctx = {"t_last": 1000, "step": 100, "last": 100.0}
     code = alert_code(notes, {}, "4h", ctx)
-    assert "S1 short=101-103@" in code and "^Entrée 102 · stop 105 · cible 94 · 2,67 R¦VERT 9/9¦" in code
-    assert "Réussit : D1 · stop : B¦Couper : clôture au-dessus de 103" in code
-    assert "~D1 60 %=1000/100|0:100,1:98,3:94:SC^Rejet tient" in code
+    assert "S1 short=101-103@" in code and "^" not in code
+    assert "~D1 60 %=1000/100|0:100,1:98,3:94:SC;" in code + ";"
     assert code.index("~D1") < code.index("~B 40 %")          # ordre des notes : D1 tracé par défaut
     assert len(code) <= CODE_MAX
+
+
+def test_alert_code_light():
+    """20/12 : code allégé. Un niveau tracé par un signal n'est pas repris ; un signal de zone qui
+    recouvre une entrée prend ses bornes (un seul cadre) ; `alerts.paths` choisit les trajets."""
+    levels = {"N1": {"id": "N1", "tag": "LPS", "price": 46148.0}, "N3": {"id": "N3", "tag": "AR", "price": 48767.0}}
+    fc = {"scenarios": [{"id": "A1", "prob": "32 %", "points": [[1, 46500, ""]]},
+                        {"id": "A2", "prob": "13 %", "points": [[1, 46400, ""]]},
+                        {"id": "D1", "prob": "16 %", "points": [[1, 46450, ""]]}]}
+    notes = {"forecast": fc, "entries": {"setups": [{"id": "L1b", "side": "long", "zone": [45759, 45787]}]},
+             "alerts": {"levels": ["N1", "N3"], "paths": ["A1", "D1"],
+                        "signals": [{"name": "D1 sous le LPS", "price": 46148, "dir": "below"},
+                                    {"name": "A2 LPS profond", "lo": 45649, "hi": 45875}]}}
+    code = alert_code(notes, levels, "4h", {"t_last": 1000, "step": 100, "last": 46500.0})
+    assert ";LPS=46148" not in code and ";AR=48767" in code and "!D1 sous le LPS=46148<" in code
+    assert "!A2 LPS profond=45759-45787" in code
+    assert "~A1 32 %" in code and "~D1 16 %" in code and "~A2" not in code
+
+
+def test_alert_code_bands():
+    """20/12 : bandes clés de structure haute « %Nom=bas-haut », tracées en bleu clair par le script."""
+    code = alert_code({"alerts": {"bands": [{"text": "AR + EMA 50 8h", "lo": 48396, "hi": 48903}]}}, {}, "4h")
+    assert code == "WY1;TF=240;%AR + EMA 50 8h=48396-48903"
+    pine = PINE_PATH.read_text(encoding="utf-8")
+    assert 'str.startswith(k, "%")' in pine and "extend = extend.both" in pine and "showBd" in pine

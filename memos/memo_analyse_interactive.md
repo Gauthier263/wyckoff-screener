@@ -250,7 +250,8 @@ python -m screener.theory_table $SP/memo_theorie.html
 - Niveaux = **pointillés qui partent de leur bougie d'origine** (sommet ou creux), hors
   autoscale. Ancrage : bougie dont le high/low vaut le prix (± 0.02 %), sinon `from`, sinon
   toute la largeur.
-- Marqueurs d'événement = **nom seul** (le ×vol est dans le tableau) ; ronds petits (taille 0,5, 1 à la sélection ; 19/12).
+- Marqueurs d'événement = **nom seul** (le ×vol est dans le tableau) ; ronds petits dessinés par l'overlay (rayon 2 px, 3,5 à la sélection, transparents ; 20/12) ; prix seul sur l'échelle (plus de nom de niveau) ; cœurs masqués par défaut, bouton « Cœurs » : bandes après la dernière bougie, titre au-dessus (rectangles refusés), clic → passage du cœur ; boutons « Cœurs », « Zones M », « Niveaux » (état = bouton enfoncé), plus de « Tout » ni de clair / sombre.
+- **Bandes clés** (20/12) : `alerts.bands` tracées en bleu clair sur toute la largeur du graphe, nom justifié au bord droit ; titres des cœurs sur le graphe « Cœur 46,7k, 4 », en rouge légèrement transparent.
 - Order blocks : toujours **« bearish order block » / « bullish order block »** (19/12), dans les notes comme dans le texte, avec la raison entre parenthèses (« cassure du sommet 46 493 » / « déplacement 2,0 ATR ») ; bullish tracé en vert, bearish en rouge.
 - Clic sur une confluence (chapitre des cœurs, 19/12) : le texte ne bouge pas ; le graphe ne garde que les bougies, la bande du cœur et le tracé de la confluence ; tout le reste revient avec « Masquer le tracé » ou un second clic.
 - **Pas de verticales**, même à la sélection (18/12) : l'événement cliqué / survolé n'a que son rond agrandi.
