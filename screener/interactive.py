@@ -1794,7 +1794,7 @@ header{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;padding:10px 14
   border-bottom:1px solid var(--border)}
 header h1{font-size:15px;margin:0}
 header .meta{color:var(--muted);font-size:12px}
-header .tools{margin-left:auto;display:flex;gap:6px}
+header .tools{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 header button{background:var(--panel);color:var(--text);border:1px solid var(--border);
   border-radius:6px;padding:3px 9px;font-size:12px;cursor:pointer}
 header button:focus-visible,#nav button:focus-visible,.ref:focus-visible{outline:2px solid var(--muted);outline-offset:1px}
@@ -1939,6 +1939,7 @@ details.fold.plain{border:none;background:transparent;padding:0;margin:2px 0 4px
 .vspace{height:14px}
 .cores .core{margin:8px 0 12px}.conflist{margin:4px 0 0}.conflist li{margin:2px 0}
 button.conf.on{background:var(--panel)}
+button.ref.tx.conf{white-space:normal;text-align:left}
 /* fiches d'entrée standardisées (15/12) */
 .efiche{margin:6px 0}
 .ecmp{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:12px}
