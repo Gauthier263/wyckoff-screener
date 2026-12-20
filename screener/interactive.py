@@ -2162,34 +2162,26 @@ function drawOverlay() {
   const bottom = h - ts.height();
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, plotW, bottom); ctx.clip();
   const bw = Math.max(ts.options().barSpacing, 2);
-  // colonne des cœurs (20/12) : à droite de la dernière bougie (place laissée par rightOffset) ; s'il reste moins
-  // de 150 px, le rectangle recouvre les dernières bougies
-  const xlC = ts.timeToCoordinate(D.candles[D.candles.length - 1].time);
-  const cxb = plotW - 4, cxa = Math.max(0, Math.min((xlC == null ? cxb : xlC + bw), cxb - 150));
   // bandes clés de structure haute (20/12) : bleu clair sur toute la largeur, nom calé à droite
-  // (à gauche des rectangles des cœurs quand ils sont affichés)
   if (!confSel) { ctx.font = '9px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
     for (const kb of (D.key_bands || [])) {
       const ya = candles.priceToCoordinate(kb.hi), yb = candles.priceToCoordinate(kb.lo);
       if (ya == null || yb == null) continue;
       ctx.fillStyle = 'rgba(90,169,255,.16)'; ctx.fillRect(0, ya, plotW, yb - ya);
-      ctx.fillStyle = '#1f6fd1'; ctx.fillText(kb.text, (showCores ? cxa : plotW) - 6, (ya + yb) / 2); }
+      ctx.fillStyle = '#1f6fd1'; ctx.fillText(kb.text, plotW - 6, (ya + yb) / 2); }
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
-  // cœurs de confluence (20/12, bouton « Cœurs ») : rectangles après la dernière bougie, titre au centre ;
-  // un clic sur un rectangle amène le texte au passage du cœur (coreHits, lu par le clic du graphe)
+  // cœurs de confluence (20/12, bouton « Cœurs ») : bandes de la dernière bougie au bord droit, titre au-dessus ;
+  // un clic sur une bande de cœur amène le texte au passage du cœur (coreHits, lu par le clic du graphe)
   coreHits = [];
-  if (showCores && !confSel) {
-    const xa = cxa, xb = cxb;
-    ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    for (const c of (D.cores || [])) { let ya = candles.priceToCoordinate(c.hi), yb = candles.priceToCoordinate(c.lo);
-      if (ya == null || yb == null || xb <= xa) continue;
-      if (yb - ya < 12) { const m = (ya + yb) / 2; ya = m - 6; yb = m + 6; }
-      ctx.fillStyle = 'rgba(239,83,80,.10)'; ctx.fillRect(xa, ya, xb - xa, yb - ya);
-      ctx.strokeStyle = 'rgba(239,83,80,.45)'; ctx.lineWidth = 1; ctx.strokeRect(xa + .5, ya + .5, xb - xa - 1, yb - ya - 1);
-      ctx.fillStyle = 'rgba(239,83,80,.8)';
-      ctx.fillText('Cœur ' + ((c.lo + c.hi) / 2000).toFixed(1).replace('.', ',') + 'k, ' + c.score, (xa + xb) / 2, (ya + yb) / 2);
-      coreHits.push({id: c.id, x0: xa, x1: xb, y0: ya, y1: yb}); }
-    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
+  if (showCores && !confSel && !(mode && D.proj && D.proj[mode])) {
+    const xa = Math.max(0, ts.timeToCoordinate(D.candles[D.candles.length - 1].time) || 0);
+    ctx.font = '11px sans-serif';
+    for (const c of (D.cores || [])) { const ya = candles.priceToCoordinate(c.hi), yb = candles.priceToCoordinate(c.lo);
+      if (ya == null || yb == null) continue;
+      ctx.fillStyle = 'rgba(239,83,80,.10)'; ctx.fillRect(xa, ya - 1, plotW - xa, Math.max(yb - ya, 2) + 2);
+      ctx.fillStyle = 'rgba(239,83,80,.75)';
+      ctx.fillText('Cœur ' + ((c.lo + c.hi) / 2000).toFixed(1).replace('.', ',') + 'k, ' + c.score, xa + 4, ya - 3);
+      coreHits.push({id: c.id, x0: xa, x1: plotW, y0: ya - 14, y1: Math.max(yb, ya + 2) + 1}); } }
   // zones (mouvements cités dans l'analyse)
   for (const z of D.zones) {
     if (confSel) break;                                     // tracé d'une confluence : rien d'autre
@@ -2223,10 +2215,11 @@ function drawOverlay() {
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, bottom); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = mu; ctx.fillText(m.label, x + 3, 64); }
     for (const bd of (P.bands || [])) {
-      if (bd.core) continue;                              // cœurs : rectangles dessinés plus haut (20/12)
+      if (bd.core && !showCores) continue;
       const xa = ts.timeToCoordinate(D.candles[N - 1].time), xb = ts.timeToCoordinate(D.proj.future[D.proj.future.length - 1]);
       const ya = candles.priceToCoordinate(bd.hi), yb = candles.priceToCoordinate(bd.lo);
       if (xa != null && xb != null && ya != null && yb != null) { ctx.fillStyle = 'rgba(239,83,80,.10)'; ctx.fillRect(xa, ya, xb - xa, yb - ya);
+        if (bd.core) coreHits.push({id: bd.core, x0: xa, x1: xb, y0: ya - 14, y1: Math.max(yb, ya + 2) + 1});
         // cœurs (20/12) : nom en rouge légèrement transparent, « Cœur 46,7k, 4 » (score sans le mot)
         ctx.fillStyle = bd.core ? 'rgba(239,83,80,.75)' : mu;
         ctx.fillText((bd.label || '').replace(/, score (\d+)/, ', $1'), xa + 4, ya - 3); }
@@ -2516,10 +2509,7 @@ if (!D.zones.length) $('#zonesbtn').hidden = true;
 function syncCoresBtn() { const b = $('#corebtn'); b.setAttribute('aria-pressed', String(showCores));
   b.textContent = 'Cœurs'; }
 if ((D.cores || []).length) { $('#corebtn').hidden = false; syncCoresBtn();
-  // place à droite des bougies pour les rectangles des cœurs (rightOffset)
-  const coreSpace = () => chart.timeScale().applyOptions({rightOffset: showCores ? 30 : 6});
-  coreSpace();
-  $('#corebtn').onclick = () => { showCores = !showCores; syncCoresBtn(); coreSpace();
+  $('#corebtn').onclick = () => { showCores = !showCores; syncCoresBtn();
     try { localStorage.setItem('wy-cores', showCores ? '1' : '0'); } catch (e) {}
     requestAnimationFrame(drawOverlay); }; }
 if (D.levels.some(l => l.rank === 'hidden')) { const b = $('#lvbtn'); b.hidden = false;

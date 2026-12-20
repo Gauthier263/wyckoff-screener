@@ -131,8 +131,9 @@ def order_blocks(df: pd.DataFrame, lookback: int | None = None, tf: str = "",
                  disp_atr: float = OB_DISPLACEMENT_ATR, within: int = OB_WITHIN,
                  bos: bool = True, bos_atr: float = OB_BOS_ATR,
                  swing: int = OB_BOS_SWING) -> list[Level]:
-    """Order blocks non invalidés. Zone = la bougie entière. Invalidé dès qu'une clôture
-    ultérieure dépasse son côté lointain (high d'un bearish, low d'un bullish).
+    """Order blocks non invalidés. Zone = le **corps** de la bougie (ouverture–clôture, sans les
+    mèches ; Gauthier, 20/12). Invalidé dès qu'une clôture ultérieure dépasse le côté lointain du
+    corps (haut du corps d'un bearish, bas du corps d'un bullish).
 
     Bearish order block : bougie haussière suivie, en ``within`` bougies, d'un déplacement
     baissier ; bullish : miroir. Deux façons de valider le déplacement :
@@ -172,8 +173,9 @@ def order_blocks(df: pd.DataFrame, lookback: int | None = None, tf: str = "",
                 p = last_pivot(pl, i)
                 if p is not None and p < c["low"] and lo_c < p:
                     why = f"cassure du creux {fmt(p)}"
-            if why and not (after["close"] > c["high"]).any():
-                out.append(Level("ob", float(c["low"]), float(c["high"]),
+            b_lo, b_hi = sorted((float(c["open"]), float(c["close"])))
+            if why and not (after["close"] > b_hi).any():
+                out.append(Level("ob", b_lo, b_hi,
                                  f"bearish order block {tf} {d.index[i]:%d/%m %Hh}",
                                  {"t": d.index[i], "tf": tf, "why": why}))
         elif c["close"] < c["open"]:
@@ -184,8 +186,9 @@ def order_blocks(df: pd.DataFrame, lookback: int | None = None, tf: str = "",
                 p = last_pivot(ph, i)
                 if p is not None and p > c["high"] and hi_c > p:
                     why = f"cassure du sommet {fmt(p)}"
-            if why and not (after["close"] < c["low"]).any():
-                out.append(Level("ob", float(c["low"]), float(c["high"]),
+            b_lo, b_hi = sorted((float(c["open"]), float(c["close"])))
+            if why and not (after["close"] < b_lo).any():
+                out.append(Level("ob", b_lo, b_hi,
                                  f"bullish order block {tf} {d.index[i]:%d/%m %Hh}",
                                  {"t": d.index[i], "tf": tf, "why": why}))
     return out

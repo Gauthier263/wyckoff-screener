@@ -31,9 +31,11 @@ def test_fvg_bullish_unfilled_and_filled():
 def test_order_block_bearish_then_invalidated():
     rows = _flat(20) + [(100, 103, 99.5, 102.5)] + [(102, 102, 96, 96.5), (96.5, 97, 94, 94.5)]
     obs = C.order_blocks(_df(rows))
-    assert any(o.lo == 99.5 and o.hi == 103 and "bearish order block" in o.label for o in obs)
-    inv = C.order_blocks(_df(rows + [(95, 104, 95, 103.5)]))
-    assert not any(o.lo == 99.5 and "bearish" in o.label for o in inv)
+    # 20/12 : zone = corps de la bougie (100–102,5), sans les mèches (99,5–103)
+    assert any(o.lo == 100 and o.hi == 102.5 and "bearish order block" in o.label for o in obs)
+    # invalidé par une clôture au-dessus du haut du corps (102,5), même sous le haut de la mèche (103)
+    inv = C.order_blocks(_df(rows + [(95, 102.9, 95, 102.8)]))
+    assert not any(o.lo == 100 and "bearish" in o.label for o in inv)
 
 
 def test_order_block_bos_rule():
@@ -42,13 +44,13 @@ def test_order_block_bos_rule():
     rows = (_flat(20, w=2) + [(100, 104, 99, 100)] + _flat(3, w=2)
             + [(100, 101, 97, 97.5)] + [(97.5, 104.8, 97.4, 104.5)] + _flat(2, 104.5, w=1))
     df = _df(rows)
-    obs = [o for o in C.order_blocks(df) if o.lo == 97 and o.hi == 101]
+    obs = [o for o in C.order_blocks(df) if o.lo == 97.5 and o.hi == 100]      # corps seul
     assert len(obs) == 1 and "bullish order block" in obs[0].label
     assert obs[0].meta["why"] == "cassure du sommet 104"
-    assert not [o for o in C.order_blocks(df, bos=False) if o.lo == 97]
+    assert not [o for o in C.order_blocks(df, bos=False) if o.lo == 97.5]
     # sans cassure du sommet (clôture 103,5 < 104) : pas d'order block
     low = rows[:-3] + [(97.5, 103.8, 97.4, 103.5)] + _flat(2, 103.5, w=1)
-    assert not [o for o in C.order_blocks(_df(low)) if o.lo == 97]
+    assert not [o for o in C.order_blocks(_df(low)) if o.lo == 97.5]
 
 
 def test_fib_levels_deep_and_shallow():
