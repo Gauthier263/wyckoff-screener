@@ -668,6 +668,9 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
         precision=pr, candles=candles, volume=volume, vol_ma=vol_ma, oi=oi, oi_unit=oi_unit,
         levels=lv_out, zones=zn_out, events=ev_list, first=first, last_i=last_i,
         label_family=notes.get("label_family"), cores=cores,
+        # bandes clés de structure haute (20/12) : les mêmes que le code d'alertes (`alerts.bands`)
+        key_bands=[dict(text=b.get("text", ""), lo=float(b["lo"]), hi=float(b["hi"]))
+                   for b in ((notes.get("alerts") or {}).get("bands") or notes.get("key_bands") or [])],
         subtitle=notes.get("subtitle", ""), footer=notes.get("footer", ""),
         page_title=notes.get("page_title", ""),
         proj=_projections(notes, df_plan, T(df_plan.index[-1]), step, {lv["id"]: lv for lv in lv_out}),
@@ -2128,7 +2131,8 @@ function drawMarkers() {
   markersApi.setMarkers(D.events.map(e => ({
     time: e.time, position: e.where === 'high' ? 'aboveBar' : 'belowBar', color: e.color,
     shape: 'circle', text: '',                        // nom écrit en petit par l'overlay (19/12)
-    size: focusId === e.id ? 1 : 0.5,                // ronds plus petits (19/12)
+    color: e.color + 'b3',                            // légère transparence (20/12)
+    size: focusId === e.id ? 0.5 : 0.25,             // ronds deux fois plus petits (20/12)
   })));
 }
 
@@ -2158,6 +2162,16 @@ function drawOverlay() {
   const bottom = h - ts.height();
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, plotW, bottom); ctx.clip();
   const bw = Math.max(ts.options().barSpacing, 2);
+  // bandes clés de structure haute (20/12) : bleu clair sur toute la largeur, nom calé à droite
+  if (!confSel) { ctx.font = '10px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    // les noms des niveaux (étiquettes d'axe) débordent dans le graphe : le nom de la bande se cale à leur gauche
+    const tagW = Math.max(0, ...D.levels.map(l => ctx.measureText(l.tag || '').width)) + 16;
+    for (const kb of (D.key_bands || [])) {
+      const ya = candles.priceToCoordinate(kb.hi), yb = candles.priceToCoordinate(kb.lo);
+      if (ya == null || yb == null) continue;
+      ctx.fillStyle = 'rgba(90,169,255,.16)'; ctx.fillRect(0, ya, plotW, yb - ya);
+      ctx.fillStyle = '#1f6fd1'; ctx.fillText(kb.text, plotW - tagW - 4, (ya + yb) / 2); }
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
   // zones (mouvements cités dans l'analyse)
   for (const z of D.zones) {
     if (confSel) break;                                     // tracé d'une confluence : rien d'autre
@@ -2192,7 +2206,9 @@ function drawOverlay() {
       const xa = ts.timeToCoordinate(D.candles[N - 1].time), xb = ts.timeToCoordinate(D.proj.future[D.proj.future.length - 1]);
       const ya = candles.priceToCoordinate(bd.hi), yb = candles.priceToCoordinate(bd.lo);
       if (xa != null && xb != null && ya != null && yb != null) { ctx.fillStyle = 'rgba(239,83,80,.10)'; ctx.fillRect(xa, ya, xb - xa, yb - ya);
-        ctx.fillStyle = mu; ctx.fillText(bd.label || '', xa + 4, ya - 3); }
+        // cœurs (20/12) : nom en rouge légèrement transparent, « Cœur 46,7k, 4 » (score sans le mot)
+        ctx.fillStyle = bd.core ? 'rgba(239,83,80,.75)' : mu;
+        ctx.fillText((bd.label || '').replace(/, score (\d+)/, ', $1'), xa + 4, ya - 3); }
     }
     for (const b of (P.boxes || [])) {
       if (hiddenIds.has(b.id)) continue;
