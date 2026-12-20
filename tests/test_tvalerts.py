@@ -7,7 +7,7 @@ def test_tv_period():
 
 
 def test_alert_code_from_notes():
-    """Niveaux par leur tag, zones de toutes les entrées (rouges marquées), règles à 2 clôtures."""
+    """Niveaux par leur tag, zones de toutes les entrées au même format (20/12), règles à 2 clôtures."""
     levels = {"N1": {"id": "N1", "tag": "UT", "price": 51100.0},
               "N3": {"id": "N3", "tag": "AR", "price": 48767.0},
               "N7": {"id": "N7", "tag": "ST", "price": 40833.0}}
@@ -17,7 +17,7 @@ def test_alert_code_from_notes():
              "alerts": {"rules": [{"name": "Invalidation", "price": 51100, "dir": "above"},
                                   {"name": "Confirmation", "price": 40833, "dir": "below"}]}}
     code = alert_code(notes, levels, "4h")
-    assert code == ("WY1;TF=240;AR=48767;ST=40833;S1 short=50642-51100;R2 short rouge=48600-48767;"
+    assert code == ("WY1;TF=240;AR=48767;ST=40833;S1 short=50642-51100;R2 short=48600-48767;"
                     "Invalidation=51100>;Confirmation=40833<")
     # niveaux imposés par alerts.levels ; séparateurs retirés des noms
     code2 = alert_code({"alerts": {"levels": ["N1"], "zones": [{"id": "a;b=c", "lo": 1, "hi": 2.5}]}}, levels, "1h")
@@ -90,7 +90,7 @@ def test_alert_code_merges_identical_zones():
         {"id": "L2", "side": "long", "zone": [43960, 43600], "verdict": "ROUGE"},
         {"id": "S1c", "side": "short", "zone": [44000, 44436], "verdict": "ORANGE"}]}}
     code = alert_code(notes, {}, "4h")
-    assert "S2 short / L2 long rouge=43600-43960" in code
+    assert "S2 short / L2 long=43600-43960" in code
     assert code.count("43600-43960") == 1 and "S1c short=44000-44436" in code
 
 
