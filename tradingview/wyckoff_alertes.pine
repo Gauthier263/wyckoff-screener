@@ -1,4 +1,4 @@
-// Script Wyckoff – alertes de l'analyse · version v20/12-g (la même que dans « Alertes actives »)
+// Script Wyckoff – alertes de l'analyse · version v20/12-h (la même que dans « Alertes actives »)
 //@version=5
 // Wyckoff – alertes de l'analyse (script FIXE du dépôt wyckoff-screener).
 //
@@ -55,9 +55,12 @@ bdOff   = input.int(22, "Noms des bandes : bougies après la dernière", minval 
 showA   = input.bool(true, "Trajets A (accumulation)", group = "Trajets des scénarios")
 showB   = input.bool(true, "Trajets B (Phase B prolongée)", group = "Trajets des scénarios")
 showD   = input.bool(true, "Trajets D (redistribution)", group = "Trajets des scénarios")
+// (20/12-h) sous-scénarios : tous ceux du code (A1, A2…), ou un seul par famille
+subA    = input.string("tous", "A : sous-scénario affiché", options = ["tous", "1", "2", "3", "4"], group = "Trajets des scénarios")
+subD    = input.string("tous", "D : sous-scénario affiché", options = ["tous", "1", "2", "3", "4"], group = "Trajets des scénarios")
 // version du script, rappelée dans la notification « Alertes actives » : si elle manque ou
 // diffère de celle de la page, recopier le script
-scriptVer = "v20/12-g"
+scriptVer = "v20/12-h"
 
 var string[] lvName = array.new_string()
 var float[]  lvPx   = array.new_float()
@@ -405,17 +408,20 @@ if barstate.islast and not drawn
         for i = 0 to nsc - 1
             nm = array.get(scName, i)
             fam = str.substring(nm, 0, 1)
-            showSc = (fam == "A" and showA) or (fam == "B" and showB) or (fam == "D" and showD)
+            sub = str.length(nm) > 1 ? str.substring(nm, 1, 2) : ""
+            showSc = (fam == "A" and showA and (subA == "tous" or sub == subA)) or (fam == "B" and showB) or (fam == "D" and showD and (subD == "tous" or sub == subD))
+            // (20/12-h) sous-scénario 1 en noir, les suivants en gris (même trait que leur famille)
+            pc = fam != "B" and sub != "1" ? color.new(color.gray, 0) : color.new(color.black, 15)
             s0 = array.get(scStart, i)
             s1 = array.get(scEnd, i)
             if showSc and s1 - s0 >= 2
                 stl = fam == "A" ? line.style_solid : fam == "D" ? line.style_dashed : line.style_dotted   // A plein, D tirets, B pointillés
                 for j = s0 to s1 - 2
-                    line.new(int(array.get(ptT, j)), array.get(ptP, j), int(array.get(ptT, j + 1)), array.get(ptP, j + 1), xloc = xloc.bar_time, color = color.new(color.black, 15), width = 1, style = j == s1 - 2 ? line.style_arrow_right : stl)
+                    line.new(int(array.get(ptT, j)), array.get(ptP, j), int(array.get(ptT, j + 1)), array.get(ptP, j + 1), xloc = xloc.bar_time, color = pc, width = 1, style = j == s1 - 2 ? line.style_arrow_right : stl)
                     lb = array.get(ptL, j + 1)
                     if lb != ""
-                        label.new(int(array.get(ptT, j + 1)), array.get(ptP, j + 1), lb, xloc = xloc.bar_time, style = label.style_label_down, color = color(na), textcolor = color.black, size = size.tiny)
-                label.new(int(array.get(ptT, s1 - 1)), array.get(ptP, s1 - 1), nm, xloc = xloc.bar_time, style = label.style_label_left, color = color(na), textcolor = color.black, size = size.small)
+                        label.new(int(array.get(ptT, j + 1)), array.get(ptP, j + 1), lb, xloc = xloc.bar_time, style = label.style_label_down, color = color(na), textcolor = pc, size = size.tiny)
+                label.new(int(array.get(ptT, s1 - 1)), array.get(ptP, s1 - 1), nm, xloc = xloc.bar_time, style = label.style_label_left, color = color(na), textcolor = pc, size = size.small)
     // (17/12-c) plus d'étiquette « Analyse en … » sur le graphe : elle masquait les bougies dans une
     // autre unité de temps. Le décalage reste signalé dans la notification « Alertes actives ».
 

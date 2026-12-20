@@ -87,6 +87,8 @@ def test_alert_code_time_windows_from_scenarios():
     # 20/12-g : alerte au contact d'une bande clé, en cours de bougie, au premier contact
     i = pine.find("nbA = array.size(bdLo)")
     assert i > 0 and "touchée" in pine[i:i + 900] and "alert.freq_once_per_bar)" in pine[i:i + 900]
+    # 20/12-h : sous-scénarios tous tracés, ou un seul par famille ; sous-scénario 1 en noir, les autres en gris
+    assert 'subA    = input.string("tous"' in pine and 'sub == subD' in pine
     assert "tooltip" not in pine and "ⓘ" not in pine
 
 
