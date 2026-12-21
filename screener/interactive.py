@@ -268,7 +268,7 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
         line = raw.strip()
         if not line:
             flush()
-        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast|alerts|suivi|cores|double|maillons|local)\]\]", line):
+        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast|alerts|suivi|cores|double|maillons|local|bands)\]\]", line):
             flush()
             out.append(f'<div class="slot" data-slot="{line[2:-2]}"></div>')
         elif line == "[[space]]":
@@ -671,8 +671,10 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
         levels=lv_out, zones=zn_out, events=ev_list, first=first, last_i=last_i,
         label_family=notes.get("label_family"), cores=cores,
         # bandes clés de structure haute (20/12) : les mêmes que le code d'alertes (`alerts.bands`)
-        key_bands=[dict(text=b.get("text", ""), lo=float(b["lo"]), hi=float(b["hi"]))
-                   for b in ((notes.get("alerts") or {}).get("bands") or notes.get("key_bands") or [])],
+        # id K1… (21/12) : un clic sur le nom d'une bande amène le texte à son passage du chapitre « Bandes »
+        key_bands=[dict(text=b.get("text", ""), lo=float(b["lo"]), hi=float(b["hi"]), id=b.get("id") or f"K{k + 1}",
+                        minor=b.get("rank") == "minor")
+                   for k, b in enumerate(_key_bands(notes))],
         subtitle=notes.get("subtitle", ""), footer=notes.get("footer", ""),
         page_title=notes.get("page_title", ""),
         proj=_projections(notes, df_plan, T(df_plan.index[-1]), step, {lv["id"]: lv for lv in lv_out}),
@@ -690,6 +692,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
             '<div class="slot" data-slot="local"></div>', local_html(_local_scan(df_plan, notes, oi_ohlc),
                                                                      tz_hours)).replace(
             '<div class="slot" data-slot="cores"></div>', cores_html(cores)).replace(
+            '<div class="slot" data-slot="bands"></div>', bands_html(_key_bands(notes))).replace(
             '<div class="slot" data-slot="alerts"></div>',
             # code d'alertes du plan : mêmes fenêtres, mêmes probabilités → rien à recoller en suivi
             alerts_html(plan_notes(notes), {lv["id"]: lv for lv in lv_out}, timeframe,
@@ -870,6 +873,30 @@ def cores_model(notes: dict | None, T=None) -> list[dict]:
         out.append(dict(id=c["id"], lo=lo, hi=hi, score=score, items=items,
                         title=core_title(lo, hi, score), note=c.get("note", "")))
     return out
+
+
+def _key_bands(notes: dict) -> list[dict]:
+    """Bandes clés de structure haute (20/12) : celles du code d'alertes (`alerts.bands`)."""
+    return list((notes.get("alerts") or {}).get("bands") or notes.get("key_bands") or [])
+
+
+def bands_html(bands: list[dict]) -> str:
+    """Chapitre « Bandes » (`[[bands]]`, Gauthier 21/12) : par bande, sa plage, son échelle, ses
+    composants (les niveaux qui la bornent ou qu'elle entoure, avec leur raison) et son rôle dans les
+    scénarios. Ancre `anc-K1…` : un clic sur le nom de la bande, sur le graphe, amène le texte ici."""
+    if not bands:
+        return ""
+    o = []
+    for k, b in enumerate(bands):
+        bid = b.get("id") or f"K{k + 1}"
+        parts = "".join(f"<li>{html.escape(p)}</li>" for p in (b.get("parts") or []))
+        scale = (f'<p><b>Échelle</b> : {html.escape(b["scale"])}'
+                 + (" ; bande secondaire, tracée plus pâle" if b.get("rank") == "minor" else "") + "</p>") if b.get("scale") else ""
+        why = f'<p><b>Rôle</b> : {html.escape(b["why"])}</p>' if b.get("why") else ""
+        comp = f'<p><b>Composants</b> :</p><ul>{parts}</ul>' if parts else ""
+        o.append(f'<div class="cell band-k"><div class="ch"><span class="anc" id="anc-{html.escape(bid)}"></span>'
+                 f'{html.escape(b.get("text", ""))} · {_sp(b["lo"])}–{_sp(b["hi"])}</div>{scale}{comp}{why}</div>')
+    return '<div class="bands-k">' + "".join(o) + "</div>"
 
 
 def cores_html(cores: list[dict]) -> str:
@@ -1394,10 +1421,13 @@ def resolve_auto(notes: dict, last: float, when=None) -> dict:
             r = entry_on_path(st, dense, (st.get("scen_at") or {}).get(sid))
             m[sid] = {"ok": "ok", "stop": "stop", "open": "stop", "none": "na"}[r["status"]]
             if when and sid not in notes_sc and r["status"] != "none":
-                notes_sc[sid] = (f'déclenchée le {when(r["k0"])}, '
-                                 + {"ok": f'cible atteinte le {when(r["hit"])} (position soldée)',
-                                    "stop": f'stop touché le {when(r["hit"])}',
-                                    "open": "ni cible ni stop à l'horizon"}[r["status"]])
+                # (21/12) message construit pour le seul statut lu : « open » n'a pas de bougie
+                # de sortie (r["hit"] vaut None), l'évaluer d'avance faisait planter la page
+                st_ = r["status"]
+                end = ("ni cible ni stop à l'horizon" if st_ == "open" else
+                       f'cible atteinte le {when(r["hit"])} (position soldée)' if st_ == "ok" else
+                       f'stop touché le {when(r["hit"])}')
+                notes_sc[sid] = f'déclenchée le {when(r["k0"])}, ' + end
         out.append({**st, "scenarios": m, "scen_notes": notes_sc})
     return {**notes, "entries": {**en, "setups": out}}
 
@@ -2151,7 +2181,7 @@ function applyTheme() {
 
 // ---------------- Overlay : zones + traits d'événements + surbrillance ----------------
 const cv = $('#overlay'), ctx = cv.getContext('2d');
-let showCores = false, coreHits = [];                       // cœurs de confluence masqués par défaut (Gauthier, 20/12)
+let showCores = false, coreHits = [], bandHits = [];                       // cœurs de confluence masqués par défaut (Gauthier, 20/12)
 try { showCores = localStorage.getItem('wy-cores') === '1'; } catch (e) {}
 let showZones = false;                       // zones M masquées par principe (Gauthier, 11/12)
 try { showZones = localStorage.getItem('wy-zones') === '1'; } catch (e) {}
@@ -2165,12 +2195,17 @@ function drawOverlay() {
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, plotW, bottom); ctx.clip();
   const bw = Math.max(ts.options().barSpacing, 2);
   // bandes clés de structure haute (20/12) : bleu clair sur toute la largeur, nom calé à droite
+  bandHits = [];
   if (!confSel) { ctx.font = '9px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
     for (const kb of (D.key_bands || [])) {
       const ya = candles.priceToCoordinate(kb.hi), yb = candles.priceToCoordinate(kb.lo);
       if (ya == null || yb == null) continue;
-      ctx.fillStyle = 'rgba(90,169,255,.16)'; ctx.fillRect(0, ya, plotW, yb - ya);
-      ctx.fillStyle = '#1f6fd1'; ctx.fillText(kb.text, plotW - 6, (ya + yb) / 2); }
+      // (21/12) bande secondaire (`rank: "minor"`) : plus pâle, nom plus transparent
+      ctx.fillStyle = kb.minor ? 'rgba(90,169,255,.07)' : 'rgba(90,169,255,.16)'; ctx.fillRect(0, ya, plotW, yb - ya);
+      ctx.fillStyle = kb.minor ? 'rgba(31,111,209,.45)' : '#1f6fd1'; ctx.fillText(kb.text, plotW - 6, (ya + yb) / 2);
+      // (21/12) le nom de la bande est cliquable : le texte va à son passage du chapitre « Bandes »
+      const tw = ctx.measureText(kb.text).width, ym = (ya + yb) / 2;
+      bandHits.push({id: kb.id, x0: plotW - 10 - tw, x1: plotW, y0: ym - 8, y1: ym + 8}); }
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
   // cœurs de confluence (20/12, bouton « Cœurs ») : bandes de la dernière bougie au bord droit, titre au-dessus ;
   // un clic sur une bande de cœur amène le texte au passage du cœur (coreHits, lu par le clic du graphe)
@@ -2580,11 +2615,15 @@ el.addEventListener('click', ev => {
 });
 el.addEventListener('mousemove', ev => {
   const r = el.getBoundingClientRect();
-  el.style.cursor = levelAtLegend(ev.clientX - r.left, ev.clientY - r.top) ? 'pointer' : '';
+  const x = ev.clientX - r.left, y = ev.clientY - r.top;
+  const onBand = bandHits.some(q => x >= q.x0 && x <= q.x1 && y >= q.y0 && y <= q.y1);
+  el.style.cursor = levelAtLegend(x, y) || onBand ? 'pointer' : '';
 });
 chart.subscribeClick(p => {
   if (p && p.point) { const h = coreHits.find(r => p.point.x >= r.x0 && p.point.x <= r.x1 && p.point.y >= r.y0 - 3 && p.point.y <= r.y1 + 3);
-    if (h) { goAnchor(h.id); return; } }                 // clic sur un cœur → son passage du chapitre (20/12)
+    if (h) { goAnchor(h.id); return; }                   // clic sur un cœur → son passage du chapitre (20/12)
+    const kb = bandHits.find(r => p.point.x >= r.x0 && p.point.x <= r.x1 && p.point.y >= r.y0 && p.point.y <= r.y1);
+    if (kb) { goAnchor(kb.id); return; } }               // clic sur le nom d'une bande → son passage (21/12)
   if (!p || p.time == null) return;
   if (mode && D.proj && D.proj[mode] && p.point && p.paneIndex === 0 && p.time > D.candles[N - 1].time) {
     const pr = candles.coordinateToPrice(p.point.y);
