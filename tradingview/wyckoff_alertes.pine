@@ -1,4 +1,4 @@
-// Script Wyckoff – alertes de l'analyse · version v20/12-i (la même que dans « Alertes actives »)
+// Script Wyckoff – alertes de l'analyse · version v21/12-a (la même que dans « Alertes actives »)
 //@version=5
 // Wyckoff – alertes de l'analyse (script FIXE du dépôt wyckoff-screener).
 //
@@ -24,6 +24,7 @@
 //                   hausse / en baisse (OI du perp, symbole « _OI » de TradingView ; graphe .P requis)
 //   !NOM=bas-haut|d0.85|c0.3        signal de zone : bougie close qui touche la zone
 //   #TEXTE=bas-haut|couleur          rectangle annoté (red, green, blue, gray, orange), sans alerte
+//   %TEXTE=bas-haut|m                (21/12-a) « |m » : bande secondaire, tracée plus pâle
 //   %TEXTE=bas-haut                  (20/12-d) bande clé de structure haute : bleu clair, toute la largeur ;
 //                   (20/12-g) alerte dès que le cours la touche (en cours de bougie, une fois par bougie)
 //   …=bas-haut@t0-t1                 (16/12) fenêtre de temps du cadre, en secondes UTC : le cadre
@@ -60,7 +61,7 @@ subA    = input.string("tous", "A : sous-scénario affiché", options = ["tous",
 subD    = input.string("tous", "D : sous-scénario affiché", options = ["tous", "1", "2", "3", "4"], group = "Trajets des scénarios")
 // version du script, rappelée dans la notification « Alertes actives » : si elle manque ou
 // diffère de celle de la page, recopier le script
-scriptVer = "v20/12-i"
+scriptVer = "v21/12-a"
 
 var string[] lvName = array.new_string()
 var float[]  lvPx   = array.new_float()
@@ -91,6 +92,7 @@ var int[]    sgOi   = array.new_int()
 var string[] bdText = array.new_string()
 var float[]  bdLo   = array.new_float()
 var float[]  bdHi   = array.new_float()
+var bool[]   bdMin  = array.new_bool()      // (21/12-a) bande secondaire « |m » : plus pâle
 var string[] bxText = array.new_string()
 var string[] bxCol  = array.new_string()
 var float[]  bxLo   = array.new_float()
@@ -221,6 +223,7 @@ if barstate.isfirst
                     array.push(bdText, str.substring(k, 1))
                     array.push(bdLo, lo)
                     array.push(bdHi, hi)
+                    array.push(bdMin, str.contains(v, "|m"))
             else if str.startswith(k, "~")
                 parts = str.split(v, "|")
                 tb = str.split(array.get(parts, 0), "/")
@@ -351,8 +354,9 @@ if barstate.islast and not drawn
         for i = 0 to nbd - 1
             bLo = array.get(bdLo, i)
             bHi = array.get(bdHi, i)
-            box.new(bar_index - 1, bHi, bar_index, bLo, extend = extend.both, border_color = color(na), border_width = 0, bgcolor = color.new(#5aa9ff, 88))
-            label.new(int(rx), (bLo + bHi) / 2, array.get(bdText, i), xloc = xloc.bar_time, style = label.style_label_right, color = color(na), textcolor = color.new(#1f6fd1, 35), size = size.tiny)
+            mn = array.get(bdMin, i)
+            box.new(bar_index - 1, bHi, bar_index, bLo, extend = extend.both, border_color = color(na), border_width = 0, bgcolor = color.new(#5aa9ff, mn ? 94 : 88))
+            label.new(int(rx), (bLo + bHi) / 2, array.get(bdText, i), xloc = xloc.bar_time, style = label.style_label_right, color = color(na), textcolor = color.new(#1f6fd1, mn ? 60 : 35), size = size.tiny)
     nl = array.size(lvPx)
     if nl > 0 and showLv
         for i = 0 to nl - 1

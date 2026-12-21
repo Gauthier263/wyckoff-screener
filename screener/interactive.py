@@ -672,7 +672,8 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
         label_family=notes.get("label_family"), cores=cores,
         # bandes clés de structure haute (20/12) : les mêmes que le code d'alertes (`alerts.bands`)
         # id K1… (21/12) : un clic sur le nom d'une bande amène le texte à son passage du chapitre « Bandes »
-        key_bands=[dict(text=b.get("text", ""), lo=float(b["lo"]), hi=float(b["hi"]), id=b.get("id") or f"K{k + 1}")
+        key_bands=[dict(text=b.get("text", ""), lo=float(b["lo"]), hi=float(b["hi"]), id=b.get("id") or f"K{k + 1}",
+                        minor=b.get("rank") == "minor")
                    for k, b in enumerate(_key_bands(notes))],
         subtitle=notes.get("subtitle", ""), footer=notes.get("footer", ""),
         page_title=notes.get("page_title", ""),
@@ -889,7 +890,8 @@ def bands_html(bands: list[dict]) -> str:
     for k, b in enumerate(bands):
         bid = b.get("id") or f"K{k + 1}"
         parts = "".join(f"<li>{html.escape(p)}</li>" for p in (b.get("parts") or []))
-        scale = f'<p><b>Échelle</b> : {html.escape(b["scale"])}</p>' if b.get("scale") else ""
+        scale = (f'<p><b>Échelle</b> : {html.escape(b["scale"])}'
+                 + (" ; bande secondaire, tracée plus pâle" if b.get("rank") == "minor" else "") + "</p>") if b.get("scale") else ""
         why = f'<p><b>Rôle</b> : {html.escape(b["why"])}</p>' if b.get("why") else ""
         comp = f'<p><b>Composants</b> :</p><ul>{parts}</ul>' if parts else ""
         o.append(f'<div class="cell band-k"><div class="ch"><span class="anc" id="anc-{html.escape(bid)}"></span>'
@@ -2198,8 +2200,9 @@ function drawOverlay() {
     for (const kb of (D.key_bands || [])) {
       const ya = candles.priceToCoordinate(kb.hi), yb = candles.priceToCoordinate(kb.lo);
       if (ya == null || yb == null) continue;
-      ctx.fillStyle = 'rgba(90,169,255,.16)'; ctx.fillRect(0, ya, plotW, yb - ya);
-      ctx.fillStyle = '#1f6fd1'; ctx.fillText(kb.text, plotW - 6, (ya + yb) / 2);
+      // (21/12) bande secondaire (`rank: "minor"`) : plus pâle, nom plus transparent
+      ctx.fillStyle = kb.minor ? 'rgba(90,169,255,.07)' : 'rgba(90,169,255,.16)'; ctx.fillRect(0, ya, plotW, yb - ya);
+      ctx.fillStyle = kb.minor ? 'rgba(31,111,209,.45)' : '#1f6fd1'; ctx.fillText(kb.text, plotW - 6, (ya + yb) / 2);
       // (21/12) le nom de la bande est cliquable : le texte va à son passage du chapitre « Bandes »
       const tw = ctx.measureText(kb.text).width, ym = (ya + yb) / 2;
       bandHits.push({id: kb.id, x0: plotW - 10 - tw, x1: plotW, y0: ym - 8, y1: ym + 8}); }

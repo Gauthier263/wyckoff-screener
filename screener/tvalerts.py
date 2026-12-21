@@ -239,7 +239,9 @@ def alert_code(notes: dict, levels: dict[str, dict], timeframe: str, ctx: dict |
                     break
         parts.append(signal_token(sg, ctx))
     for b in spec.get("bands", []):        # (20/12) bandes clés de structure haute : « %Nom=bas-haut »
-        parts.append(f'%{_name(b["text"]).replace("|", " ")}={_px(b["lo"])}-{_px(b["hi"])}')
+        # (21/12) bande secondaire (`rank: "minor"`, éléments surtout 4h locaux) : « |m », plus pâle
+        parts.append(f'%{_name(b["text"]).replace("|", " ")}={_px(b["lo"])}-{_px(b["hi"])}'
+                     + ("|m" if b.get("rank") == "minor" else ""))
     for b in spec.get("boxes", []):
         parts.append(f'#{_name(b["text"]).replace("|", " ")}={_px(b["lo"])}-{_px(b["hi"])}{_when(b.get("window"), ctx)}'
                      + (f'|{b["color"]}' if b.get("color") else "") + (f'^{_info(b["info"])}' if b.get("info") else ""))

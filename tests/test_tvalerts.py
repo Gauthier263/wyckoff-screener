@@ -91,6 +91,8 @@ def test_alert_code_time_windows_from_scenarios():
     assert 'subA    = input.string("tous"' in pine and 'sub == subD' in pine
     # 20/12-i : trait selon le sous-scénario (1 plein, 2 pointillés, 3 tirets), plus selon la famille
     assert 'stl = sub == "2" or sub == "4" ? line.style_dotted : sub == "3" ? line.style_dashed : line.style_solid' in pine
+    # 21/12-a : bande secondaire « |m », plus pâle
+    assert 'array.push(bdMin, str.contains(v, "|m"))' in pine and "mn ? 94 : 88" in pine
     assert "tooltip" not in pine and "ⓘ" not in pine
 
 
@@ -144,5 +146,8 @@ def test_alert_code_bands():
     """20/12 : bandes clés de structure haute « %Nom=bas-haut », tracées en bleu clair par le script."""
     code = alert_code({"alerts": {"bands": [{"text": "AR + EMA 50 8h", "lo": 48396, "hi": 48903}]}}, {}, "4h")
     assert code == "WY1;TF=240;%AR + EMA 50 8h=48396-48903"
+    # 21/12 : bande secondaire (rank minor) → « |m »
+    code2 = alert_code({"alerts": {"bands": [{"text": "SC loc.", "lo": 43675, "hi": 43913, "rank": "minor"}]}}, {}, "4h")
+    assert code2 == "WY1;TF=240;%SC loc.=43675-43913|m"
     pine = PINE_PATH.read_text(encoding="utf-8")
     assert 'str.startswith(k, "%")' in pine and "extend = extend.both" in pine and "showBd" in pine
