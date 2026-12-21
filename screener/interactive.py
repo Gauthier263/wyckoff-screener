@@ -181,6 +181,8 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
                 found.append(rid)
             if r["type"] == "scenario":
                 return f'<button class="ref tx" data-scref="{html.escape(rid)}">{html.escape(rid)}</button>'
+            if r["type"] == "entry":                    # {Z1} → la fiche et l'entrée seule sur le graphe (21/12)
+                return f'<button class="ref tx" data-eref="{html.escape(rid)}">{html.escape(rid)}</button>'
             if r["type"] == "core":                     # {C2} → passage du chapitre des cœurs
                 return f'<button class="ref tx" data-coreref="{html.escape(rid)}">{html.escape(r["chip"])}</button>'
             # référence neutre et discrète (13/12) : texte souligné en pointillé, sans cadre ;
@@ -271,6 +273,10 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
         elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast|alerts|suivi|cores|double|maillons|local|bands)\]\]", line):
             flush()
             out.append(f'<div class="slot" data-slot="{line[2:-2]}"></div>')
+        elif m := re.fullmatch(r"\[\[block:\s*([\w-]+)\]\]", line):
+            # bloc HTML calculé ailleurs (`notes.blocks`, zoom d'entrée 21/12 : tableau d'arbitrage)
+            flush()
+            out.append(f'<div class="slot" data-slot="block-{m.group(1)}"></div>')
         elif line == "[[space]]":
             # espace vertical d'une ligne (autour des blocs d'entrée et des alertes : 13/12)
             flush()
@@ -657,12 +663,16 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
         sid = str(sc.get("id", ""))
         if sid and sid not in refs:
             refs[sid] = dict(type="scenario", color="", chip=sid)
+    # entrées : {Z1} / {S1} → bouton qui affiche l'entrée et amène sa fiche (zoom d'entrée, 21/12)
+    for st in ((notes or {}).get("entries") or {}).get("setups", []):
+        if st.get("id") and st["id"] not in refs:
+            refs[st["id"]] = dict(type="entry", color="", chip=st["id"])
 
     bias = struct.bias if struct is not None and struct.events else "—"
     seq = " → ".join(e["name"] for e in ev_list) or "—"
     text = notes.get("text") or _auto_text(bias, lv_out, ev_list)
     last = float(df["close"].iloc[-1])
-    return dict(
+    model = dict(
         symbol=symbol, timeframe=timeframe, tz=tz_label, bias=bias, seq=seq,
         title=notes.get("title") or f"{symbol} {timeframe} — {bias}",
         last=last, last_txt=_fmt_price(last),
@@ -699,6 +709,9 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
                         dict(t_last=int(df_plan.index[-1].timestamp()), step=step,
                              last=float(df_plan["close"].iloc[-1])))),
     )
+    for k, v in (notes.get("blocks") or {}).items():
+        model["text_html"] = model["text_html"].replace(f'<div class="slot" data-slot="block-{k}"></div>', v)
+    return model
 
 
 def _note_oi(e: dict, oi_pct: "pd.Series | None", ts: pd.Timestamp) -> "float | None":
@@ -1560,7 +1573,12 @@ def entry_cards(notes: dict, refs: dict[str, dict]) -> str:
                  + '<dl class="edl">'
                  f'<dt>Niveau d\'entrée</dt><dd><b>{_sp(st["entry"])}</b> : {render_inline(st.get("entry_why", ""), refs)}</dd>'
                  f'<dt>Stop</dt><dd><b>{_sp(st["stop"])}</b> : {render_inline(st.get("stop_why", ""), refs)}</dd>'
-                 f'<dt>Cible</dt><dd><b>{_sp(st["target"])}</b> : {render_inline(st.get("target_why", ""), refs)}</dd>'
+                 + (f'<dt>Stop {e(st["stop_alt"].get("tf", "TF basse"))}</dt><dd><b>{_sp(st["stop_alt"]["price"])}</b> '
+                    f'({_r_txt(abs(float(st["target"]) - float(st["entry"])) / abs(float(st["stop_alt"]["price"]) - float(st["entry"])))}, '
+                    f'garde-fou <span class="{_vclass(st["stop_alt"].get("verdict", ""))}">{e(str(st["stop_alt"].get("verdict", "")).upper())}</span>'
+                    f'{(" : " + e(st["stop_alt"]["ko"])) if st["stop_alt"].get("ko") else ""}) : '
+                    f'{render_inline(st["stop_alt"].get("why", ""), refs)}</dd>' if st.get("stop_alt") else "")
+                 + f'<dt>Cible</dt><dd><b>{_sp(st["target"])}</b> : {render_inline(st.get("target_why", ""), refs)}</dd>'
                  f'<dt>Gestion</dt><dd>point mort <b>{_sp(be)}</b> (+1 R) · partiel <b>{_sp(part)}</b> (+2 R)'
                  + (f' · couper sur {render_inline(st["cut"], refs)}' if st.get("cut") else "") + '</dd></dl>'
                  + (render_text(st["body"], refs) if st.get("body") else "") + '</div>')

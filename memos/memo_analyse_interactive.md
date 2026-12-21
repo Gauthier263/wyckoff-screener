@@ -90,6 +90,26 @@ comportements de rendu que la page d'analyse ; seul le contenu est allégé.
 - **Journal (A7, 23/11)** : entrée / sortie annoncée → `python -m screener.journal add|close`
   dans la foulée ; une ligne dans le fil le confirme (« noté au journal, trade n° … »).
 
+## 1 ter. Page de zoom d'entrée (21/12)
+
+« zoom short btc 1h » : page séparée, liée au plan 4h (lien dans `subtitle` et en tête de la section 1).
+Fond : `CLAUDE.md`, « Zoom d'entrée ». Forme :
+- **Fabrication** : un script calcule (avec `screener/zoom.py`) la signature du rebond, l'arbitrage, la zone et
+  son cœur, les deux stops et leur garde-fou, puis écrit un `spec.json` ; `python -m screener.zoom --master
+  analyses/btc_4h/… --spec spec.json --out page.html --notes-out notes.json`. Modèle complet :
+  `examples/zoom_rejeu_2026-12-21/` (`replay_calc.py` données et confluences, `spec_text.py` texte,
+  `build_spec.py` calculs).
+- **Plan du texte** : `### 1. Plan 4h hérité` · `### 2. Structure 1h` (`[[events]]`, sommets, rebond, tierces en
+  sens commun, note fractale) · `### 3. Arbitrage des sous-scénarios` (`[[block: arbitrage]]`) · `### 4. Scénarios
+  1h` (`[[forecast]]` replié, une puce par sous-scénario + onglet pour / contre) · `### 5. Cœurs` · `### 6. Entrées,
+  classées par probabilité` (`[[entries]]`, puce « entrée + rattrapage », alertes) · `###+ 8. Bandes` ·
+  `###+ 9. Niveaux`. Un rejeu ajoute `### 7. Rejeu : ce qui s'est passé` (`[[suivi]]` + faits après l'heure du
+  zoom) ; `plan` = {at, price, made} ancre les trajets sur l'heure du zoom.
+- **Rendu** : `[[block: nom]]` place le HTML de `notes.blocks[nom]` ; `stop_alt` {tf, price, verdict, ko, why}
+  ajoute la ligne « Stop 1h » dans la fiche ; `{Z1}` dans le texte affiche l'entrée et amène sa fiche.
+- Une entrée posée au-dessus du cours qu'un trajet n'atteint pas doit être marquée `na` à la main pour ce
+  trajet : à 0,3 % près du cours, la lecture auto la compte servie tout de suite.
+
 ---
 
 ## 2. Prérequis de session

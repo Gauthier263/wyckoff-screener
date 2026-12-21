@@ -169,6 +169,18 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   (« Tout appel de fonction alert() »). À la création / sauvegarde, l'alerte envoie une
   notification de contrôle « Alertes actives » (niveaux, zones, règles qu'elle surveille ; TF différente
   signalée) : une zone absente = alerte sur un ancien code. Pas d'API TradingView : rien n'est posé à sa place.
+- `screener/zoom.py` — **zoom d'entrée en TF basse sous le plan 4h** (21/12, demande de Gauthier : ne
+  plus rater le short quand le plan 4h hésite entre cassure directe, LPSY léger et LPSY profond).
+  `inherit` reprend du plan archivé (`analyses/btc_4h/…`) bandes, cœurs, niveaux majeurs, invalidations,
+  trajets des autres familles projetés en 1h (`project_points`, horizon 72 bougies) ; `rebound_stats` +
+  `who_acts` lisent le rebond en cours (volume → OI coin → deltas perp / spot) ; `arbitrate` recalcule les
+  parts des sous-scénarios **dans la famille choisie** (critères de signature × 1,3 / ÷ 1,3, horloge
+  dépassée ÷ 2, total de la famille gardé, `arbitrage_html`) ; `ice_zone` / `retrace_zone` = zone du
+  **schéma**, `zone_confluence` = cœur **dans** cette zone (confluences hors zone ignorées ; short : cœurs
+  au-dessus du cours seulement, à égalité le plus haut) ; `two_stops` + `guard_line` = stop 8h (A8) et
+  variante 1h, chacun avec son garde-fou ; `rank_entries` classe par probabilité de réussite et renomme
+  **Z1, Z2…** ; `build_zoom_notes` assemble des notes pour `interactive.py` (`[[block: …]]` pour le
+  tableau d'arbitrage, `stop_alt` dans la fiche, `{Z1}` cliquable). Modèle : `examples/zoom_rejeu_2026-12-21/`.
 - `screener/prob_track.py` — **suivi des probabilités des scénarios** (16/12) : lit les notes archivées
   (`analyses/…`) et rend le tableau d'évolution par trajet (`track`, à défaut `label` via `LABEL_TRACK`),
   familles comprises (parts en fraction d'avant le 15/12 converties). CLI
@@ -509,6 +521,26 @@ H8 depuis 02/06 »). Les 3 paramètres utiles :
   **propose, Gauthier valide** : je la propose quand un critère est rempli (le prix sort de tous les trajets, le
   scénario principal est invalidé par une clôture 4h, ou un nouvel événement de structure 4h apparaît : SOS, SOW,
   spring, UTAD, nouvelle plage) ; en attendant sa réponse, je livre le suivi du plan en cours.
+
+**Zoom d'entrée** (Gauthier, 21/12) : **« zoom short btc 1h »** (ou long ; 30m si demandé) = page séparée,
+une par intention de trade, liée au plan 4h, qui reste figé. Gauthier donne le sens ; le zoom ne propose jamais
+le sens inverse. Règles de fond : (1) le zoom **hérite** du plan 4h sans le rediscuter (bandes, cœurs, entrées,
+invalidations) ; (2) il ne recalcule que les **parts des sous-scénarios dans la famille choisie** (D1 / D2 / D3,
+au besoin déclinés en 1h : D3a, D3b), jamais les familles ; s'il contredit le cadre, il **propose une mise à
+niveau 4h** ; (3) **le schéma Wyckoff trace la zone** du rebond de chaque sous-scénario (LPSY sous la glace =
+retour dans la borne cassée ; LPSY profond = cœur du plan), **la confluence la resserre de l'intérieur** ; une
+confluence hors zone ne compte pas ; (4) arbitrage = **signature 1h attendue** de chaque sous-scénario (qui porte
+le rebond : longs neufs à OI↑ = pas de carburant pour un LPSY plus haut ; shorts qui sortent à OI↓ = carburant ;
+delta spot) + **horloge** (fenêtre de bougies où le rebond doit culminer), tableau rendu dans la page ;
+(5) entrées **numérotées par probabilité de réussite** (Z1, Z2…, au lieu de S1 / S2 du plan), avec **entrée +
+rattrapage** (le retest après cassure, écrit d'avance) et **deux stops** : structurel (unité de structure + 0,5 ATR,
+défaut, A8) et variante 1h, chacun avec son garde-fou (la variante 1h sort en général rouge sur le point stop :
+le dire) ; (6) sous-scénarios datés bougie par bougie sur 8 à 24 h, chacun avec son **signe attendu** ; un
+onglet « pour / contre » par sous-scénario suffit. Archive : `analyses/<actif>_<tf>_zoom/AAAA-MM-JJ_HHMM.json`.
+**Rejeu du 21/12 7h30** (`analyses/btc_1h_zoom/2026-12-21_0730.json`) : D1 restait en tête (50 % de D), D3a
+(LPSY dans K4) à 28 % ; l'entrée K4 (46 050, stop 8h 46 820 au-dessus du cœur 46,4k) gagnait dans D3a **et** D1,
+servie à 7h, LPSY sec à 46 085 à 8h, cassure à 9h. Règle ajoutée pendant ce rejeu : un cœur déjà dépassé par le
+rebond ne compte pas.
 
 **Distinguer du suivi rapide** : une simple question d'état (« où en est BTC », « réactualise
 sur la dernière bougie », « le niveau X tient ? ») n'est PAS une analyse de séquence → réponse
