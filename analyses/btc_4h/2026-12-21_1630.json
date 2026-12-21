@@ -1,0 +1,3347 @@
+{
+ "page_title": "BTC 4h Wyckoff",
+ "title": "BTCUSDT 4h — suivi du 21/12 (16h30) : clôture sous le creux du SOW avec des shorts d'initiative, mèche dans la zone du LPS profond ; plan du 21/12 7h30",
+ "subtitle": "Unité de structure : 8h (ATR 1 336 ; plage 40 833–51 460 = 8,0 ATR, 50 bougies). Niveau < 1 336 points = interne, ne pas trader seul. La plage réelle reste 40 833–51 100. Structure locale 4h : 42 507–47 478 = 5,4 ATR 4h, 3,7 ATR 8h ; elle ne porte plus que les scénarios A, à regagner ; entrées et stops calibrés sur l'ATR 8h. Prix + CVD spot : Binance 4h. OI coin, delta perp, ratio L/S, liquidations, funding : Binance via Coinalyze. Confluences : screener/confluence.py (score sans avantage mesuré). Heures CET. Suivi du 21/12 (lundi) à 16h30 CET, bougie 4h de 13h en cours (provisoire, close à 17h) ; plan figé du 21/12 7h30 (trajets, entrées et code d'alertes inchangés). Plans précédents : 20/12 7h20, 19/12 21h.",
+ "bias": "distribution",
+ "view": {
+  "from": "05/12 05:00",
+  "to": "21/12 05:00"
+ },
+ "macro": {
+  "points": [
+   {
+    "date": "10/25",
+    "price": 126200,
+    "label": "ATH"
+   },
+   {
+    "date": "11/25",
+    "price": 80600,
+    "label": "bas"
+   },
+   {
+    "date": "14/01",
+    "price": 97924,
+    "label": "LH"
+   },
+   {
+    "date": "06/02",
+    "price": 60000,
+    "label": "bas"
+   },
+   {
+    "date": "06/05",
+    "price": 82850,
+    "label": "LH"
+   },
+   {
+    "date": "01/07",
+    "price": 57800,
+    "label": "bas"
+   },
+   {
+    "date": "21/09",
+    "price": 87396,
+    "label": "BC"
+   },
+   {
+    "date": "05/12",
+    "price": 40833,
+    "label": "climax"
+   },
+   {
+    "date": "21/12",
+    "price": 45581,
+    "label": "ici"
+   }
+  ],
+  "lines": [
+   {
+    "price": 60000,
+    "label": "plancher 1D (cassé le 03/12)"
+   },
+   {
+    "price": 81341,
+    "label": "plafond 1D"
+   }
+  ],
+  "caption": "Tendance primaire baissière depuis l'ATH (126 200, 10/2025) : sommets 98k → 87k. Le range 1D 60 000–81 341 a cédé le 03/12 avec acceptance ; le markdown a fini en climax à 40 833 (−53 % depuis 87 396)."
+ },
+ "phase": {
+  "tf": "4h",
+  "title": "Structure locale 4h : accumulation du 15 au 20/12, jump repris sous le LPS le 21/12",
+  "points": [
+   {
+    "label": "T4",
+    "price": 48745,
+    "date": "13/12"
+   },
+   {
+    "label": "SC loc.",
+    "price": 43675,
+    "date": "15/12"
+   },
+   {
+    "label": "AR loc.",
+    "price": 46185,
+    "date": "15/12"
+   },
+   {
+    "label": "ST",
+    "price": 44127,
+    "date": "16/12"
+   },
+   {
+    "label": "spring",
+    "price": 42507,
+    "date": "16/12"
+   },
+   {
+    "label": "SOS mineur",
+    "price": 45363,
+    "date": "17/12"
+   },
+   {
+    "label": "test creek",
+    "price": 46493,
+    "date": "17/12"
+   },
+   {
+    "label": "test spring",
+    "price": 43818,
+    "date": "18/12"
+   },
+   {
+    "label": "JAC",
+    "price": 47478,
+    "date": "19/12"
+   },
+   {
+    "label": "BU",
+    "price": 46580,
+    "date": "19/12"
+   },
+   {
+    "label": "LPS",
+    "price": 46148,
+    "date": "20/12"
+   },
+   {
+    "label": "T11",
+    "price": 47442,
+    "date": "20/12"
+   },
+   {
+    "label": "SOW ?",
+    "price": 45391,
+    "date": "21/12"
+   }
+  ],
+  "range": {
+   "hi": 46880,
+   "lo": 43675
+  },
+  "phases": [
+   {
+    "from": 0,
+    "to": 1,
+    "label": "markdown"
+   },
+   {
+    "from": 1,
+    "to": 3,
+    "label": "A"
+   },
+   {
+    "from": 3,
+    "to": 4,
+    "label": "B"
+   },
+   {
+    "from": 4,
+    "to": 7,
+    "label": "C"
+   },
+   {
+    "from": 7,
+    "to": 10,
+    "label": "D ?"
+   },
+   {
+    "from": 10,
+    "to": 12,
+    "label": "repris"
+   }
+  ],
+  "caption": "À l'échelle locale (4h) : SC le 15/12 (43 675, ×3,40), AR à 46 185 porté par des shorts qui sortent (OI −4,4 %), ST à 44 127, spring à 42 507 le 16/12 racheté dès la bougie suivante (×1,82, CLV 0,93), tests du creek, test du spring à 43 818 le 18/12 (creux plus haut), jump across the creek le 19/12 (46 935), premier back-up à 46 580, LPS à 46 148 le 20/12 (balayage du bas du creek repris dans l'heure, ×0,55). Creek : 46 185–46 880. Le tout se loge dans la grande plage 40 833–51 100, sous l'AR (48 767). Le 20/12, double balayage du dimanche (47 442 puis 45 900) ; le 21/12 à 1h, clôture 4h à 45 581 sous le LPS et sous T3 avec des shorts d'initiative (OI +1,53 %) : le jump est repris. En redistribution, il devient l'UTAD de la structure locale."
+ },
+ "levels": [
+  {
+   "id": "N1",
+   "price": 51100,
+   "label": "UT",
+   "kind": "supply",
+   "reason": "high de l'UT du 09/12 17h CET : plafond de la plage ; juste au-dessus de 50 855 (low du PS du 03/12, ancien support de la cassure devenu résistance). Zone 50 642–51 100 avec T2 et le low du PS",
+   "tag": "UT",
+   "rank": "major"
+  },
+  {
+   "id": "N2",
+   "price": 50855,
+   "label": "low du PS",
+   "kind": "supply",
+   "reason": "low de la bougie PS du 03/12 13h (×4,85, clôture sur le haut) : premier achat de la cassure, ancien support ; le rebond du 09/12 y a calé",
+   "tag": "PS",
+   "rank": "minor"
+  },
+  {
+   "id": "N10",
+   "price": 50642,
+   "label": "T2",
+   "kind": "supply",
+   "reason": "high du retest T2 du 09/12 21h, 458 points sous l'UT : plus-haut plus bas. Niveau interne (moins de 1 357 points sous 51 100) : il fait partie de la zone de résistance, ne pas le trader seul",
+   "tag": "T2",
+   "rank": "minor"
+  },
+  {
+   "id": "N3",
+   "price": 48767,
+   "label": "AR",
+   "kind": "range",
+   "reason": "sommet de l'AR du 07/12 9h (OI −5,6 % sur le rebond) ; cassé à la clôture du 10/12 5h (48 477) : T1 devient un UT. Ancienne borne haute, désormais résistance intermédiaire",
+   "tag": "AR",
+   "rank": "major"
+  },
+  {
+   "id": "N13",
+   "price": 46185,
+   "label": "AR local, bas du creek",
+   "kind": "supply",
+   "tag": "AR loc.",
+   "reason": "high du 15/12 13h CET : rebond réflexe après le SC, porté par des shorts qui sortent (OI −4,39 %, 511 BTC de shorts liquidés) ; lu LPSY en redistribution, AR en accumulation. Bas du creek 46 185–46 880 : support du LPS de A1, sa cassure en clôture lance D1",
+   "rank": "major"
+  },
+  {
+   "id": "N4",
+   "price": 46067,
+   "label": "creux plus haut",
+   "kind": "demand",
+   "reason": "low du repli du 07/12 13h : creux plus haut. Cassé le 14/12 à 21h CET par le SOW ; dépassé en mèche le 15/12 à 13h CET (46 185) sans clôture au-dessus : support devenu résistance",
+   "tag": "CP",
+   "rank": "minor"
+  },
+  {
+   "id": "N11",
+   "price": 45649,
+   "label": "T3",
+   "kind": "demand",
+   "reason": "low de T3 (11/12 16h CET) ; perdu en clôture le 15/12 à 1h CET (SOW). Le back-up du 15/12 clôture dessous à 13h CET (45 063) : résistance. Niveau interne (418 points sous 46 067) : il fait zone avec le CP",
+   "tag": "T3",
+   "rank": "major"
+  },
+  {
+   "id": "N17",
+   "price": 46493,
+   "label": "sommet 17/12 19h",
+   "kind": "supply",
+   "tag": "Sommet 17/12",
+   "reason": "high du 17/12 19h CET (bougie 4h de 17h) : troisième passage au-dessus du haut du back-up (46 185) en sept heures, après 46 303 et 46 409, repoussé ; il cale au bord du cœur de confluence 46 461–46 673. Liquidité au-dessus (stops des shorts du jour) : le balayage qui déclenche S1b. Niveau interne (moins de 1 514 points), ne pas le trader seul",
+   "rank": "hidden"
+  },
+  {
+   "id": "N5",
+   "price": 44800,
+   "label": "milieu",
+   "kind": "pivot",
+   "from": "05/12 13:00",
+   "reason": "milieu de l'ancienne plage de Phase A (40 833–48 767) ; traversé par le SOW, sans réaction",
+   "tag": "Milieu",
+   "rank": "hidden"
+  },
+  {
+   "id": "N16",
+   "price": 44436,
+   "label": "sommet 16/12 13h",
+   "kind": "supply",
+   "tag": "Sommet 13h",
+   "reason": "high du 16/12 13h CET (1h) : cinquième sommet décroissant du canal, rejeté en une heure (perp −474 puis −2 465, OI en hausse : des shorts d'initiative). Invalidation des shorts du canal (S1c, S2). Niveau interne (moins de 1 324 points), ne pas le trader seul",
+   "rank": "hidden"
+  },
+  {
+   "id": "N14",
+   "price": 44127,
+   "label": "creux 16/12",
+   "kind": "demand",
+   "tag": "Creux 16/12",
+   "reason": "low du 16/12 1h CET, 452 points au-dessus du bas du SOW : creux plus haut, percé le 16/12 à 8h (43 924) puis repris dans l'heure (clôture 44 575). Bas de la compression. Niveau interne (moins de 1 234 points), ne pas le trader seul",
+   "rank": "hidden"
+  },
+  {
+   "id": "N12",
+   "price": 43675,
+   "label": "SC local (15/12)",
+   "kind": "supply",
+   "tag": "SC loc.",
+   "reason": "low de la bougie du 15/12 5h CET (×3,40, spread 1,80 ATR) : climax local au bout de la baisse depuis 48 745 ; lu SOW en redistribution, SC en accumulation. Avec le test du spring (43 818) et la VAL : cœur 43,8k",
+   "rank": "minor"
+  },
+  {
+   "id": "N15",
+   "price": 43411,
+   "label": "mèche 16/12",
+   "kind": "demand",
+   "tag": "Mèche 16/12",
+   "reason": "low du 16/12 10h CET, 264 points sous le bas du SOW : 147 BTC de longs liquidés et des shorts d'initiative (OI +0,87 %), puis rachat jusqu'à 43 970 à la clôture 4h. Plus-bas de la Phase D ; une clôture 4h dessous ouvre la route du SC. Niveau interne (moins de 1 314 points), ne pas le trader seul",
+   "rank": "hidden"
+  },
+  {
+   "id": "N6",
+   "price": 42000,
+   "label": "SC",
+   "kind": "demand",
+   "reason": "low du SC du 04/12 21h (7 321 BTC de longs liquidés, OI −6,3 %) : zone de capitulation",
+   "tag": "SC",
+   "rank": "major"
+  },
+  {
+   "id": "N7",
+   "price": 40833,
+   "label": "plancher",
+   "kind": "demand",
+   "reason": "low du ST du 05/12 13h, plus-bas du cycle : plancher de la plage ; une acceptance dessous (2 clôtures 4h) relance le markdown",
+   "tag": "ST",
+   "rank": "major"
+  },
+  {
+   "id": "N8",
+   "price": 55866,
+   "label": "low du SOW",
+   "kind": "supply",
+   "from": "03/12 05:00",
+   "reason": "low de la bougie de cassure du 03/12 5h (×4,22, OI +8,8 % : shorts d'initiative) : premier objectif d'un rebond qui s'étend, là où les vendeurs de la cassure sont à l'équilibre",
+   "tag": "SOW",
+   "rank": "minor"
+  },
+  {
+   "id": "N9",
+   "price": 60000,
+   "label": "ancien plancher 1D",
+   "kind": "supply",
+   "from": "25/11 01:00",
+   "reason": "plancher du range 1D 60 000–81 341 (CrypNuevo, 22/11), cassé le 03/12 avec acceptance : résistance majeure, objectif d'un vrai retournement",
+   "tag": "Plancher 1D",
+   "rank": "minor"
+  },
+  {
+   "id": "N19",
+   "price": 47427,
+   "label": "Fibonacci 0,786",
+   "tag": "Fib 0,786",
+   "kind": "supply",
+   "from": "07/12 09:00",
+   "reason": "0,786 de la jambe AR 48 767 → creux 42 507 ; avec le haut du bearish order block 4h (47 301) et le POC de la plage (47 507–47 635) : cœur 47 369–47 430, score 3. Extrême de la confluence : le stop des shorts va 0,5 ATR 8h au-dessus (48 200)",
+   "rank": "minor"
+  },
+  {
+   "id": "N21",
+   "price": 45055,
+   "label": "creux égaux 1h",
+   "tag": "Creux égaux",
+   "kind": "demand",
+   "from": "17/12 16:00",
+   "reason": "creux 1h du 17/12 à 45 065 (16h) et 45 055 : liquidité sous le support (stops des longs). Niveau interne Balayés le 18/12 à minuit (low 44 527) : niveau caduc",
+   "rank": "hidden"
+  },
+  {
+   "id": "N22",
+   "price": 46880,
+   "label": "haut du creek",
+   "tag": "Creek",
+   "kind": "supply",
+   "reason": "high du 14/12 21h CET, bougie qui ouvre le SOW : haut de la zone cassée et du creek. Franchi par le jump du 19/12 à 1h (clôture 46 935)",
+   "rank": "major"
+  },
+  {
+   "id": "N23",
+   "price": 43818,
+   "label": "test du spring (18/12)",
+   "tag": "Test spring",
+   "kind": "demand",
+   "reason": "low du 18/12 14h CET : creux plus haut que le spring (42 507), au niveau du SC local ; lu « mèche rachetée » en redistribution, test du spring en accumulation (pas sec : ×1,38). Cible des shorts de D",
+   "rank": "major"
+  },
+  {
+   "id": "N24",
+   "price": 46222,
+   "label": "sommet plus bas du 18/12",
+   "tag": "Sommet 18/12",
+   "kind": "supply",
+   "reason": "high du 18/12 22h CET, porté par des shorts qui sortent (perp +1 665, 91 BTC liquidés), repoussé dans l'heure : sommet plus bas que 46 493. Haut du triangle ; LPSY possible (D2). Niveau interne (moins de 1 628 points au-dessus du VWAP), ne pas le trader seul",
+   "rank": "hidden"
+  },
+  {
+   "id": "N25",
+   "price": 45050,
+   "label": "bas de la bougie 4h de 17h le 18/12",
+   "tag": "Bas 18/12 17h",
+   "kind": "range",
+   "reason": "low de la bougie 4h de 17h le 18/12, premier repli après le rachat : une clôture 4h dessous avec OI en hausse lance D2. Niveau interne",
+   "rank": "hidden"
+  },
+  {
+   "id": "N27",
+   "price": 42507,
+   "label": "spring (16/12)",
+   "tag": "Spring",
+   "kind": "pivot",
+   "reason": "low du 16/12 19h CET : cassure du SC local (43 675) rachetée dès la bougie 4h suivante (×1,82, CLV 0,93, perp +5 304) ; lu SOW en redistribution, spring en accumulation. Sa cassure en clôture invaliderait l'accumulation locale",
+   "rank": "major"
+  },
+  {
+   "id": "N28",
+   "price": 47478,
+   "label": "sommet du jump (19/12)",
+   "tag": "Sommet jump",
+   "kind": "supply",
+   "reason": "high du 19/12 9h CET, après le jump across the creek ; sommets égaux 1h à 47 453–47 478, au cœur 47,4k (score 4 : POC, Fibonacci 0,786 de l'AR → spring, sommets égaux 1h). Une clôture 4h au-dessus à ≥ ×1,3 serait le SOS",
+   "rank": "major"
+  },
+  {
+   "id": "N29",
+   "tag": "LPS",
+   "price": 46148,
+   "label": "LPS du 20/12, cassé le 21/12",
+   "kind": "demand",
+   "rank": "major",
+   "reason": "creux du back-up du 20/12 à 1h CET (balayage du bas du creek repris dans l'heure, ×0,55) : le LPS de A. Cassé en clôture le 21/12 à 1h (45 581, OI +1,53 %, perp −2 313) : devenu résistance ; une reprise au-dessus, avec du volume, en ferait un spring (A1)."
+  },
+  {
+   "id": "N30",
+   "tag": "MSS 1h",
+   "price": 46671,
+   "label": "MSS 1h",
+   "kind": "pivot",
+   "rank": "hidden",
+   "from": "20/12 01:00",
+   "reason": "high de la bougie 1h de 4h CET le 20/12, d'où part la purge des longs : une clôture 1h au-dessus fait le MSS haussier qui déclenche L1. Niveau de timing en 1h (A8) : il ne fixe ni entrée ni stop seul."
+  },
+  {
+   "id": "N31",
+   "tag": "Sommet 20/12",
+   "price": 47442,
+   "label": "sommet plus bas du 20/12",
+   "kind": "supply",
+   "rank": "major",
+   "from": "20/12 13:00",
+   "reason": "high de la bougie 4h de 13h le 20/12 : poussée de dimanche (171 BTC de shorts liquidés en 15 minutes) qui cale 36 points sous le sommet du jump (47 478) puis repart à 45 900 dans l'heure. Sommet plus bas : en D, le test de l'UTAD ; avec 47 478, une poche de stops (sommets égaux)."
+  },
+  {
+   "id": "N32",
+   "tag": "Creux 21/12",
+   "price": 45391,
+   "label": "creux du 21/12",
+   "kind": "pivot",
+   "rank": "major",
+   "from": "21/12 05:00",
+   "reason": "low de la bougie 4h de 5h le 21/12 (provisoire), sous T3 (45 649) : le creux du SOW candidat. Une clôture 4h dessous lance D3 ; le retest par en dessous est l'entrée S1."
+  },
+  {
+   "id": "N33",
+   "tag": "OB 20/12",
+   "price": 46873,
+   "label": "haut du bearish order block 4h",
+   "kind": "supply",
+   "rank": "major",
+   "from": "20/12 17:00",
+   "reason": "haut du corps de la bougie 4h de 17h le 20/12 (46 383–46 873), dernière haussière avant la cassure du LPS (46 148) : bearish order block 4h. Avec le haut du creek (46 880) : l'invalidation des LPSY de D1 et D2."
+  }
+ ],
+ "zones": [
+  {
+   "id": "M1",
+   "from": "03/12 05:00",
+   "to": "03/12 13:00",
+   "kind": "supply",
+   "label": "cassure de 60 000",
+   "reason": "prix −7,9 % (59 380 → 54 682, low 50 855), volume ×5 en moyenne, OI coin +13,9 %, delta spot −1 958 / perp −31 179, 5 145 BTC de longs liquidés, foule 76 → 81 % long : des shorts d'initiative ouvrent en masse pendant que des longs sont liquidés"
+  },
+  {
+   "id": "M2",
+   "from": "03/12 17:00",
+   "to": "04/12 17:00",
+   "kind": "supply",
+   "label": "dérive vers 48 600",
+   "reason": "prix −10,8 %, volume ×1,6, OI coin +2,7 %, delta spot +4 669 / perp −26 525, 3 916 BTC de longs liquidés : le spot achète, mais les shorts perp continuent d'ouvrir ; la foule reste à 80 % long"
+  },
+  {
+   "id": "M3",
+   "from": "04/12 21:00",
+   "to": "05/12 13:00",
+   "kind": "trap",
+   "label": "climax",
+   "reason": "prix −13,4 % (48 784 → 42 266, low 40 833), volume ×2 en moyenne, OI coin −4,4 %, delta spot −7 488 / perp −35 358, 9 995 BTC de longs liquidés, foule 81 → 76 % long : des longs sont liquidés en masse, c'est la capitulation"
+  },
+  {
+   "id": "M4",
+   "from": "05/12 17:00",
+   "to": "07/12 09:00",
+   "kind": "demand",
+   "label": "AR",
+   "reason": "prix +12,6 % (high 48 767), volume ×0,46, OI coin −5,6 %, delta spot −2 040 / perp +2 395, 2 606 BTC de shorts liquidés contre 1 203 de longs, foule 75 → 66 % long : des shorts sortent ou sont liquidés, le spot vend dans la hausse"
+  },
+  {
+   "id": "M5",
+   "from": "07/12 13:00",
+   "to": "08/12 21:00",
+   "kind": "range",
+   "label": "repli sous l'AR",
+   "reason": "prix −0,6 % (low 46 067), volume ×0,45, OI coin −1,6 %, delta spot −3 286 / perp +12 500, liquidations 866 / 870 BTC : des shorts sortent au marché, le spot vend ; la foule remonte à 69 % long"
+  },
+  {
+   "id": "M6",
+   "from": "09/12 01:00",
+   "to": "09/12 17:00",
+   "kind": "trap",
+   "label": "test de 51 100 (UT)",
+   "reason": "prix +5,5 % (47 328 → 49 917, high 51 100), OI coin +2,0 %, delta spot −157 / perp +13 022, 1 560 BTC de shorts liquidés et 618 de longs, foule 68 → 60 % long : des longs neufs agressifs au perp et des shorts liquidés ; le spot ne suit pas"
+  },
+  {
+   "id": "M7",
+   "from": "09/12 21:00",
+   "to": "09/12 21:00",
+   "kind": "supply",
+   "label": "retest T2",
+   "reason": "prix +1,0 % (high 50 642), OI coin −0,66 %, delta spot −710 / perp +3 077, 156 BTC de shorts liquidés : des shorts sortent au marché, le spot vend ; aucune demande neuve, plus-haut plus bas"
+  },
+  {
+   "id": "M8",
+   "from": "10/12 01:00",
+   "to": "10/12 13:00",
+   "kind": "supply",
+   "label": "retour dans la plage",
+   "reason": "prix −6,3 % (50 432 → 47 240), volume ×0,94, OI coin −0,25 %, delta spot −2 395 / perp +305, 567 BTC de longs liquidés et 282 de shorts, foule 60 → 67 % long : le spot vend, peu de shorts ouvrent, et des comptes achètent la baisse"
+  },
+  {
+   "id": "M9",
+   "from": "10/12 17:00",
+   "to": "11/12 09:00",
+   "kind": "range",
+   "label": "dérive vers le creux plus haut",
+   "reason": "prix −0,6 % (low 46 212), volume ×0,76, OI coin +1,7 %, delta spot +177 / perp +1 628, 691 BTC de longs liquidés, foule 66 → 68 % long : des longs neufs ouvrent dans la baisse ; aucune offre agressive"
+  },
+  {
+   "id": "M10",
+   "from": "11/12 13:00",
+   "to": "11/12 13:00",
+   "kind": "demand",
+   "label": "percée du creux plus haut, reprise",
+   "reason": "en 1h : à 15h, cassure de 46 067 à ×2,34, clôture sur le bas, delta perp −1 358, 141 BTC de longs liquidés ; à 16h, low 45 649 puis reprise à 46 708 à ×3,02, OI −2,1 %, delta perp +61 : des positions se ferment en masse, la vente est absorbée"
+  },
+  {
+   "id": "M11",
+   "from": "11/12 17:00",
+   "to": "12/12 09:00",
+   "kind": "range",
+   "label": "dérive du week-end",
+   "reason": "prix +2,1 % (46 708 → 47 668, high 47 857), volume ×0,57, OI coin −1,2 %, delta spot −1 153 / perp +2 933, 261 BTC de shorts liquidés et 49 de longs, foule 70 % long : des shorts sortent ou sont liquidés, le spot vend ; aucune demande neuve"
+  },
+  {
+   "id": "M12",
+   "from": "12/12 13:00",
+   "to": "13/12 05:00",
+   "kind": "range",
+   "label": "montée vers l'AR",
+   "reason": "prix +1,8 % (47 668 → 48 526 provisoire, high 48 745, low 47 405), volume ×0,51, OI coin −1,3 %, delta spot −950 / perp +3 426, 340 BTC de shorts liquidés contre 53 de longs, foule 70 → 66,5 % long : des shorts sortent ou sont liquidés, le spot vend ; pas de demande neuve"
+  },
+  {
+   "id": "M13",
+   "from": "13/12 09:00",
+   "to": "13/12 13:00",
+   "kind": "range",
+   "label": "repli depuis T4",
+   "reason": "bougie 4h de 9h : 48 657 → 47 682 (low 47 562), volume ×0,76, spread 1,48 ATR, CLV 0,11, OI coin −1,24 %, delta spot −498 / perp −2 604, 109 BTC de longs liquidés contre 5 de shorts : les longs entrés sous l'AR sont liquidés ou sortent ; à 11h (1h), ×1,80, OI −0,82 %, perp −1 839, 70 BTC de longs liquidés. Bougie de 13h (provisoire) : low 47 508, rebond à 47 850, ×0,34, OI stable"
+  },
+  {
+   "id": "M14",
+   "from": "13/12 13:00",
+   "to": "13/12 17:00",
+   "kind": "supply",
+   "label": "glissade du dimanche après-midi",
+   "reason": "bougie 4h de 13h : 47 682 → 47 861, ×1,00, CLV 0,61, OI +0,06 %, spot −416 / perp −332 ; à 16h (1h), ×2,31 avec un spot vendeur (−513) ; à 17h, plus-bas 47 440 (53 BTC de longs liquidés) ; la bougie 4h de 17h clôture à 47 975 (CLV 0,74) avec un OI −1,64 % : des longs sortent en masse, le prix tient"
+  },
+  {
+   "id": "M15",
+   "from": "13/12 21:00",
+   "to": "14/12 09:00",
+   "kind": "supply",
+   "label": "glissade de la nuit et ouverture du lundi",
+   "reason": "21h : 47 975 → 47 601, ×0,43, CLV 0,01 ; 1h : ×1,14, spread 1,35 ATR, CLV 0,26, OI +0,51 %, spot −365 / perp −409 (71 BTC de longs et 54 de shorts liquidés) ; 5h : ×0,58, OI +0,47 %, perp −497 : des shorts d'initiative ouvrent ; 9h : 47 338 → 46 893 (low 46 691), ×1,01, spread 1,08 ATR, CLV 0,28, OI −0,05 %, perp −4 739, spot +116, 103 BTC de longs liquidés : à l'ouverture du lundi, des longs sont liquidés au perp, autant de shorts ouvrent (OI stable), le spot achète un peu"
+  },
+  {
+   "id": "M16",
+   "from": "14/12 13:00",
+   "to": "14/12 13:00",
+   "kind": "demand",
+   "label": "demande spot à 46 600",
+   "reason": "bougie 4h de 13h : low 46 600, clôture 47 001 (high 47 301), ×1,63, CLV 0,57, OI +0,72 %, spot +1 205 / perp +871, liquidations 43 BTC de longs et 53 de shorts ; en 1h : 13h-15h, l'OI monte pendant que le spot achète ; 15h, low 46 600 ; 16h, ×2,71, spot +606, perp +1 016, 37 BTC de shorts liquidés"
+  },
+  {
+   "id": "M17",
+   "from": "14/12 17:00",
+   "to": "14/12 17:00",
+   "kind": "supply",
+   "label": "rebond calé, nouveau plus-bas",
+   "reason": "bougie 4h de 17h : high 47 273 sous 47 301 (plus-haut plus bas), low 46 463 sous le low de T5 (46 600), clôture 46 808 (CLV 0,43), ×1,11, spread 1,13 ATR, OI stable (−0,00 %), spot +161 / perp −108, 129 BTC de longs liquidés ; en 1h, à 17h, ×1,50, spread 1,98 ATR 1h, 113 BTC de longs liquidés"
+  },
+  {
+   "id": "M18",
+   "from": "14/12 21:00",
+   "to": "15/12 05:00",
+   "kind": "supply",
+   "label": "SOW : cassure du creux plus haut et de T3",
+   "reason": "21h : 46 808 → 45 740 (low 45 055), ×1,89, spread 2,30 ATR, CLV 0,38, OI +0,53 %, spot +435 / perp −2 936, 632 BTC de longs liquidés ; 1h : clôture 45 191 sous T3, ×1,41, CLV 0,09, OI +2,48 %, spot −80 / perp −1 249 ; 5h : low 43 675, clôture 44 134 (CLV 0,30), ×3,40, spread 1,80 ATR, OI +3,78 %, spot −471 / perp −1 246, 491 BTC de longs liquidés. Sur le mouvement : OI coin +6,9 %, perp −5 431, spot −116, 1 164 BTC de longs liquidés contre 113 de shorts : des shorts d'initiative ouvrent en masse pendant que des longs sont liquidés"
+  },
+  {
+   "id": "M19",
+   "from": "15/12 09:00",
+   "to": "15/12 13:00",
+   "kind": "supply",
+   "label": "back-up et rejet sous 46 185",
+   "reason": "9h : 44 134 → 45 349 (high 45 586), ×1,62, CLV 0,87, OI −4,53 %, spot +369 / perp +2 940, 317 BTC de shorts liquidés : des shorts sortent ou sont liquidés, petite demande spot. 13h : high 46 185 (en 1h à 13h, perp +2 049, 135 BTC de shorts liquidés), puis à 15h, ×2,76 en 1h, spot −724 / perp −1 695, OI +0,26 %, 73 BTC de longs liquidés ; clôture 4h 45 063 (CLV 0,27), ×2,47, spread 1,54 ATR, OI +0,15 %"
+  },
+  {
+   "id": "M20",
+   "from": "15/12 17:00",
+   "to": "15/12 21:00",
+   "kind": "supply",
+   "label": "second rebond, plus-haut plus bas",
+   "reason": "17h : 45 063 → 45 474 (high 45 864), ×1,33, spread 1,08 ATR, CLV 0,64, OI +1,35 %, spot +821 / perp +3 195, 135 BTC de shorts liquidés contre 32 de longs ; en 1h, à 19h, ×1,24 (Rvol de séance ×2,91), spot +558, perp +2 433, OI +0,97 %, 89 BTC de shorts liquidés, high 45 864 puis clôture 45 360. 21h (provisoire) : ×0,45, 45 327, OI −0,09 %, perp −437"
+  },
+  {
+   "id": "M21",
+   "from": "15/12 21:00",
+   "to": "16/12 05:00",
+   "kind": "range",
+   "label": "chute de minuit, creux plus haut, rebond",
+   "reason": "21h : 45 474 → 44 306 (low 44 167), ×0,96, spread 1,33 ATR, CLV 0,10, OI −0,37 %, spot −173 / perp −2 281, 144 BTC de longs liquidés ; en 1h, à minuit, ×0,88 (Rvol de séance ×2,07), perp −1 225, OI −0,66 %, 91 BTC de longs liquidés. 1h : low 44 127, clôture 44 830 (CLV 0,84), ×0,98, OI +1,10 %, spot +241 / perp +1 373, 54 BTC de shorts liquidés. 5h (provisoire) : 45 039, ×0,35, OI stable, perp +456"
+  },
+  {
+   "id": "M22",
+   "from": "16/12 05:00",
+   "to": "16/12 05:00",
+   "kind": "supply",
+   "label": "rebond calé à 45 240, mèche sous 44 127 reprise",
+   "reason": "bougie 4h de 5h : high 45 240, low 43 924, clôture 44 575 (CLV 0,49), ×1,03, spread 1,17 ATR, OI +0,74 %, spot +66 / perp −43, 116 BTC de longs liquidés contre 65 de shorts ; en 1h : 6h et 7h, perp −1 263 et −1 205, OI +0,23 % et +0,30 % (shorts d'initiative) ; 8h, low 43 924 puis clôture 44 575 (CLV 0,94), ×1,16, perp +1 532, spot −74, OI +0,32 %, 93 BTC de longs et 44 de shorts liquidés"
+  },
+  {
+   "id": "M23",
+   "from": "16/12 09:00",
+   "to": "16/12 13:00",
+   "kind": "range",
+   "label": "mèche sous le bas du SOW, rachetée",
+   "reason": "9h : high 44 600, low 43 411, clôture 43 970 (CLV 0,47), ×0,86, spread 1,04 ATR, OI +1,85 %, spot +218 / perp −1 116, 172 BTC de longs liquidés ; en 1h, à 10h, ×1,19 (Rvol de séance ×2,03), perp −1 111, OI +0,87 %, 147 BTC de longs liquidés ; à 11h–12h, OI +0,62 % puis +0,38 %, perp +108 puis +817. 13h (provisoire) : 44 240, perp +1 653, OI −0,11 %, 35 BTC de shorts liquidés"
+  },
+  {
+   "id": "M24",
+   "from": "16/12 13:00",
+   "to": "16/12 17:00",
+   "kind": "supply",
+   "label": "sommet plus bas, cassure de 43 411",
+   "reason": "13h : high 44 436, perp +1 150, OI −0,15 %, 35 BTC de shorts liquidés (des shorts sortent ou sont liquidés) ; 14h : 43 798, perp −474, OI +0,47 % ; 15h : low 43 268, ×2,29, perp −2 835, OI +0,60 %, 104 BTC de longs liquidés ; 16h : low 42 667, ×2,41, perp −1 207, OI +0,85 %, 313 BTC de longs liquidés. Bougie 4h de 13h : clôture 42 847, ×1,58, spread 1,43 ATR, CLV 0,10, OI +1,78 %, spot −366 / perp −3 366"
+  },
+  {
+   "id": "M25",
+   "from": "16/12 17:00",
+   "to": "16/12 21:00",
+   "kind": "demand",
+   "label": "rachat de la cassure, demande spot",
+   "reason": "17h : ×2,77 en 1h, perp +2 339, OI +0,85 %, spot −370 ; 18h : 42 699, OI +0,22 % ; 19h : low 42 507 puis 43 401, ×1,46, OI +0,90 %, spot +239, 81 BTC de shorts liquidés ; 20h : 43 789, perp +2 388, spot +297, OI −0,72 %, 33 BTC de shorts liquidés ; 21h (provisoire) : 43 763, OI −0,25 %, 80 BTC de shorts liquidés. Bougie 4h de 17h : ×1,82, CLV 0,93, OI +1,25 %, spot +521 / perp +5 304"
+  },
+  {
+   "id": "M26",
+   "from": "16/12 21:00",
+   "to": "17/12 13:00",
+   "kind": "range",
+   "label": "retour dans la zone cassée, rejet",
+   "reason": "Bougies 4h de 21h à 13h : ×0,82, ×0,91, ×0,57, ×0,89, ×0,65 (provisoire). Spot +761, +915, +786, +596, +109 ; perp −929, +1 266, −847, −1 011, −2 862 ; OI −1,48 %, −0,79 %, −0,64 %, +1,30 %, −0,25 %. 486 BTC de shorts liquidés contre 114 de longs. Sommet à 45 947 à 13h, 45 246 à 15h40"
+  },
+  {
+   "id": "M27",
+   "from": "17/12 13:00",
+   "to": "17/12 17:00",
+   "kind": "range",
+   "label": "test de 46 185 par au-dessus",
+   "reason": "13h–14h : rejet de 45 947 (perp −804, −881) ; 15h : 46 258 à ×2,09, perp +3 127, 171 BTC de shorts liquidés ; 16h : 46 303 puis 45 065, perp −662, OI −0,52 %, 76 BTC de longs liquidés. Bougie 4h de 13h : clôture 45 536, ×1,16, CLV 0,38"
+  },
+  {
+   "id": "M28",
+   "from": "17/12 17:00",
+   "to": "17/12 21:00",
+   "kind": "range",
+   "label": "troisième passage au-dessus de 46 185, rejet sec",
+   "reason": "17h : 45 775, perp +625 ; 18h : 46 409, ×1,22, perp +1 054, OI −0,21 %, 102 BTC de shorts liquidés ; 19h : 46 493 puis 46 067, perp +47, OI −0,37 % ; 20h : 45 890, perp −1 553, OI −0,20 %. Bougie 4h : ×0,77, CLV 0,41, OI −0,74 %, spot +828, perp +173, 147 BTC de shorts liquidés contre 28 de longs"
+  },
+  {
+   "id": "M29",
+   "from": "17/12 21:00",
+   "to": "18/12 09:00",
+   "kind": "supply",
+   "label": "retour sous T3, shorts d'initiative",
+   "reason": "prix −3,0 % (45 890 → 44 535, low 44 206), volume ×0,69, OI coin +0,95 %, spot −1 008, perp −2 502, 302 BTC de longs liquidés contre 311 de shorts : des longs sortent d'abord, puis des shorts d'initiative ouvrent"
+  },
+  {
+   "id": "M30",
+   "from": "18/12 13:00",
+   "to": "18/12 13:00",
+   "kind": "demand",
+   "label": "mèche à 43 818 rachetée",
+   "reason": "low 43 818 puis clôture 45 371 (+1,9 %), ×1,38, OI coin +0,69 %, spot +294, perp +4 285, 320 BTC de shorts liquidés contre 122 de longs : des shorts sont liquidés, quelques longs neufs"
+  },
+  {
+   "id": "M31",
+   "from": "18/12 17:00",
+   "to": "18/12 21:00",
+   "kind": "range",
+   "label": "remontée vers 46 222, sommet plus bas",
+   "reason": "prix +0,8 % (45 371 → 45 742, high 46 222), volume ×0,78, OI coin −1,12 %, spot +573, perp −765, 201 BTC de shorts liquidés contre 74 de longs : des longs du rachat sortent, des shorts sont liquidés à la poussée de 22h"
+  },
+  {
+   "id": "M32",
+   "from": "19/12 01:00",
+   "to": "19/12 01:00",
+   "kind": "demand",
+   "label": "jump across the creek",
+   "reason": "45 742 → 46 935 (+2,6 %, high 47 279), ×1,27, OI coin +0,39 %, spot +880, perp +1 315, 236 BTC de shorts liquidés contre 31 de longs : des longs neufs et le comptant, puis des shorts liquidés"
+  },
+  {
+   "id": "M33",
+   "from": "19/12 05:00",
+   "to": "19/12 17:00",
+   "kind": "range",
+   "label": "tenue au-dessus du creek, premier back-up",
+   "reason": "46 935 → 46 926 (high 47 478, low 46 580), volume ×0,49 en moyenne, OI coin +0,27 %, spot +107, perp −114, 123 BTC de shorts liquidés contre 110 de longs, foule 69,2 → 65,6 % long"
+  },
+  {
+   "id": "M34",
+   "from": "19/12 21:00",
+   "to": "20/12 01:00",
+   "kind": "demand",
+   "label": "back-up dans le creek, LPS",
+   "reason": "46 926 → 46 503 (high 47 333, low 46 148), volume ×0,31 puis ×0,55 (Rvol de séance ×0,33 et ×0,47), OI coin −1,6 % (114 831 → 112 977 BTC), perp −1 545, spot −329, 106 BTC de longs liquidés contre 90 de shorts, foule 65,6 → 65,4 % long"
+  },
+  {
+   "id": "M35",
+   "from": "20/12 13:00",
+   "to": "20/12 17:00",
+   "kind": "trap",
+   "label": "double balayage du dimanche",
+   "reason": "46 506 → 47 442 → 45 900 → 46 383 dans la bougie 4h de 13h : ×1,38 (0,71 de la médiane des jours de semaine), spread 1,83 ATR, CLV 0,31, OI coin −1,06 %, perp −1 204, 216 BTC de longs et 191 de shorts liquidés"
+  },
+  {
+   "id": "M36",
+   "from": "20/12 17:00",
+   "to": "21/12 05:00",
+   "kind": "supply",
+   "label": "rebond sec, puis retour sous le LPS à la reprise",
+   "reason": "17h : 46 873 (×0,37, OI +0,11 %) ; 21h : 46 959 → 45 738 → 46 443 (×0,75, OI −0,44 %, 104 BTC de longs liquidés) ; 21/12 1h : 45 581 (×0,96, CLV 0,07, OI +1,53 %, perp −2 313, spot −119)"
+  }
+ ],
+ "events": [
+  {
+   "id": "SOW",
+   "name": "SOW",
+   "theory_of": "SOW",
+   "bias": "distribution",
+   "time": "03/12 05:00",
+   "where": "low",
+   "kind": "supply",
+   "verdict": "validé",
+   "sense": "Cassure du plancher du range de novembre (55 130) et du plancher 1D 60 000 ; OI +8,8 % et 1 433 BTC de longs liquidés : des shorts d'initiative ouvrent pendant que des longs sont liquidés. Le range de novembre était bien une redistribution."
+  },
+  {
+   "id": "PS",
+   "name": "PS",
+   "time": "03/12 13:00",
+   "where": "low",
+   "kind": "demand",
+   "verdict": "validé",
+   "theory": "PS (support préliminaire) : premier achat important après un markdown. Volume et spread qui s'élargissent (≥ ×1,3, ≥ 1,3 ATR), clôture qui remonte (CLV ≥ 0,6). Il ne stoppe pas la baisse : il l'annonce. OI attendu : des shorts qui sortent, ou des longs qui ouvrent.",
+   "sense": "Low 50 855 puis clôture sur le haut (54 682) ; 683 BTC de shorts liquidés et 1 051 de longs. Le spot achète (+988) pendant que le perp vend (−3 102) : premier achat réel. La baisse a repris ensuite, comme attendu après un PS."
+  },
+  {
+   "id": "SC",
+   "name": "SC",
+   "theory_of": "SC",
+   "time": "04/12 21:00",
+   "where": "low",
+   "kind": "demand",
+   "verdict": "validé",
+   "sense": "Mèche à 42 000 et clôture au milieu (45 500). 7 321 BTC de longs liquidés et OI −6,3 % : des longs sont liquidés en masse, c'est la capitulation. La clôture au milieu montre une première absorption."
+  },
+  {
+   "id": "ST",
+   "name": "ST",
+   "theory_of": "ST",
+   "time": "05/12 13:00",
+   "where": "low",
+   "kind": "demand",
+   "verdict": "ambigu, sous le SC",
+   "sense": "Nouveau plus-bas à 40 833, 1 167 points (0,9 ATR) sous le SC. Volume ×1,81 : moitié moins que le SC, mais pas sec. Delta perp −2 672, contre −19 641 au SC : l'effort vendeur est divisé par 7. OI +1,5 % : des shorts ouvrent encore au plancher (1 111 BTC de longs liquidés, 746 de shorts)."
+  },
+  {
+   "id": "AR",
+   "name": "AR",
+   "theory_of": "AR",
+   "time": "07/12 09:00",
+   "where": "high",
+   "kind": "range",
+   "verdict": "validé",
+   "sense": "Fin du rebond 40 833 → 48 767 (+19 %). Sur tout le rebond : volume ×0,46 et OI −5,6 %, des shorts sortent ou sont liquidés (2 606 BTC liquidés). Bougie du sommet à CLV 0,22 : rejet. L'AR fixe la borne haute de la plage, 48 767."
+  },
+  {
+   "id": "CP",
+   "name": "CP",
+   "full": "creux plus haut du repli sous l'AR",
+   "time": "07/12 13:00",
+   "where": "low",
+   "kind": "demand",
+   "verdict": "validé",
+   "sense": "Low 46 067, clôture sur le haut (CLV 0,77). Retesté à 46 191 le 08/12 17h (CLV 0,88, OI −2,3 %, delta perp +3 664 : des shorts sortent). Le repli tient 4 ATR 4h au-dessus du ST.",
+   "naming": "Pas un ST : un ST reteste la zone du climax (40 833–42 000) ; on en est à 5 234 points (4 ATR). Pas un LPS : un LPS suit un SOS validé, et il n'y en a pas encore. Pas un spring : aucun passage sous le plancher. C'est un simple creux plus haut dans le repli qui suit l'AR."
+  },
+  {
+   "id": "UT",
+   "name": "UT",
+   "time": "09/12 17:00",
+   "where": "high",
+   "kind": "trap",
+   "verdict": "validé (clôture sous l'AR)",
+   "theory": "UT (upthrust) en Phase B : passage au-dessus de la résistance qui ne tient pas, puis reclôture dans la plage. Volume souvent ≥ ×1,3 sur la poussée, clôture qui retombe (CLV ≤ 0,5) sur la bougie du rejet. OI : en redistribution, des longs neufs ouverts sur la résistance (OI↑) puis piégés ; en accumulation (« upthrust action »), plutôt des sorties de shorts (OI↓). Il ne tranche pas seul entre les deux schémas.",
+   "sense": "La poussée de 13h (×1,84, 1,85 ATR, CLV 0,86, OI +1,2 %, 902 BTC de shorts liquidés) avait la signature d'un SOS. La bougie de 17h cale à 51 100 et clôture à 49 917 (CLV 0,40), spot −859, 469 BTC de longs liquidés. La clôture du 10/12 5h à 48 477, sous l'AR 48 767, confirme l'UT. Sur tout le test, l'OI a pris +2,0 % : des longs neufs sont entrés sur la résistance et sont piégés."
+  },
+  {
+   "id": "T2",
+   "name": "T2",
+   "full": "retest plus bas de la résistance",
+   "time": "09/12 21:00",
+   "where": "high",
+   "kind": "supply",
+   "verdict": "validé",
+   "theory": "Retest après un UT : remontée vers la résistance à volume plus faible, qui cale plus bas. Attendu : volume ≤ ×1 et pas de demande neuve (OI stable ou en baisse). Un plus-haut plus bas confirme l'offre au-dessus.",
+   "sense": "High 50 642, 458 points sous l'UT ; clôture haute (CLV 0,85) mais à ×1,08. OI −0,66 %, delta perp +3 077, spot −710 : des shorts sortent au marché pendant que le spot vend. Aucune demande neuve. N'atteint pas 50 855 : l'entrée short du 09/12 à 50 900 n'a pas été déclenchée.",
+   "naming": "Pas un LPSY : un LPSY suit un SOW, et la plage n'a pas cassé par le bas. Pas un nouvel UT : il ne dépasse pas la résistance. Pas un ST au sens du climax : il teste l'UT, pas le SC. C'est un retest raté, sous l'UT."
+  },
+  {
+   "id": "T3",
+   "name": "T3",
+   "full": "percée du creux plus haut, reprise en clôture",
+   "time": "11/12 13:00",
+   "where": "low",
+   "kind": "demand",
+   "verdict": "validé (repris)",
+   "theory": "Passage sous un support interne de Phase B, repris dans la même bougie. Attendu pour une absorption : volume élevé (≥ ×1,3), clôture haute (CLV ≥ 0,6), vente agressive qui n'obtient pas de suite, OI en baisse (des longs sortent ou sont liquidés, des shorts encaissent). Sans clôture haute, c'est une simple cassure de support.",
+   "sense": "Low 45 649, 418 points sous le creux plus haut, puis clôture à 46 708 (CLV 0,78) à ×1,48. OI −2,8 % : les longs ouverts pendant la dérive sortent (192 BTC liquidés), des shorts encaissent. Delta spot −690, perp −1 301 : la vente agressive est absorbée, le prix revient.",
+   "naming": "Pas un spring : un spring passe sous le plancher de la plage (40 833), en Phase C ; ici, c'est un support interne au milieu de la plage. Pas un ST : il ne reteste pas la zone du climax. Pas un SOW : la clôture remonte au-dessus du support, et le volume ne tient pas. C'est une purge du support interne, absorbée."
+  },
+  {
+   "id": "T4",
+   "name": "T4",
+   "full": "test de l'AR par en dessous",
+   "time": "13/12 05:00",
+   "where": "high",
+   "kind": "supply",
+   "verdict": "rejeté (bougie suivante close basse)",
+   "theory": "Test de l'ancienne borne haute en Phase B d'une redistribution. Attendu si l'offre plafonne : volume ≤ ×0,85, spread étroit, clôture basse, OI en hausse (longs neufs piégés sous la résistance). Une clôture 4h au-dessus de l'AR à ≥ ×1,3, spot acheteur et OI en hausse ouvrirait plutôt un nouveau test de la zone de l'UT.",
+   "sense": "High 48 745, 22 points sous l'AR, clôture 48 657 (CLV 0,89) à ×0,73 : la bougie ne rejette pas la résistance. Deux temps. À 6h, OI −0,21 % et delta perp +2 577 contre spot +113 : des shorts sortent ou sont liquidés (192 BTC de shorts liquidés sur la bougie). De 7h à 9h, OI +0,55 % pendant que le spot vend (−223) : des longs neufs entrent sous l'AR, la foule remonte de 66,5 à 67,4 % long. Sur la bougie : OI +0,42 %, spot −73, perp +2 754. Bougie suivante (9h) : clôture 47 682 (CLV 0,11), spread 1,48 ATR, OI −1,24 %, 109 BTC de longs liquidés : les longs entrés sous l'AR sont liquidés. Le test de l'AR est rejeté en deux bougies.",
+   "naming": "Pas un LPSY : un LPSY suit un SOW de la plage (Phase D), il n'y en a pas eu. Pas un UT : le prix ne dépasse pas la borne haute (51 100). Pas un SOS : aucune clôture au-dessus de l'AR, volume faible. C'est le quatrième test de Phase B, numéroté à la suite de T2 et T3."
+  },
+  {
+   "id": "T5",
+   "name": "T5",
+   "full": "test au-dessus du creux plus haut, demande spot",
+   "time": "14/12 13:00",
+   "where": "low",
+   "kind": "demand",
+   "verdict": "non validé (cassé par le SOW)",
+   "theory": "Test d'un support interne de Phase B par au-dessus. Attendu pour une demande qui se montre : volume élevé (≥ ×1,3) avec clôture haute (CLV ≥ 0,6) et un delta spot positif ; ou volume sec (≤ ×0,85) si l'offre s'épuise. Une clôture basse à volume élevé avec OI en hausse serait au contraire l'amorce d'un SOW.",
+   "sense": "Low 46 600, 467 points au-dessus du creux plus haut, clôture 47 001 (CLV 0,57) à ×1,63. Le spot achète franchement (+1 205 sur la bougie, le plus fort depuis le 05/12), le perp aussi (+871). L'OI monte d'abord (des shorts ouvrent dans la baisse), puis à 16h des shorts sortent ou sont liquidés (37 BTC). Bougie suivante : plus-haut plus bas à 47 273, puis plus-bas à 46 505, sous celui de T5, avec 113 BTC de longs liquidés. Le 14/12 à 21h CET, le prix casse le creux plus haut : la demande de T5 a échoué.",
+   "naming": "Pas un ST : il ne reteste pas la zone du climax. Pas un spring : le prix ne passe pas sous un support de la plage, il cale 467 points au-dessus du creux plus haut. C'est le cinquième test de Phase B, numéroté à la suite de T4."
+  },
+  {
+   "id": "SOW2",
+   "name": "SOW",
+   "theory_of": "SOW",
+   "bias": "distribution",
+   "time": "15/12 05:00",
+   "where": "low",
+   "kind": "supply",
+   "verdict": "validé",
+   "sense": "Low 43 675, 1 974 points sous T3 ; clôture 44 134 (CLV 0,30) à ×3,40, spread 1,80 ATR. OI +3,78 % (+6,9 % depuis 21h), delta perp −1 246, spot −471, 491 BTC de longs liquidés : delta perp négatif et OI en hausse, des shorts d'initiative ouvrent pendant que des longs sont liquidés, et le spot vend aussi. Les deux bougies précédentes avaient cassé 46 067 (×1,89, 2,30 ATR) puis clôturé sous 45 649 (×1,41).",
+   "naming": "Un SOW : cassure d'un support de la plage avec un volume et un spread larges, OI en hausse, sans reprise. Pas une purge comme T3 : T3 était repris dans la bougie (CLV 0,78, OI en baisse) ; ici, deux clôtures 4h sous 45 649 et l'OI monte. Pas la cassure du plancher : 40 833 n'est pas atteint, c'est le SOW de Phase D, pas encore le passage en Phase E. Le SOW du 03/12 est celui du range 1D, à une autre échelle.",
+   "alt": {
+    "D": "SOW",
+    "A": "SC"
+   },
+   "alt_why": "volume climatique (×3,40) au bout de la baisse depuis 48 745, puis rebond immédiat porté par des shorts qui sortent : un SC local. Atypique : l'OI monte sur la bougie (+3,78 %), des shorts s'empilent au lieu de longs qui capitulent",
+   "alt_verdict": {
+    "D": "validé",
+    "A": "validé (CLV 0,30)"
+   },
+   "alt_theory": {
+    "A": "SC : volume climatique ≥ ×2,0 et le plus fort de la séquence → ×3,40, oui ; spread ≥ 1,3 ATR → 1,80, oui ; clôture haute (rejet) → CLV 0,30, non : le rejet vient de la bougie suivante (9h, CLV 0,87, OI −4,53 %, perp +2 940 : des shorts sortent au marché). Validé, avec une clôture qui ne montre pas l'absorption dans la bougie."
+   }
+  },
+  {
+   "id": "LPSY",
+   "name": "LPSY",
+   "theory_of": "LPSY",
+   "bias": "distribution",
+   "time": "15/12 13:00",
+   "where": "high",
+   "kind": "supply",
+   "verdict": "ambigu (rejet net, volume élevé)",
+   "sense": "High 46 185, 118 points au-dessus du CP, clôture 45 063 (CLV 0,27) sous T3, à ×2,47, spread 1,54 ATR, OI +0,15 %. La montée (bougie de 9h) se fait à OI −4,53 % avec 317 BTC de shorts liquidés : des shorts sortent ou sont liquidés, sans demande neuve. Le pic de 13h liquide encore 135 BTC de shorts ; à 15h, le spot (−724) et le perp (−1 695) vendent avec un OI en hausse et 73 BTC de longs liquidés : des shorts d'initiative reviennent. Le rejet est net, mais le volume n'est pas sec.",
+   "naming": "Un LPSY : rebond après le SOW, qui échoue sous le support cassé. Ambigu, car la théorie attend une montée à volume faible et spread étroit ; ici, la montée est faite de sorties de shorts et le rejet se fait à fort volume. Pas un UTAD : il ne teste pas la borne haute. Pas un SOW raté : aucune clôture 4h au-dessus de 46 067.",
+   "alt": {
+    "D": "LPSY",
+    "A": "AR"
+   },
+   "alt_why": "rebond réflexe à OI en baisse (−4,53 % à 9h), 511 BTC de shorts liquidés : un débouclage qui fixe le creek, pas des longs neufs piégés",
+   "alt_verdict": {
+    "D": "ambigu",
+    "A": "ambigu"
+   },
+   "alt_theory": {
+    "A": "AR : rebond réflexe immédiat → oui (dès 9h, jusqu'à 46 185 à 13h) ; OI en repli (débouclage) → −4,53 % à 9h, oui ; volume en nette baisse, idéalement sous la moyenne → ×1,62 puis ×2,47, non. Ambigu : le rebond est bien un débouclage de shorts, mais à volume élevé et rejeté net (CLV 0,27)."
+   }
+  },
+  {
+   "id": "LPSY2",
+   "name": "LPSY",
+   "theory_of": "LPSY",
+   "bias": "distribution",
+   "time": "15/12 17:00",
+   "where": "high",
+   "kind": "supply",
+   "verdict": "validé (longs neufs piégés, liquidés à minuit)",
+   "sense": "High 45 864, 321 points sous le LPSY de 13h (46 185), dans la zone cassée ; clôture 45 474 (CLV 0,64) à ×1,33, OI +1,35 %. Spot +821, perp +3 195 : delta perp positif et OI en hausse, des longs neufs agressifs entrent, et le spot achète ; 135 BTC de shorts liquidés. C'est une vraie demande, pas une sortie de shorts. Elle cale pourtant plus bas que le premier rebond : à 21h, ×0,45, le prix revient à 45 327 sous T3. Bougie suivante (21h) : clôture 44 306 (CLV 0,10), OI −0,37 %, perp −2 281, 144 BTC de longs liquidés : les longs entrés à 19h sont liquidés ou sortent. C'est la signature de la demande piégée.",
+   "naming": "Un LPSY possible : second rebond de Phase D qui fait un plus-haut plus bas sous le support cassé. Ambigu, car la théorie attend un rebond à volume faible sans demande ; ici, le spot et des longs neufs achètent. Pas un SOS : aucune clôture au-dessus de 45 649.",
+   "alt": {
+    "D": "LPSY",
+    "A": "test B"
+   },
+   "alt_why": "second rebond sous l'AR, porté par des longs neufs liquidés ensuite : un test de Phase B",
+   "alt_verdict": {
+    "D": "validé",
+    "A": "validé"
+   },
+   "alt_theory": {
+    "A": "Test de Phase B : un rebond dans la plage qui ne la casse pas → oui (45 864 sous l'AR 46 185). Les longs neufs (OI +1,35 %, perp +3 195) sortent ou sont liquidés ensuite : du carburant retiré avant la Phase C."
+   }
+  },
+  {
+   "id": "SOW3",
+   "name": "SOW",
+   "theory_of": "SOW",
+   "bias": "distribution",
+   "time": "16/12 13:00",
+   "where": "low",
+   "kind": "supply",
+   "verdict": "ambigu (racheté par la bougie suivante)",
+   "sense": "Low 42 667, 744 points sous la mèche de 43 411 ; clôture 42 847 (CLV 0,10) à ×1,58, spread 1,43 ATR. OI +1,78 %, delta perp −3 366, spot −366, 431 BTC de longs liquidés contre 59 de shorts : delta perp négatif et OI en hausse, des shorts d'initiative ouvrent pendant que des longs sont liquidés, et le spot vend aussi. En 1h : 15h à ×2,29 (perp −2 835, OI +0,60 %), 16h à ×2,41 (perp −1 207, OI +0,85 %, 313 BTC de longs liquidés). Pour la première fois depuis minuit, le creux n'est pas racheté en clôture.",
+   "naming": "Un SOW : cassure d'un support interne de Phase D (la mèche de 43 411, plus-bas du canal) à volume et spread larges, clôture basse et OI en hausse. Second SOW de Phase D, après celui du 15/12 sous T3. Pas encore la cassure du plancher : le SC (42 000) n'est pas atteint. Niveau cassé interne (moins de 1 322 points sous le sommet du canal) : il compte pour le sens, pas pour fixer seul une entrée. Racheté dès la bougie suivante (clôture 43 789, au-dessus du bas du SOW du 15/12) : le SOW n'a pas eu de suite, ce qui l'affaiblit. Il reste une cassure à l'effort d'un SOW, mais sans acceptance sous le niveau.",
+   "alt": {
+    "D": "SOW",
+    "A": "spring"
+   },
+   "alt_why": "cassure du SC local (43 675) jusqu'à 42 507, rachetée dès la bougie suivante à volume : la définition d'un spring",
+   "alt_verdict": {
+    "D": "ambigu",
+    "A": "validé, profond"
+   },
+   "alt_theory": {
+    "A": "Spring (deux bougies, 16/12 13h et 17h) : cassure du support → sous le SC local (43 675) jusqu'à 42 507, oui ; pénétration brève (≈ 0,1 ATR) → 1 168 points ≈ 0,9 ATR 4h, non : spring profond, de type « shakeout » ; clôture qui revient dans la plage, rejet CLV ≥ 0,5 → la bougie suivante clôture à 43 789, au-dessus du SC, CLV 0,93, oui ; demande sur la reprise → ×1,82, perp +5 304 (des shorts sortent au marché ou sont liquidés), spot +521, oui. Validé. Un spring profond à volume exige un test à creux plus haut et à volume sec : c'est T10, ambigu (creux plus haut, pas sec)."
+   }
+  },
+  {
+   "id": "T6",
+   "name": "T6",
+   "full": "cassure de la mèche rachetée, demande spot",
+   "time": "16/12 17:00",
+   "where": "low",
+   "kind": "demand",
+   "verdict": "ambigu (repris, sous la résistance du canal)",
+   "theory": "Rachat d'une cassure de support interne en Phase D. Attendu pour une vraie demande : volume élevé (≥ ×1,3), clôture haute (CLV ≥ 0,6), delta spot positif, et une suite au-dessus du dernier sommet. Dans un cadre de redistribution, un rachat porté par des longs neufs (OI en hausse) sous la résistance prépare plutôt un LPSY : la confirmation vient du sommet suivant, pas de la bougie de rachat.",
+   "sense": "Low 42 507 (160 points sous le low de 13h), clôture 43 789 (CLV 0,93) à ×1,82, spread 1,07 ATR. Spot +521 (le plus gros achat spot depuis le 15/12), perp +5 304, OI +1,25 %, 138 BTC de shorts liquidés contre 89 de longs. En 1h : 17h à ×2,77, perp +2 339, OI +0,85 % (longs neufs agressifs) ; 19h, low 42 507 puis 43 401, OI +0,90 %, 81 BTC de shorts liquidés ; 20h, perp +2 388, OI −0,72 % : des shorts sortent ou sont liquidés. Delta perp positif et OI en hausse d'abord (longs neufs), puis delta positif et OI en baisse (sortie de shorts) ; le spot achète.",
+   "naming": "Un T (test) maison, comme T3 et T5 : percée d'un support interne reprise en clôture. Pas un spring : le plancher (42 000) n'est pas atteint, il reste 507 points. Pas un SOS : 44 436 et 45 649 ne sont pas repris. Pas encore un LPSY : il faut le sommet suivant pour le dire.",
+   "alt": {
+    "D": "T6",
+    "A": "spring repris"
+   },
+   "alt_why": "bougie de reprise du spring : ×1,82, CLV 0,93, perp +5 304, spot +521",
+   "alt_verdict": {
+    "D": "ambigu",
+    "A": "validé"
+   },
+   "alt_theory": {
+    "A": "Reprise du spring : clôture au-dessus du SC local → 43 789 > 43 675, oui ; CLV ≥ 0,5 → 0,93, oui ; volume → ×1,82, avec perp +5 304 et spot +521, oui."
+   }
+  },
+  {
+   "id": "T7",
+   "name": "T7",
+   "full": "sortie du canal par le haut, demande spot",
+   "time": "17/12 01:00",
+   "where": "high",
+   "kind": "demand",
+   "verdict": "validé (canal cassé), ambigu pour le cadre",
+   "theory": "Sortie d'un canal de Phase D par le haut. Attendu pour une vraie demande : volume ≥ ×1,3, clôture haute, delta spot positif et OI en hausse (longs neufs). À volume sous la moyenne et OI en baisse, c'est une montée de sorties de shorts : elle va souvent tester la résistance suivante (ici la zone cassée) sans la passer.",
+   "sense": "Clôture 45 107 (CLV 0,83), au-dessus du sommet de 44 436, à ×0,91, spread 1,13 ATR. Spot +915, perp +1 266, OI −0,79 %, 176 BTC de shorts liquidés : delta perp positif à OI en baisse, des shorts sortent ou sont liquidés ; le spot achète. Bougie d'avant (21h) : OI −1,48 %, spot +761, perp −929, 193 BTC de shorts liquidés. En 1h, poussée de 2h à ×1,24 (perp +1 096, 98 BTC de shorts liquidés).",
+   "naming": "Un T (test) maison : passage au-dessus du dernier sommet du canal (44 436). Pas un SOS : il ne passe pas la zone cassée (45 649–46 185) et se fait sous la moyenne de volume. Signal TradingView « B reprise 44 436 » déclenché à 1/2 (CLV oui, volume non).",
+   "alt": {
+    "D": "T7",
+    "A": "SOS mineur"
+   },
+   "alt_why": "sortie du canal par le haut après le spring, à volume moyen : un SOS mineur de Phase C",
+   "alt_verdict": {
+    "D": "ambigu",
+    "A": "ambigu"
+   },
+   "alt_theory": {
+    "A": "SOS mineur : volume ≥ ×1,3 → ×0,91, non ; spread ≥ 1,3 ATR → 1,13, non ; clôture haute CLV ≥ 0,6 → 0,83, oui. Sortie du canal sans effort : un signe de force mineur, ambigu."
+   }
+  },
+  {
+   "id": "LPSY3",
+   "name": "LPSY",
+   "theory_of": "LPSY",
+   "bias": "distribution",
+   "time": "17/12 13:00",
+   "where": "high",
+   "kind": "supply",
+   "verdict": "non validé (pas sec, dépassé)",
+   "sense": "Bougie 4h de 13h close : high 46 303, au-dessus de 46 185 et du CP (46 067), clôture 45 536 (CLV 0,38) à ×1,16, spread 1,01 ATR, OI −0,47 %, spot +513, perp +780, 229 BTC de shorts liquidés contre 112 de longs. En 1h : à 13h–14h, perp −804 et −881 (rejet de 45 947) ; à 15h, poussée à 46 258 à ×2,09 (perp +3 127, 171 BTC de shorts liquidés) ; à 16h, 46 303 puis retour à 45 065 (perp −662, OI −0,52 %, 76 BTC de longs liquidés). La bougie n'est pas sèche : le LPSY attendu à 45 947 n'est pas validé.",
+   "naming": "Un LPSY possible, non validé : retour dans le support cassé par le SOW, mais à ×1,16 (le schéma attend ≤ ×0,85) et avec un passage au-dessus de 46 185. Il reste la bougie d'un test de la zone, pas encore le sommet qui la ferme.",
+   "alt": {
+    "D": "LPSY",
+    "A": "test creek"
+   },
+   "alt_why": "premier test du creek par au-dessus, porté par des shorts qui sortent et le comptant",
+   "alt_verdict": {
+    "D": "non validé",
+    "A": "ambigu"
+   },
+   "alt_theory": {
+    "A": "Premier test du creek : l'offre doit baisser d'un test à l'autre → ×1,16 au premier, ambigu seul."
+   }
+  },
+  {
+   "id": "T8",
+   "name": "T8",
+   "full": "test de 46 185 par au-dessus, sorties de shorts",
+   "time": "17/12 17:00",
+   "where": "high",
+   "kind": "range",
+   "verdict": "rejeté (clôture sous 46 185, sec), sans offre neuve",
+   "theory": "Test du haut du back-up après un SOW. Si l'offre tient : volume ≤ ×0,85, clôture sous le niveau, OI stable ou en hausse (LPSY). Si la demande l'emporte : clôture au-dessus à ≥ ×1,3, CLV ≥ 0,7, spot acheteur et OI en hausse (SOS, longs neufs). Une hausse faite de sorties de shorts (OI en baisse) ne prouve ni l'un ni l'autre.",
+   "sense": "Bougie 4h de 17h close : high 46 493, au-dessus de 46 185 pour la troisième fois, clôture 45 890 (CLV 0,41) à ×0,77, spread 0,87 ATR, OI −0,74 %, spot +828, perp +173, 147 BTC de shorts liquidés contre 28 de longs. En 1h : à 18h et 19h, des shorts sortent ou sont liquidés (perp +1 054 puis +47, OI −0,21 % puis −0,37 %) ; à 20h, perp −1 553 à OI −0,20 % : des longs sortent au marché. Le sommet cale au bord du cœur de confluence 46 461–46 673.",
+   "naming": "Un T (test) maison : troisième passage au-dessus de 46 185. Pas un SOS (clôture dessous, volume sec), pas un LPSY validé (clôture au milieu, CLV 0,41, et OI en baisse : aucun short d'initiative). C'est la bougie qui peut devenir le LPSY si la suivante casse le support (D3).",
+   "alt": {
+    "D": "T8",
+    "A": "test creek"
+   },
+   "alt_why": "second test du creek, mêmes acteurs, sans longs neufs piégés",
+   "alt_verdict": {
+    "D": "non validé",
+    "A": "validé"
+   },
+   "alt_theory": {
+    "A": "Deuxième test du creek : offre en baisse → ×0,77 après ×1,16, oui ; pas de longs neufs piégés (OI −0,74 %)."
+   }
+  },
+  {
+   "id": "T9",
+   "name": "T9",
+   "full": "retour sous T3, longs qui sortent",
+   "time": "17/12 21:00",
+   "where": "low",
+   "kind": "supply",
+   "verdict": "non validé comme SOW (×0,75)",
+   "theory": "Retour sous un support de Phase D après un LPSY. Pour un SOW : volume ≥ ×1,3, spread ≥ 1,3 ATR, clôture basse et OI en hausse (shorts d'initiative). À volume sec et OI en baisse, ce sont des longs qui sortent : la baisse peut s'arrêter au support suivant.",
+   "sense": "Clôture 44 843 (CLV 0,19) à ×0,75, spread 1,45 ATR, OI −1,70 %, spot −341, perp −1 670, 148 BTC de longs liquidés : des longs sortent ou sont liquidés. Les bougies suivantes ouvrent des shorts d'initiative (OI +0,70 %, +0,50 %, +1,48 %).",
+   "naming": "Un T (test) maison : la sortie sous T3 et le VWAP ne remplit pas les seuils d'un SOW (volume ×0,75, OI en baisse).",
+   "alt": {
+    "D": "T9",
+    "A": "back-up"
+   },
+   "alt_why": "retour vers le milieu de la plage locale, porté par des longs qui sortent (OI −1,70 %), sans SOW",
+   "alt_verdict": {
+    "D": "non validé",
+    "A": "validé"
+   },
+   "alt_theory": {
+    "A": "Back-up dans la plage : pas d'offre neuve → ×0,75, OI −1,70 % (des longs sortent), oui."
+   }
+  },
+  {
+   "id": "T10",
+   "name": "T10",
+   "full": "mèche sous 44 127 rachetée, shorts liquidés",
+   "time": "18/12 13:00",
+   "where": "low",
+   "kind": "demand",
+   "verdict": "validé (rachat), demande ambiguë",
+   "theory": "Mèche sous un creux de Phase D rachetée dans la bougie. En redistribution : un test qui laisse des longs piégés au-dessus. En accumulation : un test réussi de la demande. Le rachat compte comme demande s'il est porté par le comptant et des longs neufs (OI en hausse) ; porté par des shorts liquidés (OI en baisse), c'est un squeeze.",
+   "sense": "Low 43 818 à 14h (81 BTC de longs liquidés, OI +0,97 %), puis rachat à 15h–16h : perp +4 254, OI −0,38 %, 312 BTC de shorts liquidés, spot +182. Clôture 45 371 (CLV 0,90). Creux plus haut que 42 507.",
+   "naming": "Un T (test) maison. Pas un spring : le plancher de la plage (40 833) est loin. Pas un SOS : la bougie reste sous la zone cassée et le rachat vient de shorts liquidés.",
+   "alt": {
+    "D": "T10",
+    "A": "test spring"
+   },
+   "alt_why": "creux plus haut (43 818 > 42 507) au niveau du SC local : le test du spring, pas sec (×1,38)",
+   "alt_verdict": {
+    "D": "non validé",
+    "A": "ambigu"
+   },
+   "alt_theory": {
+    "A": "Test du spring : creux plus haut que le spring → 43 818 > 42 507, oui ; volume sec ≤ ×0,85 → ×1,38, non ; clôture haute → CLV 0,90, perp +4 285, oui. Ambigu : la demande répond, mais l'offre n'est pas tarie."
+   }
+  },
+  {
+   "id": "LPSY4",
+   "name": "LPSY",
+   "theory_of": "LPSY",
+   "bias": "distribution",
+   "time": "18/12 21:00",
+   "where": "high",
+   "kind": "supply",
+   "verdict": "ambigu (sec, clôture au milieu)",
+   "sense": "High 46 222 à 22h (perp +1 665, 91 BTC de shorts liquidés), sous 46 493 : sommet plus bas. Clôture 45 742 (CLV 0,36) à ×0,81, OI −0,11 %, spot +468, perp +436. Volume sec mais clôture au milieu, et aucun short d'initiative.",
+   "alt": {
+    "D": "LPSY",
+    "A": "test creek"
+   },
+   "alt_why": "dernier test sous le creek avant le jump, sec (×0,81)",
+   "alt_verdict": {
+    "D": "ambigu",
+    "A": "validé"
+   },
+   "alt_theory": {
+    "A": "Dernier test sous le creek : offre en baisse → ×0,81, sec, oui ; la bougie suivante passe le creek."
+   }
+  },
+  {
+   "id": "JAC",
+   "name": "JAC",
+   "full": "jump across the creek (SOS en tentative)",
+   "time": "19/12 01:00",
+   "where": "high",
+   "kind": "demand",
+   "verdict": "tentative (×1,27, samedi)",
+   "alt": {
+    "D": "UTAD",
+    "A": "JAC"
+   },
+   "alt_why": "clôture au-dessus du creek (46 880) menée par le comptant et des longs neufs : le jump d'une accumulation ; en redistribution, un UTAD possible tant qu'il n'est pas tenu",
+   "theory": "Jump across the creek (SOS de Phase D) : le prix franchit la résistance de la plage (le creek). Attendu : volume ≥ ×1,3, spread ≥ 1,3 ATR, clôture haute (CLV ≥ 0,7), OI en hausse (longs neufs) et CVD spot en hausse. Il ne compte qu'après un back-up sec qui tient au-dessus du creek (LPS / BUEC) ; sinon c'est une tentative, possible upthrust.",
+   "sense": "Clôture 46 935 (CLV 0,78) à ×1,27, spread 1,46 ATR, OI +0,39 %, spot +880, perp +1 315, 236 BTC de shorts liquidés contre 31 de longs. En 1h : à 1h, longs neufs agressifs et achat comptant (OI +1,01 %, spot +647) ; à 2h, shorts liquidés (163 BTC, OI −0,95 %). Volume juste sous le seuil, un samedi.",
+   "naming": "JAC = jump across the creek, le SOS de la Phase D d'une accumulation. Nommé tentative : volume ×1,27 (seuil ×1,3), week-end, et pas encore de back-up tenu.",
+   "alt_verdict": {
+    "D": "UTAD probable (repris sous le LPS le 21/12)",
+    "A": "tentative, échouée"
+   },
+   "alt_theory": {
+    "A": "Jump across the creek (SOS) : volume ≥ ×1,3 → ×1,27, non de peu ; spread ≥ 1,3 ATR → 1,46, oui ; clôture haute CLV ≥ 0,6 → 0,78, oui ; clôture au-delà du creek → 46 935 > 46 880, oui. Tentative : ce n'est un SOS qu'après un back-up sec qui tient au-dessus du creek (LPS / BUEC)."
+   }
+  },
+  {
+   "id": "BU",
+   "name": "BU",
+   "full": "premier back-up vers le creek",
+   "time": "19/12 17:00",
+   "where": "low",
+   "kind": "range",
+   "verdict": "validé (sec), suivi du LPS",
+   "alt": {
+    "D": "BU",
+    "A": "LPS ?"
+   },
+   "alt_why": "repli sec au-dessus du creek après le jump : la forme du premier LPS (BUEC), à confirmer en semaine",
+   "theory": "Back-up après un jump across the creek (BUEC) : repli vers le creek à volume sec (≤ ×0,85), spread étroit, OI en baisse (longs faibles qui sortent), qui tient au-dessus du creek. Un retour sous le creek en clôture, à volume et OI en hausse, ferait du jump un upthrust.",
+   "sense": "Low 46 580 (au-dessus de 46 493 et du bas du creek 46 185), clôture 46 926 (CLV 0,50) à ×0,52, spread 0,70 ATR, OI −0,50 %, spot −294, perp −546, 68 BTC de longs liquidés : des longs sortent, sans vente agressive massive.",
+   "naming": "BU (back-up) : pas encore un LPS, la bougie suivante peut descendre plus bas, et c'est un samedi.",
+   "alt_verdict": {
+    "D": "provisoire",
+    "A": "validé (sec)"
+   },
+   "alt_theory": {
+    "A": "LPS / BUEC : volume sec ≤ ×0,85 → ×0,52, oui ; creux qui tient le creek → 46 580, oui. Validé comme premier back-up ; le repli de la nuit suivante est descendu plus bas (LPS, 46 148)."
+   }
+  },
+  {
+   "id": "LPS",
+   "name": "LPS",
+   "time": "20/12 01:00",
+   "where": "low",
+   "kind": "demand",
+   "verdict": "non validé (cassé le 21/12 à 1h)",
+   "theory_of": "LPS",
+   "bias": "accumulation",
+   "alt": {
+    "D": "retour au creek",
+    "A": "LPS"
+   },
+   "alt_why": "back-up sec qui balaie le bas du creek et clôture dedans, porté par des longs qui sortent sans shorts d'initiative : le LPS d'une accumulation ; en redistribution, il faudrait une clôture sous 46 185 pour que le jump devienne un UTAD",
+   "alt_verdict": {
+    "D": "retour au creek, puis cassure le 21/12",
+    "A": "non validé : cassé à la reprise"
+   },
+   "alt_theory": {
+    "A": "LPS (BUEC) : volume sec ≤ ×0,85 → ×0,55, oui, et Rvol de séance ×0,47, oui (un test de dimanche ne vaut que si la séance est creuse aussi) ; creux qui tient le creek → 46 148, 37 points sous 46 185, mèche reprise, clôture 46 503 dans le creek, oui ; OI en repli (longs faibles qui sortent) → −0,99 %, oui ; pas de shorts d'initiative → oui. Validé ; un dimanche, il se confirme à la reprise par le SOS."
+   },
+   "sense": "Low 46 148, 37 points sous le bas du creek (46 185), clôture 46 503 (CLV 0,38). OI −0,99 %, perp −2 563, spot −263, 100 BTC de longs liquidés contre 4 de shorts ; Rvol de séance ×0,47. En 1h, la purge de 4h (×1,96, perp −2 052, OI −1,01 %, 72 BTC de longs liquidés) est reprise dans l'heure (CLV 0,68). Des longs sortent ou sont liquidés ; aucun short d'initiative."
+  },
+  {
+   "id": "T11",
+   "name": "T11",
+   "full": "sommet plus bas du dimanche (double balayage)",
+   "time": "20/12 13:00",
+   "where": "high",
+   "kind": "trap",
+   "verdict": "ambigu (dimanche, deux côtés balayés)",
+   "alt": {
+    "D": "test de l'UTAD",
+    "A": "test du jump"
+   },
+   "alt_why": "en D, un sommet plus bas sous l'UTAD (47 442 < 47 478) qui repart sous l'ouverture : l'offre tient le haut ; en A, un test du sommet du jump qui balaie les stops des deux côtés sans clôture hors du creek",
+   "alt_verdict": {
+    "D": "ambigu",
+    "A": "ambigu"
+   },
+   "alt_theory": {
+    "A": "Test du SOS : creux qui tient le creek → 45 900 sous le LPS (46 148), non ; clôture dans la zone → 46 383, oui ; volume sec → ×1,38, non. Ambigu."
+   },
+   "theory": "Test de l'UTAD / sommet plus bas : retour vers le haut de la structure à volume plus faible que l'UTAD, qui cale sous lui et repart en clôture basse ; OI en hausse attendu (longs neufs piégés). Une clôture au-dessus du sommet de l'UTAD l'invalide.",
+   "sense": "46 506 → 47 442 → 45 900, clôture 46 383 (CLV 0,31) à ×1,38, mais 0,71 de la médiane des jours de semaine : séance de dimanche. Spread 1,83 ATR, OI coin −1,06 %, spot −43, perp −1 204 ; 216 BTC de longs et 191 de shorts liquidés. En 15m : à 14h, des shorts sont liquidés (perp +2 204, 171 BTC) ; à 15h, des longs sont liquidés (perp −2 047, OI −1,5 %, 182 BTC). Positions purgées des deux côtés, sans gagnant.",
+   "naming": "T11 (11e test de la plage) : ni UT ni test validé, un dimanche où les deux côtés sont balayés ; nommé par son rang."
+  },
+  {
+   "id": "SOW4",
+   "name": "SOW ?",
+   "full": "retour sous le LPS et T3 à la reprise (SOW candidat)",
+   "time": "21/12 01:00",
+   "where": "low",
+   "kind": "supply",
+   "verdict": "ambigu (volume ×0,96 sous ×1,3)",
+   "theory_of": "SOW",
+   "bias": "distribution",
+   "alt": {
+    "D": "SOW",
+    "A": "jump raté"
+   },
+   "alt_why": "en D, la clôture sous le LPS et sous T3, portée par des shorts d'initiative à la reprise, est le SOW qui suit l'UTAD ; en A, le jump n'a pas tenu : retour dans la plage, l'accumulation est à regagner",
+   "alt_verdict": {
+    "D": "ambigu, volume faible",
+    "A": "non validé (LPS cassé)"
+   },
+   "alt_theory": {
+    "A": "Back-up tenu au-dessus du creek : clôture au-dessus du LPS 46 148 → 45 581, non ; OI en baisse → +1,53 %, non (des shorts ouvrent). Non validé : le jump est repris."
+   },
+   "sense": "46 443 → 45 511, clôture 45 581 (CLV 0,07) à ×0,96 (0,69 de la médiane des jours de semaine), spread 1,20 ATR. OI coin +1,53 %, perp −2 313, spot −119, 75 BTC de longs liquidés contre 16 de shorts : delta perp négatif et OI en hausse, des shorts d'initiative ouvrent. Première clôture sous le LPS (46 148) et sous T3 (45 649).",
+   "naming": "SOW ? : la clôture basse et l'OI en hausse sont ceux d'un SOW, mais le volume reste sous le seuil (×0,96 pour ×1,3), un lundi à 1h ; un SOW franc demanderait une bougie large à volume."
+  }
+ ],
+ "text": "### Suivi du plan\n[[suivi]]\n- **Ce qui a changé depuis 7h30** :\n  - **Bougie 4h de 5h (close)** : 45 978 (CLV 0,85), ×0,78, OI coin +0,80 %, perp +998 : des longs neufs ont porté le rebond jusqu'à 46 085, sans atteindre le cœur 46,4k ({C3}) : pas de LPSY au cœur.\n  - **9h** : 45 978 → 44 900, **clôture 45 159 sous le creux du SOW** ({N32}), ×1,18 (0,99 de la médiane des jours de semaine), spread 1,42 ATR, CLV 0,24, **OI +1,00 %**, **perp −2 764**, spot −545, 137 BTC de longs liquidés : **des shorts d'initiative ouvrent**, et le comptant vend aussi. Le signal « D3 cassure du creux » est rempli à 3 sur 3 (volume ≥ ×1, CLV ≤ 0,3, OI en hausse). Deuxième clôture 4h sous T3 en trois bougies, non consécutive.\n  - **13h (provisoire)** : retest de 45 367 à 15h (la zone de S1), puis mèche à **44 673**, dans la zone du LPS profond (44 482–44 856) ; en 1h à 15h : ×2,89, spread 1,80 ATR, 146 BTC de longs liquidés, puis perp +1 272 avec un OI +0,87 % et un spot vendeur (−346) : des longs sont liquidés sur la mèche, puis des longs neufs achètent le creux au perp pendant que le comptant vend. Cours 44 954 à 16h30.\n  - **OI coin** : 113 122 → 117 072 BTC (+3,5 %) depuis la clôture de 1h, prix en baisse ; la foule passe de 70,1 à **73,7 % longue**.\n- **Lecture** : la baisse est menée par des shorts qui ouvrent (9h) et le comptant vend ; la foule, de plus en plus longue, achète chaque creux au perp. C'est D3 (SOW direct, LPSY court au retest de 45 391). Le LPS profond d'A2 a été touché, mais à volume fort, par une purge de longs : ce n'est pas le test sec qu'A2 attend.\n- **Entrées** :\n  - **S1** (short 45 350, après une clôture sous 45 391) : déclenchée à 15h au retest (plus-haut 45 367) ; cours 44 954, ≈ +0,5 R ; stop 46 100.\n  - **L2b** (long 44 750) : zone touchée, mais pas de test sec ni de MSS 1h : non déclenchée.\n  - **S1b**, **S2** et **L2** : non atteintes.\n- **Probabilités** : D passe de 50 à 58 % : D3 (12 → 42 %) a son signe rempli et suit son trajet ; D1 (24 → 10 %) et D2 (14 → 6 %) perdent, le rebond n'a pas atteint leurs cœurs (leur LPSY peut encore venir plus tard). A reste à 20 % : A1 est **invalidé** (pas de reprise de 46 148) ; A2 (14 → 20 %) gagne parce que le prix est dans sa zone, sans en avoir le volume sec. B passe de 28 à 22 % : le prix reste dans la plage locale (au-dessus de 43 675), mais aucun de ses rebonds n'a lieu. Appréciations, non mesurées.\n- **Biais** : **baissier**, conviction moyenne (elle était faible). Ce qui le fonde : clôture sous le creux du SOW à volume normal de semaine, shorts d'initiative, comptant vendeur, foule à 73,7 % longue (carburant). Ce qui l'affaiblit : la mèche de 15h est reprise (CLV 1h 0,58) avec des longs neufs ; le volume du SOW reste moyen (×1,18) ; la bougie de 13h n'est pas close.\n- **Ce qui tranchera** : la clôture de 17h. Une clôture sous 44 856 à volume, avec un OI en hausse, ouvre le test du spring (43 818) ; une clôture au-dessus de 45 391 avec un OI en baisse rendrait la mèche de 15h au LPS profond (A2), à confirmer par un creux plus haut sec.\n\n### 1. Contexte macro (top-down)\n[[fold: Tendance primaire, range 1D, position et ce qui a changé]]\n[[macro]]\n- **Tendance primaire (3D / 1D)** : baissière depuis l'ATH de 126 200 (10/2025), avec des sommets décroissants (97 924 puis 87 396). La bougie 3D du 04/12 fait le plus gros volume du cycle baissier (×4 sur la moyenne) : un arrêt, pas un retournement.\n- **Range 1D** : le plancher 60 000 du range 60 000–81 341 a cédé le 03/12 avec acceptance ({SOW}). Le moteur de biais HTF le classe en cassure baissière acceptée : biais baissier, conviction faible.\n- **Position** : plage neuve après un markdown de −53 %. Par défaut, une plage dans une tendance baissière est une **redistribution**, jusqu'à preuve du contraire.\n- **Depuis le 09/12** : le test de 51 100 a échoué. {UT} est confirmé par la clôture 4h du 10/12 à 5h CET sous {N3}, et le retest {T2} a calé plus bas.\n- **Le 11/12** : la baisse a ralenti à faible volume jusqu'au creux plus haut {N4}. Le 11/12 à 15h CET, ce creux a été percé ({T3}), puis aussitôt repris. Le cadre penche toujours vers la redistribution, mais la première cible est atteinte et la vente a été absorbée dessous.\n- **Le 12/12** : le prix a dérivé vers {N3} pendant le samedi (high 47 857), sans volume et à OI en baisse ({M11}).\n- **Ce qui a changé depuis le 12/12** : samedi soir, petit repli où des longs sortent (OI −2,2 %). Dimanche à 6h CET, poussée jusqu'à 48 745, 22 points sous {N3} ({T4}) : des shorts sortent ou sont liquidés, sans demande spot ({M12}). La bougie 4h clôture haut (48 657) et, de 7h à 9h, des longs neufs entrent sous l'AR (OI +0,55 %) pendant que le spot vend. La zone de l'entrée rouge S2 a été touchée ; aucune entrée verte.\n- **Depuis 9h CET** : {T4} est rejeté ({M13}). La bougie 4h de 9h clôture bas (47 682, CLV 0,11) sur 1,48 ATR, OI −1,24 %, delta perp −2 604, spot −498, 109 BTC de longs liquidés : les longs entrés sous l'AR entre 7h et 9h sont liquidés ou sortent. Low à 47 508 à 13h, rebond vers 47 850 sans volume.\n- **Dimanche soir** : la bougie 4h de 17h clôture à 47 975 avec un OI −1,64 % : des longs sortent en masse, sans faire chuter le prix ({M14}).\n- **Nuit et ouverture du lundi** ({M15}) : à 1h et 5h, le prix baisse avec un OI en hausse (+0,51 %, +0,47 %) et un perp vendeur : les premiers shorts d'initiative de la semaine. À 9h, à l'ouverture, 103 BTC de longs sont liquidés au perp (−4 739) ; l'OI reste stable (−0,05 %) : autant de shorts ouvrent. Le spot achète un peu (+116). Clôture 46 893 (CLV 0,28) à volume moyen (×1,01) ; low 46 691, à 620 points du creux plus haut 46 067.\n- **Depuis 13h CET** ({T5}, {M16}) : le prix fait un plus-bas à 46 600 à l'ouverture américaine, puis remonte à 47 300. Le spot achète franchement (+1 193 sur la bougie 4h, le plus fort depuis le 05/12) ; à 16h, des shorts sortent ou sont liquidés (36 BTC). La baisse s'arrête 467 points au-dessus du creux plus haut.\n- **Lundi 17h CET** ({M17}) : le rebond cale à 47 273, sous le haut de T5 (47 301) : un plus-haut plus bas. La bougie 4h clôture à 46 808 (CLV 0,43, ×1,11, OI stable) après un plus-bas à 46 463, sous celui de T5 ; 129 BTC de longs liquidés. La demande spot de T5 n'a pas eu de suite.\n- **De 21h à 9h CET** ({M18}, {SOW2}) : le prix casse le creux plus haut {N4} (×1,89, spread 2,30 ATR, 632 BTC de longs liquidés), clôture à 1h sous {N11}, puis descend à 43 675 à 7h. La bougie 4h de 5h clôture à 44 134 (CLV 0,30, ×3,40, OI +3,78 %) : SOW validé. Sur le mouvement, OI coin +6,9 %, perp −5 431, 1 164 BTC de longs liquidés : des shorts d'initiative ouvrent pendant que des longs sont liquidés.\n- **Depuis 9h CET** ({M19}, {LPSY}) : back-up jusqu'à 46 185 à 13h, 118 points au-dessus du CP. La montée se fait à OI −4,53 % avec 317 BTC de shorts liquidés : les shorts de la nuit sortent ou sont liquidés, le spot achète peu (+369). À 15h, le spot (−724) et le perp (−1 695) vendent avec un OI en hausse : la bougie 4h de 13h clôture à 45 063 (CLV 0,27), sous T3. Rejet net sous la zone cassée : un LPSY possible, mais à fort volume (×2,47).\n- **Depuis 17h CET** ({M20}, {LPSY2}) : second rebond jusqu'à 45 864 à 19h, 321 points sous le premier. Cette fois, le spot achète (+558 en 1h, +821 sur la bougie 4h) et des longs neufs entrent (OI +1,35 %, perp +3 195) ; 135 BTC de shorts sont liquidés. Le prix cale pourtant dans la zone cassée et revient à 45 327 à 23h, sous T3, à volume ×0,45.\n- **Depuis 23h CET** ({M21}) : la bougie 4h de 21h clôture à 44 306 (CLV 0,10) ; à minuit, 91 BTC de longs sont liquidés et l'OI recule (−0,66 %) : les longs neufs du second rebond sont piégés. Mais la chute s'arrête à 44 127, 452 points au-dessus du bas du SOW, et le rebond de 1h est acheté (spot +241, perp +1 373, OI +1,10 %). À 6h35, 45 039 à volume ×0,35 : le prix se resserre sous la zone cassée.\n- **Depuis 6h35 CET** ({M22}) : le rebond cale à 45 240, un troisième sommet décroissant (46 185, 45 864, 45 240). De 6h à 7h, le perp vend avec un OI en hausse : des shorts d'initiative. À 8h, le prix perce le creux de minuit jusqu'à 43 924 (93 BTC de longs liquidés), puis remonte dans l'heure à 44 575 : perp +1 532, OI +0,32 %, 44 BTC de shorts liquidés, spot neutre. La bougie 4h de 5h clôture à 44 575 (CLV 0,49), au-dessus de 44 127 : la sortie par le bas est une mèche reprise ; la compression continue.\n- **Depuis 9h CET** ({M23}) : à 10h, le prix casse le bas du SOW (43 675) jusqu'à 43 411 : perp −1 111 avec un OI en hausse (+0,87 %), 147 BTC de longs liquidés. Des shorts d'initiative ouvrent pendant que des longs sont liquidés. Le prix est racheté aussitôt : la bougie 4h de 9h clôture à 43 970 (CLV 0,47) à ×0,86. À 11h–12h, l'OI monte encore avec un perp acheteur : des longs neufs achètent la mèche. À 13h, perp +1 653 et OI −0,11 % : des shorts sortent ou sont liquidés ; 44 240 à 13h40. Sommet plus bas à 44 600, creux plus bas à 43 411 : un canal descendant.\n- **Depuis 13h CET** ({M24}, {SOW3}) : le rebond cale à 44 436 à 13h, cinquième sommet décroissant, porté par des shorts qui sortent ou sont liquidés (perp +1 150, OI −0,15 %). À 14h, des shorts d'initiative reviennent (perp −474, OI +0,47 %). À 15h et 16h, le prix casse 43 411 jusqu'à 42 667 à ×2,3–2,4 : perp −2 835 puis −1 207, OI +0,60 % puis +0,85 %, 417 BTC de longs liquidés. La bougie 4h de 13h clôture à 42 847 (CLV 0,10) à ×1,58, OI +1,78 % : **second SOW de Phase D**, le premier creux du canal qui n'est pas racheté. \n- **Depuis 17h CET** ({M25}, {T6}) : la cassure est rachetée en une bougie. À 17h–19h, des longs neufs achètent sous 43 000 (perp +2 339, OI +0,85 % puis +0,90 %), le prix fait un dernier creux à 42 507 puis remonte. À 20h–21h, des shorts sortent ou sont liquidés (perp +2 388, OI −0,72 % puis −0,25 %, 113 BTC de shorts liquidés). La bougie 4h de 17h clôture à 43 789 (CLV 0,93) à ×1,82, spot +521, perp +5 304, OI +1,25 % : au-dessus du bas du SOW du 15/12, mais sous le sommet de 13h (44 436). 43 763 à 21h25.\n- **Depuis le 16/12 à 21h CET** ({M26}, {T7}, {LPSY3}) : la montée continue sous la moyenne de volume. À 21h, des shorts sortent ou sont liquidés (OI −1,48 %, 193 BTC) et le comptant achète (+761). À 1h, clôture à 45 107 au-dessus du sommet de 44 436 ({T7}) : le canal descendant est cassé par le haut. À 9h, le prix entre dans la zone cassée (45 649–46 185) : des shorts d'initiative l'y attendent (OI +1,30 %, perp −1 011) pendant que le comptant achète. À 13h, sommet à 45 947, sous le CP (46 067), puis rejet : perp −2 862 à OI stable, 45 246 à 15h40.\n- **Depuis 15h40 CET** ({M27}, {LPSY3}, {T8}) : la bougie 4h de 13h clôture à 45 536 (CLV 0,38) à ×1,16, après une mèche à 46 303 au-dessus du haut du back-up (46 185) : pas de LPSY sec. À 15h, poussée à ×2,09 en 1h avec 171 BTC de shorts liquidés ; à 16h, retour à 45 065, des longs sortent ou sont liquidés. À 17h–18h, nouvelle poussée à 46 409 ({T8}) : des shorts sortent ou sont liquidés (perp +1 321, OI −0,33 %), le comptant achète. 46 150 à 18h20, sans clôture 4h au-dessus de 46 185.\n- **Depuis 18h20 CET** ({M28}, {T8}) : à 19h, troisième passage au-dessus de 46 185, jusqu'à 46 493, puis mèche basse à 46 067 (le CP) : perp +47, OI −0,37 %, 20 BTC de shorts liquidés, le comptant achète (+275). À 20h, retour à 45 890 : perp −1 553 avec un OI −0,20 %, CLV 1h 0,08 : des longs sortent au marché ; aucun short d'initiative. La bougie 4h de 17h clôture à 45 890 (CLV 0,41) à ×0,77, OI −0,74 %, spot +828, perp +173 : **troisième rejet au-dessus de 46 185, à volume sec**, mais sans offre agressive. Le sommet de 46 493 cale au bord du cœur de confluence de l'époque (Fibonacci 0,618 de la jambe AR → creux, EMA 50 4h, bearish order block 4h du 14/12, haut de la zone cassée).\n- **Depuis le plan du 17/12 21h** :\n  - **17/12 21h → 18/12 13h** ({M29}, {T9}) : retour sous T3 et le VWAP. La bougie 4h de 21h clôture à 44 843 (CLV 0,19) à ×0,75, spread 1,45 ATR, OI −1,70 %, perp −1 670, 148 BTC de longs liquidés : des longs sortent ou sont liquidés, ce n'est pas un SOW. Ensuite, l'OI remonte (+0,70 %, +0,50 %, +1,48 %) avec un perp vendeur : des shorts d'initiative ouvrent pendant la descente (OI +0,95 % et perp −2 502 sur le mouvement).\n  - **18/12 13h** ({T10}, {M30}) : à 14h, mèche à 43 818 sous le creux du 16/12 (44 127), 81 BTC de longs liquidés, OI +0,97 %. À 15h–16h, rachat à ×2,29 en 1h : perp +4 254, OI −0,38 %, 312 BTC de shorts liquidés, spot +182. Les shorts de la descente sortent ou sont liquidés. La bougie 4h clôture à 45 371 (CLV 0,90, ×1,38, spread 1,51 ATR, OI +0,69 %).\n  - **18/12 17h → 21h** ({M31}, {LPSY4}) : remontée jusqu'à 46 222 à 22h (perp +1 665, 91 BTC de shorts liquidés), sous le sommet du 17/12 (46 493) : un sommet plus bas. La bougie 4h de 21h clôture à 45 742 (CLV 0,36) à ×0,81, OI −0,11 %. De 18h à 20h, des longs du rachat sortent (perp −1 823, OI −1,01 % sur la bougie de 17h).\n  - **Bilan** : le prix revient à son niveau du plan (45 742 contre 45 890), entre un creux plus haut (43 818) et un sommet plus bas (46 222). C'est samedi : séance creuse jusqu'à dimanche 21h CET.\n- **Depuis le plan du 19/12 1h** ({JAC}, {M32}, {BU}, {M33}) : la bougie 4h de 1h casse le haut de la zone cassée (46 880) et clôture à 46 935 (CLV 0,78, ×1,27, spread 1,46 ATR, OI coin +0,39 %, spot +880, perp +1 315, 236 BTC de shorts liquidés) : des longs neufs agressifs entrent et le comptant achète, puis des shorts sont liquidés. Ensuite, trois bougies sèches (×0,49, ×0,52, ×0,41) au-dessus de 46 880, plus-haut 47 478 à 9h ; à 5h, des longs neufs (OI +0,92 %, perp +1 461). La bougie de 17h revient à 46 580 (×0,52, OI −0,50 %, perp −546, spot −294, 68 BTC de longs liquidés) : des longs sortent, à volume sec, et le prix reste au-dessus de 46 493. La foule passe de 70,3 à 65,6 % de comptes longs.\n- **Relecture du 15 au 19/12** : lue dans la grammaire de l'accumulation, à l'échelle locale, la Phase D que je lisais en redistribution est une accumulation complète : SC (15/12, 43 675), AR (46 185), ST (44 127), spring (16/12, 42 507, racheté dès la bougie suivante), test du spring (18/12, 43 818, creux plus haut), jump across the creek (19/12). Le détecteur automatique le disait dès le 18/12 au soir (section 3). Le plan du 19/12 1h l'avait manqué.\n- **Depuis le plan du 19/12 21h** ({M34}, {LPS}) : à 22h, une dernière poussée à 47 333, sous le sommet du jump, portée par des shorts qui sortent ou sont liquidés (perp +1 187 en 1h, OI −0,30 %, 85 BTC de shorts liquidés) ; la bougie 4h de 21h clôture à 47 077 à ×0,31. Dans la nuit, le prix redescend dans le creek. À 4h, une bougie 1h à ×1,96 balaie le bas du creek (46 185) jusqu'à 46 148 : perp −2 052, OI −1,01 %, 72 BTC de longs liquidés, des longs sortent ou sont liquidés au marché, sans shorts d'initiative ; elle clôture à 46 503 (CLV 0,68). La bougie 4h de 1h clôture à 46 503 (CLV 0,38) à ×0,55, spread 1,01 ATR, OI −0,99 % : un back-up sec qui tient le creek en clôture, le **LPS** de A. À 6h, la bougie 1h fait un creux plus haut (46 288) à ×1,73 avec un comptant acheteur (+416).\n- **Depuis le plan du 20/12 7h20** ({M35}, {T11}, {M36}, {SOW4}) : dimanche à 14h, poussée à 47 442 en quinze minutes (171 BTC de shorts liquidés), 36 points sous le sommet du jump ; à 15h, retour à 45 900 dans la même bougie 15m (182 BTC de longs liquidés, OI −1,5 %) : double balayage, sans clôture hors du creek. À 17h, rebond à 46 873 à volume sec (×0,37). À la reprise, la bougie de 21h fait 45 738 (104 BTC de longs liquidés), puis celle du 21/12 à 1h **clôture à 45 581, sous le LPS (46 148) et sous T3 (45 649)**, CLV 0,07, OI coin +1,53 %, perp −2 313 : **des shorts d'initiative ouvrent**. À 5h (provisoire), creux à 45 391, puis retour vers 45 950 avec des longs neufs (OI +0,67 %, perp +1 148) à volume sec (×0,54).\n- **Relecture** : le jump du 19/12 n'a pas tenu. Le LPS du 20/12 est cassé en clôture à la première séance de semaine, par des shorts qui ouvrent : dans la grammaire de la redistribution, le jump devient l'UTAD de la structure locale, et la clôture de 1h le SOW candidat (volume sous le seuil). L'accumulation locale n'est plus gagnée : elle est à regagner (reprise de 46 148, ou LPS plus profond).\n- **Calendrier** : lundi 21/12, première séance de semaine, puis les fêtes (24–26/12) qui creusent le volume. La cassure de cette nuit s'est faite entre 1h et 5h CET, avant l'ouverture européenne : son volume (×0,96, 0,69 de la médiane des jours de semaine) reste à confirmer dans la journée.\n[[/fold]]\n[[phase]]\n\n### 2. Lecture événement par événement\n[[events]]\n[[fold: Lecture des mouvements (M1 à M36)]]\n- {M1} à {M3} : cassure de 60 000 portée par des shorts d'initiative (OI +13,9 %), puis capitulation (9 995 BTC de longs liquidés, OI −4,4 %).\n- {M4} : l'AR se fait à OI en baisse (−5,6 %) : des shorts sortent ou sont liquidés, et le spot vend. Rebond ambigu.\n- {M5} : repli calme ; le perp achète à OI en baisse (des shorts sortent au marché), le spot vend.\n- {M6} : le test de {N1} change d'acteur. L'OI monte (+2,0 %), le perp achète (+13 022), mais le spot ne suit pas (−157). Des longs neufs entrent sur la résistance : dans une tendance baissière, c'est la signature d'une demande piégée, et elle a échoué.\n- {M7} : le retest remonte sans demande neuve. L'OI baisse, des shorts sortent au marché et le spot vend : plus-haut plus bas.\n- {M8} : retour dans la plage, mené par le spot (−2 395). L'OI reste stable (−0,25 %) : peu de shorts ouvrent, la baisse vient surtout de ventes spot et de longs qui sortent (567 BTC liquidés). La bougie de 13h (×1,26, CLV 0,02, spot −824, perp −1 410, OI +0,55 %) montre des shorts d'initiative, sans atteindre le seuil d'un SOW (×1,3, 1,3 ATR).\n- {M9} : la dérive se fait sans volume (×0,76) et l'OI monte (+1,7 %) avec un perp acheteur : des longs neufs ouvrent dans la baisse, au milieu de la plage. Aucune offre agressive ne pousse.\n- {M10} : ces longs sont purgés sous {N4} (OI −2,8 % sur la bougie 4h). Mais la bougie clôture haut (CLV 0,78) : la vente est absorbée. En 1h, la reprise de 16h se fait à ×3,02 avec un delta perp quasi nul : des positions se ferment des deux côtés, sans acheteur agressif.\n- {M11} : la remontée du week-end se fait à ×0,57 et à OI en baisse (−1,2 %). Le perp achète (+2 933) et 261 BTC de shorts sont liquidés pendant que le spot vend (−1 153) : des shorts sortent ou sont liquidés face à une offre spot. Ce n'est pas de la demande neuve. Séance du samedi : le Rvol de séance tombe entre ×0,3 et ×0,9 l'après-midi, comme un week-end ordinaire.\n- {M12} : samedi soir, le prix revient à 47 405 avec l'OI en baisse (−2,2 %), un perp vendeur (−1 534) et 45 BTC de longs liquidés : des longs sortent. Dimanche à 6h, la poussée vers {N3} se fait au perp (+2 577 en 1h) avec l'OI en baisse et 162 BTC de shorts liquidés, pendant que le spot reste plat (+113). Sur l'ensemble du mouvement, le spot vend (−950) : c'est une sortie de shorts, pas de la demande neuve. Jusqu'à 7h, le test de la résistance n'attire pas de longs neufs (OI −1,3 % sur le mouvement). De 7h à 9h, l'OI remonte (+0,55 %) avec un spot vendeur : des longs neufs entrent sous l'AR. C'est l'amorce de la signature de la demande piégée, encore petite.\n- {M13} : le piège se referme sur les longs du matin. La bougie 4h de 9h perd 975 points en clôturant sur son bas (CLV 0,11) : OI −1,24 %, perp −2 604, 109 BTC de longs liquidés. En 1h, la poussée de 11h fait ×1,80 (Rvol de séance ×1,25) avec 70 BTC de longs liquidés. Ce sont des longs qui sortent ou sont liquidés (delta perp négatif, OI en baisse), pas des shorts d'initiative : le volume 4h reste sous la moyenne (×0,76). À 13h, rebond vers 47 850 sans volume, l'OI se stabilise et la foule rachète la baisse (67,8 → 68,6 % long).\n- {M14} : la bougie 4h de 13h clôture au milieu (CLV 0,61) à volume moyen (×1,00), avec un spot vendeur (−416) et des liquidations équilibrées : pas de demande pour reprendre 48 000. À 16h, le spot vend fort (−513 en 1h, ×2,31) ; à 17h, le prix fait un plus-bas plus bas (47 440) en liquidant des longs (53 BTC, OI −0,27 %). La baisse reste conduite par le spot et les sorties de longs ; l'OI ne monte pas : aucun short d'initiative. La bougie 4h de 17h finit pourtant à 47 975 (CLV 0,74) avec un OI −1,64 % : des longs sortent en masse sans que le prix cède.\n- {M15} : la nuit, deux bougies baissières se font avec un OI en hausse (+0,51 % à 1h, +0,47 % à 5h) et un perp vendeur : delta perp négatif et OI en hausse, ce sont des shorts d'initiative, les premiers depuis l'UT. Le volume reste sous le seuil d'un SOW (×1,14 puis ×0,58). À 9h, l'ouverture du lundi liquide des longs (103 BTC, perp −4 739 sur la bougie 4h dont −4 041 en 1h, Rvol de séance ×1,12). L'OI reste pourtant stable (−0,05 %) : avec ces liquidations, cela veut dire qu'au moins autant de shorts ont ouvert. Rotation des longs vers les shorts, pendant que le spot achète un peu (+116). Volume ×1,01, loin d'un SOW.\n- {M16} : de 13h à 15h, l'OI monte pendant que le spot achète : des shorts ouvrent dans la baisse, face à des acheteurs spot. À 15h, plus-bas 46 600 ; à 16h, ×2,71 en 1h, spot +606, perp +1 016, 37 BTC de shorts liquidés : les shorts entrés depuis la nuit sortent. La bougie 4h clôture à 47 001 (×1,63, CLV 0,57, OI +0,72 %) : une demande réelle, sans clôture franchement haute.\n- {M17} : à 17h, le rebond cale à 47 273, puis une bougie 1h de 1,98 ATR liquide 113 BTC de longs et marque 46 505. La bougie 4h finit à 46 808 (×1,11, CLV 0,43) avec un OI stable, spot +161, perp −108 : des longs sortent ou sont liquidés (129 BTC), autant de positions ouvrent. La demande de T5 n'a pas de suite.\n- {M18} : le SOW, en trois bougies.\n  - **21h** : cassure de {N4} à ×1,89, spread 2,30 ATR, clôture 45 740 (CLV 0,38), encore au-dessus de {N11}. Perp −2 936 contre un spot acheteur (+435), OI +0,53 %, 632 BTC de longs liquidés (493 en 1h à 23h, Rvol de séance ×3,13) : la vente vient des dérivés ; des longs sont liquidés et des shorts ouvrent, face à des acheteurs spot.\n  - **1h** : clôture 45 191 sous {N11} (CLV 0,09) à ×1,41, spread 0,97 ATR, OI +2,48 %, perp −1 249, spot plat (−80), 41 BTC de longs liquidés seulement : des shorts d'initiative ouvrent, sans flush.\n  - **5h** : ×3,40, spread 1,80 ATR, low 43 675, clôture 44 134 (CLV 0,30), OI +3,78 %, perp −1 246, spot −471, 491 BTC de longs liquidés ; en 1h, ×3,14 à 5h (Rvol de séance ×5,57) et plus-bas à 7h. Cette fois, le spot vend aussi.\n  - Delta perp négatif et OI en hausse sur les trois bougies : des shorts d'initiative. Les seuils du SOW (≥ ×1,3, spread ≥ 1,3 ATR, clôture basse sous le support, OI en hausse) sont atteints à la clôture de 9h.\n- {M19} : le back-up, puis le rejet.\n  - **9h–12h** : montée de 44 134 à 45 586 ; en 1h, OI −2,37 % à 9h, −0,50 % à 10h, −1,26 % à 11h, perp acheteur (+2 702, +868, +329), 284 BTC de shorts liquidés : delta perp positif et OI en baisse, des shorts sortent au marché ou sont liquidés. Le spot achète peu (+369 de 9h à 12h). Pas de demande neuve.\n  - **13h** : pic à 46 185 au-dessus du CP, perp +2 049, OI +0,15 %, 135 BTC de shorts liquidés : un balayage des stops au-dessus de 46 067.\n  - **15h** : ×2,76 (Rvol de séance ×2,63), spread 1,60 ATR 1h, clôture 45 064 (CLV 0,21), spot −724, perp −1 695, OI +0,26 %, 73 BTC de longs liquidés : delta perp négatif et OI en hausse, des shorts d'initiative reviennent, et le spot vend.\n  - **16h** : plus-bas 44 641, retour à 45 063, perp +519, OI −0,31 % : des shorts prennent leurs bénéfices.\n- {M20} : le second rebond.\n  - **19h** : ×1,24 (Rvol de séance ×2,91, ouverture américaine), high 45 864, spot +558, perp +2 433, OI +0,97 %, 89 BTC de shorts liquidés : delta perp positif et OI en hausse, des longs neufs agressifs entrent, des shorts sont liquidés, et le spot achète. Clôture 45 360 (CLV 0,40).\n  - **20h–21h** : ×0,58 puis ×0,47, OI +0,21 % et +0,31 %, perp acheteur (+394, +439) : les longs neufs continuent d'entrer, sans faire monter le prix.\n  - **22h–23h** : perp −871, OI −0,23 % puis −0,16 %, 12 BTC de longs liquidés : des longs sortent ; le prix revient à 45 045–45 327, volume ×0,45 puis ×0,11.\n- {M21} : la nuit.\n  - **21h–minuit** : clôture 4h 44 306 (CLV 0,10) à ×0,96, OI −0,37 %, perp −2 281, spot −173, 144 BTC de longs liquidés ; à minuit en 1h, ×0,88 (Rvol de séance ×2,07), perp −1 225, OI −0,66 %, 91 BTC de longs liquidés : delta perp négatif et OI en baisse, des longs sortent ou sont liquidés. Ce sont les longs du second rebond. Le volume reste sous le seuil d'un SOW.\n  - **1h–4h** : low 44 127 puis montée à 44 847 ; OI +0,03 %, +0,81 %, +0,03 %, perp +544, +833, +143, 52 BTC de shorts liquidés : des longs neufs reviennent, et des shorts sortent ou sont liquidés. Le spot achète un peu à 1h (+292), puis vend (−152 à 3h).\n  - **5h–6h** (provisoire) : 45 039, ×0,62 puis ×0,44, OI stable : calme.\n- {M22} : à 5h, montée à 45 240 sans demande (spot neutre) ; à 6h et 7h, perp −1 263 et −1 205 avec un OI en hausse (+0,23 %, +0,30 %) : des shorts d'initiative ouvrent sous le sommet ; à 8h, mèche à 43 924 (93 BTC de longs liquidés), puis reprise à 44 575 (CLV 0,94 en 1h, ×1,16) : perp +1 532 et OI +0,32 %, des longs neufs agressifs achètent la mèche, des shorts sont liquidés (44 BTC), le spot ne suit pas (−74). Bougie 4h : ×1,03, CLV 0,49, OI +0,74 %, delta perp quasi nul (−43) : autant d'achats que de ventes agressifs, positions ouvertes des deux côtés.\n- {M23} : à 9h, perp −929 à OI stable ; à 10h, cassure du bas du SOW à ×1,19 (Rvol de séance ×2,03), spread 1,75 ATR 1h, perp −1 111 et OI +0,87 % : des shorts d'initiative, avec 147 BTC de longs liquidés ; à 11h–12h, OI +0,62 % et +0,38 %, perp +108 et +817 : des longs neufs achètent la mèche, le spot aussi un peu (+58, +120) ; à 13h (provisoire), perp +1 653 et OI −0,11 %, 35 BTC de shorts liquidés : des shorts sortent ou sont liquidés. Bougie 4h de 9h : ×0,86, CLV 0,47, OI +1,85 % : beaucoup de positions ouvertes des deux côtés, sans volume de SOW.\n- {M24} : à 13h, ×0,85, perp +1 150, OI −0,15 %, 35 BTC de shorts liquidés : la montée vers 44 436 est faite de sorties de shorts, sans spot (+120). À 14h, ×0,99, perp −474, OI +0,47 % : des shorts d'initiative. À 15h, ×2,29 (Rvol de séance ×1,28), spread 1,20 ATR 1h, perp −2 835, OI +0,60 %, 104 BTC de longs liquidés ; à 16h, ×2,41 (×1,62), spread 1,49 ATR 1h, perp −1 207, OI +0,85 %, 313 BTC de longs liquidés : des shorts d'initiative cassent 43 411 pendant que des longs sont liquidés ; le spot vend aussi (−355, −76).\n- {M25} : à 17h, ×2,77 (Rvol de séance ×3,04), perp +2 339, OI +0,85 %, spot −370 : des longs neufs achètent agressivement au perp pendant que le spot vend. À 18h, ×1,12, OI +0,22 %. À 19h, ×1,46, low 42 507 puis clôture 43 401 (CLV 0,82), OI +0,90 %, spot +239, 81 BTC de shorts liquidés. À 20h, ×1,21, perp +2 388, spot +297, OI −0,72 %, 33 BTC de shorts liquidés : des shorts sortent ou sont liquidés. À 21h (provisoire), ×0,44, OI −0,25 %, 80 BTC de shorts liquidés.\n- {M26} : à 21h (16/12), ×1,01 en 1h, OI −0,83 %, 109 BTC de shorts liquidés, spot +219 : des shorts sortent ou sont liquidés. À 2h (17/12), ×1,24 (Rvol de séance ×1,96), perp +1 096, spot +396, OI −0,17 %, 98 BTC de shorts liquidés : poussée au-dessus de 44 436. De 3h à 8h, volume sec (×0,39 à ×0,65), le comptant achète à chaque heure. À 9h–10h, perp −1 279 puis −775 à OI +0,28 % et +0,03 % : des shorts d'initiative. À 11h, ×1,37 (Rvol ×2,37), perp +1 321, OI −0,35 % : des shorts sortent ; à 12h, OI +1,33 % à 45 763 avec un perp vendeur (−278) : des shorts ouvrent dans la zone. De 13h à 15h, perp −804, −881, −1 185, OI −0,01 %, −0,08 %, −0,16 % : des longs sortent ; 15h à ×1,15 (Rvol ×0,58), retour à 45 240.\n- {M27} : 13h, ×1,02 en 1h, perp −804, OI −0,01 % ; 14h, ×0,93, perp −881 : rejet de 45 947. 15h, ×2,09 (Rvol de séance ×1,11), spread 2,35 ATR 1h, perp +3 127, OI +0,14 %, 171 BTC de shorts liquidés : des shorts sont liquidés, quelques longs neufs. 16h, ×1,58, spread 2,55 ATR 1h, high 46 303 puis 45 065, perp −662, OI −0,52 %, 76 BTC de longs liquidés : des longs sortent ou sont liquidés. 17h, ×0,85, perp +625 ; 18h (provisoire), ×0,58, high 46 409, perp +703, OI −0,37 %, 98 BTC de shorts liquidés : des shorts sortent ou sont liquidés.\n- {M28} : 17h, ×0,85 en 1h, perp +625, OI +0,03 % ; 18h, ×1,22, high 46 409, perp +1 054, OI −0,21 %, 102 BTC de shorts liquidés : des shorts sortent ou sont liquidés ; 19h, ×0,93, high 46 493 puis 46 067, perp +47, OI −0,37 %, spot +275 ; 20h, ×0,78, clôture 45 890 (CLV 0,08), perp −1 553, OI −0,20 %, 11 BTC de longs liquidés : delta perp négatif et OI en baisse, des longs sortent au marché. Sur la bougie 4h : 147 BTC de shorts liquidés contre 28 de longs, OI −0,74 %.\n- {M29} : 17/12 21h, bougie 4h à ×0,75, perp −1 670, OI −1,70 %, 148 BTC de longs liquidés (114 en 1h à minuit) : des longs sortent ou sont liquidés. 18/12 1h, perp +582 et OI +0,70 %, 204 BTC de shorts liquidés : un rebond à 45 534 fait de shorts liquidés et de longs neufs. 3h, perp −820, OI +1,14 % en 1h : des shorts d'initiative. 5h et 9h, OI +0,50 % puis +1,48 % avec un perp vendeur (−960, −454) et un spot vendeur à 9h (−729) : d'autres shorts d'initiative, à volume sec (×0,44, ×0,65).\n- {M30} : 14h, ×1,56 en 1h, mèche à 43 818, OI +0,97 %, 81 BTC de longs liquidés : des longs sont liquidés pendant que des shorts ouvrent. 15h, ×2,51, spread 3,17 ATR 1h, perp +3 236, OI −0,62 %, 175 BTC de shorts liquidés ; 16h, ×2,07, CLV 0,98, perp +1 018, OI +0,25 %, 137 BTC de shorts liquidés : delta perp positif et OI en baisse, puis en légère hausse, des shorts sortent ou sont liquidés et quelques longs neufs entrent. Spot +128 et +53 seulement.\n- {M31} : 17h, ×1,36 en 1h, high 45 964, perp +622 ; 18h–20h, perp −494, −429, −900, OI +0,12 %, −0,33 %, −0,80 % : des longs sortent. 22h, ×1,31, high 46 222, perp +1 665, OI −0,09 %, 91 BTC de shorts liquidés : des shorts sortent ou sont liquidés ; 23h, retour à 45 722 (perp −417). Bougie 4h de 21h : ×0,81, CLV 0,36, spot +468, perp +436, OI −0,11 %.\n- {M32} : 1h (19/12), ×1,80 en 1h, perp +391, OI +1,01 %, spot +647 : des longs neufs agressifs entrent et le comptant achète. 2h, ×1,92, spread 1,70 ATR 1h, perp +1 911, OI −0,95 %, 163 BTC de shorts liquidés : des shorts sortent ou sont liquidés. 3h, perp −1 440, OI −0,19 % : des longs prennent leurs bénéfices. 4h, perp +453, OI +0,54 %.\n- {M33} : bougies 4h de 5h, 9h, 13h et 17h : ×0,49, ×0,52, ×0,41, ×0,52 ; OI +0,92 %, −0,29 %, +0,14 %, −0,50 % ; perp +1 461, −593, −436, −546 ; spot +335, +32, +35, −294. Plus-haut 47 478 à 9h, plus-bas 46 580 à 17h–20h (68 BTC de longs liquidés). Volume sec dans les deux sens : ni offre qui pousse, ni demande qui poursuit.\n- {M34} : 19/12 22h, poussée à 47 333 (×0,82 en 1h), perp +1 187, OI −0,30 %, 85 BTC de shorts liquidés : des shorts sortent ou sont liquidés. 20/12 0h–3h, retour vers le creek à volume sec, perp −412, −299, −96, −117, OI entre −0,25 % et +0,10 %, 28 BTC de longs liquidés. 4h : ×1,96 en 1h, spread 1,76 ATR 1h, low 46 148, perp −2 052, OI −1,01 %, 72 BTC de longs liquidés, spot −138, CLV 0,68 : des longs sortent ou sont liquidés au marché, la mèche sous 46 185 est reprise dans l'heure. 6h (provisoire pour la 4h) : ×1,73, spot +416, perp −97, creux plus haut à 46 288, CLV 0,88. Sur le mouvement : OI coin −1,6 % (114 831 → 112 977 BTC), perp −1 545, spot −329, 106 BTC de longs liquidés contre 90 de shorts, foule 65,6 → 65,4 % long.\n- {M35} : 20/12, bougie 4h de 13h. En 15m : 14h, 46 500 → 47 442, perp +2 204, OI −0,3 %, 171 BTC de shorts liquidés : des shorts sont liquidés ; 15h, 47 083 → 45 900 → 46 517, perp −2 047, OI −1,5 %, 182 BTC de longs liquidés : des longs sont liquidés, la mèche est reprise dans la bougie ; 15h30–16h, glissement à 46 177 (perp −1 051, OI +0,2 % : quelques shorts d'initiative). Sur la bougie : ×1,38 (0,71 de la médiane des jours de semaine), OI −1,06 %, spot −43, perp −1 204. Positions purgées des deux côtés.\n- {M36} : 17h, ×0,37, clôture 46 873 (CLV 0,81), OI +0,11 %, perp +1 094, 40 BTC de shorts liquidés : rebond sans demande. 21h (reprise du dimanche soir), 46 959 → 45 738, ×0,75, OI −0,44 %, perp −1 336, 104 BTC de longs liquidés : des longs sortent ou sont liquidés. 21/12 1h, ×0,96, CLV 0,07, OI +1,53 %, perp −2 313, spot −119, 75 BTC de longs liquidés : delta perp négatif et OI en hausse, des shorts d'initiative ouvrent. En 1h : 3h, ×1,56, perp −1 185, 54 BTC de longs liquidés ; 4h, OI +0,64 % : les shorts continuent d'ouvrir. Sur le mouvement : OI coin 111 787 → 113 122 BTC (+1,2 %) pendant que le prix perd 1 300 points.\n[[/fold]]\n\n####+ Tierces : CVD / absorption\n- {SC} et {ST} : vente agressive massive au SC (spot −3 966, perp −19 641), effort divisé par 7 au ST pour 0,9 ATR de plus-bas en plus. **Confirme l'arrêt.**\n- {M4} et {M5} : le spot vend pendant que le perp achète à OI en baisse : des sorties de shorts face à une offre spot réelle. **Affaiblit l'accumulation.**\n- {UT} : poussée de 13h (delta_z +1,03, absorption −0,74) menée par le perp ; bougie du rejet à delta_z −1,59, absorption −0,31, spot −859. Le prix et le spot baissent ensemble : pas de demande spot pour tenir 51 100. **Confirme l'UT, penche redistribution.**\n- {T2} : delta_z −1,31, absorption +0,92 : la vente spot est absorbée sur la bougie, mais par des shorts qui sortent au perp (OI −0,66 %), pas par de la demande neuve. **Rien d'exploitable** pour l'accumulation.\n- {M8} : absorption_w −1,80 puis −1,84 puis −1,38 : baisse en phase avec le flux spot, sans absorption. Au perp, delta faible (+305) et OI stable : pas d'offre agressive massive. **Confirme l'offre spot, sans SOW.**\n- {T3} : delta_z −1,50, absorption +0,83, absorption_w +0,27 ; spot −690, perp −1 301, OI −2,8 %. Vente agressive rejetée : la demande absorbe sous le support. Le per-barre et la fenêtre de 3 bougies vont dans le même sens. **Affaiblit la redistribution** (absorption locale, au milieu de la plage).\n- {M11} : absorption_w entre +0,40 et +1,02 : la vente spot est absorbée et le prix monte quand même. Mais le moteur est le perp à OI en baisse (sorties de shorts), pas un acheteur spot. **Rien d'exploitable** : une remontée de week-end sans demande neuve.\n- {T4} : bougie close, absorption +0,18, absorption_w +0,50 ; spot −73, perp +2 754, OI +0,42 %. Le perp mène, le spot vend légèrement : la hausse est faite de sorties de shorts puis de longs neufs, sans acheteur spot. Aucune offre agressive ne rejette le prix sous l'AR. **Affaiblit l'accumulation** (pas de demande spot).\n- {M13} : bougie de 9h, absorption −1,30, absorption_w −0,60 ; spot −498, perp −2 604. Le prix et le flux baissent ensemble : un mouvement honnête, sans absorption. Spot et perp vont dans le même sens. **Confirme l'offre au-dessus de 48 000**, sans effort de SOW (volume ×0,76).\n- {M15} : la nuit, absorption −0,74 puis −0,01, absorption_w −0,60 et −0,62 : baisse honnête, en phase avec le flux. À 9h, divergence spot / perp : le perp vend fort (−4 739), le spot achète un peu (+116) ; absorption +0,21, absorption_w −0,48. La baisse de l'ouverture vient des dérivés (longs liquidés, shorts qui ouvrent), pas d'une offre spot ; une petite demande spot apparaît au-dessus de 46 067. **Confirme la pression sur les longs en dérivés ; affaiblit légèrement D1 côté spot.**\n- {T5} : bougie close, absorption −0,45, absorption_w +0,59 ; spot +1 205, perp +871. Prix et flux montent ensemble : un rebond honnête, mené par le spot, le premier depuis le 05/12. **Affaiblit la redistribution par le bas (D1)**, sans confirmation : la bougie suivante efface le rebond.\n- {M17} : bougie close, absorption +0,06, absorption_w +0,57 ; spot +161, perp −108. Flux quasi nul, le prix recule sans vente agressive. **Rien d'exploitable.**\n- {SOW2} : à 21h, absorption +0,28, absorption_w +0,81 : le spot achète (+435) mais le prix perd 1,35 ATR : la demande spot est absorbée par la vente perp (−2 936). À 1h puis 5h, le spot devient vendeur (−80, puis −471) ; bougie de 5h close, absorption −0,48, absorption_w −0,10 : prix et flux baissent ensemble, sans absorption sous T3 (à T3 le 11/12 : +0,83). **Confirme la redistribution.**\n- {M19} : bougie de 9h, absorption −0,66, absorption_w +0,11 ; spot +369, perp +2 940 à OI −4,53 % : montée honnête mais menée par des sorties de shorts au perp, avec une petite demande spot. **Affaiblit B** : le back-up ne montre pas d'acheteur neuf.\n- {LPSY} : bougie de 13h, absorption −0,23, absorption_w +0,04 ; spot −202, perp +266 sur la bougie, mais deux temps : perp +2 049 à 13h (shorts liquidés), puis spot −724 et perp −1 695 à 15h. La vente de 15h est agressive des deux côtés et le prix suit : pas d'absorption sous 46 000. **Confirme l'offre au-dessus de 45 649.**\n- {LPSY2} : bougie de 17h, absorption −0,51, absorption_w −0,46 ; spot +821, perp +3 195. Prix et flux montent ensemble : rebond honnête, mené par une vraie demande agressive, spot compris. Il cale pourtant sous 46 185. **Affaiblit D1 à court terme**, sans le contredire : la demande n'a pas suffi à reprendre T3 en clôture.\n- {M21} : bougie de 21h, absorption −0,31, absorption_w +0,44 ; spot −173, perp −2 281 : baisse honnête, menée par le perp (longs liquidés). Bougie de 1h, absorption −0,38, absorption_w +0,19 ; spot +241, perp +1 373 : rebond honnête, avec une petite demande spot. Prix et flux vont ensemble dans les deux sens : pas d'absorption. **Rien d'exploitable**, sinon que le creux de 44 127 a trouvé des acheteurs au comptant.\n- {M22} : bougie de 5h, absorption 0,00, absorption_w +0,03 ; spot +66, perp −43 sur la bougie. La vente de 6h–7h (perp −2 468) est effacée par l'achat de 8h (perp +1 532) : la mèche sous 44 127 est absorbée au perp, pas au comptant. **Affaiblit D2** (cassure directe) sans renforcer la demande : l'acheteur de 8h est un long neuf à levier, pas un acheteur spot.\n- {M23} : bougie de 9h, absorption +0,03, absorption_w +0,25 ; spot +218, perp −1 116. Le perp vend, le spot achète un peu et le prix est racheté de 559 points depuis la mèche : une petite absorption de la vente perp par le comptant, sur trois bougies (absorption_w positive). **Affaiblit D2** ; la demande reste modeste.\n- {SOW3} : bougie de 13h, absorption −0,68, absorption_w −0,09 ; spot −366, perp −3 366. Le spot et le perp vendent, et le prix suit (CLV 0,10) : mouvement honnête, pas d'absorption, sur la bougie comme sur trois bougies (absorption_w passe négative pour la première fois depuis minuit). **Confirme le SOW** (CVD↓ franc en phase avec le prix).\n- {T6} : bougie de 17h, absorption −1,06, absorption_w −0,11 ; spot +521, perp +5 304. Le spot et le perp achètent et le prix suit (CLV 0,93) : mouvement honnête, pas d'absorption sur la bougie. Sur trois bougies, l'absorption_w reste légèrement négative : la vente de 13h et l'achat de 17h se compensent. **Affaiblit D** : la vente de 13h n'a pas eu de suite, et le spot achète ; mais une seule bougie, sous la résistance.\n- {M26} : de 21h à 13h, spot +3 167, perp −4 383 ; absorption_w −0,72, −2,26, −2,32, −2,24 puis +0,37 (13h, provisoire). Le comptant achète et le prix suit : mouvement honnête côté spot, sans absorption sur trois bougies. **Divergence spot / perp** : le perp vend pendant toute la montée. Une hausse menée par le comptant est plus durable ; le perp vendeur (shorts d'initiative, longs qui sortent) en est le frein. À 13h, absorption +0,18 : léger flux rejeté. **Affaiblit D**, sauf si la bougie de 13h se ferme sèche et basse.\n- {M27} : bougie de 13h, absorption +0,27, absorption_w +0,04 ; spot +513, perp +780 : léger flux rejeté sur la bougie (mèche au-dessus de 46 185 revendue), rien sur trois bougies. Bougie de 17h (provisoire), absorption −0,39, absorption_w −1,16 ; spot +387, perp +1 321 : le comptant et le perp achètent, le prix suit. **Rien d'exploitable** sur la bougie de 13h ; la poussée de 17h est honnête, menée par des sorties de shorts.\n- {T8} : bougie de 17h close, absorption +0,33, absorption_w −0,62 ; spot +828, perp +173. Léger flux rejeté sur la bougie : le comptant achète, le prix rend 603 points depuis le sommet et clôture au milieu (CLV 0,41). Sur trois bougies, rien (montée honnête jusqu'à 18h). À 20h, la vente vient du perp seul (−1 553, OI en baisse : longs qui sortent), pas du comptant (+46). **Affaiblit A2 et B à court terme** (achat comptant absorbé sous 46 500), **sans confirmer D** : pas d'offre agressive neuve.\n- {T9} : bougie de 21h close, absorption −0,48, absorption_w +0,76 ; spot −341, perp −1 670. Le prix et le flux baissent ensemble sur la bougie : honnête, sans absorption ; sur trois bougies, l'achat comptant d'avant (17h) absorbe encore. **Confirme la sortie des longs**, sans offre neuve massive.\n- {T10} : bougie de 13h close, absorption −0,50, absorption_w +0,34 ; spot +294, perp +4 285. Le rachat est honnête côté perp, mais mené par des shorts liquidés (OI en baisse à 15h) ; le comptant suit à peine. **Affaiblit D** (le creux de 43 818 tient), **sans confirmer A** : un squeeze, pas une demande comptant.\n- {LPSY4} : bougie de 21h close, absorption +0,28, absorption_w −0,55 ; spot +468, perp +436. Léger flux rejeté sur la bougie : le comptant et le perp achètent, le prix clôture au milieu sous 46 222. **Confirme l'offre sous 46 222**, à petite échelle.\n- {JAC} : bougie de 1h close, absorption −1,07, absorption_w −1,04 ; spot +880, perp +1 315. Prix et flux montent ensemble, sur la bougie comme sur trois bougies : mouvement honnête, mené par le comptant et des longs neufs, avec des shorts liquidés ensuite. Le SOS demande un CVD↑ franc : **il est là, côté spot et perp**. **Confirme l'accumulation**, sous réserve du volume (×1,27) et du samedi.\n- {BU} : bougie de 17h close, absorption 0,00, absorption_w −0,05 ; spot −294, perp −546. Repli honnête et sec : des longs sortent, sans vente agressive massive. **Rien d'exploitable**, sinon que le repli n'attire pas d'offre.\n- {LPS} : bougie de 1h close, absorption −0,13, absorption_w −0,23 ; spot −263, perp −2 563. Prix et flux baissent ensemble, sur la bougie comme sur trois bougies : un repli honnête, sans absorption. Le flux vendeur vient du perp avec un OI en baisse : des longs sortent ou sont liquidés au marché, pas des shorts d'initiative. À 6h, le comptant achète (+416) sur un creux plus haut (provisoire). **Rien d'exploitable sur la bougie** : le LPS se lit au volume sec et à l'OI, pas au CVD.\n- {T11} : absorption −0,04 (per-barre), absorption_w +0,30 ; spot −43, perp −1 204. En 15m, le perp achète la poussée (+2 204) puis vend la chute (−2 047) : deux flux opposés qui s'annulent, le spot ne participe pas. **Rien d'exploitable** : balayage de dimanche.\n- {SOW4} : absorption −0,28, absorption_w −0,52 ; spot −119, perp −2 313 avec un OI +1,53 %. Prix et flux perp baissent ensemble : pas d'absorption, l'offre est agressive et neuve. Le spot vend peu : la baisse est menée par le perp. **Confirme la redistribution**, avec un volume encore faible.\n- **5h (provisoire)** : perp +1 148, spot +124, OI +0,67 %, CLV 0,93 à ×0,54 : des longs neufs achètent le creux de 45 391, sans volume. **Affaiblit D à court terme** ; c'est aussi le rebond que D1 et D2 attendent pour leur LPSY.\n\n####+ Tierces : positionnement\nLa part de comptes longs passe de 65,4 % (20/12 1h) à 71,2 % (21/12 7h) pendant que le prix perd 1 100 points ; le funding reste bas (≈ 0,01 % par 8h). Les liquidations frappent surtout des longs depuis le double balayage (216 BTC à 13h le 20/12, 104 à 21h, 75 à 1h, contre 191 BTC de shorts à 13h et presque rien ensuite). L'OI coin remonte de 1,2 % depuis le creux de dimanche soir pendant que le prix baisse : des shorts ouvrent.\n**Lecture froide** : le sens commun penche à la redistribution. À la reprise, des shorts d'initiative ouvrent sous le LPS, et la foule, de plus en plus longue, achète chaque creux : c'est le carburant d'une baisse (des longs à liquider sous 45 391). Ce qui l'affaiblit : le funding ne montre pas d'excès, et la cassure s'est faite à volume sous la moyenne ; si les shorts d'initiative de cette nuit sont pris au piège au-dessus de 46 148, ils deviennent le carburant de A1.\n\n####+ Note fractale\n- **Échelle 4h locale** : accumulation du 15 au 20/12 (SC, AR, ST, spring, test, jump across the creek, LPS), puis jump repris sous le LPS le 21/12 à 1h. En D, la même suite est une structure de redistribution locale : le jump est l'UTAD, la clôture de 1h le SOW candidat.\n- **Unité de structure (8h)** : grande plage 40 833–51 100 ouverte par le climax du 04/12 ; la structure locale en occupe le milieu, sous l'AR (48 767). Un retour au test du spring (43 818), puis au SC (42 000), est le chemin de D vers le bas de la grande plage.\n- **Échelle 1D / 3D** : tendance primaire baissière tant que 51 100 tient ; le climax du 04/12 reste le seul arrêt.\n- **Confluence / divergence** : le local et le cadre top-down penchent maintenant du même côté (baissier) ; la confluence la plus forte viendrait d'une clôture sous 43 818, qui casserait la structure locale et viserait le bas de la grande plage.\n\n### 3. Synthèse\n**Double lecture** (relecture à rebours, règle du 19/12) : chaque événement depuis la baisse du 14/12, avec son nom en redistribution (D) et en accumulation locale (A), et son verdict dans chaque lecture. Les étiquettes du graphe suivent le scénario choisi (par défaut D, le principal).\n[[double]]\n**Balayage des structures locales** (détecteur sur cinq fenêtres, cadre top-down : redistribution) :\n[[local]]\n**Bilan des maillons** (échelle locale, depuis le 14/12 ; verdict de chaque événement dans chaque lecture) :\n[[maillons]]\n- **Ce que dit le bilan** : D gagne deux maillons : l'UTAD (le jump repris sous le LPS) et le SOW candidat (clôture sous le LPS et T3, shorts d'initiative), ambigu par son volume. Le LPSY sec et la cassure de 45 391 restent à venir. A perd son LPS (cassé) et son jump (repris) : il lui faut un nouveau LPS puis le SOS. Avec le cadre top-down, hors décompte, D passe en tête.\n- **Balayage** : plus de structure locale d'accumulation confirmée (une petite fenêtre sur quatre la lit encore) : le détecteur ne voit plus l'accumulation que la page du 20/12 citait.\n- **Séquence locale (4h), lue en D** : SOW 43 675 (15/12) → LPSY 46 185 → SOW 42 507 (16/12), racheté → tests → UTAD 47 478 (19/12, jump) → test de l'UTAD 47 442 (20/12) → **SOW candidat 45 581 (21/12 1h)**. Phase D de redistribution, LPSY attendu.\n- **Séquence de la grande plage (8h)** : SOW → PS → SC 42 000 (04/12) → ST 40 833 → AR 48 767 → UT 51 100 → plage. La structure locale se loge sous l'AR ; D vise le test du spring (43 818), puis le SC (42 000).\n- **Où est le prix** : 45 581 à la clôture de 1h ; 45 950 à 7h30 (provisoire) : 50 % de la grande plage, dans la zone cassée CP–T3, sous le LPS cassé (46 148).\n- **Scénario D, redistribution (50 %)** : LPSY au {C3} (D1, 24 %) ou au {C2} (D2, 14 %), ou cassure directe sous 45 391 (D3, 12 %) ; puis le test du spring et le SC de la grande plage.\n- **Scénario B, Phase B prolongée (28 %)** : plage locale 43 675–47 478, avec un test sec de son bas pendant les fêtes.\n- **Scénario A, accumulation à regagner (22 %)** : spring du LPS, reprise de 46 148 à volume (A1, 8 %), ou LPS profond au retracement 0,75 du jump, 44 482–44 856 (A2, 14 %).\n- **Biais** : **baissier**, conviction faible (il était neutre hier soir, haussier faible au plan du 20/12). Ce qui le fonde : le jump repris, des shorts d'initiative sous le LPS, une foule à 71 % longue. Ce qui l'affaiblit : volume de la cassure sous la moyenne (×0,96), une seule clôture sous T3, et des longs neufs qui achètent le creux de 5h.\n- **Verdict** : pas de trade au prix (45 950, au milieu de la grande plage, dans la zone cassée). Les shorts attendent le LPSY sec au {C3} (S2, rouge : stop collé à la poche de stops) ou au {C2} (S1b, orange), ou une clôture sous 45 391 (S1). Les longs sont rouges (contre le cadre).\n\n### 4. Scénarios Wyckoff\n[[fold: Graphe des scénarios]]\n[[forecast]]\n[[/fold]]\n**Timing** : à l'échelle locale, la Phase A a duré 4 bougies 4h (15/12) ; l'UTAD date du 19/12 à 1h, le SOW candidat du 21/12 à 1h. En redistribution, le LPSY suit le SOW en 2 à 6 bougies (21/12 9h → 22/12 1h). À l'échelle de la grande plage, six fois sa Phase A tombent le 22/12 à 9h CET (repère non mesuré).\n**Séance** : lundi ; les fêtes (24–26/12) creusent le volume, ce qui favorise B si rien ne casse avant mercredi.\n**Lecture** : trajets datés bougie par bougie sur les deux premiers jours ; leurs points hauts et bas visent les cœurs (section 5). Probabilités : appréciations, non mesurées.\n- {#D}**D, redistribution, 50 %** : le jump du 19/12 était l'UTAD ; le SOW candidat du 21/12 est suivi d'un LPSY sec sous le haut de la zone cassée (46 880), puis de la cassure de 45 391, du test du spring (43 818) et du SC de la grande plage (42 000). Confirmation : deux clôtures 4h sous 43 818.\n[[fold.plain: D — schéma Wyckoff]]\n- **Pour** :\n  - Cadre top-down baissier ; structure locale sous l'AR de la grande plage.\n  - Un jump de samedi repris sous le LPS à la première séance de semaine est un upthrust après distribution.\n  - Le balayage ne confirme plus l'accumulation locale.\n- **Contre** :\n  - Le SOW candidat n'a pas le volume d'un SOW (×0,96 pour ×1,3).\n  - La séquence d'accumulation du 15 au 18/12 (spring racheté, test à creux plus haut) reste dans le graphe.\n[[/fold]]\n[[fold.plain: D — comportement récent du cours]]\n- **Pour** : shorts d'initiative à la reprise (OI +1,53 %, perp −2 313), foule à 71 % longue qui achète les creux (carburant), liquidations surtout côté longs depuis dimanche.\n- **Contre** : à 5h, des longs neufs achètent le creux de 45 391 (perp +1 148, OI +0,67 %, CLV 0,93) ; volume faible des deux côtés.\n[[/fold]]\n  - {#D1}**D1, LPSY au cœur 46,4k, puis SOW sous 45 391, 24 %** (48 % de D) : 46 000 le 21/12 à 5h, 46 250 à 9h, **LPSY vers 46 450 à 13h** ({C3} : bas du bearish order block 4h, EMA 50 4h), 46 200 à 17h, 45 800 à 21h, 45 450 le 22/12 à 1h, **SOW sous 45 391 vers 5h** (45 300), 44 900 à 9h, 44 700 à 13h, 44 400 à 17h, 43 900 le 23/12 à 1h, test de 43 800 à 5h, 42 600 le 24/12 à 1h, SC (42 000) vers le 24/12 à 17h. Signe attendu : un sommet sec dans 46 371–46 505 (≤ ×0,85), clôture 4h basse (CLV ≤ 0,4), sans longs neufs, puis une clôture 4h sous 45 391 à ≥ ×1,0 avec un OI en hausse.\n[[fold.plain: D1 — schéma Wyckoff]]\n- **Pour** : le LPSY revient le plus souvent au bas de la zone cassée (le dernier support devenu résistance) ; l'order block du 20/12 17h est la dernière bougie haussière avant la cassure.\n- **Contre** : le haut de la zone (46 880) reste un LPSY plus classique (D2).\n[[/fold]]\n[[fold.plain: D1 — comportement récent du cours]]\n- **Pour** : le rebond de 5h se fait à volume sec (×0,54).\n- **Contre** : il est porté par des longs neufs agressifs ; s'il continue, il dépasse le {C3}.\n[[/fold]]\n  - {#D2}**D2, LPSY au cœur 46,9k, 14 %** (28 % de D) : 46 000 le 21/12 à 5h, 46 300 à 9h, 46 600 à 13h, 46 500 à 17h, 46 750 à 21h, **LPSY vers 46 950 le 22/12 à 1h** ({C2} : Fibonacci 0,75–0,786 de la jambe jump → creux, POC, haut de l'order block et du creek), 46 600 à 5h, 46 200 à 9h, 45 800 à 13h, 45 400 à 17h, SOW vers 45 100 à 21h, 44 800 le 23/12 à 1h, test de 43 800 le 23/12 vers 17h, SC vers le 25/12. Signe attendu : une mèche dans 46 825–46 959 reprise dans la bougie, volume sec, OI en hausse (longs neufs piégés), puis MSS baissier 1h.\n[[fold.plain: D2 — schéma Wyckoff]]\n- **Pour** : le retracement profond (0,75–0,786) de la jambe du SOW est le lieu classique du dernier LPSY ; cinq familles s'y superposent.\n- **Contre** : un retour jusqu'à 46 950 met le prix à 1 000 points d'un SOS ; la marge d'erreur avec A1 est faible.\n[[/fold]]\n[[fold.plain: D2 — comportement récent du cours]]\n- **Pour** : la foule achète les creux : un rebond jusqu'au cœur piège de nouveaux longs.\n- **Contre** : rien, pour l'instant, ne montre d'offre neuve au-dessus de 46 148.\n[[/fold]]\n  - {#D3}**D3, cassure directe sous 45 391, 12 %** (24 % de D) : 45 950 le 21/12 à 5h, 45 700 à 9h, **clôture sous 45 391 vers 13h** (45 300), LPSY sec vers 45 500 à 17h, 45 000 à 21h, 44 700 le 22/12 à 1h, 44 400 à 5h, 44 100 à 9h, test de 43 800 à 13h, 43 300 le 23/12 à 1h, 42 600 à 13h, SC (42 000) le 24/12 vers 1h. Signe attendu : pas de rebond au-dessus de 46 000, puis une clôture 4h sous 45 391 à ≥ ×1,0, CLV ≤ 0,3, OI en hausse.\n[[fold.plain: D3 — schéma Wyckoff]]\n- **Pour** : un SOW sans LPSY arrive quand l'offre est pressée ; les shorts de cette nuit sont en gain.\n- **Contre** : un SOW à volume faible est souvent suivi d'un rebond ; le creux de 5h est déjà repris.\n[[/fold]]\n[[fold.plain: D3 — comportement récent du cours]]\n- **Pour** : OI en hausse sur la baisse de la nuit.\n- **Contre** : à 5h, des longs neufs achètent le creux, à CLV 0,93.\n[[/fold]]\n- {#B}**B, Phase B prolongée, plage 43 675–47 478, 28 %** : 46 000 le 21/12 à 5h, 46 300 à 9h, 46 700 à 17h, 46 200 le 22/12 à 1h, 45 400 à 9h, 44 600 à 17h, **test sec de 43 850 le 23/12 à 1h**, 44 800 à 9h, 46 000 à 21h, 46 900 le 24/12 à 9h, puis allers-retours entre 43 675 et 47 478 jusqu'à fin décembre. Signe attendu : des sommets qui calent sous 46 880 et des creux au-dessus de 43 675, à volume sous la moyenne pendant les fêtes.\n[[fold.plain: B — schéma Wyckoff]]\n- **Pour** : ni l'UTAD ni le SOW n'ont le volume de leur rôle ; une Phase B peut durer pendant les fêtes.\n- **Contre** : le cadre top-down et les shorts d'initiative de cette nuit poussent à une résolution.\n[[/fold]]\n[[fold.plain: B — comportement récent du cours]]\n- **Pour** : volume sous la moyenne depuis le 19/12, dans les deux sens.\n- **Contre** : chaque balayage purge un côté (216 BTC de longs le 20/12) : la plage use son carburant.\n[[/fold]]\n- {#A}**A, accumulation à regagner, 22 %** : le jump a échoué, mais la séquence du 15 au 18/12 (SC, spring racheté, test à creux plus haut) reste ; il faut un nouveau LPS, puis le SOS au-dessus de 47 478. Confirmation : deux clôtures 4h au-dessus de 48 767.\n[[fold.plain: A — schéma Wyckoff]]\n- **Pour** : le spring du 16/12 (racheté en une bougie) et le test à creux plus haut du 18/12 restent valides ; un jump raté n'efface pas la Phase C.\n- **Contre** : le LPS est cassé à la reprise et le jump repris ; le cadre top-down est baissier.\n[[/fold]]\n[[fold.plain: A — comportement récent du cours]]\n- **Pour** : à 5h, des longs neufs achètent le creux (perp +1 148, OI +0,67 %) ; les shorts d'initiative de la nuit seraient du carburant au-dessus de 46 148.\n- **Contre** : la cassure est menée par des shorts qui ouvrent, et la foule est déjà très longue.\n[[/fold]]\n  - {#A2}**A2, LPS profond au retracement 0,75 du jump, 14 %** (64 % de A) : 46 000 le 21/12 à 5h, 45 700 à 9h, 45 400 à 13h, 45 200 à 17h, 44 900 à 21h, **LPS vers 44 700 le 22/12 à 1h** (Fibonacci 0,75–0,786 de la jambe test du spring → jump, FVG 1h et 4h du 18/12), 44 950 à 5h, 45 300 à 9h, 45 800 à 17h, 46 300 le 23/12 à 1h, 46 900 à 9h, SOS vers 47 550 à 17h, AR (48 767) vers le 25/12. Signe attendu : un creux sec (≤ ×0,85) dans 44 482–44 856, OI en baisse (longs faibles qui sortent), mèche reprise, clôture 4h haute, puis reprise de 45 649.\n[[fold.plain: A2 — schéma Wyckoff]]\n- **Pour** : après un jump raté, le LPS revient souvent au retracement profond de la jambe qui a fait le jump.\n- **Contre** : sous 45 391, le trajet ressemble d'abord à D1 et D3 ; seul le volume sec et l'OI en baisse les distinguent.\n[[/fold]]\n[[fold.plain: A2 — comportement récent du cours]]\n- **Pour** : la foule très longue doit être purgée avant une hausse durable.\n- **Contre** : la baisse de la nuit ouvre des shorts, elle ne purge pas que des longs.\n[[/fold]]\n  - {#A1}**A1, spring du LPS : reprise de 46 148, 8 %** (36 % de A) : 46 050 le 21/12 à 5h, 46 400 à 9h, MSS au-dessus de 46 671 vers 13h, 46 500 à 17h, 46 900 à 21h, 47 100 le 22/12 à 1h, SOS vers 47 550 à 9h, 47 800 à 13h, back-up vers 47 450 à 17h, 47 900 le 23/12 à 1h, AR (48 767) le 23/12 vers 13h. Signe attendu : une clôture 4h au-dessus de 46 148 à ≥ ×1,3, CLV ≥ 0,7, OI en hausse et spot acheteur, dès aujourd'hui.\n[[fold.plain: A1 — schéma Wyckoff]]\n- **Pour** : une cassure de support reprise vite, à volume, est un spring ; les shorts de la nuit seraient piégés.\n- **Contre** : la cassure a été tenue plusieurs bougies ; un spring de ce type se reprend d'ordinaire dans la bougie suivante.\n[[/fold]]\n[[fold.plain: A1 — comportement récent du cours]]\n- **Pour** : rebond de 5h porté par des longs neufs et un spot acheteur (+124).\n- **Contre** : volume sec (×0,54) : pas la demande d'un spring repris.\n[[/fold]]\n- **Depuis le plan du 20/12 7h20** : nouveau plan. A1 (LPS au creek) est invalidé par la clôture sous le LPS ; D1 (retour sous le creek à la reprise) s'est réalisé. Les probabilités passent de A 45 / B 29 / D 26 au plan du 20/12 à D 50 / B 28 / A 22.\n- **Ce qui départagera** :\n  - aujourd'hui : un rebond sec qui cale dans 46 371–46 505 (D1) ou 46 825–46 959 (D2), avec une clôture 4h basse ; ou une clôture 4h sous 45 391 à volume et OI en hausse (D3) ; ou une reprise de 46 148 à ≥ ×1,3 avec un OI en hausse (A1) ;\n  - d'ici mercredi : un creux sec dans 44 482–44 856 avec un OI en baisse (A2) ; des allers-retours sous 46 880 et au-dessus de 43 675 (B) ;\n  - au test du spring (43 818) : clôture dessous pour D (confirmation), test sec repris pour B.\n\n### 5. Cœurs de confluence\nUn cœur est une plage de prix où au moins trois familles de niveaux se superposent ; le score est le nombre de familles. Les scénarios disent où le prix doit tourner ; les cœurs disent où poser les ordres et les stops des entrées (section 6). Règles du 19/12 : EMA 50 seule (4h, 1D, 1W), bearish / bullish order blocks 4h seulement (corps de la bougie, 20/12), Fibonacci 0,75–0,786 par défaut (jambes AR → spring, UT → ST, jump → creux du 21/12, test du spring → jump). Un clic sur une confluence la trace seule sur le graphe. Score sans avantage mesuré (research/confluence.md). Valeurs à la clôture de la bougie 4h de 1h CET le 21/12 (close à 5h). Le bullish order block du 18/12 21h (45 742–45 782) est invalidé par la clôture de 1h (45 581) : le cœur 45,8k du plan du 20/12 disparaît. Sous le prix, aucune zone n'atteint 3 familles : 44 482–44 856 et 43 787–43 947 en ont 2.\n[[cores]]\n### 6. Entrées possibles\nGarde-fou recalculé avec l'unité de structure 8h (ATR 1 336, marge de stop 0,5 ATR = 668 points). Aucune tentative aujourd'hui au journal. Séance : lundi, point « séance » rempli. Chaque entrée se place sur un cœur ou une zone de niveaux et ne se prend qu'après le **balayage** de la liquidité de la zone et un **MSS en 15m / 1h** ; stop au-delà de l'extrême le plus lointain de la confluence + 0,5 ATR 8h, et jamais collé au plus-haut / plus-bas des 24 h. Les shorts suivent le schéma de D (LPSY, retest du creux cassé) ; les longs vont contre le cadre baissier, d'où leur rouge. Les entrées du plan du 20/12 sont retirées (S1 50 900 et S2 48 600 hors des trajets, L1 stoppée, L1b et S2b remplacées).\n[[entries]]\n[[space]]\n[[fold.cell: Alertes TradingView]]\nUne seule alerte couvre les zones des entrées, les bandes clés (alerte au contact), les clôtures 4h qui franchissent l'AR, l'invalidation / la confirmation de D sur deux clôtures 4h, et les signaux à surveiller ; le message dit ce qu'il faut valider (volume, spread, clôture, OI coin) et le compte des conditions remplies. Le **MSS en 15m / 1h** se lit à la main. **Nouveau code** (nouveau plan) : le coller dans l'indicateur et recréer l'alerte. **Script v21/12-a** (bandes secondaires plus pâles) : six trajets (A1, A2, B, D1, D2, D3), trait selon le sous-scénario (1 et B plein, 2 pointillés, 3 tirets) ; bandes (alerte au contact) : zone UT, AR + EMA 50 8h, sommet du jump + sommets égaux, CP – T3, SC local – test du spring, SC – ST ; leurs composants sont dans la section 7.\n[[alerts]]\n[[/fold]]\n[[space]]\n###+ 7. Bandes\nBandes clés tracées en bleu sur le graphe et dans le code d'alertes : supports et résistances qui décident des scénarios, bornés par des niveaux clés ou centrés sur l'un d'eux. Un clic sur le nom d'une bande, sur le graphe, amène ici.\n[[bands]]\n###+ 8. Niveaux (justifiés)\n[[levels]]\n- **Plafond** : {N1} (UT), avec {N10} et {N2} : zone 50 642–51 100.\n- **AR de la grande plage** : {N3} : la confirmation de A.\n- **Sommets égaux** : {N28} et {N31} (47 478–47 442), au {C1} : la poche de stops au-dessus de la structure locale ; une clôture au-dessus invalide D.\n- **Haut de la zone cassée** : {N22} et {N33} (46 880–46 873), au {C2} : l'invalidation des LPSY.\n- **LPS cassé** : {N29} (46 148), sous le {C3} : une reprise à volume ferait un spring (A1).\n- **T3** : {N11} (45 649) ; **creux du 21/12** : {N32} (45 391) : une clôture dessous lance D3 et S1.\n- **Test du spring et SC local** : {N23} et {N12} (43 818–43 675) : la cible de D, le bas de B.\n- **Spring** : {N27} (42 507) ; **plancher de la grande plage** : {N6}–{N7}.\n- **Stops** : S1b à 48 150 (sommet du jump 47 478 + 0,5 ATR 8h) ; S2 à 47 550 (haut de l'order block 46 873 + 0,5 ATR) ; S1 à 46 100 (creux 45 391 + 0,5 ATR) ; L2 à 43 000 (SC local 43 675 − 0,5 ATR) ; L2b à 43 600 (bas du FVG 1h 44 356 − 0,5 ATR).\n- **Cibles baissières** (D) : {N23}, puis {N6}. **Cibles haussières** (A) : {N22}, {N28}, puis {N3}.\n- **Invalidation de D** : deux clôtures 4h au-dessus de {N22}. **Confirmation de D** : deux clôtures 4h sous {N23}.\n###+ 9. Mouvements\n[[zones]]\n",
+ "footer": "Le mémo théorie est joint : il permet ici de vérifier les seuils qui distinguent un vrai SOW (volume ≥ ×1,3, spread large, clôture basse, OI en hausse) de la cassure à ×0,96 de cette nuit, et ce qu'un LPSY doit montrer (volume sec, clôture basse, sans longs neufs).",
+ "entries": {
+  "bars": 60,
+  "fut": 30,
+  "levels": [
+   "N28",
+   "N31",
+   "N33",
+   "N29",
+   "N11",
+   "N32",
+   "N23",
+   "N12"
+  ],
+  "bands": [
+   {
+    "lo": 47333,
+    "hi": 47547,
+    "label": "Cœur 47,4k, score 3",
+    "core": "C1"
+   },
+   {
+    "lo": 46825,
+    "hi": 46959,
+    "label": "Cœur 46,9k, score 5",
+    "core": "C2"
+   },
+   {
+    "lo": 46371,
+    "hi": 46505,
+    "label": "Cœur 46,4k, score 4",
+    "core": "C3"
+   }
+  ],
+  "setups": [
+   {
+    "id": "S1",
+    "side": "short",
+    "entry": 45350,
+    "stop": 46100,
+    "target": 43818,
+    "verdict": "ORANGE",
+    "score": "8/9",
+    "target_label": "N23",
+    "stop_level": "N32",
+    "stop_rule": "creux du 21/12 + 0,5 ATR",
+    "frame": "bear",
+    "name": "Short sur le retest du creux du 21/12, après une clôture dessous",
+    "zone": [
+     45300,
+     45400
+    ],
+    "cond": "si clôture 4h sous 45 391",
+    "cut": "clôture 4h au-dessus de 45 649 (T3)",
+    "entry_why": "Entrée stratégique de D : après une clôture 4h sous le creux du SOW candidat (45 391), le retour par en dessous (45 300–45 400) est le LPSY le plus court. Pas de cœur (score 1) : l'entrée suit le schéma, pas une confluence.",
+    "stop_why": "0,5 ATR 8h au-dessus du creux 45 391 : 46 059, arrondi à 46 100, au-dessus de T3 (45 649) et du haut de la zone cassée CP–T3 (46 067).",
+    "target_why": "Test du spring (43 818) : premier support structurel sous le creux.",
+    "why_red": "position : 43 % de la plage 8h (point non critique, entrée stratégique après un SOW)",
+    "scenarios": "auto",
+    "scen_notes": {
+     "D3": "clôture sous 45 391 dès 13h le 21/12, retest à 17h",
+     "D1": "après le LPSY, clôture sous 45 391 le 22/12 vers 5h",
+     "D2": "après le LPSY haut, le 22/12 vers 21h",
+     "A2": "la clôture sous 45 391 est le LPS profond : stop au retour au-dessus de 46 100"
+    },
+    "body": "[[fold.plain: S1 — pourquoi cette entrée]]\n- **Scénario porteur : {D3}** (12 %, 24 % de D), puis {D1} et {D2}, qui cassent aussi le creux après leur LPSY.\n- **Scénario qui la fait échouer** : {A2}, pour qui la clôture sous 45 391 est le LPS profond, repris ensuite.\n- **Scénarios où elle ne se prend pas** : {A1} et {B} tant que 45 391 tient en clôture.\n[[/fold]]\n[[fold.plain: S1 — conditions de validation et d'invalidation]]\n**Validation** : clôture 4h sous 45 391 à ≥ ×1,0 avec un OI en hausse (shorts d'initiative), puis retour à 45 300–45 400 à volume sec.\n\n**Invalidation** : clôture 4h au-dessus de 45 649 (T3).\n[[/fold]]"
+   },
+   {
+    "id": "S1b",
+    "side": "short",
+    "entry": 46900,
+    "stop": 48150,
+    "target": 43818,
+    "verdict": "ORANGE",
+    "score": "8/9",
+    "target_label": "N23",
+    "stop_level": "N28",
+    "stop_rule": "sommet du jump + 0,5 ATR",
+    "frame": "bear",
+    "name": "Short sur le LPSY haut, au cœur 46,9k",
+    "zone": [
+     46825,
+     46959
+    ],
+    "cond": "si balayage + MSS",
+    "cut": "clôture 4h au-dessus de 46 880 à ≥ ×1,3 avec un OI en hausse",
+    "entry_why": "Confluence (score 5, sans avantage mesuré) : Fibonacci 0,75–0,786 de la jambe jump → creux (46 956–47 031), POC de la plage (46 737–46 865), FVG baissier 1h du 20/12 21h (46 719–46 826), haut du bearish order block 4h du 20/12 17h (46 873), haut du creek (46 880). Entrée estimée à 46 900, après le balayage du haut de la zone puis un MSS baissier 15m / 1h. Pas plus haut : au-dessus de 46 959, le retracement dépasse 0,786 et le scénario devient B ou A1.",
+    "stop_why": "Extrême de la confluence : la poche de stops des sommets égaux 47 442–47 478 (sommet plus bas du 20/12 et sommet du jump) ; 47 478 + 0,5 ATR 8h (668) = 48 146, arrondi à 48 150.",
+    "target_why": "Test du spring (43 818) : premier support structurel sous le creux du 21/12 (45 391), que le LPSY doit casser.",
+    "why_red": "position : 57 % de la plage 8h (point non critique ; cadre baissier, entrée de LPSY)",
+    "scenarios": "auto",
+    "scen_notes": {
+     "D2": "le LPSY haut : entrée vers le 22/12 à 1h, cible le 23/12 vers 17h",
+     "D1": "le LPSY cale plus bas (46 450) : non déclenchée",
+     "A1": "le prix passe 46 900 en montant vers le SOS : stop",
+     "B": "l'entrée se déclenche au sommet de la plage, sans aller jusqu'à 43 818"
+    },
+    "body": "[[fold.plain: S1b — pourquoi cette entrée]]\n- **Scénario porteur : {D2}** (14 %, 28 % de D) : le LPSY se fait au retracement profond de la jambe jump → creux (onglets de D2, section 4).\n- **Scénarios qui la font échouer** : {A1} et {A2}, qui repassent au-dessus de 47 478 vers le SOS.\n- **Scénarios où elle ne se prend pas** : {D1} et {D3} (LPSY plus bas ou pas de rebond).\n- **Lecture froide** : l'entrée ne vaut que si le rebond reste sans demande ; un rebond porté par des longs neufs (OI en hausse, perp acheteur) jusqu'à 46 900 serait le signe de A1.\n[[/fold]]\n[[fold.plain: S1b — conditions de validation et d'invalidation]]\n**Validation** : touche de 46 825–46 959 à volume sec (≤ ×0,85), mèche haute reprise, puis MSS baissier 15m / 1h (clôture sous le dernier creux formé avant le sommet).\n\n**Invalidation** : clôture 4h au-dessus de 46 880 à ≥ ×1,3 avec un OI en hausse ; ou une clôture au-dessus de 47 478.\n[[/fold]]"
+   },
+   {
+    "id": "S2",
+    "side": "short",
+    "entry": 46450,
+    "stop": 47550,
+    "target": 43818,
+    "verdict": "ROUGE",
+    "score": "7/9",
+    "target_label": "N23",
+    "stop_level": "N33",
+    "stop_rule": "haut de l'OB + 0,5 ATR",
+    "frame": "bear",
+    "name": "Short sur le LPSY bas, au cœur 46,4k",
+    "zone": [
+     46371,
+     46505
+    ],
+    "cond": "si balayage + MSS",
+    "cut": "clôture 4h au-dessus de 46 880",
+    "entry_why": "Confluence (score 4, sans avantage mesuré) : bas du bearish order block 4h du 20/12 17h (46 383), EMA 50 4h (46 390), FVG baissier 1h du 20/12 22h (46 505–46 589), creek (46 185–46 880). Entrée estimée à 46 450.",
+    "stop_why": "0,5 ATR 8h au-dessus du haut de l'order block (46 873) : 47 541, arrondi à 47 550. C'est 108 points au-dessus du plus-haut des 24 h (47 442) et 72 au-dessus des sommets égaux 47 442–47 478 : une poche de stops évidente, d'où le rouge.",
+    "target_why": "Test du spring (43 818).",
+    "why_red": "stop : collé au plus-haut des 24 h et à la poche de stops 47 442–47 478 ; position : 53 % de la plage 8h",
+    "scenarios": "auto",
+    "scen_notes": {
+     "D1": "le LPSY du 21/12 vers 13h : réussite",
+     "D2": "le prix passe 46 450 en allant à 46 950 sans toucher 47 550 : réussite",
+     "A1": "stop",
+     "A2": "stop au retour vers le SOS"
+    },
+    "body": "[[fold.plain: S2 — pourquoi cette entrée]]\n- **Scénario porteur : {D1}** (24 %, 48 % de D) : le LPSY dans le bearish order block, au retour de ce lundi (onglets de D1, section 4).\n- **Scénarios qui la font échouer** : {A1}, {A2}.\n- **Pourquoi elle est rouge** : un stop qui protège l'order block passe juste au-dessus des sommets égaux 47 442–47 478 ; un balayage de cette poche, fréquent avant une baisse, le prend. Le stop « propre » (au-dessus de la poche, 48 150) ramène le gain à 1,55 R.\n[[/fold]]\n[[fold.plain: S2 — conditions de validation et d'invalidation]]\n**Validation** : touche de 46 371–46 505 à volume sec, MSS baissier 15m / 1h.\n\n**Invalidation** : clôture 4h au-dessus de 46 880.\n[[/fold]]"
+   },
+   {
+    "id": "L2",
+    "side": "long",
+    "entry": 43850,
+    "stop": 43000,
+    "target": 45649,
+    "verdict": "ROUGE",
+    "score": "7/9",
+    "target_label": "N11",
+    "stop_level": "N12",
+    "stop_rule": "SC local − 0,5 ATR",
+    "frame": "bear",
+    "name": "Long sur un test sec du spring (43 675–43 950)",
+    "zone": [
+     43787,
+     43947
+    ],
+    "cond": "si test sec + MSS",
+    "cut": "clôture 4h sous 43 675 à volume",
+    "entry_why": "Zone (score 2, pas un cœur) : VAL de la plage (43 913), test du spring (43 818), SC local (43 675). Entrée estimée à 43 850, seulement sur un test à volume sec suivi d'un MSS haussier 1h.",
+    "stop_why": "0,5 ATR 8h sous le SC local (43 675) : 43 007, arrondi à 43 000.",
+    "target_why": "T3 (45 649) : bas de la zone cassée CP–T3, premier niveau structurel au-dessus.",
+    "why_red": "cadre : long contre le cadre baissier 8h hors borne ; position : 28 % de la plage 8h",
+    "scenarios": "auto",
+    "scen_notes": {
+     "B": "le test de la plage le 23/12 vers 1h, rebond vers 46 000",
+     "D1": "le test sert de relais : stop sous 43 000",
+     "D2": "idem",
+     "D3": "idem"
+    },
+    "body": "[[fold.plain: L2 — pourquoi cette entrée]]\n- **Scénario porteur : {B}** (28 %) : la Phase B se prolonge avec un test sec du bas de la plage locale.\n- **Scénarios qui la font échouer** : {D1}, {D2}, {D3}, qui passent sous 43 818 vers le SC de la grande plage.\n- **Pourquoi elle est rouge** : long contre le cadre baissier, dans un retour vers le bas de la structure que D attend.\n[[/fold]]\n[[fold.plain: L2 — conditions de validation et d'invalidation]]\n**Validation** : creux dans 43 787–43 947 à volume sec (≤ ×0,85), OI en baisse, clôture 4h haute, puis MSS haussier 1h.\n\n**Invalidation** : clôture 4h sous 43 675 à volume.\n[[/fold]]"
+   },
+   {
+    "id": "L2b",
+    "side": "long",
+    "entry": 44750,
+    "stop": 43600,
+    "target": 46880,
+    "verdict": "ROUGE",
+    "score": "6/9",
+    "target_label": "N22",
+    "stop_level": "N12",
+    "stop_rule": "bas de la zone − 0,5 ATR",
+    "frame": "bear",
+    "name": "Long sur un LPS profond, au retracement 0,75 du jump",
+    "zone": [
+     44482,
+     44856
+    ],
+    "cond": "si test sec + MSS",
+    "cut": "clôture 4h sous 44 356",
+    "entry_why": "Zone (score 2, pas un cœur) : Fibonacci 0,75–0,786 de la jambe test du spring → sommet du jump (44 601–44 733), FVG haussier 1h du 18/12 15h (44 356–44 683), sous le FVG haussier 4h du 18/12 13h (44 916–45 050). Entrée estimée à 44 750.",
+    "stop_why": "0,5 ATR 8h sous le bas du FVG 1h (44 356) : 43 688, arrondi à 43 600, sous le SC local (43 675).",
+    "target_why": "Haut de la zone cassée / creek (46 880), au cœur 46,9k : la résistance que A2 doit franchir.",
+    "why_red": "cadre : long contre le cadre baissier 8h ; gain / risque 1,85 R (< 2) ; position : 37 % de la plage 8h",
+    "scenarios": "auto",
+    "scen_notes": {
+     "A2": "le LPS profond le 22/12 vers 1h, cible le 23/12 vers 9h",
+     "B": "la Phase B passe par 44 600 puis remonte à 46 900",
+     "D1": "stop",
+     "D3": "stop"
+    },
+    "body": "[[fold.plain: L2b — pourquoi cette entrée]]\n- **Scénario porteur : {A2}** (14 %, 64 % de A) : le LPS profond au retracement 0,75 du jump (onglets de A2, section 4) ; {B} la porte aussi.\n- **Scénarios qui la font échouer** : {D1}, {D2}, {D3}.\n- **Pourquoi elle est rouge** : contre le cadre, et le gain jusqu'au haut de la zone cassée reste sous 2 R.\n[[/fold]]\n[[fold.plain: L2b — conditions de validation et d'invalidation]]\n**Validation** : creux dans 44 482–44 856 à volume sec, OI en baisse (longs faibles qui sortent), mèche reprise, MSS haussier 1h.\n\n**Invalidation** : clôture 4h sous 44 356.\n[[/fold]]"
+   }
+  ],
+  "caption": "Deux scénarios distincts depuis le dernier cours. Boîte rouge : risque jusqu'au stop ; boîte verte : gain jusqu'à la cible ; pointillés fins : point mort (+1 R) et partiel (+2 R).",
+  "range": [
+   42500,
+   48800
+  ],
+  "atr": 1336
+ },
+ "forecast": {
+  "bars": 48,
+  "fut": 106,
+  "levels": [
+   "N3",
+   "N28",
+   "N31",
+   "N33",
+   "N29",
+   "N11",
+   "N32",
+   "N23",
+   "N12",
+   "N27",
+   "N6"
+  ],
+  "bands": [
+   {
+    "lo": 47333,
+    "hi": 47547,
+    "label": "Cœur 47,4k, score 3",
+    "core": "C1"
+   },
+   {
+    "lo": 46825,
+    "hi": 46959,
+    "label": "Cœur 46,9k, score 5",
+    "core": "C2"
+   },
+   {
+    "lo": 46371,
+    "hi": 46505,
+    "label": "Cœur 46,4k, score 4",
+    "core": "C3"
+   }
+  ],
+  "marks": [
+   {
+    "at": 8,
+    "label": "6×A"
+   }
+  ],
+  "scenarios": [
+   {
+    "id": "D1",
+    "label": "LPSY au cœur 46,4k, puis SOW sous 45 391",
+    "prob": "10 %",
+    "style": "solid",
+    "legend": "D1 10 % LPSY 46,4k",
+    "track": "lpsy-coeur-46k4",
+    "points": [
+     [
+      1,
+      46000,
+      ""
+     ],
+     [
+      2,
+      46250,
+      ""
+     ],
+     [
+      3,
+      46450,
+      "LPSY"
+     ],
+     [
+      4,
+      46200,
+      ""
+     ],
+     [
+      5,
+      45800,
+      ""
+     ],
+     [
+      6,
+      45450,
+      ""
+     ],
+     [
+      7,
+      45300,
+      "SOW"
+     ],
+     [
+      8,
+      44900,
+      ""
+     ],
+     [
+      9,
+      44700,
+      ""
+     ],
+     [
+      10,
+      44400,
+      ""
+     ],
+     [
+      12,
+      43900,
+      ""
+     ],
+     [
+      13,
+      43800,
+      "test"
+     ],
+     [
+      15,
+      43300,
+      ""
+     ],
+     [
+      18,
+      42600,
+      ""
+     ],
+     [
+      22,
+      42000,
+      "SC"
+     ],
+     [
+      30,
+      41300,
+      ""
+     ],
+     [
+      40,
+      40800,
+      "ST"
+     ],
+     [
+      60,
+      41500,
+      ""
+     ],
+     [
+      110,
+      36000,
+      "E"
+     ]
+    ]
+   },
+   {
+    "id": "D2",
+    "label": "LPSY au cœur 46,9k (retracement 0,75), puis baisse",
+    "prob": "6 %",
+    "style": "dashed",
+    "legend": "D2 6 % LPSY 46,9k",
+    "track": "lpsy-coeur-46k9",
+    "points": [
+     [
+      1,
+      46000,
+      ""
+     ],
+     [
+      2,
+      46300,
+      ""
+     ],
+     [
+      3,
+      46600,
+      ""
+     ],
+     [
+      4,
+      46500,
+      ""
+     ],
+     [
+      5,
+      46750,
+      ""
+     ],
+     [
+      6,
+      46950,
+      "LPSY"
+     ],
+     [
+      7,
+      46600,
+      ""
+     ],
+     [
+      8,
+      46200,
+      ""
+     ],
+     [
+      9,
+      45800,
+      ""
+     ],
+     [
+      10,
+      45400,
+      ""
+     ],
+     [
+      11,
+      45100,
+      "SOW"
+     ],
+     [
+      12,
+      44800,
+      ""
+     ],
+     [
+      14,
+      44300,
+      ""
+     ],
+     [
+      16,
+      43800,
+      "test"
+     ],
+     [
+      20,
+      43000,
+      ""
+     ],
+     [
+      26,
+      42000,
+      "SC"
+     ],
+     [
+      40,
+      41000,
+      ""
+     ],
+     [
+      60,
+      41500,
+      ""
+     ],
+     [
+      110,
+      36500,
+      "E"
+     ]
+    ]
+   },
+   {
+    "id": "D3",
+    "label": "cassure directe sous 45 391",
+    "prob": "42 %",
+    "style": "dotted",
+    "legend": "D3 42 % cassure directe",
+    "track": "cassure-directe",
+    "points": [
+     [
+      1,
+      45950,
+      ""
+     ],
+     [
+      2,
+      45700,
+      ""
+     ],
+     [
+      3,
+      45300,
+      "SOW"
+     ],
+     [
+      4,
+      45500,
+      "LPSY"
+     ],
+     [
+      5,
+      45000,
+      ""
+     ],
+     [
+      6,
+      44700,
+      ""
+     ],
+     [
+      7,
+      44400,
+      ""
+     ],
+     [
+      8,
+      44100,
+      ""
+     ],
+     [
+      9,
+      43800,
+      "test"
+     ],
+     [
+      10,
+      44000,
+      ""
+     ],
+     [
+      12,
+      43300,
+      ""
+     ],
+     [
+      15,
+      42600,
+      ""
+     ],
+     [
+      18,
+      42000,
+      "SC"
+     ],
+     [
+      30,
+      41000,
+      ""
+     ],
+     [
+      60,
+      41800,
+      ""
+     ],
+     [
+      110,
+      37000,
+      "E"
+     ]
+    ]
+   },
+   {
+    "id": "B",
+    "label": "Phase B prolongée, plage 43 675–47 478",
+    "prob": "22 %",
+    "style": "dotted",
+    "legend": "B 22 % Phase B prolong.",
+    "track": "phase-b",
+    "points": [
+     [
+      1,
+      46000,
+      ""
+     ],
+     [
+      2,
+      46300,
+      ""
+     ],
+     [
+      4,
+      46700,
+      ""
+     ],
+     [
+      6,
+      46200,
+      ""
+     ],
+     [
+      8,
+      45400,
+      ""
+     ],
+     [
+      10,
+      44600,
+      ""
+     ],
+     [
+      12,
+      43850,
+      "test"
+     ],
+     [
+      14,
+      44800,
+      ""
+     ],
+     [
+      17,
+      46000,
+      ""
+     ],
+     [
+      20,
+      46900,
+      ""
+     ],
+     [
+      24,
+      46000,
+      ""
+     ],
+     [
+      30,
+      44800,
+      ""
+     ],
+     [
+      36,
+      45800,
+      ""
+     ],
+     [
+      45,
+      46900,
+      ""
+     ],
+     [
+      60,
+      45500,
+      ""
+     ],
+     [
+      80,
+      46500,
+      ""
+     ],
+     [
+      110,
+      45800,
+      ""
+     ]
+    ]
+   },
+   {
+    "id": "A2",
+    "label": "LPS profond au retracement 0,75 du jump",
+    "prob": "20 %",
+    "style": "dashed",
+    "legend": "A2 20 % LPS profond",
+    "track": "lps-profond",
+    "points": [
+     [
+      1,
+      46000,
+      ""
+     ],
+     [
+      2,
+      45700,
+      ""
+     ],
+     [
+      3,
+      45400,
+      ""
+     ],
+     [
+      4,
+      45200,
+      ""
+     ],
+     [
+      5,
+      44900,
+      ""
+     ],
+     [
+      6,
+      44700,
+      "LPS"
+     ],
+     [
+      7,
+      44950,
+      ""
+     ],
+     [
+      8,
+      45300,
+      ""
+     ],
+     [
+      10,
+      45800,
+      ""
+     ],
+     [
+      12,
+      46300,
+      ""
+     ],
+     [
+      14,
+      46900,
+      ""
+     ],
+     [
+      16,
+      47550,
+      "SOS"
+     ],
+     [
+      18,
+      47200,
+      "BU"
+     ],
+     [
+      21,
+      48000,
+      ""
+     ],
+     [
+      25,
+      48767,
+      "AR"
+     ],
+     [
+      40,
+      49800,
+      ""
+     ],
+     [
+      60,
+      49500,
+      ""
+     ],
+     [
+      110,
+      51500,
+      ""
+     ]
+    ]
+   },
+   {
+    "id": "A1",
+    "label": "spring du LPS : reprise de 46 148, SOS à la suite",
+    "prob": "0 %",
+    "style": "solid",
+    "legend": "A1 0 % spring LPS",
+    "track": "spring-lps",
+    "points": [
+     [
+      1,
+      46050,
+      ""
+     ],
+     [
+      2,
+      46400,
+      ""
+     ],
+     [
+      3,
+      46700,
+      "MSS"
+     ],
+     [
+      4,
+      46500,
+      ""
+     ],
+     [
+      5,
+      46900,
+      ""
+     ],
+     [
+      6,
+      47100,
+      ""
+     ],
+     [
+      8,
+      47550,
+      "SOS"
+     ],
+     [
+      9,
+      47800,
+      ""
+     ],
+     [
+      10,
+      47450,
+      "BU"
+     ],
+     [
+      12,
+      47900,
+      ""
+     ],
+     [
+      15,
+      48767,
+      "AR"
+     ],
+     [
+      18,
+      48300,
+      ""
+     ],
+     [
+      24,
+      49300,
+      ""
+     ],
+     [
+      36,
+      50500,
+      "UT ?"
+     ],
+     [
+      60,
+      49800,
+      ""
+     ],
+     [
+      110,
+      52000,
+      "E"
+     ]
+    ]
+   }
+  ],
+  "caption": "",
+  "range": [
+   34000,
+   53000
+  ],
+  "families": {
+   "A": "A 20 % accu. à regagner",
+   "D": "D 58 % redistrib."
+  }
+ },
+ "alerts": {
+  "levels": [
+   "N3"
+  ],
+  "rules": [
+   {
+    "name": "D invalidé (au-dessus du haut de la zone cassée)",
+    "price": 46880,
+    "dir": "above"
+   },
+   {
+    "name": "Confirmation D (sous le test du spring)",
+    "price": 43818,
+    "dir": "below"
+   }
+  ],
+  "signals": [
+   {
+    "name": "D1 LPSY sec au cœur 46,4k",
+    "lo": 46371,
+    "hi": 46505,
+    "checks": {
+     "vol_max": 0.85,
+     "clv_max": 0.4
+    },
+    "window": [
+     1,
+     5
+    ],
+    "note": "puis MSS baissier 15m / 1h (S2)"
+   },
+   {
+    "name": "D2 LPSY sec au cœur 46,9k",
+    "lo": 46825,
+    "hi": 46959,
+    "checks": {
+     "vol_max": 0.85,
+     "clv_max": 0.4
+    },
+    "window": [
+     3,
+     9
+    ],
+    "note": "puis MSS baissier 15m / 1h (S1b)"
+   },
+   {
+    "name": "D3 cassure du creux",
+    "price": 45391,
+    "dir": "below",
+    "checks": {
+     "vol_min": 1.0,
+     "clv_max": 0.3,
+     "oi": "up"
+    },
+    "note": "puis retest 45 300–45 400 (S1)"
+   },
+   {
+    "name": "A1 reprise du LPS",
+    "price": 46148,
+    "dir": "above",
+    "checks": {
+     "vol_min": 1.3,
+     "clv_min": 0.7,
+     "oi": "up"
+    },
+    "note": "spot acheteur à vérifier"
+   },
+   {
+    "name": "A2 LPS profond",
+    "lo": 44482,
+    "hi": 44856,
+    "checks": {
+     "vol_max": 0.85,
+     "clv_min": 0.5
+    },
+    "window": [
+     3,
+     10
+    ],
+    "note": "puis MSS haussier 1h (L2b)"
+   }
+  ],
+  "boxes": [],
+  "paths": [
+   "D1",
+   "D2",
+   "D3",
+   "B",
+   "A2",
+   "A1"
+  ],
+  "bands": [
+   {
+    "id": "K1",
+    "text": "Zone UT (plafond 8h)",
+    "lo": 50642,
+    "hi": 51100,
+    "scale": "8h, grande plage du climax du 04/12",
+    "parts": [
+     "51 100 : UT du 09/12 17h, plafond de la grande plage",
+     "50 855 : low du PS du 03/12 13h (×4,85), ancien support de la cassure devenu résistance",
+     "50 642 : retest T2 du 09/12 21h, sommet plus bas sous l'UT"
+    ],
+    "why": "Plafond de la grande plage. Deux clôtures 4h au-dessus de 51 100 invalideraient le cadre baissier ; dans A, la cible de Phase E."
+   },
+   {
+    "id": "K2",
+    "text": "AR 48 767 + EMA 50 8h",
+    "lo": 48046,
+    "hi": 48903,
+    "scale": "8h",
+    "parts": [
+     "48 767 : AR du 07/12 9h, borne haute de la plage du climax (rebond porté par des shorts qui sortent, OI −5,6 %)",
+     "48 903 : Fibonacci 0,786 de la jambe UT → ST (51 100 → 40 833)",
+     "48 046 : EMA 50 8h au 21/12 7h (elle baisse d'environ 50 points par bougie 8h)"
+    ],
+    "why": "Résistance intermédiaire de la grande plage. Deux clôtures 4h au-dessus de 48 767 confirmeraient A ; c'est la cible de A1 et A2."
+   },
+   {
+    "id": "K3",
+    "rank": "minor",
+    "text": "Sommet du jump + sommets égaux",
+    "lo": 47427,
+    "hi": 47478,
+    "scale": "4h locale (sommet de la structure locale), avec un Fibonacci de la grande plage",
+    "parts": [
+     "47 478 : sommet du jump du 19/12 (UTAD dans D)",
+     "47 442 : sommet plus bas du 20/12 13h : avec 47 478, des sommets égaux, donc une poche de stops",
+     "47 427 : Fibonacci 0,786 de la jambe AR → spring (48 767 → 42 507)"
+    ],
+    "why": "Haut de la structure locale. Une clôture 4h au-dessus invalide les LPSY de D et serait le SOS de A ; la poche de stops au-dessus fixe le stop de S1b (48 150)."
+   },
+   {
+    "id": "K4",
+    "text": "CP – T3",
+    "lo": 45649,
+    "hi": 46067,
+    "scale": "8h",
+    "parts": [
+     "46 067 : CP, creux plus haut du 07/12 13h dans la grande plage, cassé le 14/12",
+     "45 649 : T3, test du 11/12 16h, perdu en clôture le 15/12 et de nouveau le 21/12 à 1h"
+    ],
+    "why": "Support de la grande plage devenu résistance : le prix est dedans. Le rebond de D y cale ; A doit la reprendre en clôture pour relancer la hausse."
+   },
+   {
+    "id": "K5",
+    "rank": "minor",
+    "text": "SC loc. – test spring",
+    "lo": 43675,
+    "hi": 43913,
+    "scale": "4h locale, avec la VAL de la grande plage (8h)",
+    "parts": [
+     "43 675 : SC local du 15/12 5h (×3,40)",
+     "43 818 : test du spring du 18/12, creux plus haut",
+     "43 913 : VAL du profil de volume de la grande plage (depuis le 04/12)"
+    ],
+    "why": "Bas de la structure locale : la cible de D (deux clôtures 4h sous 43 818 la confirment), le bas de B, la zone de L2."
+   },
+   {
+    "id": "K6",
+    "text": "SC – ST (plancher 8h)",
+    "lo": 40833,
+    "hi": 42000,
+    "scale": "8h",
+    "parts": [
+     "42 000 : SC du 04/12 21h (7 321 BTC de longs liquidés)",
+     "40 833 : ST du 05/12 13h, plus-bas du cycle"
+    ],
+    "why": "Plancher de la grande plage : la cible de D une fois la structure locale cassée ; une acceptance dessous relancerait le markdown."
+   }
+  ]
+ },
+ "cores": [
+  {
+   "lo": 47333,
+   "hi": 47547,
+   "score": 3,
+   "items": [
+    {
+     "family": "wyckoff",
+     "label": "sommet du jump (19/12)",
+     "lo": 47478,
+     "hi": 47478,
+     "draw": {
+      "kind": "line"
+     }
+    },
+    {
+     "family": "liq",
+     "label": "sommets égaux 1h (47 478 / 47 453 / 47 442)",
+     "lo": 47442,
+     "hi": 47478,
+     "draw": {
+      "kind": "liq",
+      "ts": [
+       1797667200,
+       1797681600,
+       1797768000
+      ]
+     }
+    },
+    {
+     "family": "liq",
+     "label": "sommets égaux 4h (47 478 / 47 442)",
+     "lo": 47442,
+     "hi": 47478,
+     "draw": {
+      "kind": "liq",
+      "ts": [
+       1797667200,
+       1797768000
+      ]
+     }
+    },
+    {
+     "family": "wyckoff",
+     "label": "sommet plus bas du 20/12",
+     "lo": 47442,
+     "hi": 47442,
+     "draw": {
+      "kind": "line"
+     }
+    },
+    {
+     "family": "fib",
+     "label": "Fib 0,786 de AR → spring",
+     "lo": 47427,
+     "hi": 47427,
+     "draw": {
+      "kind": "fib",
+      "leg": [
+       1796630400,
+       48767.0,
+       1797436800,
+       42507.0
+      ],
+      "ratio": 0.786,
+      "ratios": [
+       0.75,
+       0.786
+      ],
+      "band": [
+       0.75,
+       0.786
+      ]
+     }
+    },
+    {
+     "family": "fib",
+     "label": "retracement profond 0,75–0,786 de AR → spring",
+     "lo": 47202,
+     "hi": 47427,
+     "draw": {
+      "kind": "fib",
+      "leg": [
+       1796630400,
+       48767.0,
+       1797436800,
+       42507.0
+      ],
+      "ratio": null,
+      "ratios": [
+       0.75,
+       0.786
+      ],
+      "band": [
+       0.75,
+       0.786
+      ]
+     }
+    },
+    {
+     "family": "liq",
+     "label": "sommets égaux 1h (47 301 / 47 279 / 47 333)",
+     "lo": 47279,
+     "hi": 47333,
+     "draw": {
+      "kind": "liq",
+      "ts": [
+       1797249600,
+       1797638400,
+       1797710400
+      ]
+     }
+    },
+    {
+     "family": "fib",
+     "label": "Fib 0,75 de AR → spring",
+     "lo": 47202,
+     "hi": 47202,
+     "draw": {
+      "kind": "fib",
+      "leg": [
+       1796630400,
+       48767.0,
+       1797436800,
+       42507.0
+      ],
+      "ratio": 0.75,
+      "ratios": [
+       0.75,
+       0.786
+      ],
+      "band": [
+       0.75,
+       0.786
+      ]
+     }
+    }
+   ],
+   "id": "C1"
+  },
+  {
+   "lo": 46825,
+   "hi": 46959,
+   "score": 5,
+   "items": [
+    {
+     "family": "fib",
+     "label": "Fib 0,786 de jump 19/12 → creux 21/12",
+     "lo": 47031,
+     "hi": 47031,
+     "draw": {
+      "kind": "fib",
+      "leg": [
+       1797667200,
+       47478.0,
+       1797811200,
+       45391.0
+      ],
+      "ratio": 0.786,
+      "ratios": [
+       0.75,
+       0.786
+      ],
+      "band": [
+       0.75,
+       0.786
+      ]
+     }
+    },
+    {
+     "family": "fib",
+     "label": "retracement profond 0,75–0,786 de jump 19/12 → creux 21/12",
+     "lo": 46956,
+     "hi": 47031,
+     "draw": {
+      "kind": "fib",
+      "leg": [
+       1797667200,
+       47478.0,
+       1797811200,
+       45391.0
+      ],
+      "ratio": null,
+      "ratios": [
+       0.75,
+       0.786
+      ],
+      "band": [
+       0.75,
+       0.786
+      ]
+     }
+    },
+    {
+     "family": "fib",
+     "label": "Fib 0,75 de jump 19/12 → creux 21/12",
+     "lo": 46956,
+     "hi": 46956,
+     "draw": {
+      "kind": "fib",
+      "leg": [
+       1797667200,
+       47478.0,
+       1797811200,
+       45391.0
+      ],
+      "ratio": 0.75,
+      "ratios": [
+       0.75,
+       0.786
+      ],
+      "band": [
+       0.75,
+       0.786
+      ]
+     }
+    },
+    {
+     "family": "vp",
+     "label": "POC de la plage",
+     "lo": 46737,
+     "hi": 46865,
+     "draw": {
+      "kind": "vp",
+      "t": 1796414400,
+      "poc": [
+       46737,
+       46865
+      ],
+      "vah": 48148,
+      "val": 43913
+     }
+    },
+    {
+     "family": "fvg",
+     "label": "FVG baissier 1h 20/12 21h",
+     "lo": 46719,
+     "hi": 46826,
+     "draw": {
+      "kind": "box",
+      "t": 1797782400,
+      "t1": 1797796800,
+      "lo": 46719,
+      "hi": 46826,
+      "tf": "1h",
+      "line": null
+     }
+    },
+    {
+     "family": "fvg",
+     "label": "FVG baissier 1h 20/12 21h, milieu (CE)",
+     "lo": 46772,
+     "hi": 46772,
+     "draw": {
+      "kind": "box",
+      "t": 1797782400,
+      "t1": 1797796800,
+      "lo": 46719,
+      "hi": 46826,
+      "tf": "1h",
+      "line": 46772
+     }
+    },
+    {
+     "family": "ob",
+     "label": "bearish order block 4h 20/12 17h (cassure du creux 46 148)",
+     "lo": 46383,
+     "hi": 46873,
+     "draw": {
+      "kind": "box",
+      "t": 1797782400,
+      "tf": "4h"
+     }
+    },
+    {
+     "family": "wyckoff",
+     "label": "creek : AR local et haut de la zone cassée",
+     "lo": 46185,
+     "hi": 46880,
+     "draw": {
+      "kind": "line"
+     }
+    }
+   ],
+   "id": "C2"
+  },
+  {
+   "lo": 46371,
+   "hi": 46505,
+   "score": 4,
+   "items": [
+    {
+     "family": "ob",
+     "label": "bearish order block 4h 20/12 17h (cassure du creux 46 148)",
+     "lo": 46383,
+     "hi": 46873,
+     "draw": {
+      "kind": "box",
+      "t": 1797782400,
+      "tf": "4h"
+     }
+    },
+    {
+     "family": "fvg",
+     "label": "FVG baissier 1h 20/12 22h",
+     "lo": 46505,
+     "hi": 46589,
+     "draw": {
+      "kind": "box",
+      "t": 1797796800,
+      "t1": 1797796800,
+      "lo": 46505,
+      "hi": 46589,
+      "tf": "1h",
+      "line": null
+     }
+    },
+    {
+     "family": "fvg",
+     "label": "FVG baissier 1h 20/12 22h, milieu (CE)",
+     "lo": 46547,
+     "hi": 46547,
+     "draw": {
+      "kind": "box",
+      "t": 1797796800,
+      "t1": 1797796800,
+      "lo": 46505,
+      "hi": 46589,
+      "tf": "1h",
+      "line": 46547
+     }
+    },
+    {
+     "family": "wyckoff",
+     "label": "creek : AR local et haut de la zone cassée",
+     "lo": 46185,
+     "hi": 46880,
+     "draw": {
+      "kind": "line"
+     }
+    },
+    {
+     "family": "ema",
+     "label": "EMA 50 4h",
+     "lo": 46390,
+     "hi": 46390,
+     "draw": {
+      "kind": "curve",
+      "pts": [
+       [
+        1795665600,
+        61501.8
+       ],
+       [
+        1795680000,
+        61470.9
+       ],
+       [
+        1795694400,
+        61437.5
+       ],
+       [
+        1795708800,
+        61409.3
+       ],
+       [
+        1795723200,
+        61376.7
+       ],
+       [
+        1795737600,
+        61378.0
+       ],
+       [
+        1795752000,
+        61389.6
+       ],
+       [
+        1795766400,
+        61400.3
+       ],
+       [
+        1795780800,
+        61350.0
+       ],
+       [
+        1795795200,
+        61293.5
+       ],
+       [
+        1795809600,
+        61239.8
+       ],
+       [
+        1795824000,
+        61192.3
+       ],
+       [
+        1795838400,
+        61139.0
+       ],
+       [
+        1795852800,
+        61064.4
+       ],
+       [
+        1795867200,
+        61003.0
+       ],
+       [
+        1795881600,
+        60937.8
+       ],
+       [
+        1795896000,
+        60876.5
+       ],
+       [
+        1795910400,
+        60814.4
+       ],
+       [
+        1795924800,
+        60758.2
+       ],
+       [
+        1795939200,
+        60692.9
+       ],
+       [
+        1795953600,
+        60665.1
+       ],
+       [
+        1795968000,
+        60657.0
+       ],
+       [
+        1795982400,
+        60631.8
+       ],
+       [
+        1795996800,
+        60624.2
+       ],
+       [
+        1796011200,
+        60588.0
+       ],
+       [
+        1796025600,
+        60540.8
+       ],
+       [
+        1796040000,
+        60476.3
+       ],
+       [
+        1796054400,
+        60383.2
+       ],
+       [
+        1796068800,
+        60353.0
+       ],
+       [
+        1796083200,
+        60361.4
+       ],
+       [
+        1796097600,
+        60374.6
+       ],
+       [
+        1796112000,
+        60407.9
+       ],
+       [
+        1796126400,
+        60432.5
+       ],
+       [
+        1796140800,
+        60441.4
+       ],
+       [
+        1796155200,
+        60412.2
+       ],
+       [
+        1796169600,
+        60390.6
+       ],
+       [
+        1796184000,
+        60382.7
+       ],
+       [
+        1796198400,
+        60368.7
+       ],
+       [
+        1796212800,
+        60342.8
+       ],
+       [
+        1796227200,
+        60321.7
+       ],
+       [
+        1796241600,
+        60267.3
+       ],
+       [
+        1796256000,
+        60232.5
+       ],
+       [
+        1796270400,
+        60073.3
+       ],
+       [
+        1796284800,
+        59776.7
+       ],
+       [
+        1796299200,
+        59576.9
+       ],
+       [
+        1796313600,
+        59254.6
+       ],
+       [
+        1796328000,
+        59003.5
+       ],
+       [
+        1796342400,
+        58730.8
+       ],
+       [
+        1796356800,
+        58413.0
+       ],
+       [
+        1796371200,
+        58126.9
+       ],
+       [
+        1796385600,
+        57853.1
+       ],
+       [
+        1796400000,
+        57497.6
+       ],
+       [
+        1796414400,
+        57027.1
+       ],
+       [
+        1796428800,
+        56521.4
+       ],
+       [
+        1796443200,
+        56063.2
+       ],
+       [
+        1796457600,
+        55569.4
+       ],
+       [
+        1796472000,
+        55047.7
+       ],
+       [
+        1796486400,
+        54583.3
+       ],
+       [
+        1796500800,
+        54132.1
+       ],
+       [
+        1796515200,
+        53740.6
+       ],
+       [
+        1796529600,
+        53359.1
+       ],
+       [
+        1796544000,
+        53030.6
+       ],
+       [
+        1796558400,
+        52771.3
+       ],
+       [
+        1796572800,
+        52532.8
+       ],
+       [
+        1796587200,
+        52293.4
+       ],
+       [
+        1796601600,
+        52093.7
+       ],
+       [
+        1796616000,
+        51928.4
+       ],
+       [
+        1796630400,
+        51758.7
+       ],
+       [
+        1796644800,
+        51596.1
+       ],
+       [
+        1796659200,
+        51441.5
+       ],
+       [
+        1796673600,
+        51284.1
+       ],
+       [
+        1796688000,
+        51118.5
+       ],
+       [
+        1796702400,
+        50981.1
+       ],
+       [
+        1796716800,
+        50859.3
+       ],
+       [
+        1796731200,
+        50683.3
+       ],
+       [
+        1796745600,
+        50565.7
+       ],
+       [
+        1796760000,
+        50438.7
+       ],
+       [
+        1796774400,
+        50321.2
+       ],
+       [
+        1796788800,
+        50240.7
+       ],
+       [
+        1796803200,
+        50175.6
+       ],
+       [
+        1796817600,
+        50191.4
+       ],
+       [
+        1796832000,
+        50180.6
+       ],
+       [
+        1796846400,
+        50190.5
+       ],
+       [
+        1796860800,
+        50139.8
+       ],
+       [
+        1796875200,
+        50074.6
+       ],
+       [
+        1796889600,
+        50002.7
+       ],
+       [
+        1796904000,
+        49894.3
+       ],
+       [
+        1796918400,
+        49800.2
+       ],
+       [
+        1796932800,
+        49687.3
+       ],
+       [
+        1796947200,
+        49568.0
+       ],
+       [
+        1796961600,
+        49440.1
+       ],
+       [
+        1796976000,
+        49342.3
+       ],
+       [
+        1796990400,
+        49239.0
+       ],
+       [
+        1797004800,
+        49137.4
+       ],
+       [
+        1797019200,
+        49052.2
+       ],
+       [
+        1797033600,
+        48990.0
+       ],
+       [
+        1797048000,
+        48931.3
+       ],
+       [
+        1797062400,
+        48881.7
+       ],
+       [
+        1797076800,
+        48851.0
+       ],
+       [
+        1797091200,
+        48809.1
+       ],
+       [
+        1797105600,
+        48762.7
+       ],
+       [
+        1797120000,
+        48731.4
+       ],
+       [
+        1797134400,
+        48728.4
+       ],
+       [
+        1797148800,
+        48687.4
+       ],
+       [
+        1797163200,
+        48655.0
+       ],
+       [
+        1797177600,
+        48628.3
+       ],
+       [
+        1797192000,
+        48588.0
+       ],
+       [
+        1797206400,
+        48540.0
+       ],
+       [
+        1797220800,
+        48492.9
+       ],
+       [
+        1797235200,
+        48430.2
+       ],
+       [
+        1797249600,
+        48374.1
+       ],
+       [
+        1797264000,
+        48312.7
+       ],
+       [
+        1797278400,
+        48211.8
+       ],
+       [
+        1797292800,
+        48093.4
+       ],
+       [
+        1797307200,
+        47938.1
+       ],
+       [
+        1797321600,
+        47836.6
+       ],
+       [
+        1797336000,
+        47727.8
+       ],
+       [
+        1797350400,
+        47639.5
+       ],
+       [
+        1797364800,
+        47508.7
+       ],
+       [
+        1797379200,
+        47403.7
+       ],
+       [
+        1797393600,
+        47292.8
+       ],
+       [
+        1797408000,
+        47162.5
+       ],
+       [
+        1797422400,
+        46993.2
+       ],
+       [
+        1797436800,
+        46867.5
+       ],
+       [
+        1797451200,
+        46756.6
+       ],
+       [
+        1797465600,
+        46691.9
+       ],
+       [
+        1797480000,
+        46634.3
+       ],
+       [
+        1797494400,
+        46600.1
+       ],
+       [
+        1797508800,
+        46558.4
+       ],
+       [
+        1797523200,
+        46532.2
+       ],
+       [
+        1797537600,
+        46466.0
+       ],
+       [
+        1797552000,
+        46398.4
+       ],
+       [
+        1797566400,
+        46337.0
+       ],
+       [
+        1797580800,
+        46266.3
+       ],
+       [
+        1797595200,
+        46231.2
+       ],
+       [
+        1797609600,
+        46213.6
+       ],
+       [
+        1797624000,
+        46195.0
+       ],
+       [
+        1797638400,
+        46224.1
+       ],
+       [
+        1797652800,
+        46264.1
+       ],
+       [
+        1797667200,
+        46302.0
+       ],
+       [
+        1797681600,
+        46339.1
+       ],
+       [
+        1797696000,
+        46362.1
+       ],
+       [
+        1797710400,
+        46390.1
+       ],
+       [
+        1797724800,
+        46394.6
+       ],
+       [
+        1797739200,
+        46400.9
+       ],
+       [
+        1797753600,
+        46405.0
+       ],
+       [
+        1797768000,
+        46404.1
+       ],
+       [
+        1797782400,
+        46422.5
+       ],
+       [
+        1797796800,
+        46423.3
+       ],
+       [
+        1797811200,
+        46390.3
+       ]
+      ]
+     }
+    }
+   ],
+   "id": "C3"
+  }
+ ],
+ "label_family": "D",
+ "chains": {
+  "D": [
+   {
+    "step": "SOW",
+    "ref": "SOW2",
+    "note": "×3,40, clôture basse"
+   },
+   {
+    "step": "LPSY",
+    "ref": "LPSY",
+    "note": "rejet net, mais porté par des shorts qui sortent"
+   },
+   {
+    "step": "Second SOW",
+    "ref": "SOW3",
+    "note": "barre de SOW valable, rachetée à la bougie suivante"
+   },
+   {
+    "step": "UTAD",
+    "ref": "JAC",
+    "note": "jump de samedi repris sous le LPS à la reprise"
+   },
+   {
+    "step": "Test de l'UTAD (sommet plus bas)",
+    "ref": "T11",
+    "note": "47 442 sous 47 478, dimanche, deux côtés balayés"
+   },
+   {
+    "step": "SOW sous le creek",
+    "ref": "SOW4",
+    "note": "clôture 45 581, OI +1,53 %, mais ×0,96"
+   },
+   {
+    "step": "LPSY sec",
+    "verdict": "à venir",
+    "note": "retour sec à 46 371–46 959, puis MSS baissier"
+   },
+   {
+    "step": "Cassure de 45 391 puis du test du spring",
+    "verdict": "à venir",
+    "note": "clôtures 4h sous 45 391 puis 43 818"
+   }
+  ],
+  "A": [
+   {
+    "step": "Climax (SC)",
+    "ref": "SOW2",
+    "note": "×3,40 ; rejet à la bougie suivante"
+   },
+   {
+    "step": "AR",
+    "ref": "LPSY",
+    "note": "débouclage (OI −4,53 %), à volume élevé"
+   },
+   {
+    "step": "Spring",
+    "ref": "SOW3",
+    "note": "cassure du SC reprise en une bougie à volume"
+   },
+   {
+    "step": "Test du spring",
+    "ref": "T10",
+    "note": "creux plus haut, pas sec (×1,38)"
+   },
+   {
+    "step": "Jump across the creek",
+    "ref": "JAC",
+    "note": "×1,27, samedi ; repris le 21/12"
+   },
+   {
+    "step": "LPS / BUEC",
+    "ref": "LPS",
+    "note": "cassé à la reprise (45 581)"
+   },
+   {
+    "step": "Nouveau LPS (spring du LPS ou LPS profond)",
+    "verdict": "à venir",
+    "note": "reprise de 46 148 à volume, ou creux sec à 44 482–44 856"
+   },
+   {
+    "step": "SOS au-dessus de 47 478",
+    "verdict": "à venir",
+    "note": "clôture 4h à ≥ ×1,3, OI en hausse"
+   }
+  ]
+ },
+ "local_scan": {
+  "frame": "distribution"
+ },
+ "plan": {
+  "at": "21/12 01:00",
+  "price": 45581,
+  "made": "21/12 7h30",
+  "probs": {
+   "D1": 24,
+   "D2": 14,
+   "D3": 12,
+   "B": 28,
+   "A2": 14,
+   "A1": 8
+  },
+  "history": [
+   {
+    "at": "21/12 7h30",
+    "probs": {
+     "D1": 24,
+     "D2": 14,
+     "D3": 12,
+     "B": 28,
+     "A2": 14,
+     "A1": 8
+    }
+   }
+  ],
+  "status": {
+   "A1": [
+    "invalidé",
+    "pas de reprise de 46 148 ; clôture 4h à 45 159 le 21/12 à 9h, sous le creux du SOW (45 391)"
+   ]
+  }
+ }
+}
