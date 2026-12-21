@@ -642,3 +642,19 @@ def test_local_scan_slot():
     h = m["text_html"]
     assert 'class="suivi local"' in h and "15 bougies" in h and "20 bougies" in h
     assert "cadre (distribution)" in h
+
+
+def test_bands_chapter_and_ids():
+    """Chapitre « Bandes » (21/12) : par bande, plage, échelle, composants et rôle, avec une ancre
+    anc-K… ; le modèle donne à chaque bande l'id de son passage (clic sur son nom → texte)."""
+    df = _df()
+    notes = {"alerts": {"bands": [
+        {"id": "K1", "text": "Zone UT", "lo": 100.0, "hi": 101.0, "scale": "8h",
+         "parts": ["UT 101 (sommet du 09/12)", "T2 100 (test)"], "why": "plafond de la grande plage"},
+        {"text": "SC – ST", "lo": 95.0, "hi": 96.0}]},
+        "text": "###+ 7. Bandes\n[[bands]]"}
+    m = build_model("X/USDT", "1h", df, notes=notes)
+    assert [b["id"] for b in m["key_bands"]] == ["K1", "K2"]
+    h = m["text_html"]
+    assert 'id="anc-K1"' in h and 'id="anc-K2"' in h
+    assert "Composants" in h and "UT 101 (sommet du 09/12)" in h and "plafond de la grande plage" in h
