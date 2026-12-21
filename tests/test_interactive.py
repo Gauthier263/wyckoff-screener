@@ -521,6 +521,9 @@ def test_resolve_auto_reads_outcome_on_path():
     assert x["trig"] == 80 and abs(x["win"] - 50 / 80) < 1e-9
     n2 = resolve_auto({"forecast": fc, "entries": {"setups": [dict(st, scenarios="auto")]}}, 100.0)
     assert n2["entries"]["setups"][0]["scenarios"]["B"] == "stop"        # ouverte à l'horizon : prudence
+    # (21/12) entrée ouverte à l'horizon avec `when` : le message se construit sans bougie de sortie
+    n3 = resolve_auto({"forecast": fc, "entries": {"setups": [dict(st, scenarios="auto")]}}, 100.0, lambda k: f"k{int(k)}")
+    assert "ni cible ni stop" in n3["entries"]["setups"][0]["scen_notes"]["B"]
 
 
 def test_suivi_plan_fige():

@@ -1394,10 +1394,13 @@ def resolve_auto(notes: dict, last: float, when=None) -> dict:
             r = entry_on_path(st, dense, (st.get("scen_at") or {}).get(sid))
             m[sid] = {"ok": "ok", "stop": "stop", "open": "stop", "none": "na"}[r["status"]]
             if when and sid not in notes_sc and r["status"] != "none":
-                notes_sc[sid] = (f'déclenchée le {when(r["k0"])}, '
-                                 + {"ok": f'cible atteinte le {when(r["hit"])} (position soldée)',
-                                    "stop": f'stop touché le {when(r["hit"])}',
-                                    "open": "ni cible ni stop à l'horizon"}[r["status"]])
+                # (21/12) message construit pour le seul statut lu : « open » n'a pas de bougie
+                # de sortie (r["hit"] vaut None), l'évaluer d'avance faisait planter la page
+                st_ = r["status"]
+                end = ("ni cible ni stop à l'horizon" if st_ == "open" else
+                       f'cible atteinte le {when(r["hit"])} (position soldée)' if st_ == "ok" else
+                       f'stop touché le {when(r["hit"])}')
+                notes_sc[sid] = f'déclenchée le {when(r["k0"])}, ' + end
         out.append({**st, "scenarios": m, "scen_notes": notes_sc})
     return {**notes, "entries": {**en, "setups": out}}
 
