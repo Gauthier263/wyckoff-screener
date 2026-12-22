@@ -49,6 +49,10 @@ ZONE_MIN_SCORE = 2       # familles de confluence (en plus du schéma) pour form
 STOP_MARGIN = 0.5        # stop au-delà de l'invalidation, en ATR (structure ou TF basse)
 SHORT_STOCK_PCT = 1.0    # stock de shorts d'initiative non liquidés (en % de l'OI) au-delà duquel un LPSY
                          # plus haut a du carburant (heuristique du 22/12, non mesurée)
+# Maillon LPSY d'abord (Gauthier, 22/12) : tant que le LPSY qui suit le SOW n'est pas validé, le schéma
+# fixe les parts de départ de la famille, avant le flux. Poids PROVISOIRES, à valider par Gauthier.
+SCHEMA_WEIGHTS = {"glace": 0.50, "autres": 0.30, "cassure": 0.20}   # glace / court + profond / cassure
+CASSURE_CAP = 0.25       # part maximale de la cassure directe dans la famille, LPSY non validé (provisoire)
 HORIZON = 72             # horizon des trajets du zoom, en bougies TF basse (3 jours en 1h)
 
 
@@ -308,6 +312,22 @@ class SubScenario:
     zone: WyckoffZone | None = None
     window: tuple[int, int] | None = None     # horloge : bougies TF basse où le rebond doit culminer
     points: list = field(default_factory=list)
+    role: str | None = None       # place dans le schéma après un SOW : « glace » (LPSY qui revient sous la
+                                  # bande de structure cassée), « court » (cale avant), « profond » (au-delà),
+                                  # « cassure » (le dernier rebond était le LPSY, cassure directe)
+
+
+def lpsy_validated(bar, th=None) -> tuple[bool, str]:
+    """Le maillon LPSY est-il rempli par la bougie qui fait le sommet du dernier rebond ? Critères du
+    mémo théorie : volume sec (vol× ≤ ``test_vol``) et clôture faible (CLV ≤ ``reclaim_clv``). ``bar`` :
+    une ligne de ``add_features`` (vol_ratio, clv). Renvoie (validé, raison)."""
+    from .events import Thresholds
+    th = th or Thresholds()
+    vr, clv = float(bar["vol_ratio"]), float(bar["clv"])
+    dry, weak = vr <= th.test_vol, clv <= th.reclaim_clv
+    why = (f"volume ×{vr:.2f} ({'sec' if dry else 'pas sec'}, seuil ×{th.test_vol:g}), "
+           f"CLV {clv:.2f} ({'faible' if weak else 'haute'}, seuil {th.reclaim_clv:g})").replace(".", ",")
+    return dry and weak, why
 
 
 def _eval(c: Check, st: dict, zone: WyckoffZone | None, window) -> tuple[str, str]:
@@ -341,15 +361,46 @@ def _eval(c: Check, st: dict, zone: WyckoffZone | None, window) -> tuple[str, st
     raise ValueError(f"opérateur inconnu : {c.op}")
 
 
+def _schema_priors(subs: list[SubScenario], plan_prior: dict[str, float], weights: dict) -> dict[str, float]:
+    """Parts de départ fixées par le schéma (LPSY non validé) : la famille est répartie entre la glace,
+    les autres LPSY (courts et profonds) et la cassure directe selon ``weights`` ; à l'intérieur d'un
+    groupe, au prorata des parts du plan 4h. Total de la famille conservé."""
+    out = {}
+    fams: dict[str, list[SubScenario]] = {}
+    for s in subs:
+        fams.setdefault(s.parent[:1], []).append(s)
+    for f, ss in fams.items():
+        total = sum(plan_prior[s.id] for s in ss)
+        groups = {"glace": [], "autres": [], "cassure": []}
+        for s in ss:
+            groups["glace" if s.role == "glace" else "cassure" if s.role == "cassure" else "autres"].append(s)
+        present = {g: w for g, w in weights.items() if groups[g]}
+        wsum = sum(present.values()) or 1
+        for g, members in groups.items():
+            gp = sum(plan_prior[s.id] for s in members) or 1
+            for s in members:
+                out[s.id] = total * present[g] / wsum * plan_prior[s.id] / gp
+    return out
+
+
 def arbitrate(subs: list[SubScenario], st: dict, parent_probs: dict[str, float],
-              lr: float = LR, clock_lr: float = CLOCK_LR) -> list[dict]:
-    """Parts des sous-scénarios après lecture du rebond. Prior = probabilité du parent (plan 4h) ×
-    part ; chaque critère rempli × ``lr``, contredit ÷ ``lr`` (horloge dépassée ÷ ``clock_lr``),
-    inconnu × 1 ; puis renormalisation **dans la famille** : le total de la famille reste celui
-    du plan 4h (retour vers le plan limité aux parts, Gauthier 21/12)."""
+              lr: float = LR, clock_lr: float = CLOCK_LR, lpsy_ok: bool | None = None,
+              weights: dict | None = None, cassure_cap: float = CASSURE_CAP) -> list[dict]:
+    """Parts des sous-scénarios après lecture du rebond.
+
+    **Maillon LPSY d'abord** (Gauthier, 22/12) : si ``lpsy_ok`` est False (le dernier rebond n'était
+    pas un LPSY sec, cf. `lpsy_validated`) et que les sous-scénarios portent un ``role``, les parts de
+    départ viennent du schéma (`_schema_priors`, poids ``SCHEMA_WEIGHTS``) et la cassure directe est
+    plafonnée à ``cassure_cap`` de la famille ; sinon, prior = probabilité du parent (plan 4h) × part.
+    Ensuite seulement le flux : chaque critère rempli × ``lr``, contredit ÷ ``lr`` (horloge dépassée
+    ÷ ``clock_lr``), inconnu × 1 ; puis renormalisation **dans la famille** : le total de la famille
+    reste celui du plan 4h (retour vers le plan limité aux parts, Gauthier 21/12)."""
+    plan_prior = {s.id: parent_probs.get(s.parent, 0.0) * s.share for s in subs}
+    schema = lpsy_ok is False and any(s.role for s in subs)
+    start = _schema_priors(subs, plan_prior, weights or SCHEMA_WEIGHTS) if schema else plan_prior
     rows = []
     for s in subs:
-        prior = parent_probs.get(s.parent, 0.0) * s.share
+        prior = start[s.id]
         mult, det = 1.0, []
         for c in s.checks:
             status, obs = _eval(c, st, s.zone, s.window)
@@ -357,7 +408,8 @@ def arbitrate(subs: list[SubScenario], st: dict, parent_probs: dict[str, float],
             mult *= f
             det.append(dict(name=c.name, obs=obs, status=status, factor=f, note=c.note))
         rows.append(dict(id=s.id, parent=s.parent, label=s.label, prior=prior, mult=mult,
-                         raw=prior * mult, checks=det))
+                         raw=prior * mult, checks=det, plan_prior=plan_prior[s.id], role=s.role,
+                         schema=schema))
     fams: dict[str, list[dict]] = {}
     for r in rows:
         fams.setdefault(r["parent"][:1], []).append(r)
@@ -366,6 +418,15 @@ def arbitrate(subs: list[SubScenario], st: dict, parent_probs: dict[str, float],
         total_raw = sum(r["raw"] for r in rs)
         for r in rs:
             r["post"] = r["raw"] / total_raw * total_prior if total_raw else r["prior"]
+        if schema:                                   # cassure directe plafonnée tant que le LPSY manque
+            cap = cassure_cap * total_prior
+            for r in [r for r in rs if r["role"] == "cassure" and r["post"] > cap]:
+                excess, r["post"] = r["post"] - cap, cap
+                others = [o for o in rs if o is not r]
+                so = sum(o["post"] for o in others) or 1
+                for o in others:
+                    o["post"] += excess * o["post"] / so
+                r["capped"] = True
         # arrondi au point entier qui garde le total de la famille (plus fort reste) : le tableau,
         # la légende et les fiches d'entrée lisent les mêmes nombres
         target = round(total_prior)
@@ -388,9 +449,14 @@ def arbitrage_html(rows: list[dict], fam_label: str = "") -> str:
     o = ['<table class="suivi"><tr><th>Sous-scénario</th><th>Critère de signature</th><th>Observé</th><th>Lecture</th></tr>']
     for r in rows:
         tot_p = sum(x["prior"] for x in rows if x["parent"][:1] == r["parent"][:1]) or 1
+        role = {"glace": "LPSY sous la glace", "court": "LPSY court", "profond": "LPSY profond",
+                "cassure": "cassure directe"}.get(r.get("role") or "", "")
+        src = (f'départ schéma ({role}, plan 4h : {r["plan_prior"] / tot_p * 100:.0f} %)' if r.get("schema")
+               else "départ plan 4h")
+        cap = " ; plafonnée tant que le LPSY manque" if r.get("capped") else ""
         head = (f'<tr class="sfam"><td><b>{e(r["id"])}</b> · {e(r["label"])}</td><td colspan="3">'
-                f'part de {e(r["parent"][:1])} : {r["prior"] / tot_p * 100:.0f} % → <b>{r["share_fam"] * 100:.0f} %</b> '
-                f'(total {r["prior"]:.0f} → <b>{r["post_r"]} %</b>, facteur × {r["mult"]:.2f})</td></tr>'.replace(".", ","))
+                f'part de {e(r["parent"][:1])} : {r["prior"] / tot_p * 100:.0f} % ({e(src)}) → <b>{r["share_fam"] * 100:.0f} %</b> '
+                f'(total {r["prior"]:.0f} → <b>{r["post_r"]} %</b>, facteur × {r["mult"]:.2f}{cap})</td></tr>'.replace(".", ","))
         o.append(head)
         for c in r["checks"]:
             f = c["factor"]
@@ -445,7 +511,13 @@ def rank_entries(notes: dict, prefix: str = "Z") -> dict:
         p = (x["trig"] * x["win"]) if x else 0.0
         scored.append((p, x["ev"] if x else 0.0, st))
     scored.sort(key=lambda q: (-q[0], -q[1]))
-    ren = {st["id"]: f"{prefix}{k + 1}" for k, (_, _, st) in enumerate(scored)}
+    # rattrapage (plan B) hors classement, à part et en dernier (Gauthier, 22/12) : il attend la cassure,
+    # sa probabilité de réussite le mettrait en tête sans qu'il soit l'entrée de la zone
+    zone = [q for q in scored if not q[2].get("rattrapage")]
+    back = [q for q in scored if q[2].get("rattrapage")]
+    scored = zone + back
+    ren = {st["id"]: f"{prefix}{k + 1}" for k, (_, _, st) in enumerate(zone)}
+    ren.update({st["id"]: f"R{k + 1}" for k, (_, _, st) in enumerate(back)})
     orig = {st["id"]: st for st in notes["entries"]["setups"]}
     new = []
     for p, ev, st in scored:

@@ -24,10 +24,10 @@ EXT24 = float(df[df.index > u("2026-12-20 19:00")]["high"].max())
 print("ATR1", ATR1, "prix", PRICE, "extrême 24 h", EXT24)
 
 lv = pickle.load(open(SP + "levels_2000.pkl", "rb"))
-ZB = zoom.ice_zone(45391, 45649, "la bande creux cassé – T3 (45 391–45 649)")
+ZB = zoom.WyckoffZone(45391, 45649, "LPSY court : rebond qui cale sous la glace (T3), dans le creux cassé (45 391–45 649)", "LPSY")
 K4 = zoom.ice_zone(45649, 46067, "la bande K4 (CP – T3, 45 649–46 067)")
 cores, entry_px = [], {}
-for key, z, why in [("ZB", ZB, "second LPSY de D3b"), ("K4", K4, "LPSY profond de D3c")]:
+for key, z, why in [("ZB", ZB, "LPSY court de D3b"), ("K4", K4, "LPSY sous la glace de D3c")]:
     cz = zoom.zone_confluence(lv, z, ATR1, side="short", price=PRICE)
     c = zoom.core_note(z, cz); co = cz["core"]
     others = [f"{round(x.lo)}–{round(x.hi)} (score {x.score})" for x in cz["all"] if x is not co]
@@ -45,32 +45,34 @@ STOCK_UP = Check(f"Carburant en stock : shorts d'initiative non liquidés depuis
 STOCK_LOW = Check(f"Pas de stock de shorts à purger (sous {zoom.SHORT_STOCK_PCT:g} % de l'OI)".replace(".", ","), "short_stock_pct", "<", zoom.SHORT_STOCK_PCT)
 NO_SPOT = Check("Demande spot (delta spot cumulé au-dessus de +150 BTC)", "sdelta", ">", 150)
 subs = [
-  SubScenario("D3a", "D3", "cassure directe : le LPSY de 17h était le bon", 0.5, checks=[
+  SubScenario("D3a", "D3", "cassure directe : le LPSY de 17h était le bon", 0.5, role="cassure", checks=[
      Check("Le rebond de 17h cale sous T3 (45 649)", "high", "not_reached", 45649),
      Check("Comptant vendeur sur la séquence (delta spot cumulé négatif)", "sdelta", "<", 0),
      Check("Le prix a rendu le rebond (clôture sous 45 000)", "last", "<", 45000), STOCK_LOW],
      points=splice([[1, 44780, ""], [2, 44700, ""], [3, 44560, "SOW"], [4, 44640, "LPSY"], [6, 44400, ""], [9, 44200, ""], [13, 44000, ""], [17, 43800, "test"]], "D3")),
-  SubScenario("D3b", "D3", "second LPSY sous la glace (45 391–45 649)", 0.3, zone=ZB, checks=[
+  SubScenario("D3b", "D3", "LPSY court, sous T3 (45 391–45 649)", 0.3, zone=ZB, role="court", checks=[
      Check("Le creux de 15h tient (clôture au-dessus de 44 673)", "last", ">", 44673),
      Check("Les creux sont rachetés (CLV moyenne au-dessus de 0,4)", "clv_mean", ">", 0.4),
      Check("Le perp reste acheteur sur la séquence (delta perp cumulé positif)", "pdelta", ">", 0)],
      points=splice([[1, 44900, ""], [2, 45050, ""], [4, 45250, ""], [6, 45400, ""], [7, 45480, "LPSY"], [8, 45350, ""], [10, 45050, ""], [12, 44750, ""], [14, 44560, "SOW"], [16, 44640, ""], [19, 44200, ""], [23, 43800, "test"]], "D3")),
-  SubScenario("D3c", "D3", "LPSY profond dans K4, après des sorties de shorts", 0.2, zone=K4, checks=[
+  SubScenario("D3c", "D3", "LPSY sous la glace, dans K4 (45 649–46 067)", 0.2, zone=K4, role="glace", checks=[
      NO_FUEL, NO_SPOT, Check("Le rebond reprend T3 (45 649)", "high", "reached", 45649), STOCK_UP],
      points=splice([[1, 44950, ""], [3, 45200, ""], [5, 45450, ""], [7, 45650, ""], [9, 45780, "LPSY"], [11, 45550, ""], [14, 45150, ""], [17, 44800, ""], [20, 44560, "SOW"], [24, 44150, ""], [29, 43800, "test"]], "D3")),
-  SubScenario("D1", "D1", "LPSY au cœur 46,4k (plus tard)", 1.0, checks=[
+  SubScenario("D1", "D1", "LPSY au cœur 46,4k (plus tard)", 1.0, role="profond", checks=[
      NO_FUEL, NO_SPOT, Check("Le rebond reprend le LPS (46 148)", "high", "reached", 46148), STOCK_UP],
      points=splice([[2, 45100, ""], [5, 45500, ""], [8, 45900, ""], [11, 46200, ""], [14, 46450, "LPSY"], [17, 46100, ""], [21, 45500, ""], [26, 44900, ""], [30, 44500, ""]], "D1")),
-  SubScenario("D2", "D2", "LPSY au cœur 46,9k (plus tard)", 1.0, checks=[
+  SubScenario("D2", "D2", "LPSY au cœur 46,9k (plus tard)", 1.0, role="profond", checks=[
      NO_FUEL, NO_SPOT, Check("Le rebond reprend le LPS (46 148)", "high", "reached", 46148), STOCK_UP],
      points=splice([[3, 45200, ""], [7, 45700, ""], [11, 46200, ""], [15, 46600, ""], [19, 46950, "LPSY"], [23, 46500, ""], [27, 45900, ""], [31, 45300, ""]], "D2")),
 ]
-rows = zoom.arbitrate(subs, st, mp)
+LPSY_OK, LPSY_WHY = zoom.lpsy_validated(df.loc[u("2026-12-21 16:00")])   # bougie de 17h CET, sommet 45 480
+print("LPSY de 17h validé ?", LPSY_OK, LPSY_WHY)
+rows = zoom.arbitrate(subs, st, mp, lpsy_ok=LPSY_OK)
 for r in rows: print(r["id"], round(r["prior"], 1), round(r["mult"], 2), r["post_r"], round(r["share_fam"] * 100))
 post = {r["id"]: r["post_r"] for r in rows}
-style = {"D3a": "solid", "D3b": "dash", "D3c": "dotted", "D1": "long", "D2": "long"}
-track = {"D3a": "cassure-directe", "D3b": "lpsy-glace-creux", "D3c": "lpsy-k4", "D1": "lpsy-coeur-46k4", "D2": "lpsy-coeur-46k9"}
-leg = {"D3a": "cassure", "D3b": "LPSY 45,5k", "D3c": "LPSY K4", "D1": "LPSY 46,4k", "D2": "LPSY 46,9k"}
+style = {"D3c": "solid", "D3b": "dash", "D3a": "dotted", "D1": "long", "D2": "long"}
+track = {"D3a": "cassure-directe", "D3b": "lpsy-court-creux", "D3c": "lpsy-glace-k4", "D1": "lpsy-coeur-46k4", "D2": "lpsy-coeur-46k9"}
+leg = {"D3a": "cassure", "D3b": "LPSY court 45,5k", "D3c": "LPSY glace K4", "D1": "LPSY 46,4k", "D2": "LPSY 46,9k"}
 scen = [dict(id=s.id, parent=s.parent, label=s.label, prob=f"{post[s.id]} %", style=style[s.id],
              legend=f"{s.id} {post[s.id]} % {leg[s.id]}", track=track[s.id], points=s.points) for s in subs]
 scen.sort(key=lambda s: -post[s["id"]])
@@ -94,13 +96,13 @@ def entry(eid, name, e, invalid, inv_note, target, zone, why, sw, tw, cut, cond=
     return d
 TW = "Test du spring (43 818) : premier support structurel du plan 4h sous le creux de 15h ; au-delà, la bande SC – ST (42 000–40 833)."
 setups = [
-  entry("EB", "Short sur le second LPSY sous la glace (45 391–45 649)", entry_px["ZB"], 45649, "T3 45 649", 43818, [45443, 45511],
+  entry("EB", "Short sur le LPSY court, sous T3 (45 391–45 649)", entry_px["ZB"], 45649, "T3 45 649", 43818, [45443, 45511],
         f"Zone du schéma de {{D3b}} : la bande entre le creux cassé (45 391) et T3 (45 649), où un LPSY court revient caler par en dessous. "
         f"La confluence la resserre à 45 443–45 511 ({{C4}} : Fibonacci 0,5–0,618 de la jambe 46 085 → 44 673, sommet de 17h, FVG baissier 1h de 8h). "
         f"Entrée au milieu du cœur, {entry_px['ZB']:,} : sur les sommets égaux de 10h et 17h (45 476 / 45 480).".replace(",", " "),
         "T3 (45 649 : sa reprise en clôture ferait passer le rebond en D3c ou A2) + 0,5 ATR 8h (668 points) : {stop}.", TW,
         "clôture 1h au-dessus de 45 649 (T3) avec un OI en baisse"),
-  entry("EK4", "Short sur le LPSY profond, dans la bande K4", entry_px["K4"], 46148, "LPS 46 148", 43818, [45701, 45851],
+  entry("EK4", "Short sur le LPSY sous la glace, dans la bande K4", entry_px["K4"], 46148, "LPS 46 148", 43818, [45701, 45851],
         f"Zone du schéma de {{D3c}} : la bande K4 (45 649–46 067), support 8h cassé. La confluence la resserre en bas, 45 701–45 851 "
         f"({{C5}} : FVG baissier 1h de 8h, Fibonacci 0,75–0,786 de la jambe, bearish order block 1h du 21/12 7h). Entrée au milieu, {entry_px['K4']:,}.".replace(",", " "),
         "LPS 46 148 (sa reprise relance A) + 0,5 ATR 8h : {stop}. Au-dessus de K4 : le short survit au LPSY de D3c.", TW,
@@ -109,6 +111,7 @@ setups = [
         "Entrée de {D3a} : si le prix casse le creux de 15h sans servir les zones du haut, le retour par en dessous sur 44 673 est le LPSY suivant. Condition : une clôture 1h sous 44 673 à ≥ ×1,3 d'abord.",
         "Creux de 15h (44 673) + 0,5 ATR 8h : {stop}.", TW, "clôture 1h au-dessus de 44 673", cond="si clôture 1h sous 44 673",
         scen_override={"D3b": "auto", "D3c": "auto"}),
+
   entry("ES2", "Short sur le LPSY au cœur 46,4k (S2 du plan 4h)", 46450, 46873, "haut du bearish order block 4h (46 873)", 43818, [46371, 46505],
         "Entrée S2 du plan 4h, inchangée : cœur 46,4k, zone du schéma de {D1}.", "Haut du bearish order block 4h (46 873) + 0,5 ATR 8h : {stop}.", TW,
         "clôture 1h au-dessus de 46 873"),
@@ -116,6 +119,7 @@ setups = [
         "Entrée S1b du plan 4h : cœur 46,9k, zone du schéma de {D2}.", "Sommet du jump (47 478) + 0,5 ATR 8h : {stop}.", TW,
         "clôture 1h au-dessus de 47 478"),
 ]
+setups[2]["rattrapage"] = True
 txt = json.load(open(SP + "text20.json"))
 spec = dict(txt, scenarios=scen, setups=setups, cores=cores, blocks={"arbitrage": zoom.arbitrage_html(rows)},
             plan=dict(at="21/12 19:00", price=PRICE, made="21/12 20h (rejeu)",

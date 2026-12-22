@@ -50,7 +50,7 @@ t = {
              {"name": "D invalidé (au-dessus du haut de la zone cassée)", "price": 46880, "dir": "above"},
              {"name": "Rattrapage armé (clôture sous le creux de 15h)", "price": 44673, "dir": "below"}],
    "signals": [
-     {"name": "D3b LPSY sec sous la glace", "lo": 45443, "hi": 45511, "checks": {"vol_max": 0.85, "clv_max": 0.4}, "window": [2, 10], "note": "puis MSS baissier 15m"},
+     {"name": "D3b LPSY court sec sous T3", "lo": 45443, "hi": 45511, "checks": {"vol_max": 0.85, "clv_max": 0.4}, "window": [2, 10], "note": "puis MSS baissier 15m"},
      {"name": "D3c sorties de shorts vers K4", "price": 45649, "dir": "above", "checks": {"oi": "down"}, "note": "viser le cœur 45 701–45 851"},
      {"name": "D3a cassure du creux de 15h", "price": 44673, "dir": "below", "checks": {"vol_min": 1.3, "clv_max": 0.3, "oi": "up"}, "note": "puis retest 44 580–44 673"}],
    "paths": ["D3a", "D3b", "D3c", "D1"]},
@@ -71,9 +71,10 @@ t = {
 
 ### 3. Arbitrage des sous-scénarios
 [[block: arbitrage]]
-- Les parts de D partent du suivi de 16h30 ; D3 est décliné en trois (moitié pour D3a, qui est le trajet du plan, 30 % pour D3b, 20 % pour D3c). Un critère rempli pèse × 1,3, un critère contredit ÷ 1,3 ; le total de D reste 58 %. Critère ajouté le 22/12 : le stock de shorts d'initiative non liquidés depuis le sommet de 46 085 (1,4 % de l'OI, au-dessus du seuil de 1 %) donne du carburant aux LPSY plus hauts (D3c, D1, D2) et contredit la cassure directe (D3a). Appréciations, non mesurées.
-- **Résultat à 20h** : {{D3a}} 43 % de D, {{D3b}} 34 %, {{D3c}} 9 %, {{D1}} 9 %, {{D2}} 5 %. D3a reste en tête mais perd du terrain : le stock de shorts non liquidés laisse du carburant à un rebond plus haut. Les LPSY au-dessus de T3 restent minoritaires, faute de shorts qui sortent sur le rebond de 17h et de comptant acheteur.
-- **Ce qui départagera** : une clôture 1h sous 44 673 à ≥ ×1,3 avec un OI en hausse donne {{D3a}} ; un retour sec (≤ ×0,85) dans 45 443–45 511 donne {{D3b}} ; une montée au-dessus de T3 (45 649) avec un OI en baisse (des shorts sortent ou sont liquidés) ouvre {{D3c}}.
+- **Maillon LPSY d'abord** (règle du 22/12) : le rebond de 17h (45 480) n'était pas un LPSY sec (×1,32 pour un seuil de ×0,85, CLV 0,53). Le schéma attend encore son LPSY au retour sous la glace, la bande de structure cassée K4 (45 649–46 067). Les parts de départ viennent donc du schéma : glace 50 %, autres LPSY (court sous T3, cœurs plus hauts) 30 %, cassure directe 20 %, plafonnée à 25 % de D. Ces poids sont provisoires. Le total de D reste 58 %.
+- Critères de flux ensuite : un critère rempli pèse × 1,3, un critère contredit ÷ 1,3. Critère ajouté le 22/12 : le stock de shorts d'initiative non liquidés depuis le sommet de 46 085 (1,4 % de l'OI, au-dessus du seuil de 1 %) donne du carburant aux LPSY plus hauts (D3c, D1, D2) et contredit la cassure directe (D3a). Appréciations, non mesurées.
+- **Résultat à 20h** : {{D3c}} (LPSY sous la glace) 36 % de D, {{D3b}} (LPSY court) 28 %, {{D3a}} (cassure directe) 24 %, plafonnée, {{D1}} 7 %, {{D2}} 5 %. Le flux tempère la glace : le rebond de 17h n'a pas eu de shorts qui sortent ni de comptant acheteur. Mais le stock de shorts non liquidés lui laisse du carburant. Sans la règle, D3a restait en tête (43 %).
+- **Ce qui départagera** : une clôture 1h sous 44 673 à ≥ ×1,3 avec un OI en hausse donne {{D3a}} ; un retour sec (≤ ×0,85) qui cale dans 45 443–45 511 donne {{D3b}} ; une montée au-dessus de T3 (45 649) avec un OI en baisse (des shorts sortent ou sont liquidés) confirme {{D3c}}.
 
 ### 4. Scénarios 1h
 [[fold: Graphe des scénarios]]
@@ -84,26 +85,27 @@ t = {
 **Pour** : c'est le trajet du plan 4h ; le LPSY de 17h a calé sous T3 et a été rejeté ; le comptant vend ; la foule longue grossit.
 **Contre** : le creux de 15h a été racheté ; des shorts ouverts depuis 9h n'ont pas été inquiétés ; la bougie de 19h ne montre aucune offre (×0,50).
 [[/fold]]
-- {{#D3b}}**D3b — second LPSY sous la glace** : remontée lente, 45 050 à 21h, 45 250 à 23h, LPSY à 45 480 vers 2h le 22/12, sous T3, sur volume sec ; reprise de la baisse à 3h, cassure de 44 673 vers 9h. **Signe attendu** : un sommet 1h dans 45 443–45 511 à ≤ ×0,85, puis une bougie de rejet (CLV ≤ 0,3).
+- {{#D3b}}**D3b — LPSY court, sous T3** : remontée lente, 45 050 à 21h, 45 250 à 23h, LPSY à 45 480 vers 2h le 22/12, sous T3, sur volume sec ; reprise de la baisse à 3h, cassure de 44 673 vers 9h. **Signe attendu** : un sommet 1h dans 45 443–45 511 à ≤ ×0,85, puis une bougie de rejet (CLV ≤ 0,3).
 [[fold.plain: D3b — pour / contre]]
 **Pour** : le creux de 15h tient et les creux sont rachetés au perp ; les sommets égaux de 10h et 17h (45 476 / 45 480) attirent le prix (des stops de shorts au-dessus).
 **Contre** : le rebond de 17h a déjà servi ; le comptant vend.
 [[/fold]]
-- {{#D3c}}**D3c — LPSY profond dans K4** : montée par sorties de shorts au-dessus de T3 vers 2h, LPSY à 45 780 vers 4h le 22/12, puis retour sous 45 000 à 12h et cassure de 44 673 vers 15h. **Signe attendu** : une montée au-dessus de 45 649 avec un OI coin en baisse et des shorts liquidés.
+- {{#D3c}}**D3c — LPSY sous la glace, dans K4** : l'étape du schéma que le LPSY non sec de 17h laisse en attente. Montée par sorties de shorts au-dessus de T3 vers 2h, LPSY à 45 780 vers 4h le 22/12, puis retour sous 45 000 à 12h et cassure de 44 673 vers 15h. **Signe attendu** : une montée au-dessus de 45 649 avec un OI coin en baisse et des shorts liquidés, puis un sommet sec dans K4.
 - {{#D1}}**D1 / D2 — LPSY aux cœurs 46,4k / 46,9k** : demandent une reprise du LPS (46 148) ; rien dans le rebond de 17h ne les annonce.
 
 ### 5. Cœurs de confluence
-Le schéma trace la zone, la confluence la resserre : {{C4}} dans la bande du creux cassé – T3 (D3b), {{C5}} dans K4 (D3c). Les cœurs du plan 4h restent ceux de {{D1}} ({{C3}}) et de {{D2}} ({{C2}}).
+Le schéma trace la zone, la confluence la resserre : {{C5}} dans K4, la glace (D3c), {{C4}} dans le creux cassé, sous T3 (D3b). Les cœurs du plan 4h restent ceux de {{D1}} ({{C3}}) et de {{D2}} ({{C2}}).
 [[cores]]
 
 ### 6. Entrées, classées par probabilité
 [[entries]]
 - **Aucune entrée verte à 20h.** Avec le stop 8h, le gain jusqu'au test du spring (43 818) reste sous 2 R : {{EB}} 1,98 R, {{EK4}} 1,89 R (et son stop est à moins de 0,25 ATR du plus-haut 24 h, 46 959), {{EA}} 1,10 R. Avec le stop 1h, le R passe à 3,3–4,6, mais le garde-fou est rouge sur le point stop (règle A8).
-- **Entrée + rattrapage** : {{EB}} prend le LPSY de D3b, {{EK4}} celui de D3c ; {{EA}} est le rattrapage si D3a casse sans rebond. Une échelle EB + EK4 couvre D3b et D3c ; D3a ne se prend qu'en rattrapage, à 1,1 R.
+- **Entrées de zone** : {{EB}} (LPSY court) passe devant {{EK4}} (LPSY sous la glace) en probabilité. Le trajet de la glace traverse 45 480 en montant et redescend sans toucher le stop 8h de EB : EB réussit dans D3b **et** dans D3c. Une échelle EB + EK4 couvre les deux.
+- **Rattrapage (plan B, hors classement)** : {{EA}}, le retest de 44 673 après une clôture 1h dessous, si D3a casse sans rebond ; 1,1 R.
 - **Décision** : c'est à Gauthier de trancher (rouge = alerte, pas refus). Le zoom ne voit pas d'entrée à 2 R avant que la cible suivante (bande SC – ST, 42 000) devienne la cible du plan.
 [[space]]
 [[fold.cell: Alertes TradingView]]
-Code 1h : zones EB et EK4, signaux de l'arbitrage (LPSY sec sous la glace, sorties de shorts au-dessus de T3, cassure du creux de 15h) et règles d'invalidation. Indicateur à poser sur le graphe 1h.
+Code 1h : zones EB et EK4, signaux de l'arbitrage (LPSY court sec sous T3, sorties de shorts au-dessus de T3 vers la glace, cassure du creux de 15h) et règles d'invalidation. Indicateur à poser sur le graphe 1h.
 [[alerts]]
 [[/fold]]
 
@@ -114,7 +116,7 @@ Code 1h : zones EB et EK4, signaux de l'arbitrage (LPSY sec sous la glace, sorti
 - **3h–4h le 22/12** : poussée à 45 893, ×1,40 puis ×1,67, OI −0,22 % puis −0,37 %, perp +1 701 et +714, 69 puis 54 BTC de shorts liquidés : des shorts sont liquidés. C'est le carburant qui manquait à {{D3c}} à 20h. {{EB}} (45 480) est servie à 3h, {{EK4}} (45 780) à 4h ; le stop 1h de EB (45 840) est touché à 4h.
 - **5h** : sommet 45 917 dans K4, CLV 0,12, perp −1 394, OI −0,66 % : des longs sortent. **6h** : 45 623 → 44 809 (creux 44 717), ×1,74, spread 2,38 ATR, CLV 0,10, perp −1 608, spot −493, 113 BTC de longs liquidés. Creux 44 640 à 7h.
 - **Bilan à 8h (provisoire, 44 758)** : EB +722 points (+0,9 R sur le stop 8h), EK4 +1 022 (+1,0 R) ; aucun stop 8h touché ; S1 du plan toujours ouverte (stop 46 100 non touché). La cible (43 818) n'est pas atteinte.
-- **Lecture honnête** : à 20h, le zoom donnait {{D3c}} à 9 % de D (5 % sans le critère du stock de shorts, ajouté le 22/12 après ce rejeu) ; c'est lui qui s'est joué. Le critère qui l'aurait ouvert franchement (OI en baisse sur la montée) ne pouvait se lire qu'à 3h. Ce qui a protégé, c'est encore l'échelle des zones avec stop 8h ; la variante 1h de EB a été sortie.
+- **Lecture honnête** : avec la règle « maillon LPSY d'abord » et la glace prise sur la bande de structure K4, le zoom de 20h met {{D3c}} en tête (36 % de D) ; c'est lui qui s'est joué. Sans la règle, il était à 9 %. La règle et le choix de la glace ont été posés le 22/12, après avoir vu l'issue : ils restent à éprouver sur d'autres cas. L'échelle EB + EK4 avec stop 8h a tenu ; la variante 1h de EB a été sortie.
 
 ###+ 8. Bandes
 [[bands]]

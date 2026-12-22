@@ -106,63 +106,68 @@
   "caption": "",
   "scenarios": [
    {
-    "id": "D3a",
+    "id": "D3c",
     "parent": "D3",
-    "label": "cassure directe : le LPSY de 17h était le bon",
-    "prob": "25 %",
+    "label": "LPSY sous la glace, dans K4 (45 649–46 067)",
+    "prob": "21 %",
     "style": "solid",
-    "legend": "D3a 25 % cassure",
-    "track": "cassure-directe",
+    "legend": "D3c 21 % LPSY glace K4",
+    "track": "lpsy-glace-k4",
     "points": [
      [
       1,
-      44780,
-      ""
-     ],
-     [
-      2,
-      44700,
+      44950,
       ""
      ],
      [
       3,
-      44560,
-      "SOW"
+      45200,
+      ""
      ],
      [
-      4,
-      44640,
-      "LPSY"
+      5,
+      45450,
+      ""
      ],
      [
-      6,
-      44400,
+      7,
+      45650,
       ""
      ],
      [
       9,
-      44200,
+      45780,
+      "LPSY"
+     ],
+     [
+      11,
+      45550,
       ""
      ],
      [
-      13,
-      44000,
+      14,
+      45150,
       ""
      ],
      [
       17,
-      43800,
-      "test"
-     ],
-     [
-      21.0,
-      43800,
-      "test"
-     ],
-     [
-      25.0,
-      44000,
+      44800,
       ""
+     ],
+     [
+      20,
+      44560,
+      "SOW"
+     ],
+     [
+      24,
+      44150,
+      ""
+     ],
+     [
+      29,
+      43800,
+      "test"
      ],
      [
       33.0,
@@ -184,11 +189,11 @@
    {
     "id": "D3b",
     "parent": "D3",
-    "label": "second LPSY sous la glace (45 391–45 649)",
-    "prob": "20 %",
+    "label": "LPSY court, sous T3 (45 391–45 649)",
+    "prob": "16 %",
     "style": "dash",
-    "legend": "D3b 20 % LPSY 45,5k",
-    "track": "lpsy-glace-creux",
+    "legend": "D3b 16 % LPSY court 45,5k",
+    "track": "lpsy-court-creux",
     "points": [
      [
       1,
@@ -273,68 +278,63 @@
     ]
    },
    {
-    "id": "D3c",
+    "id": "D3a",
     "parent": "D3",
-    "label": "LPSY profond dans K4, après des sorties de shorts",
-    "prob": "5 %",
+    "label": "cassure directe : le LPSY de 17h était le bon",
+    "prob": "14 %",
     "style": "dotted",
-    "legend": "D3c 5 % LPSY K4",
-    "track": "lpsy-k4",
+    "legend": "D3a 14 % cassure",
+    "track": "cassure-directe",
     "points": [
      [
       1,
-      44950,
+      44780,
+      ""
+     ],
+     [
+      2,
+      44700,
       ""
      ],
      [
       3,
-      45200,
-      ""
-     ],
-     [
-      5,
-      45450,
-      ""
-     ],
-     [
-      7,
-      45650,
-      ""
-     ],
-     [
-      9,
-      45780,
-      "LPSY"
-     ],
-     [
-      11,
-      45550,
-      ""
-     ],
-     [
-      14,
-      45150,
-      ""
-     ],
-     [
-      17,
-      44800,
-      ""
-     ],
-     [
-      20,
       44560,
       "SOW"
      ],
      [
-      24,
-      44150,
+      4,
+      44640,
+      "LPSY"
+     ],
+     [
+      6,
+      44400,
       ""
      ],
      [
-      29,
+      9,
+      44200,
+      ""
+     ],
+     [
+      13,
+      44000,
+      ""
+     ],
+     [
+      17,
       43800,
       "test"
+     ],
+     [
+      21.0,
+      43800,
+      "test"
+     ],
+     [
+      25.0,
+      44000,
+      ""
      ],
      [
       33.0,
@@ -357,9 +357,9 @@
     "id": "D1",
     "parent": "D1",
     "label": "LPSY au cœur 46,4k (plus tard)",
-    "prob": "5 %",
+    "prob": "4 %",
     "style": "long",
-    "legend": "D1 5 % LPSY 46,4k",
+    "legend": "D1 4 % LPSY 46,4k",
     "track": "lpsy-coeur-46k4",
     "points": [
      [
@@ -633,53 +633,13 @@
    {
     "id": "Z1",
     "side": "short",
-    "entry": 44620,
-    "stop": 45350,
-    "target": 43818,
-    "verdict": "ROUGE",
-    "score": "7/9",
-    "frame": "bear",
-    "name": "Rattrapage : short sur le retest de 44 673 par en dessous, après une clôture 1h dessous",
-    "zone": [
-     44580,
-     44673
-    ],
-    "scenarios": {
-     "D3a": "auto",
-     "D3b": "auto",
-     "D3c": "auto",
-     "D1": "auto",
-     "D2": "auto",
-     "B": "auto",
-     "A2": "auto"
-    },
-    "entry_why": "Entrée de {D3a} : si le prix casse le creux de 15h sans servir les zones du haut, le retour par en dessous sur 44 673 est le LPSY suivant. Condition : une clôture 1h sous 44 673 à ≥ ×1,3 d'abord.",
-    "stop_why": "Creux de 15h (44 673) + 0,5 ATR 8h : 45 350.",
-    "target_why": "Test du spring (43 818) : premier support structurel du plan 4h sous le creux de 15h ; au-delà, la bande SC – ST (42 000–40 833).",
-    "cut": "clôture 1h au-dessus de 44 673",
-    "target_label": "N23",
-    "stop_alt": {
-     "tf": "1h",
-     "price": 44860,
-     "verdict": "ROUGE",
-     "ko": "position, stop",
-     "why": "creux 44 673 + 0,5 ATR 1h (187 points) : 44 860. Plus serré : R plus grand, mais à moins de 0,5 ATR 8h de l'invalidation (règle A8)."
-    },
-    "why_red": "position (entrée à 36% de la plage 8h (quart haut attendu)); gain/risque (1.10 R à la 1re cible (≥ 2))",
-    "cond": "si clôture 1h sous 44 673",
-    "was": "EA",
-    "p_success": 58.0
-   },
-   {
-    "id": "Z2",
-    "side": "short",
     "entry": 45480,
     "stop": 46320,
     "target": 43818,
     "verdict": "ROUGE",
     "score": "7/9",
     "frame": "bear",
-    "name": "Short sur le second LPSY sous la glace (45 391–45 649)",
+    "name": "Short sur le LPSY court, sous T3 (45 391–45 649)",
     "zone": [
      45443,
      45511
@@ -707,10 +667,10 @@
     },
     "why_red": "position (entrée à 44% de la plage 8h (quart haut attendu)); gain/risque (1.98 R à la 1re cible (≥ 2))",
     "was": "EB",
-    "p_success": 25.0
+    "p_success": 37.0
    },
    {
-    "id": "Z3",
+    "id": "Z2",
     "side": "short",
     "entry": 45780,
     "stop": 46820,
@@ -718,7 +678,7 @@
     "verdict": "ROUGE",
     "score": "6/9",
     "frame": "bear",
-    "name": "Short sur le LPSY profond, dans la bande K4",
+    "name": "Short sur le LPSY sous la glace, dans la bande K4",
     "zone": [
      45701,
      45851
@@ -746,10 +706,10 @@
     },
     "why_red": "position (entrée à 47% de la plage 8h (quart haut attendu)); stop (marge au-delà de l'invalidation +672 pts = +0.50 ATR (≥ 0.5) ; à 139 pts de l'extrême 24 h (0.10 ATR) ; stop collé à une zone de stops évidente ; risque 1040 pts = 0.78 ATR); gain/risque (1.89 R à la 1re cible (≥ 2))",
     "was": "EK4",
-    "p_success": 10.0
+    "p_success": 25.0
    },
    {
-    "id": "Z4",
+    "id": "Z3",
     "side": "short",
     "entry": 46450,
     "stop": 47550,
@@ -785,10 +745,10 @@
     },
     "why_red": "position (entrée à 53% de la plage 8h (quart haut attendu))",
     "was": "ES2",
-    "p_success": 8.0
+    "p_success": 7.0
    },
    {
-    "id": "Z5",
+    "id": "Z4",
     "side": "short",
     "entry": 46900,
     "stop": 48150,
@@ -825,6 +785,47 @@
     "why_red": "position (entrée à 57% de la plage 8h (quart haut attendu))",
     "was": "ES1b",
     "p_success": 3.0
+   },
+   {
+    "id": "R1",
+    "side": "short",
+    "entry": 44620,
+    "stop": 45350,
+    "target": 43818,
+    "verdict": "ROUGE",
+    "score": "7/9",
+    "frame": "bear",
+    "name": "Rattrapage : short sur le retest de 44 673 par en dessous, après une clôture 1h dessous",
+    "zone": [
+     44580,
+     44673
+    ],
+    "scenarios": {
+     "D3a": "auto",
+     "D3b": "auto",
+     "D3c": "auto",
+     "D1": "auto",
+     "D2": "auto",
+     "B": "auto",
+     "A2": "auto"
+    },
+    "entry_why": "Entrée de {D3a} : si le prix casse le creux de 15h sans servir les zones du haut, le retour par en dessous sur 44 673 est le LPSY suivant. Condition : une clôture 1h sous 44 673 à ≥ ×1,3 d'abord.",
+    "stop_why": "Creux de 15h (44 673) + 0,5 ATR 8h : 45 350.",
+    "target_why": "Test du spring (43 818) : premier support structurel du plan 4h sous le creux de 15h ; au-delà, la bande SC – ST (42 000–40 833).",
+    "cut": "clôture 1h au-dessus de 44 673",
+    "target_label": "N23",
+    "stop_alt": {
+     "tf": "1h",
+     "price": 44860,
+     "verdict": "ROUGE",
+     "ko": "position, stop",
+     "why": "creux 44 673 + 0,5 ATR 1h (187 points) : 44 860. Plus serré : R plus grand, mais à moins de 0,5 ATR 8h de l'invalidation (règle A8)."
+    },
+    "why_red": "position (entrée à 36% de la plage 8h (quart haut attendu)); gain/risque (1.10 R à la 1re cible (≥ 2))",
+    "cond": "si clôture 1h sous 44 673",
+    "rattrapage": true,
+    "was": "EA",
+    "p_success": 58.0
    }
   ]
  },
@@ -849,7 +850,7 @@
   ],
   "signals": [
    {
-    "name": "D3b LPSY sec sous la glace",
+    "name": "D3b LPSY court sec sous T3",
     "lo": 45443,
     "hi": 45511,
     "checks": {
@@ -971,19 +972,19 @@
   ]
  },
  "footer": "Le mémo théorie est joint : il sert ici à vérifier qu'un LPSY cale sur volume ≤ ×0,85 (celui de 17h ne l'était pas) et qu'une cassure du creux de 15h atteint ×1,3.",
- "text": "### 1. Plan 4h hérité\n- **Plan maître** : BTC 4h du 21/12 7h30, état du suivi de 16h30 (https://claude.ai/artifact/S5CRLQvn6DuYDN8nmnH2CU). Famille D à 58 % : D3 (cassure directe) 42 %, {D1} 10 %, {D2} 6 % ; B 22 % ; {A2} 20 % ; A1 invalidé. Le zoom repart de ces probabilités et ne touche ni à B ni à A.\n- **Repris sans changement** : les bandes K1 à K6, les cœurs {C1}, {C2}, {C3}, les entrées S2 et S1b et les invalidations (D invalidé au-dessus de 46 880, le creek ; confirmé sous 43 818, le test du spring).\n- **Entrée S1 du plan** (short 45 350, stop 46 100) : déclenchée au retest de 10h, ouverte à 20h ; cours 44 827, environ +0,7 R ; son point mort (+1 R) est à 44 600, pas encore atteint (creux 44 673).\n- **Ce que le zoom décide** : quel LPSY vient avant la suite de la baisse, et où remettre un short.\n\n### 2. Structure 1h\n[[events]]\n- **Séquence depuis 9h** : {SOW} (cassure de 45 391), {LPSYa} sec au retest, descente à 44 900, {PG} à 44 673, rebond jusqu'au {LPSYb} (45 480, sommet égal à celui de 10h), rejeté à 18h. Une petite structure de redistribution 1h, 44 673–45 480, sous le creux cassé.\n- **Rebond de 15h à 17h, en volume, puis OI, puis deltas** : volume ×1,49 en moyenne mais en chute (×2,89 → ×0,50) ; OI coin +1,93 % ; delta perp +1 673 BTC, spot −426 BTC. Des longs neufs achètent au perp pendant que le comptant vend : une demande fragile, rejetée à 17h.\n- **Tierces, en sens commun** : la foule passe de 71,1 % longue à 9h à 73,9 % à 19h, le funding reste nul, et les longs se font liquider à chaque creux (69 BTC à 9h, 48 à 12h, 146 à 15h), les shorts à peine (24 BTC au plus par bougie). Une foule longue qui grossit et se fait purger nourrit la baisse.\n- **Lecture froide, ce qui contredit** : l'OI coin a pris +3,6 % depuis 9h (114 062 → 118 118 BTC) pendant que le prix baissait. Une partie de ces positions sont des shorts d'initiative (9h, 11h). Aucun n'a été liquidé : si 44 673 tient, ils sont le carburant d'un rebond plus haut que 45 480.\n- **Note fractale** : sur le 4h, cette structure 1h est le LPSY de D3 (bougie de 17h en cours). Le plan l'attendait vers 45 500 : le sommet de 45 480 y est.\n\n### 3. Arbitrage des sous-scénarios\n[[block: arbitrage]]\n- Les parts de D partent du suivi de 16h30 ; D3 est décliné en trois (moitié pour D3a, qui est le trajet du plan, 30 % pour D3b, 20 % pour D3c). Un critère rempli pèse × 1,3, un critère contredit ÷ 1,3 ; le total de D reste 58 %. Critère ajouté le 22/12 : le stock de shorts d'initiative non liquidés depuis le sommet de 46 085 (1,4 % de l'OI, au-dessus du seuil de 1 %) donne du carburant aux LPSY plus hauts (D3c, D1, D2) et contredit la cassure directe (D3a). Appréciations, non mesurées.\n- **Résultat à 20h** : {D3a} 43 % de D, {D3b} 34 %, {D3c} 9 %, {D1} 9 %, {D2} 5 %. D3a reste en tête mais perd du terrain : le stock de shorts non liquidés laisse du carburant à un rebond plus haut. Les LPSY au-dessus de T3 restent minoritaires, faute de shorts qui sortent sur le rebond de 17h et de comptant acheteur.\n- **Ce qui départagera** : une clôture 1h sous 44 673 à ≥ ×1,3 avec un OI en hausse donne {D3a} ; un retour sec (≤ ×0,85) dans 45 443–45 511 donne {D3b} ; une montée au-dessus de T3 (45 649) avec un OI en baisse (des shorts sortent ou sont liquidés) ouvre {D3c}.\n\n### 4. Scénarios 1h\n[[fold: Graphe des scénarios]]\n[[forecast]]\n[[/fold]]\n- {#D3a}**D3a — cassure directe** : 44 780 à 20h, 44 700 à 21h, cassure de 44 673 vers 22h (SOW 1h), retest par en dessous à 23h, 44 400 à 1h, 44 200 à 4h, 44 000 à 8h, test du spring (43 818) vers 12h le 22/12. **Signe attendu** : une clôture 1h sous 44 673 à ≥ ×1,3 avec un OI en hausse dans les 4 prochaines bougies.\n[[fold.plain: D3a — pour / contre]]\n**Pour** : c'est le trajet du plan 4h ; le LPSY de 17h a calé sous T3 et a été rejeté ; le comptant vend ; la foule longue grossit.\n**Contre** : le creux de 15h a été racheté ; des shorts ouverts depuis 9h n'ont pas été inquiétés ; la bougie de 19h ne montre aucune offre (×0,50).\n[[/fold]]\n- {#D3b}**D3b — second LPSY sous la glace** : remontée lente, 45 050 à 21h, 45 250 à 23h, LPSY à 45 480 vers 2h le 22/12, sous T3, sur volume sec ; reprise de la baisse à 3h, cassure de 44 673 vers 9h. **Signe attendu** : un sommet 1h dans 45 443–45 511 à ≤ ×0,85, puis une bougie de rejet (CLV ≤ 0,3).\n[[fold.plain: D3b — pour / contre]]\n**Pour** : le creux de 15h tient et les creux sont rachetés au perp ; les sommets égaux de 10h et 17h (45 476 / 45 480) attirent le prix (des stops de shorts au-dessus).\n**Contre** : le rebond de 17h a déjà servi ; le comptant vend.\n[[/fold]]\n- {#D3c}**D3c — LPSY profond dans K4** : montée par sorties de shorts au-dessus de T3 vers 2h, LPSY à 45 780 vers 4h le 22/12, puis retour sous 45 000 à 12h et cassure de 44 673 vers 15h. **Signe attendu** : une montée au-dessus de 45 649 avec un OI coin en baisse et des shorts liquidés.\n- {#D1}**D1 / D2 — LPSY aux cœurs 46,4k / 46,9k** : demandent une reprise du LPS (46 148) ; rien dans le rebond de 17h ne les annonce.\n\n### 5. Cœurs de confluence\nLe schéma trace la zone, la confluence la resserre : {C4} dans la bande du creux cassé – T3 (D3b), {C5} dans K4 (D3c). Les cœurs du plan 4h restent ceux de {D1} ({C3}) et de {D2} ({C2}).\n[[cores]]\n\n### 6. Entrées, classées par probabilité\n[[entries]]\n- **Aucune entrée verte à 20h.** Avec le stop 8h, le gain jusqu'au test du spring (43 818) reste sous 2 R : {Z2} 1,98 R, {Z3} 1,89 R (et son stop est à moins de 0,25 ATR du plus-haut 24 h, 46 959), {Z1} 1,10 R. Avec le stop 1h, le R passe à 3,3–4,6, mais le garde-fou est rouge sur le point stop (règle A8).\n- **Entrée + rattrapage** : {Z2} prend le LPSY de D3b, {Z3} celui de D3c ; {Z1} est le rattrapage si D3a casse sans rebond. Une échelle EB + EK4 couvre D3b et D3c ; D3a ne se prend qu'en rattrapage, à 1,1 R.\n- **Décision** : c'est à Gauthier de trancher (rouge = alerte, pas refus). Le zoom ne voit pas d'entrée à 2 R avant que la cible suivante (bande SC – ST, 42 000) devienne la cible du plan.\n[[space]]\n[[fold.cell: Alertes TradingView]]\nCode 1h : zones EB et EK4, signaux de l'arbitrage (LPSY sec sous la glace, sorties de shorts au-dessus de T3, cassure du creux de 15h) et règles d'invalidation. Indicateur à poser sur le graphe 1h.\n[[alerts]]\n[[/fold]]\n\n### 7. Rejeu : ce qui s'est passé\n[[suivi]]\n- **21h** : mèche à 44 468 sous le creux de 15h, ×1,60, OI −0,37 %, perp −1 519, 65 BTC de longs liquidés : des longs sortent ou sont liquidés. Clôture 44 717, au-dessus de 44 673 : pas de cassure en clôture, {Z1} n'est pas armée.\n- **22h–2h** : retour vers 45 000–45 245 sur volume ×0,56 à ×1,00, OI en baisse (−0,52 %, −0,27 %).\n- **3h–4h le 22/12** : poussée à 45 893, ×1,40 puis ×1,67, OI −0,22 % puis −0,37 %, perp +1 701 et +714, 69 puis 54 BTC de shorts liquidés : des shorts sont liquidés. C'est le carburant qui manquait à {D3c} à 20h. {Z2} (45 480) est servie à 3h, {Z3} (45 780) à 4h ; le stop 1h de EB (45 840) est touché à 4h.\n- **5h** : sommet 45 917 dans K4, CLV 0,12, perp −1 394, OI −0,66 % : des longs sortent. **6h** : 45 623 → 44 809 (creux 44 717), ×1,74, spread 2,38 ATR, CLV 0,10, perp −1 608, spot −493, 113 BTC de longs liquidés. Creux 44 640 à 7h.\n- **Bilan à 8h (provisoire, 44 758)** : EB +722 points (+0,9 R sur le stop 8h), EK4 +1 022 (+1,0 R) ; aucun stop 8h touché ; S1 du plan toujours ouverte (stop 46 100 non touché). La cible (43 818) n'est pas atteinte.\n- **Lecture honnête** : à 20h, le zoom donnait {D3c} à 9 % de D (5 % sans le critère du stock de shorts, ajouté le 22/12 après ce rejeu) ; c'est lui qui s'est joué. Le critère qui l'aurait ouvert franchement (OI en baisse sur la montée) ne pouvait se lire qu'à 3h. Ce qui a protégé, c'est encore l'échelle des zones avec stop 8h ; la variante 1h de EB a été sortie.\n\n###+ 8. Bandes\n[[bands]]\n\n###+ 9. Niveaux\n[[levels]]\n",
+ "text": "### 1. Plan 4h hérité\n- **Plan maître** : BTC 4h du 21/12 7h30, état du suivi de 16h30 (https://claude.ai/artifact/S5CRLQvn6DuYDN8nmnH2CU). Famille D à 58 % : D3 (cassure directe) 42 %, {D1} 10 %, {D2} 6 % ; B 22 % ; {A2} 20 % ; A1 invalidé. Le zoom repart de ces probabilités et ne touche ni à B ni à A.\n- **Repris sans changement** : les bandes K1 à K6, les cœurs {C1}, {C2}, {C3}, les entrées S2 et S1b et les invalidations (D invalidé au-dessus de 46 880, le creek ; confirmé sous 43 818, le test du spring).\n- **Entrée S1 du plan** (short 45 350, stop 46 100) : déclenchée au retest de 10h, ouverte à 20h ; cours 44 827, environ +0,7 R ; son point mort (+1 R) est à 44 600, pas encore atteint (creux 44 673).\n- **Ce que le zoom décide** : quel LPSY vient avant la suite de la baisse, et où remettre un short.\n\n### 2. Structure 1h\n[[events]]\n- **Séquence depuis 9h** : {SOW} (cassure de 45 391), {LPSYa} sec au retest, descente à 44 900, {PG} à 44 673, rebond jusqu'au {LPSYb} (45 480, sommet égal à celui de 10h), rejeté à 18h. Une petite structure de redistribution 1h, 44 673–45 480, sous le creux cassé.\n- **Rebond de 15h à 17h, en volume, puis OI, puis deltas** : volume ×1,49 en moyenne mais en chute (×2,89 → ×0,50) ; OI coin +1,93 % ; delta perp +1 673 BTC, spot −426 BTC. Des longs neufs achètent au perp pendant que le comptant vend : une demande fragile, rejetée à 17h.\n- **Tierces, en sens commun** : la foule passe de 71,1 % longue à 9h à 73,9 % à 19h, le funding reste nul, et les longs se font liquider à chaque creux (69 BTC à 9h, 48 à 12h, 146 à 15h), les shorts à peine (24 BTC au plus par bougie). Une foule longue qui grossit et se fait purger nourrit la baisse.\n- **Lecture froide, ce qui contredit** : l'OI coin a pris +3,6 % depuis 9h (114 062 → 118 118 BTC) pendant que le prix baissait. Une partie de ces positions sont des shorts d'initiative (9h, 11h). Aucun n'a été liquidé : si 44 673 tient, ils sont le carburant d'un rebond plus haut que 45 480.\n- **Note fractale** : sur le 4h, cette structure 1h est le LPSY de D3 (bougie de 17h en cours). Le plan l'attendait vers 45 500 : le sommet de 45 480 y est.\n\n### 3. Arbitrage des sous-scénarios\n[[block: arbitrage]]\n- **Maillon LPSY d'abord** (règle du 22/12) : le rebond de 17h (45 480) n'était pas un LPSY sec (×1,32 pour un seuil de ×0,85, CLV 0,53). Le schéma attend encore son LPSY au retour sous la glace, la bande de structure cassée K4 (45 649–46 067). Les parts de départ viennent donc du schéma : glace 50 %, autres LPSY (court sous T3, cœurs plus hauts) 30 %, cassure directe 20 %, plafonnée à 25 % de D. Ces poids sont provisoires. Le total de D reste 58 %.\n- Critères de flux ensuite : un critère rempli pèse × 1,3, un critère contredit ÷ 1,3. Critère ajouté le 22/12 : le stock de shorts d'initiative non liquidés depuis le sommet de 46 085 (1,4 % de l'OI, au-dessus du seuil de 1 %) donne du carburant aux LPSY plus hauts (D3c, D1, D2) et contredit la cassure directe (D3a). Appréciations, non mesurées.\n- **Résultat à 20h** : {D3c} (LPSY sous la glace) 36 % de D, {D3b} (LPSY court) 28 %, {D3a} (cassure directe) 24 %, plafonnée, {D1} 7 %, {D2} 5 %. Le flux tempère la glace : le rebond de 17h n'a pas eu de shorts qui sortent ni de comptant acheteur. Mais le stock de shorts non liquidés lui laisse du carburant. Sans la règle, D3a restait en tête (43 %).\n- **Ce qui départagera** : une clôture 1h sous 44 673 à ≥ ×1,3 avec un OI en hausse donne {D3a} ; un retour sec (≤ ×0,85) qui cale dans 45 443–45 511 donne {D3b} ; une montée au-dessus de T3 (45 649) avec un OI en baisse (des shorts sortent ou sont liquidés) confirme {D3c}.\n\n### 4. Scénarios 1h\n[[fold: Graphe des scénarios]]\n[[forecast]]\n[[/fold]]\n- {#D3a}**D3a — cassure directe** : 44 780 à 20h, 44 700 à 21h, cassure de 44 673 vers 22h (SOW 1h), retest par en dessous à 23h, 44 400 à 1h, 44 200 à 4h, 44 000 à 8h, test du spring (43 818) vers 12h le 22/12. **Signe attendu** : une clôture 1h sous 44 673 à ≥ ×1,3 avec un OI en hausse dans les 4 prochaines bougies.\n[[fold.plain: D3a — pour / contre]]\n**Pour** : c'est le trajet du plan 4h ; le LPSY de 17h a calé sous T3 et a été rejeté ; le comptant vend ; la foule longue grossit.\n**Contre** : le creux de 15h a été racheté ; des shorts ouverts depuis 9h n'ont pas été inquiétés ; la bougie de 19h ne montre aucune offre (×0,50).\n[[/fold]]\n- {#D3b}**D3b — LPSY court, sous T3** : remontée lente, 45 050 à 21h, 45 250 à 23h, LPSY à 45 480 vers 2h le 22/12, sous T3, sur volume sec ; reprise de la baisse à 3h, cassure de 44 673 vers 9h. **Signe attendu** : un sommet 1h dans 45 443–45 511 à ≤ ×0,85, puis une bougie de rejet (CLV ≤ 0,3).\n[[fold.plain: D3b — pour / contre]]\n**Pour** : le creux de 15h tient et les creux sont rachetés au perp ; les sommets égaux de 10h et 17h (45 476 / 45 480) attirent le prix (des stops de shorts au-dessus).\n**Contre** : le rebond de 17h a déjà servi ; le comptant vend.\n[[/fold]]\n- {#D3c}**D3c — LPSY sous la glace, dans K4** : l'étape du schéma que le LPSY non sec de 17h laisse en attente. Montée par sorties de shorts au-dessus de T3 vers 2h, LPSY à 45 780 vers 4h le 22/12, puis retour sous 45 000 à 12h et cassure de 44 673 vers 15h. **Signe attendu** : une montée au-dessus de 45 649 avec un OI coin en baisse et des shorts liquidés, puis un sommet sec dans K4.\n- {#D1}**D1 / D2 — LPSY aux cœurs 46,4k / 46,9k** : demandent une reprise du LPS (46 148) ; rien dans le rebond de 17h ne les annonce.\n\n### 5. Cœurs de confluence\nLe schéma trace la zone, la confluence la resserre : {C5} dans K4, la glace (D3c), {C4} dans le creux cassé, sous T3 (D3b). Les cœurs du plan 4h restent ceux de {D1} ({C3}) et de {D2} ({C2}).\n[[cores]]\n\n### 6. Entrées, classées par probabilité\n[[entries]]\n- **Aucune entrée verte à 20h.** Avec le stop 8h, le gain jusqu'au test du spring (43 818) reste sous 2 R : {Z1} 1,98 R, {Z2} 1,89 R (et son stop est à moins de 0,25 ATR du plus-haut 24 h, 46 959), {R1} 1,10 R. Avec le stop 1h, le R passe à 3,3–4,6, mais le garde-fou est rouge sur le point stop (règle A8).\n- **Entrées de zone** : {Z1} (LPSY court) passe devant {Z2} (LPSY sous la glace) en probabilité. Le trajet de la glace traverse 45 480 en montant et redescend sans toucher le stop 8h de EB : EB réussit dans D3b **et** dans D3c. Une échelle EB + EK4 couvre les deux.\n- **Rattrapage (plan B, hors classement)** : {R1}, le retest de 44 673 après une clôture 1h dessous, si D3a casse sans rebond ; 1,1 R.\n- **Décision** : c'est à Gauthier de trancher (rouge = alerte, pas refus). Le zoom ne voit pas d'entrée à 2 R avant que la cible suivante (bande SC – ST, 42 000) devienne la cible du plan.\n[[space]]\n[[fold.cell: Alertes TradingView]]\nCode 1h : zones EB et EK4, signaux de l'arbitrage (LPSY court sec sous T3, sorties de shorts au-dessus de T3 vers la glace, cassure du creux de 15h) et règles d'invalidation. Indicateur à poser sur le graphe 1h.\n[[alerts]]\n[[/fold]]\n\n### 7. Rejeu : ce qui s'est passé\n[[suivi]]\n- **21h** : mèche à 44 468 sous le creux de 15h, ×1,60, OI −0,37 %, perp −1 519, 65 BTC de longs liquidés : des longs sortent ou sont liquidés. Clôture 44 717, au-dessus de 44 673 : pas de cassure en clôture, {R1} n'est pas armée.\n- **22h–2h** : retour vers 45 000–45 245 sur volume ×0,56 à ×1,00, OI en baisse (−0,52 %, −0,27 %).\n- **3h–4h le 22/12** : poussée à 45 893, ×1,40 puis ×1,67, OI −0,22 % puis −0,37 %, perp +1 701 et +714, 69 puis 54 BTC de shorts liquidés : des shorts sont liquidés. C'est le carburant qui manquait à {D3c} à 20h. {Z1} (45 480) est servie à 3h, {Z2} (45 780) à 4h ; le stop 1h de EB (45 840) est touché à 4h.\n- **5h** : sommet 45 917 dans K4, CLV 0,12, perp −1 394, OI −0,66 % : des longs sortent. **6h** : 45 623 → 44 809 (creux 44 717), ×1,74, spread 2,38 ATR, CLV 0,10, perp −1 608, spot −493, 113 BTC de longs liquidés. Creux 44 640 à 7h.\n- **Bilan à 8h (provisoire, 44 758)** : EB +722 points (+0,9 R sur le stop 8h), EK4 +1 022 (+1,0 R) ; aucun stop 8h touché ; S1 du plan toujours ouverte (stop 46 100 non touché). La cible (43 818) n'est pas atteinte.\n- **Lecture honnête** : avec la règle « maillon LPSY d'abord » et la glace prise sur la bande de structure K4, le zoom de 20h met {D3c} en tête (36 % de D) ; c'est lui qui s'est joué. Sans la règle, il était à 9 %. La règle et le choix de la glace ont été posés le 22/12, après avoir vu l'issue : ils restent à éprouver sur d'autres cas. L'échelle EB + EK4 avec stop 8h a tenu ; la variante 1h de EB a été sortie.\n\n###+ 8. Bandes\n[[bands]]\n\n###+ 9. Niveaux\n[[levels]]\n",
  "blocks": {
-  "arbitrage": "<table class=\"suivi\"><tr><th>Sous-scénario</th><th>Critère de signature</th><th>Observé</th><th>Lecture</th></tr><tr class=\"sfam\"><td><b>D3a</b> · cassure directe : le LPSY de 17h était le bon</td><td colspan=\"3\">part de D : 36 % → <b>43 %</b> (total 21 → <b>25 %</b>, facteur × 1,69)</td></tr><tr><td></td><td>Le rebond de 17h cale sous T3 (45 649)</td><td>sommet 45 480</td><td class=\"v-ok\">rempli, × 1,30</td></tr><tr><td></td><td>Comptant vendeur sur la séquence (delta spot cumulé négatif)</td><td>-426</td><td class=\"v-ok\">rempli, × 1,30</td></tr><tr><td></td><td>Le prix a rendu le rebond (clôture sous 45 000)</td><td>44 827</td><td class=\"v-ok\">rempli, × 1,30</td></tr><tr><td></td><td>Pas de stock de shorts à purger (sous 1 % de l&#x27;OI)</td><td>1,38</td><td class=\"v-no\">contredit, ÷ 1,30</td></tr><tr class=\"sfam\"><td><b>D3b</b> · second LPSY sous la glace (45 391–45 649)</td><td colspan=\"3\">part de D : 22 % → <b>34 %</b> (total 13 → <b>20 %</b>, facteur × 2,20)</td></tr><tr><td></td><td>Le creux de 15h tient (clôture au-dessus de 44 673)</td><td>44 827</td><td class=\"v-ok\">rempli, × 1,30</td></tr><tr><td></td><td>Les creux sont rachetés (CLV moyenne au-dessus de 0,4)</td><td>0,47</td><td class=\"v-ok\">rempli, × 1,30</td></tr><tr><td></td><td>Le perp reste acheteur sur la séquence (delta perp cumulé positif)</td><td>1 673</td><td class=\"v-ok\">rempli, × 1,30</td></tr><tr class=\"sfam\"><td><b>D3c</b> · LPSY profond dans K4, après des sorties de shorts</td><td colspan=\"3\">part de D : 14 % → <b>9 %</b> (total 8 → <b>5 %</b>, facteur × 0,77)</td></tr><tr><td></td><td>Carburant d&#x27;un rebond plus haut : des shorts sortent (OI coin en baisse)</td><td>+1,93</td><td class=\"v-no\">contredit, ÷ 1,30</td></tr><tr><td></td><td>Demande spot (delta spot cumulé au-dessus de +150 BTC)</td><td>-426</td><td class=\"v-no\">contredit, ÷ 1,30</td></tr><tr><td></td><td>Le rebond reprend T3 (45 649)</td><td>sommet 45 480</td><td class=\"v-pend\">inconnu, × 1</td></tr><tr><td></td><td>Carburant en stock : shorts d&#x27;initiative non liquidés depuis le sommet de 46 085 (≥ 1 % de l&#x27;OI)</td><td>1,38</td><td class=\"v-ok\">rempli, × 1,30</td></tr><tr class=\"sfam\"><td><b>D1</b> · LPSY au cœur 46,4k (plus tard)</td><td colspan=\"3\">part de D : 17 % → <b>9 %</b> (total 10 → <b>5 %</b>, facteur × 0,77)</td></tr><tr><td></td><td>Carburant d&#x27;un rebond plus haut : des shorts sortent (OI coin en baisse)</td><td>+1,93</td><td class=\"v-no\">contredit, ÷ 1,30</td></tr><tr><td></td><td>Demande spot (delta spot cumulé au-dessus de +150 BTC)</td><td>-426</td><td class=\"v-no\">contredit, ÷ 1,30</td></tr><tr><td></td><td>Le rebond reprend le LPS (46 148)</td><td>sommet 45 480</td><td class=\"v-pend\">inconnu, × 1</td></tr><tr><td></td><td>Carburant en stock : shorts d&#x27;initiative non liquidés depuis le sommet de 46 085 (≥ 1 % de l&#x27;OI)</td><td>1,38</td><td class=\"v-ok\">rempli, × 1,30</td></tr><tr class=\"sfam\"><td><b>D2</b> · LPSY au cœur 46,9k (plus tard)</td><td colspan=\"3\">part de D : 10 % → <b>5 %</b> (total 6 → <b>3 %</b>, facteur × 0,77)</td></tr><tr><td></td><td>Carburant d&#x27;un rebond plus haut : des shorts sortent (OI coin en baisse)</td><td>+1,93</td><td class=\"v-no\">contredit, ÷ 1,30</td></tr><tr><td></td><td>Demande spot (delta spot cumulé au-dessus de +150 BTC)</td><td>-426</td><td class=\"v-no\">contredit, ÷ 1,30</td></tr><tr><td></td><td>Le rebond reprend le LPS (46 148)</td><td>sommet 45 480</td><td class=\"v-pend\">inconnu, × 1</td></tr><tr><td></td><td>Carburant en stock : shorts d&#x27;initiative non liquidés depuis le sommet de 46 085 (≥ 1 % de l&#x27;OI)</td><td>1,38</td><td class=\"v-ok\">rempli, × 1,30</td></tr></table>"
+  "arbitrage": "<table class=\"suivi\"><tr><th>Sous-scénario</th><th>Critère de signature</th><th>Observé</th><th>Lecture</th></tr><tr class=\"sfam\"><td><b>D3a</b> · cassure directe : le LPSY de 17h était le bon</td><td colspan=\"3\">part de D : 20 % (départ schéma (cassure directe, plan 4h : 36 %)) → <b>24 %</b> (total 12 → <b>14 %</b>, facteur × 1,69 ; plafonnée tant que le LPSY manque)</td></tr><tr><td></td><td>Le rebond de 17h cale sous T3 (45 649)</td><td>sommet 45 480</td><td class=\"v-ok\">rempli, × 1,30</td></tr><tr><td></td><td>Comptant vendeur sur la séquence (delta spot cumulé négatif)</td><td>-426</td><td class=\"v-ok\">rempli, × 1,30</td></tr><tr><td></td><td>Le prix a rendu le rebond (clôture sous 45 000)</td><td>44 827</td><td class=\"v-ok\">rempli, × 1,30</td></tr><tr><td></td><td>Pas de stock de shorts à purger (sous 1 % de l&#x27;OI)</td><td>1,38</td><td class=\"v-no\">contredit, ÷ 1,30</td></tr><tr class=\"sfam\"><td><b>D3b</b> · LPSY court, sous T3 (45 391–45 649)</td><td colspan=\"3\">part de D : 13 % (départ schéma (LPSY court, plan 4h : 22 %)) → <b>28 %</b> (total 8 → <b>16 %</b>, facteur × 2,20)</td></tr><tr><td></td><td>Le creux de 15h tient (clôture au-dessus de 44 673)</td><td>44 827</td><td class=\"v-ok\">rempli, × 1,30</td></tr><tr><td></td><td>Les creux sont rachetés (CLV moyenne au-dessus de 0,4)</td><td>0,47</td><td class=\"v-ok\">rempli, × 1,30</td></tr><tr><td></td><td>Le perp reste acheteur sur la séquence (delta perp cumulé positif)</td><td>1 673</td><td class=\"v-ok\">rempli, × 1,30</td></tr><tr class=\"sfam\"><td><b>D3c</b> · LPSY sous la glace, dans K4 (45 649–46 067)</td><td colspan=\"3\">part de D : 50 % (départ schéma (LPSY sous la glace, plan 4h : 14 %)) → <b>36 %</b> (total 29 → <b>21 %</b>, facteur × 0,77)</td></tr><tr><td></td><td>Carburant d&#x27;un rebond plus haut : des shorts sortent (OI coin en baisse)</td><td>+1,93</td><td class=\"v-no\">contredit, ÷ 1,30</td></tr><tr><td></td><td>Demande spot (delta spot cumulé au-dessus de +150 BTC)</td><td>-426</td><td class=\"v-no\">contredit, ÷ 1,30</td></tr><tr><td></td><td>Le rebond reprend T3 (45 649)</td><td>sommet 45 480</td><td class=\"v-pend\">inconnu, × 1</td></tr><tr><td></td><td>Carburant en stock : shorts d&#x27;initiative non liquidés depuis le sommet de 46 085 (≥ 1 % de l&#x27;OI)</td><td>1,38</td><td class=\"v-ok\">rempli, × 1,30</td></tr><tr class=\"sfam\"><td><b>D1</b> · LPSY au cœur 46,4k (plus tard)</td><td colspan=\"3\">part de D : 10 % (départ schéma (LPSY profond, plan 4h : 17 %)) → <b>7 %</b> (total 6 → <b>4 %</b>, facteur × 0,77)</td></tr><tr><td></td><td>Carburant d&#x27;un rebond plus haut : des shorts sortent (OI coin en baisse)</td><td>+1,93</td><td class=\"v-no\">contredit, ÷ 1,30</td></tr><tr><td></td><td>Demande spot (delta spot cumulé au-dessus de +150 BTC)</td><td>-426</td><td class=\"v-no\">contredit, ÷ 1,30</td></tr><tr><td></td><td>Le rebond reprend le LPS (46 148)</td><td>sommet 45 480</td><td class=\"v-pend\">inconnu, × 1</td></tr><tr><td></td><td>Carburant en stock : shorts d&#x27;initiative non liquidés depuis le sommet de 46 085 (≥ 1 % de l&#x27;OI)</td><td>1,38</td><td class=\"v-ok\">rempli, × 1,30</td></tr><tr class=\"sfam\"><td><b>D2</b> · LPSY au cœur 46,9k (plus tard)</td><td colspan=\"3\">part de D : 6 % (départ schéma (LPSY profond, plan 4h : 10 %)) → <b>5 %</b> (total 4 → <b>3 %</b>, facteur × 0,77)</td></tr><tr><td></td><td>Carburant d&#x27;un rebond plus haut : des shorts sortent (OI coin en baisse)</td><td>+1,93</td><td class=\"v-no\">contredit, ÷ 1,30</td></tr><tr><td></td><td>Demande spot (delta spot cumulé au-dessus de +150 BTC)</td><td>-426</td><td class=\"v-no\">contredit, ÷ 1,30</td></tr><tr><td></td><td>Le rebond reprend le LPS (46 148)</td><td>sommet 45 480</td><td class=\"v-pend\">inconnu, × 1</td></tr><tr><td></td><td>Carburant en stock : shorts d&#x27;initiative non liquidés depuis le sommet de 46 085 (≥ 1 % de l&#x27;OI)</td><td>1,38</td><td class=\"v-ok\">rempli, × 1,30</td></tr></table>"
  },
  "plan": {
   "at": "21/12 19:00",
   "price": 44826.73,
   "made": "21/12 20h (rejeu)",
   "probs": {
-   "D3a": 25,
-   "D3b": 20,
-   "D3c": 5,
-   "D1": 5,
+   "D3a": 14,
+   "D3b": 16,
+   "D3c": 21,
+   "D1": 4,
    "D2": 3,
    "B": 22.0,
    "A2": 20.0,
@@ -2141,7 +2142,7 @@
    "items": [
     {
      "family": "wyckoff",
-     "label": "LPSY sous la glace : retour dans la bande creux cassé – T3 (45 391–45 649) cassé, par en dessous",
+     "label": "LPSY court : rebond qui cale sous la glace (T3), dans le creux cassé (45 391–45 649)",
      "lo": 45391,
      "hi": 45649,
      "draw": {
@@ -2202,7 +2203,7 @@
      }
     }
    ],
-   "note": "Zone du schéma du second LPSY de D3b : lPSY sous la glace : retour dans la bande creux cassé – T3 (45 391–45 649) cassé, par en dessous. La confluence la resserre à 45443–45511 (3 familles en plus du schéma). Autres cœurs de la zone, de score plus faible : 45391–45421 (score 2), 45615–45653 (score 2). 38 confluences hors zone ne comptent pas.",
+   "note": "Zone du schéma du LPSY court de D3b : lPSY court : rebond qui cale sous la glace (T3), dans le creux cassé (45 391–45 649). La confluence la resserre à 45443–45511 (3 familles en plus du schéma). Autres cœurs de la zone, de score plus faible : 45391–45421 (score 2), 45615–45653 (score 2). 38 confluences hors zone ne comptent pas.",
    "id": "C4"
   },
   {
@@ -2291,7 +2292,7 @@
      }
     }
    ],
-   "note": "Zone du schéma du LPSY profond de D3c : lPSY sous la glace : retour dans la bande K4 (CP – T3, 45 649–46 067) cassé, par en dessous. La confluence la resserre à 45701–45851 (3 familles en plus du schéma). Autres cœurs de la zone, de score plus faible : 45649–45679 (score 2), 46030–46068 (score 2). 36 confluences hors zone ne comptent pas.",
+   "note": "Zone du schéma du LPSY sous la glace de D3c : lPSY sous la glace : retour dans la bande K4 (CP – T3, 45 649–46 067) cassé, par en dessous. La confluence la resserre à 45701–45851 (3 familles en plus du schéma). Autres cœurs de la zone, de score plus faible : 45649–45679 (score 2), 46030–46068 (score 2). 36 confluences hors zone ne comptent pas.",
    "id": "C5"
   }
  ]
