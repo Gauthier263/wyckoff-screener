@@ -80,7 +80,7 @@ def entry(eid, name, e, invalid, ext1h, target, zone, why, sw, tw, cut, cond=Non
              frame="bear", name=name, zone=zone, scenarios="auto", entry_why=why,
              stop_why=sw.replace("{stop}", f"{s['struct']:,}".replace(",", " ")), target_why=tw, cut=cut, target_label="N23",
              stop_alt=dict(tf="1h", price=s["ltf"], verdict=g1["verdict"], ko=", ".join(k.split(" (")[0] for k in g1["ko"]),
-                           why=f"{inv_note} + 0,5 ATR 1h ({round(0.5 * ATR1)} points) : {s['ltf']:,}".replace(",", " ")
+                           why=f"{inv_note} + 0,5 ATR 1h ({round(0.5 * ATR1)} points) : " + f"{s['ltf']:,}".replace(",", " ")
                                + ". Plus serré : R plus grand, mais sous 0,5 ATR 8h de l'invalidation (règle A8, leçon du 22/11)."),
              why_red="; ".join(k for k in g4["ko"]))
     if cond: d["cond"] = cond

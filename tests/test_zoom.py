@@ -39,7 +39,9 @@ def test_project_points_ratio_shift_horizon():
 def test_master_probs_plan_first_and_inherit():
     m = _master()
     pr = zoom.master_probs(m)
-    assert pr["D1"] == 30 and pr["D3"] == 12                # plan figé prioritaire
+    assert pr["D1"] == 24 and pr["D3"] == 12                # probabilités du dernier suivi, pas du plan figé
+    m2 = {**m, "forecast": {**m["forecast"], "scenarios": [{"id": "D1", "points": []}]}}
+    assert zoom.master_probs(m2)["D1"] == 30                 # plan figé seulement à défaut de prob
     inh = zoom.inherit(m, 4, 0, keep_levels={"N2"})
     assert {l["id"] for l in inh["levels"]} == {"N1", "N2"}  # majeurs + demandés, pas les masqués
     assert inh["bands"][0]["id"] == "K4" and inh["rules"][0]["price"] == 46880
@@ -172,3 +174,9 @@ def test_interactive_block_slot_stop_alt_and_entry_ref():
     assert "<table id='arbt'></table>" in m["text_html"]
     assert "Stop 1h" in m["text_html"] and "ROUGE" in m["text_html"]
     assert 'data-eref="Z1"' in m["text_html"]
+
+
+def test_trim_stale_drops_far_leading_points():
+    pts = [[1, 46700], [9, 46200], [17, 45400, "x"], [25, 44600]]
+    assert zoom.trim_stale(pts, 44827, 1336) == [[17, 45400, "x"], [25, 44600]]
+    assert zoom.trim_stale([[1, 50000]], 44827, 1336) == []

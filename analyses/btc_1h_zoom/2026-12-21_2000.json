@@ -1,0 +1,2297 @@
+{
+ "tf": "1h",
+ "page_title": "BTC 1h zoom short",
+ "title": "BTCUSDT 1h — zoom d'entrée short sous le plan 4h (suivi de 16h30), rejeu à 20h CET le 21/12",
+ "subtitle": "Rejeu : données coupées au 21/12 20h CET (dernière bougie 1h close : 19h) ; les bougies suivantes sont dessinées par-dessus. Plan maître : BTC 4h du 21/12 7h30, suivi de 16h30. Unité de structure : 8h (ATR 1 336 ; plage 40 833–51 460 = 8,0 ATR, 50 bougies). Structure locale 1h : 44 673–45 983 = 3,5 ATR 1h, 1,0 ATR 8h ; elle porte le timing, entrées et stops restent calibrés sur l'ATR 8h. Prix + CVD spot : Binance 1h. OI coin, delta perp, ratio L/S, liquidations, funding : Binance via Coinalyze. Heures CET. Version précédente (rejeu de 7h30) : historique de cette page et analyses/btc_1h_zoom/2026-12-21_0730.json.",
+ "bias": "distribution",
+ "label_family": "D",
+ "view": {
+  "from": "20/12 20:00",
+  "to": "22/12 08:00",
+  "min_bars": 60
+ },
+ "events": [
+  {
+   "id": "SOW",
+   "name": "SOW",
+   "time": "21/12 09:00",
+   "where": "low",
+   "kind": "supply",
+   "verdict": "validé",
+   "theory_of": "SOW",
+   "sense": "Cassure du creux 45 391, clôture 45 298 (CLV 0,05). Delta perp −1 637 BTC, spot −185 BTC, OI +0,03 %, 69,5 BTC de longs liquidés : des longs sortent ou sont liquidés et autant de shorts entrent."
+  },
+  {
+   "id": "LPSYa",
+   "name": "LPSY",
+   "time": "21/12 10:00",
+   "where": "high",
+   "kind": "supply",
+   "verdict": "validé, volume limite",
+   "theory_of": "LPSY",
+   "sense": "Retour par en dessous à 45 476, ×0,86, CLV 0,24 ; OI stable (+0,01 %), perp −241 : le creux cassé tient comme résistance."
+  },
+  {
+   "id": "PG",
+   "name": "PG",
+   "full": "PG : purge de longs",
+   "time": "21/12 15:00",
+   "where": "low",
+   "kind": "trap",
+   "verdict": "ambigu",
+   "sense": "Mèche à 44 673, ×2,89, spread 1,80 ATR, 146 BTC de longs liquidés, puis clôture à 45 075 (CLV 0,58). OI +0,87 %, perp +1 272, spot −346 : des longs neufs rachètent la mèche au perp pendant que le comptant vend.",
+   "naming": "Pas un SC : la tendance de la structure n'est pas épuisée (pas de climax de capitulation après un markdown long ; ×2,89 sur une purge de longs, pas une vente panique de détenteurs). Pas un spring : il n'y a pas de plage 1h dont il casserait le bas. Dans A, c'est le LPS profond d'A2 touché, mais à volume fort, pas le test sec attendu.",
+   "theory": "Dans D, une purge qui rachète sa mèche avec des longs neufs (OI en hausse) recharge le carburant baissier ; dans A, il faudrait un retour sec (≤ ×0,85) sur la zone, puis une reprise de 45 391 avec un spot acheteur."
+  },
+  {
+   "id": "LPSYb",
+   "name": "LPSY",
+   "time": "21/12 17:00",
+   "where": "high",
+   "kind": "supply",
+   "verdict": "ambigu, pas sec",
+   "theory_of": "LPSY",
+   "sense": "Sommet 45 480, ×1,32 (pas sec), OI +0,53 %, perp +550, spot +266 : des longs neufs et un peu de comptant. Rejeté à 18h : clôture 44 870 (CLV 0,09), perp −424."
+  },
+  {
+   "id": "R19",
+   "name": "R19",
+   "full": "R19 : repos sous 45 000",
+   "time": "21/12 19:00",
+   "where": "low",
+   "kind": "pivot",
+   "verdict": "en cours",
+   "sense": "Range 44 743–44 925, ×0,50, OI +0,23 %, perp +30 : ni offre ni demande ; la foule passe à 73,9 % longue.",
+   "naming": "Bougie de repos, pas un test : elle ne revient pas sur un niveau de structure.",
+   "theory": "Après un LPSY rejeté, D attend une reprise de l'offre (volume ≥ ×1,3 sous 44 673) ; un repos qui dure sous volume sec laisse la place à un rebond."
+  }
+ ],
+ "forecast": {
+  "bars": 48,
+  "fut": 60,
+  "range": [
+   43400,
+   47200
+  ],
+  "levels": [
+   "N51",
+   "N50",
+   "N32",
+   "N11",
+   "N4",
+   "N29",
+   "N23"
+  ],
+  "bands": [
+   {
+    "lo": 45443,
+    "hi": 45511,
+    "label": "Cœur 45,5k, score 4",
+    "core": "C4"
+   },
+   {
+    "lo": 45701,
+    "hi": 45851,
+    "label": "Cœur 45,8k, score 4",
+    "core": "C5"
+   },
+   {
+    "lo": 46371,
+    "hi": 46505,
+    "label": "Cœur 46,4k, score 4",
+    "core": "C3"
+   }
+  ],
+  "marks": [],
+  "caption": "",
+  "scenarios": [
+   {
+    "id": "D3a",
+    "parent": "D3",
+    "label": "cassure directe : le LPSY de 17h était le bon",
+    "prob": "30 %",
+    "style": "solid",
+    "legend": "D3a 30 % cassure",
+    "track": "cassure-directe",
+    "points": [
+     [
+      1,
+      44780,
+      ""
+     ],
+     [
+      2,
+      44700,
+      ""
+     ],
+     [
+      3,
+      44560,
+      "SOW"
+     ],
+     [
+      4,
+      44640,
+      "LPSY"
+     ],
+     [
+      6,
+      44400,
+      ""
+     ],
+     [
+      9,
+      44200,
+      ""
+     ],
+     [
+      13,
+      44000,
+      ""
+     ],
+     [
+      17,
+      43800,
+      "test"
+     ],
+     [
+      21.0,
+      43800,
+      "test"
+     ],
+     [
+      25.0,
+      44000,
+      ""
+     ],
+     [
+      33.0,
+      43300,
+      ""
+     ],
+     [
+      45.0,
+      42600,
+      ""
+     ],
+     [
+      57.0,
+      42000,
+      "SC"
+     ]
+    ]
+   },
+   {
+    "id": "D3b",
+    "parent": "D3",
+    "label": "second LPSY sous la glace (45 391–45 649)",
+    "prob": "18 %",
+    "style": "dash",
+    "legend": "D3b 18 % LPSY 45,5k",
+    "track": "lpsy-glace-creux",
+    "points": [
+     [
+      1,
+      44900,
+      ""
+     ],
+     [
+      2,
+      45050,
+      ""
+     ],
+     [
+      4,
+      45250,
+      ""
+     ],
+     [
+      6,
+      45400,
+      ""
+     ],
+     [
+      7,
+      45480,
+      "LPSY"
+     ],
+     [
+      8,
+      45350,
+      ""
+     ],
+     [
+      10,
+      45050,
+      ""
+     ],
+     [
+      12,
+      44750,
+      ""
+     ],
+     [
+      14,
+      44560,
+      "SOW"
+     ],
+     [
+      16,
+      44640,
+      ""
+     ],
+     [
+      19,
+      44200,
+      ""
+     ],
+     [
+      23,
+      43800,
+      "test"
+     ],
+     [
+      25.0,
+      44000,
+      ""
+     ],
+     [
+      33.0,
+      43300,
+      ""
+     ],
+     [
+      45.0,
+      42600,
+      ""
+     ],
+     [
+      57.0,
+      42000,
+      "SC"
+     ]
+    ]
+   },
+   {
+    "id": "D1",
+    "parent": "D1",
+    "label": "LPSY au cœur 46,4k (plus tard)",
+    "prob": "4 %",
+    "style": "long",
+    "legend": "D1 4 % LPSY 46,4k",
+    "track": "lpsy-coeur-46k4",
+    "points": [
+     [
+      2,
+      45100,
+      ""
+     ],
+     [
+      5,
+      45500,
+      ""
+     ],
+     [
+      8,
+      45900,
+      ""
+     ],
+     [
+      11,
+      46200,
+      ""
+     ],
+     [
+      14,
+      46450,
+      "LPSY"
+     ],
+     [
+      17,
+      46100,
+      ""
+     ],
+     [
+      21,
+      45500,
+      ""
+     ],
+     [
+      26,
+      44900,
+      ""
+     ],
+     [
+      30,
+      44500,
+      ""
+     ],
+     [
+      33.0,
+      43900,
+      ""
+     ],
+     [
+      37.0,
+      43800,
+      "test"
+     ],
+     [
+      45.0,
+      43300,
+      ""
+     ],
+     [
+      57.0,
+      42600,
+      ""
+     ]
+    ]
+   },
+   {
+    "id": "D3c",
+    "parent": "D3",
+    "label": "LPSY profond dans K4, après des sorties de shorts",
+    "prob": "3 %",
+    "style": "dotted",
+    "legend": "D3c 3 % LPSY K4",
+    "track": "lpsy-k4",
+    "points": [
+     [
+      1,
+      44950,
+      ""
+     ],
+     [
+      3,
+      45200,
+      ""
+     ],
+     [
+      5,
+      45450,
+      ""
+     ],
+     [
+      7,
+      45650,
+      ""
+     ],
+     [
+      9,
+      45780,
+      "LPSY"
+     ],
+     [
+      11,
+      45550,
+      ""
+     ],
+     [
+      14,
+      45150,
+      ""
+     ],
+     [
+      17,
+      44800,
+      ""
+     ],
+     [
+      20,
+      44560,
+      "SOW"
+     ],
+     [
+      24,
+      44150,
+      ""
+     ],
+     [
+      29,
+      43800,
+      "test"
+     ],
+     [
+      33.0,
+      43300,
+      ""
+     ],
+     [
+      45.0,
+      42600,
+      ""
+     ],
+     [
+      57.0,
+      42000,
+      "SC"
+     ]
+    ]
+   },
+   {
+    "id": "D2",
+    "parent": "D2",
+    "label": "LPSY au cœur 46,9k (plus tard)",
+    "prob": "3 %",
+    "style": "long",
+    "legend": "D2 3 % LPSY 46,9k",
+    "track": "lpsy-coeur-46k9",
+    "points": [
+     [
+      3,
+      45200,
+      ""
+     ],
+     [
+      7,
+      45700,
+      ""
+     ],
+     [
+      11,
+      46200,
+      ""
+     ],
+     [
+      15,
+      46600,
+      ""
+     ],
+     [
+      19,
+      46950,
+      "LPSY"
+     ],
+     [
+      23,
+      46500,
+      ""
+     ],
+     [
+      27,
+      45900,
+      ""
+     ],
+     [
+      31,
+      45300,
+      ""
+     ],
+     [
+      33.0,
+      44800,
+      ""
+     ],
+     [
+      41.0,
+      44300,
+      ""
+     ],
+     [
+      49.0,
+      43800,
+      "test"
+     ],
+     [
+      65.0,
+      43000,
+      ""
+     ]
+    ]
+   },
+   {
+    "id": "B",
+    "label": "Phase B prolongée, plage 43 675–47 478",
+    "prob": "22 %",
+    "style": "dotted",
+    "legend": "B 22 % Phase B prolong.",
+    "track": "phase-b",
+    "points": [
+     [
+      17.0,
+      45400,
+      ""
+     ],
+     [
+      25.0,
+      44600,
+      ""
+     ],
+     [
+      33.0,
+      43850,
+      "test"
+     ],
+     [
+      41.0,
+      44800,
+      ""
+     ],
+     [
+      53.0,
+      46000,
+      ""
+     ],
+     [
+      65.0,
+      46900,
+      ""
+     ]
+    ]
+   },
+   {
+    "id": "A2",
+    "label": "LPS profond au retracement 0,75 du jump",
+    "prob": "20 %",
+    "style": "dashed",
+    "legend": "A2 20 % LPS profond",
+    "track": "lps-profond",
+    "points": [
+     [
+      1.0,
+      45200,
+      ""
+     ],
+     [
+      5.0,
+      44900,
+      ""
+     ],
+     [
+      9.0,
+      44700,
+      "LPS"
+     ],
+     [
+      13.0,
+      44950,
+      ""
+     ],
+     [
+      17.0,
+      45300,
+      ""
+     ],
+     [
+      25.0,
+      45800,
+      ""
+     ],
+     [
+      33.0,
+      46300,
+      ""
+     ],
+     [
+      41.0,
+      46900,
+      ""
+     ],
+     [
+      49.0,
+      47550,
+      "SOS"
+     ],
+     [
+      57.0,
+      47200,
+      "BU"
+     ],
+     [
+      69.0,
+      48000,
+      ""
+     ]
+    ]
+   }
+  ],
+  "families": {
+   "A": "A 20 % accu. à regagner",
+   "D": "D 58 % redistrib."
+  }
+ },
+ "entries": {
+  "bars": 48,
+  "fut": 40,
+  "levels": [
+   "N51",
+   "N50",
+   "N32",
+   "N11",
+   "N29",
+   "N23"
+  ],
+  "atr": 1336,
+  "range": [
+   43400,
+   47200
+  ],
+  "bands": [],
+  "caption": "",
+  "setups": [
+   {
+    "id": "Z1",
+    "side": "short",
+    "entry": 44620,
+    "stop": 45350,
+    "target": 43818,
+    "verdict": "ROUGE",
+    "score": "7/9",
+    "frame": "bear",
+    "name": "Rattrapage : short sur le retest de 44 673 par en dessous, après une clôture 1h dessous",
+    "zone": [
+     44580,
+     44673
+    ],
+    "scenarios": {
+     "D3a": "auto",
+     "D3b": "auto",
+     "D3c": "auto",
+     "D1": "auto",
+     "D2": "auto",
+     "B": "auto",
+     "A2": "auto"
+    },
+    "entry_why": "Entrée de {D3a} : si le prix casse le creux de 15h sans servir les zones du haut, le retour par en dessous sur 44 673 est le LPSY suivant. Condition : une clôture 1h sous 44 673 à ≥ ×1,3 d'abord.",
+    "stop_why": "Creux de 15h (44 673) + 0,5 ATR 8h : 45 350.",
+    "target_why": "Test du spring (43 818) : premier support structurel du plan 4h sous le creux de 15h ; au-delà, la bande SC – ST (42 000–40 833).",
+    "cut": "clôture 1h au-dessus de 44 673",
+    "target_label": "N23",
+    "stop_alt": {
+     "tf": "1h",
+     "price": 44860,
+     "verdict": "ROUGE",
+     "ko": "position, stop",
+     "why": "creux 44 673 + 0,5 ATR 1h (187 points) : 44 860. Plus serré : R plus grand, mais à moins de 0,5 ATR 8h de l'invalidation (règle A8)."
+    },
+    "why_red": "position (entrée à 36% de la plage 8h (quart haut attendu)); gain/risque (1.10 R à la 1re cible (≥ 2))",
+    "cond": "si clôture 1h sous 44 673",
+    "was": "EA",
+    "p_success": 58.0
+   },
+   {
+    "id": "Z2",
+    "side": "short",
+    "entry": 45480,
+    "stop": 46320,
+    "target": 43818,
+    "verdict": "ROUGE",
+    "score": "7/9",
+    "frame": "bear",
+    "name": "Short sur le second LPSY sous la glace (45 391–45 649)",
+    "zone": [
+     45443,
+     45511
+    ],
+    "scenarios": {
+     "D3a": "auto",
+     "D3b": "auto",
+     "D3c": "auto",
+     "D1": "auto",
+     "D2": "auto",
+     "B": "auto",
+     "A2": "auto"
+    },
+    "entry_why": "Zone du schéma de {D3b} : la bande entre le creux cassé (45 391) et T3 (45 649)  où un LPSY court revient caler par en dessous. La confluence la resserre à 45 443–45 511 ({C4} : Fibonacci 0 5–0 618 de la jambe 46 085 → 44 673  sommet de 17h  FVG baissier 1h de 8h). Entrée au milieu du cœur  45 480 : sur les sommets égaux de 10h et 17h (45 476 / 45 480).",
+    "stop_why": "T3 (45 649 : sa reprise en clôture ferait passer le rebond en D3c ou A2) + 0,5 ATR 8h (668 points) : 46 320.",
+    "target_why": "Test du spring (43 818) : premier support structurel du plan 4h sous le creux de 15h ; au-delà, la bande SC – ST (42 000–40 833).",
+    "cut": "clôture 1h au-dessus de 45 649 (T3) avec un OI en baisse",
+    "target_label": "N23",
+    "stop_alt": {
+     "tf": "1h",
+     "price": 45840,
+     "verdict": "ROUGE",
+     "ko": "position, stop",
+     "why": "T3 45 649 + 0,5 ATR 1h (187 points) : 45 840. Plus serré : R plus grand, mais à moins de 0,5 ATR 8h de l'invalidation (règle A8)."
+    },
+    "why_red": "position (entrée à 44% de la plage 8h (quart haut attendu)); gain/risque (1.98 R à la 1re cible (≥ 2))",
+    "was": "EB",
+    "p_success": 21.0
+   },
+   {
+    "id": "Z3",
+    "side": "short",
+    "entry": 46450,
+    "stop": 47550,
+    "target": 43818,
+    "verdict": "ORANGE",
+    "score": "8/9",
+    "frame": "bear",
+    "name": "Short sur le LPSY au cœur 46,4k (S2 du plan 4h)",
+    "zone": [
+     46371,
+     46505
+    ],
+    "scenarios": {
+     "D3a": "auto",
+     "D3b": "auto",
+     "D3c": "auto",
+     "D1": "auto",
+     "D2": "auto",
+     "B": "auto",
+     "A2": "auto"
+    },
+    "entry_why": "Entrée S2 du plan 4h, inchangée : cœur 46,4k, zone du schéma de {D1}.",
+    "stop_why": "Haut du bearish order block 4h (46 873) + 0,5 ATR 8h : 47 550.",
+    "target_why": "Test du spring (43 818) : premier support structurel du plan 4h sous le creux de 15h ; au-delà, la bande SC – ST (42 000–40 833).",
+    "cut": "clôture 1h au-dessus de 46 873",
+    "target_label": "N23",
+    "stop_alt": {
+     "tf": "1h",
+     "price": 47060,
+     "verdict": "ROUGE",
+     "ko": "position, stop",
+     "why": "haut du bearish order block 4h (46 873) + 0,5 ATR 1h (187 points) : 47 060. Plus serré : R plus grand, mais à moins de 0,5 ATR 8h de l'invalidation (règle A8)."
+    },
+    "why_red": "position (entrée à 53% de la plage 8h (quart haut attendu))",
+    "was": "ES2",
+    "p_success": 7.0
+   },
+   {
+    "id": "Z4",
+    "side": "short",
+    "entry": 45780,
+    "stop": 46820,
+    "target": 43818,
+    "verdict": "ROUGE",
+    "score": "6/9",
+    "frame": "bear",
+    "name": "Short sur le LPSY profond, dans la bande K4",
+    "zone": [
+     45701,
+     45851
+    ],
+    "scenarios": {
+     "D3a": "auto",
+     "D3b": "auto",
+     "D3c": "auto",
+     "D1": "auto",
+     "D2": "auto",
+     "B": "auto",
+     "A2": "auto"
+    },
+    "entry_why": "Zone du schéma de {D3c} : la bande K4 (45 649–46 067)  support 8h cassé. La confluence la resserre en bas  45 701–45 851 ({C5} : FVG baissier 1h de 8h  Fibonacci 0 75–0 786 de la jambe  bearish order block 1h du 21/12 7h). Entrée au milieu  45 780.",
+    "stop_why": "LPS 46 148 (sa reprise relance A) + 0,5 ATR 8h : 46 820. Au-dessus de K4 : le short survit au LPSY de D3c.",
+    "target_why": "Test du spring (43 818) : premier support structurel du plan 4h sous le creux de 15h ; au-delà, la bande SC – ST (42 000–40 833).",
+    "cut": "clôture 1h au-dessus de 46 148 (LPS)",
+    "target_label": "N23",
+    "stop_alt": {
+     "tf": "1h",
+     "price": 46340,
+     "verdict": "ROUGE",
+     "ko": "position, stop",
+     "why": "LPS 46 148 + 0,5 ATR 1h (187 points) : 46 340. Plus serré : R plus grand, mais à moins de 0,5 ATR 8h de l'invalidation (règle A8)."
+    },
+    "why_red": "position (entrée à 47% de la plage 8h (quart haut attendu)); stop (marge au-delà de l'invalidation +672 pts = +0.50 ATR (≥ 0.5) ; à 139 pts de l'extrême 24 h (0.10 ATR) ; stop collé à une zone de stops évidente ; risque 1040 pts = 0.78 ATR); gain/risque (1.89 R à la 1re cible (≥ 2))",
+    "was": "EK4",
+    "p_success": 7.0
+   },
+   {
+    "id": "Z5",
+    "side": "short",
+    "entry": 46900,
+    "stop": 48150,
+    "target": 43818,
+    "verdict": "ORANGE",
+    "score": "8/9",
+    "frame": "bear",
+    "name": "Short sur le LPSY au cœur 46,9k (S1b du plan 4h)",
+    "zone": [
+     46825,
+     46959
+    ],
+    "scenarios": {
+     "D3a": "auto",
+     "D3b": "auto",
+     "D3c": "auto",
+     "D1": "auto",
+     "D2": "auto",
+     "B": "auto",
+     "A2": "auto"
+    },
+    "entry_why": "Entrée S1b du plan 4h : cœur 46,9k, zone du schéma de {D2}.",
+    "stop_why": "Sommet du jump (47 478) + 0,5 ATR 8h : 48 150.",
+    "target_why": "Test du spring (43 818) : premier support structurel du plan 4h sous le creux de 15h ; au-delà, la bande SC – ST (42 000–40 833).",
+    "cut": "clôture 1h au-dessus de 47 478",
+    "target_label": "N23",
+    "stop_alt": {
+     "tf": "1h",
+     "price": 47670,
+     "verdict": "ROUGE",
+     "ko": "position, stop",
+     "why": "sommet du jump (47 478) + 0,5 ATR 1h (187 points) : 47 670. Plus serré : R plus grand, mais à moins de 0,5 ATR 8h de l'invalidation (règle A8)."
+    },
+    "why_red": "position (entrée à 57% de la plage 8h (quart haut attendu))",
+    "was": "ES1b",
+    "p_success": 3.0
+   }
+  ]
+ },
+ "alerts": {
+  "levels": [],
+  "rules": [
+   {
+    "name": "D3a / D3b caducs : T3 repris",
+    "price": 45649,
+    "dir": "above"
+   },
+   {
+    "name": "D invalidé (au-dessus du haut de la zone cassée)",
+    "price": 46880,
+    "dir": "above"
+   },
+   {
+    "name": "Rattrapage armé (clôture sous le creux de 15h)",
+    "price": 44673,
+    "dir": "below"
+   }
+  ],
+  "signals": [
+   {
+    "name": "D3b LPSY sec sous la glace",
+    "lo": 45443,
+    "hi": 45511,
+    "checks": {
+     "vol_max": 0.85,
+     "clv_max": 0.4
+    },
+    "window": [
+     2,
+     10
+    ],
+    "note": "puis MSS baissier 15m"
+   },
+   {
+    "name": "D3c sorties de shorts vers K4",
+    "price": 45649,
+    "dir": "above",
+    "checks": {
+     "oi": "down"
+    },
+    "note": "viser le cœur 45 701–45 851"
+   },
+   {
+    "name": "D3a cassure du creux de 15h",
+    "price": 44673,
+    "dir": "below",
+    "checks": {
+     "vol_min": 1.3,
+     "clv_max": 0.3,
+     "oi": "up"
+    },
+    "note": "puis retest 44 580–44 673"
+   }
+  ],
+  "paths": [
+   "D3a",
+   "D3b",
+   "D3c",
+   "D1"
+  ],
+  "bands": [
+   {
+    "id": "K1",
+    "text": "Zone UT (plafond 8h)",
+    "lo": 50642,
+    "hi": 51100,
+    "scale": "8h, grande plage du climax du 04/12",
+    "parts": [
+     "51 100 : UT du 09/12 17h, plafond de la grande plage",
+     "50 855 : low du PS du 03/12 13h (×4,85), ancien support de la cassure devenu résistance",
+     "50 642 : retest T2 du 09/12 21h, sommet plus bas sous l'UT"
+    ],
+    "why": "Plafond de la grande plage. Deux clôtures 4h au-dessus de 51 100 invalideraient le cadre baissier ; dans A, la cible de Phase E."
+   },
+   {
+    "id": "K2",
+    "text": "AR 48 767 + EMA 50 8h",
+    "lo": 48046,
+    "hi": 48903,
+    "scale": "8h",
+    "parts": [
+     "48 767 : AR du 07/12 9h, borne haute de la plage du climax (rebond porté par des shorts qui sortent, OI −5,6 %)",
+     "48 903 : Fibonacci 0,786 de la jambe UT → ST (51 100 → 40 833)",
+     "48 046 : EMA 50 8h au 21/12 7h (elle baisse d'environ 50 points par bougie 8h)"
+    ],
+    "why": "Résistance intermédiaire de la grande plage. Deux clôtures 4h au-dessus de 48 767 confirmeraient A ; c'est la cible de A1 et A2."
+   },
+   {
+    "id": "K3",
+    "rank": "minor",
+    "text": "Sommet du jump + sommets égaux",
+    "lo": 47427,
+    "hi": 47478,
+    "scale": "4h locale (sommet de la structure locale), avec un Fibonacci de la grande plage",
+    "parts": [
+     "47 478 : sommet du jump du 19/12 (UTAD dans D)",
+     "47 442 : sommet plus bas du 20/12 13h : avec 47 478, des sommets égaux, donc une poche de stops",
+     "47 427 : Fibonacci 0,786 de la jambe AR → spring (48 767 → 42 507)"
+    ],
+    "why": "Haut de la structure locale. Une clôture 4h au-dessus invalide les LPSY de D et serait le SOS de A ; la poche de stops au-dessus fixe le stop de S1b (48 150)."
+   },
+   {
+    "id": "K4",
+    "text": "CP – T3",
+    "lo": 45649,
+    "hi": 46067,
+    "scale": "8h",
+    "parts": [
+     "46 067 : CP, creux plus haut du 07/12 13h dans la grande plage, cassé le 14/12",
+     "45 649 : T3, test du 11/12 16h, perdu en clôture le 15/12 et de nouveau le 21/12 à 1h"
+    ],
+    "why": "Support de la grande plage devenu résistance : le prix est dedans. Le rebond de D y cale ; A doit la reprendre en clôture pour relancer la hausse."
+   },
+   {
+    "id": "K5",
+    "rank": "minor",
+    "text": "SC loc. – test spring",
+    "lo": 43675,
+    "hi": 43913,
+    "scale": "4h locale, avec la VAL de la grande plage (8h)",
+    "parts": [
+     "43 675 : SC local du 15/12 5h (×3,40)",
+     "43 818 : test du spring du 18/12, creux plus haut",
+     "43 913 : VAL du profil de volume de la grande plage (depuis le 04/12)"
+    ],
+    "why": "Bas de la structure locale : la cible de D (deux clôtures 4h sous 43 818 la confirment), le bas de B, la zone de L2."
+   },
+   {
+    "id": "K6",
+    "text": "SC – ST (plancher 8h)",
+    "lo": 40833,
+    "hi": 42000,
+    "scale": "8h",
+    "parts": [
+     "42 000 : SC du 04/12 21h (7 321 BTC de longs liquidés)",
+     "40 833 : ST du 05/12 13h, plus-bas du cycle"
+    ],
+    "why": "Plancher de la grande plage : la cible de D une fois la structure locale cassée ; une acceptance dessous relancerait le markdown."
+   }
+  ]
+ },
+ "footer": "Le mémo théorie est joint : il sert ici à vérifier qu'un LPSY cale sur volume ≤ ×0,85 (celui de 17h ne l'était pas) et qu'une cassure du creux de 15h atteint ×1,3.",
+ "text": "### 1. Plan 4h hérité\n- **Plan maître** : BTC 4h du 21/12 7h30, état du suivi de 16h30 (https://claude.ai/artifact/S5CRLQvn6DuYDN8nmnH2CU). Famille D à 58 % : D3 (cassure directe) 42 %, {D1} 10 %, {D2} 6 % ; B 22 % ; {A2} 20 % ; A1 invalidé. Le zoom repart de ces probabilités et ne touche ni à B ni à A.\n- **Repris sans changement** : les bandes K1 à K6, les cœurs {C1}, {C2}, {C3}, les entrées S2 et S1b et les invalidations (D invalidé au-dessus de 46 880, le creek ; confirmé sous 43 818, le test du spring).\n- **Entrée S1 du plan** (short 45 350, stop 46 100) : déclenchée au retest de 10h, ouverte à 20h ; cours 44 827, environ +0,7 R ; son point mort (+1 R) est à 44 600, pas encore atteint (creux 44 673).\n- **Ce que le zoom décide** : quel LPSY vient avant la suite de la baisse, et où remettre un short.\n\n### 2. Structure 1h\n[[events]]\n- **Séquence depuis 9h** : {SOW} (cassure de 45 391), {LPSYa} sec au retest, descente à 44 900, {PG} à 44 673, rebond jusqu'au {LPSYb} (45 480, sommet égal à celui de 10h), rejeté à 18h. Une petite structure de redistribution 1h, 44 673–45 480, sous le creux cassé.\n- **Rebond de 15h à 17h, en volume, puis OI, puis deltas** : volume ×1,49 en moyenne mais en chute (×2,89 → ×0,50) ; OI coin +1,93 % ; delta perp +1 673 BTC, spot −426 BTC. Des longs neufs achètent au perp pendant que le comptant vend : une demande fragile, rejetée à 17h.\n- **Tierces, en sens commun** : la foule passe de 71,1 % longue à 9h à 73,9 % à 19h, le funding reste nul, et les longs se font liquider à chaque creux (69 BTC à 9h, 48 à 12h, 146 à 15h), les shorts à peine (24 BTC au plus par bougie). Une foule longue qui grossit et se fait purger nourrit la baisse.\n- **Lecture froide, ce qui contredit** : l'OI coin a pris +3,6 % depuis 9h (114 062 → 118 118 BTC) pendant que le prix baissait. Une partie de ces positions sont des shorts d'initiative (9h, 11h). Aucun n'a été liquidé : si 44 673 tient, ils sont le carburant d'un rebond plus haut que 45 480.\n- **Note fractale** : sur le 4h, cette structure 1h est le LPSY de D3 (bougie de 17h en cours). Le plan l'attendait vers 45 500 : le sommet de 45 480 y est.\n\n### 3. Arbitrage des sous-scénarios\n[[block: arbitrage]]\n- Les parts de D partent du suivi de 16h30 ; D3 est décliné en trois (moitié pour D3a, qui est le trajet du plan, 30 % pour D3b, 20 % pour D3c). Un critère rempli pèse × 1,3, un critère contredit ÷ 1,3 ; le total de D reste 58 %. Appréciations, non mesurées.\n- **Résultat à 20h** : {D3a} 52 % de D, {D3b} 31 %, {D3c} 5 %, {D1} 7 %, {D2} 5 %. Les données de 15h à 19h ne départagent pas D3a et D3b (les deux remplissent leurs critères) ; elles écartent les LPSY plus hauts, faute de shorts qui sortent et de comptant acheteur.\n- **Ce qui départagera** : une clôture 1h sous 44 673 à ≥ ×1,3 avec un OI en hausse donne {D3a} ; un retour sec (≤ ×0,85) dans 45 443–45 511 donne {D3b} ; une montée au-dessus de T3 (45 649) avec un OI en baisse (des shorts sortent ou sont liquidés) ouvre {D3c}.\n\n### 4. Scénarios 1h\n[[fold: Graphe des scénarios]]\n[[forecast]]\n[[/fold]]\n- {#D3a}**D3a — cassure directe** : 44 780 à 20h, 44 700 à 21h, cassure de 44 673 vers 22h (SOW 1h), retest par en dessous à 23h, 44 400 à 1h, 44 200 à 4h, 44 000 à 8h, test du spring (43 818) vers 12h le 22/12. **Signe attendu** : une clôture 1h sous 44 673 à ≥ ×1,3 avec un OI en hausse dans les 4 prochaines bougies.\n[[fold.plain: D3a — pour / contre]]\n**Pour** : c'est le trajet du plan 4h ; le LPSY de 17h a calé sous T3 et a été rejeté ; le comptant vend ; la foule longue grossit.\n**Contre** : le creux de 15h a été racheté ; des shorts ouverts depuis 9h n'ont pas été inquiétés ; la bougie de 19h ne montre aucune offre (×0,50).\n[[/fold]]\n- {#D3b}**D3b — second LPSY sous la glace** : remontée lente, 45 050 à 21h, 45 250 à 23h, LPSY à 45 480 vers 2h le 22/12, sous T3, sur volume sec ; reprise de la baisse à 3h, cassure de 44 673 vers 9h. **Signe attendu** : un sommet 1h dans 45 443–45 511 à ≤ ×0,85, puis une bougie de rejet (CLV ≤ 0,3).\n[[fold.plain: D3b — pour / contre]]\n**Pour** : le creux de 15h tient et les creux sont rachetés au perp ; les sommets égaux de 10h et 17h (45 476 / 45 480) attirent le prix (des stops de shorts au-dessus).\n**Contre** : le rebond de 17h a déjà servi ; le comptant vend.\n[[/fold]]\n- {#D3c}**D3c — LPSY profond dans K4** : montée par sorties de shorts au-dessus de T3 vers 2h, LPSY à 45 780 vers 4h le 22/12, puis retour sous 45 000 à 12h et cassure de 44 673 vers 15h. **Signe attendu** : une montée au-dessus de 45 649 avec un OI coin en baisse et des shorts liquidés.\n- {#D1}**D1 / D2 — LPSY aux cœurs 46,4k / 46,9k** : demandent une reprise du LPS (46 148) ; rien dans le rebond de 17h ne les annonce.\n\n### 5. Cœurs de confluence\nLe schéma trace la zone, la confluence la resserre : {C4} dans la bande du creux cassé – T3 (D3b), {C5} dans K4 (D3c). Les cœurs du plan 4h restent ceux de {D1} ({C3}) et de {D2} ({C2}).\n[[cores]]\n\n### 6. Entrées, classées par probabilité\n[[entries]]\n- **Aucune entrée verte à 20h.** Avec le stop 8h, le gain jusqu'au test du spring (43 818) reste sous 2 R : {Z2} 1,98 R, {Z4} 1,89 R (et son stop est à moins de 0,25 ATR du plus-haut 24 h, 46 959), {Z1} 1,10 R. Avec le stop 1h, le R passe à 3,3–4,6, mais le garde-fou est rouge sur le point stop (règle A8).\n- **Entrée + rattrapage** : {Z2} prend le LPSY de D3b, {Z4} celui de D3c ; {Z1} est le rattrapage si D3a casse sans rebond. Une échelle EB + EK4 couvre D3b et D3c ; D3a ne se prend qu'en rattrapage, à 1,1 R.\n- **Décision** : c'est à Gauthier de trancher (rouge = alerte, pas refus). Le zoom ne voit pas d'entrée à 2 R avant que la cible suivante (bande SC – ST, 42 000) devienne la cible du plan.\n[[space]]\n[[fold.cell: Alertes TradingView]]\nCode 1h : zones EB et EK4, signaux de l'arbitrage (LPSY sec sous la glace, sorties de shorts au-dessus de T3, cassure du creux de 15h) et règles d'invalidation. Indicateur à poser sur le graphe 1h.\n[[alerts]]\n[[/fold]]\n\n### 7. Rejeu : ce qui s'est passé\n[[suivi]]\n- **21h** : mèche à 44 468 sous le creux de 15h, ×1,60, OI −0,37 %, perp −1 519, 65 BTC de longs liquidés : des longs sortent ou sont liquidés. Clôture 44 717, au-dessus de 44 673 : pas de cassure en clôture, {Z1} n'est pas armée.\n- **22h–2h** : retour vers 45 000–45 245 sur volume ×0,56 à ×1,00, OI en baisse (−0,52 %, −0,27 %).\n- **3h–4h le 22/12** : poussée à 45 893, ×1,40 puis ×1,67, OI −0,22 % puis −0,37 %, perp +1 701 et +714, 69 puis 54 BTC de shorts liquidés : des shorts sont liquidés. C'est le carburant qui manquait à {D3c} à 20h. {Z2} (45 480) est servie à 3h, {Z4} (45 780) à 4h ; le stop 1h de EB (45 840) est touché à 4h.\n- **5h** : sommet 45 917 dans K4, CLV 0,12, perp −1 394, OI −0,66 % : des longs sortent. **6h** : 45 623 → 44 809 (creux 44 717), ×1,74, spread 2,38 ATR, CLV 0,10, perp −1 608, spot −493, 113 BTC de longs liquidés. Creux 44 640 à 7h.\n- **Bilan à 8h (provisoire, 44 758)** : EB +722 points (+0,9 R sur le stop 8h), EK4 +1 022 (+1,0 R) ; aucun stop 8h touché ; S1 du plan toujours ouverte (stop 46 100 non touché). La cible (43 818) n'est pas atteinte.\n- **Lecture honnête** : à 20h, le zoom donnait {D3c} à 5 % de D ; c'est lui qui s'est joué. Le critère qui l'aurait ouvert (OI en baisse sur la montée) ne pouvait se lire qu'à 3h. Le point « des shorts ouverts depuis 9h, jamais liquidés » était écrit dans la lecture froide, mais il ne pesait rien dans l'arbitrage. Ce qui a protégé, c'est encore l'échelle des zones avec stop 8h ; la variante 1h de EB a été sortie.\n\n###+ 8. Bandes\n[[bands]]\n\n###+ 9. Niveaux\n[[levels]]\n",
+ "blocks": {
+  "arbitrage": "<table class=\"suivi\"><tr><th>Sous-scénario</th><th>Critère de signature</th><th>Observé</th><th>Lecture</th></tr><tr class=\"sfam\"><td><b>D3a</b> · cassure directe : le LPSY de 17h était le bon</td><td colspan=\"3\">part de D : 36 % → <b>52 %</b> (total 21 → <b>30 %</b>, facteur × 2,20)</td></tr><tr><td></td><td>Le rebond de 17h cale sous T3 (45 649)</td><td>sommet 45 480</td><td class=\"v-ok\">rempli, × 1,30</td></tr><tr><td></td><td>Comptant vendeur sur la séquence (delta spot cumulé négatif)</td><td>-426</td><td class=\"v-ok\">rempli, × 1,30</td></tr><tr><td></td><td>Le prix a rendu le rebond (clôture sous 45 000)</td><td>44 827</td><td class=\"v-ok\">rempli, × 1,30</td></tr><tr class=\"sfam\"><td><b>D3b</b> · second LPSY sous la glace (45 391–45 649)</td><td colspan=\"3\">part de D : 22 % → <b>31 %</b> (total 13 → <b>18 %</b>, facteur × 2,20)</td></tr><tr><td></td><td>Le creux de 15h tient (clôture au-dessus de 44 673)</td><td>44 827</td><td class=\"v-ok\">rempli, × 1,30</td></tr><tr><td></td><td>Les creux sont rachetés (CLV moyenne au-dessus de 0,4)</td><td>0.47</td><td class=\"v-ok\">rempli, × 1,30</td></tr><tr><td></td><td>Le perp reste acheteur sur la séquence (delta perp cumulé positif)</td><td>1 673</td><td class=\"v-ok\">rempli, × 1,30</td></tr><tr class=\"sfam\"><td><b>D3c</b> · LPSY profond dans K4, après des sorties de shorts</td><td colspan=\"3\">part de D : 14 % → <b>5 %</b> (total 8 → <b>3 %</b>, facteur × 0,59)</td></tr><tr><td></td><td>Carburant d&#x27;un rebond plus haut : des shorts sortent (OI coin en baisse)</td><td>+1.93</td><td class=\"v-no\">contredit, ÷ 1,30</td></tr><tr><td></td><td>Demande spot (delta spot cumulé au-dessus de +150 BTC)</td><td>-426</td><td class=\"v-no\">contredit, ÷ 1,30</td></tr><tr><td></td><td>Le rebond reprend T3 (45 649)</td><td>sommet 45 480</td><td class=\"v-pend\">inconnu, × 1</td></tr><tr class=\"sfam\"><td><b>D1</b> · LPSY au cœur 46,4k (plus tard)</td><td colspan=\"3\">part de D : 17 % → <b>7 %</b> (total 10 → <b>4 %</b>, facteur × 0,59)</td></tr><tr><td></td><td>Carburant d&#x27;un rebond plus haut : des shorts sortent (OI coin en baisse)</td><td>+1.93</td><td class=\"v-no\">contredit, ÷ 1,30</td></tr><tr><td></td><td>Demande spot (delta spot cumulé au-dessus de +150 BTC)</td><td>-426</td><td class=\"v-no\">contredit, ÷ 1,30</td></tr><tr><td></td><td>Le rebond reprend le LPS (46 148)</td><td>sommet 45 480</td><td class=\"v-pend\">inconnu, × 1</td></tr><tr class=\"sfam\"><td><b>D2</b> · LPSY au cœur 46,9k (plus tard)</td><td colspan=\"3\">part de D : 10 % → <b>5 %</b> (total 6 → <b>3 %</b>, facteur × 0,59)</td></tr><tr><td></td><td>Carburant d&#x27;un rebond plus haut : des shorts sortent (OI coin en baisse)</td><td>+1.93</td><td class=\"v-no\">contredit, ÷ 1,30</td></tr><tr><td></td><td>Demande spot (delta spot cumulé au-dessus de +150 BTC)</td><td>-426</td><td class=\"v-no\">contredit, ÷ 1,30</td></tr><tr><td></td><td>Le rebond reprend le LPS (46 148)</td><td>sommet 45 480</td><td class=\"v-pend\">inconnu, × 1</td></tr></table>"
+ },
+ "plan": {
+  "at": "21/12 19:00",
+  "price": 44826.73,
+  "made": "21/12 20h (rejeu)",
+  "probs": {
+   "D3a": 30,
+   "D3b": 18,
+   "D3c": 3,
+   "D1": 4,
+   "D2": 3,
+   "B": 22.0,
+   "A2": 20.0,
+   "A1": 0.0
+  }
+ },
+ "stats": {
+  "bars": 5,
+  "low": 44673.05,
+  "high": 45480.0,
+  "last": 44826.73,
+  "vol_mean": 1.492,
+  "vol_slope": -2.391,
+  "clv_mean": 0.465,
+  "atr": 373.707,
+  "retrace": 0.571,
+  "pdelta": 1673.036,
+  "sdelta": -425.866,
+  "oi_pct": 1.933
+ },
+ "atr_1h": 374,
+ "levels": [
+  {
+   "id": "N1",
+   "price": 51100,
+   "label": "UT",
+   "kind": "supply",
+   "reason": "high de l'UT du 09/12 17h CET : plafond de la plage ; juste au-dessus de 50 855 (low du PS du 03/12, ancien support de la cassure devenu résistance). Zone 50 642–51 100 avec T2 et le low du PS",
+   "tag": "UT",
+   "rank": "major"
+  },
+  {
+   "id": "N3",
+   "price": 48767,
+   "label": "AR",
+   "kind": "range",
+   "reason": "sommet de l'AR du 07/12 9h (OI −5,6 % sur le rebond) ; cassé à la clôture du 10/12 5h (48 477) : T1 devient un UT. Ancienne borne haute, désormais résistance intermédiaire",
+   "tag": "AR",
+   "rank": "major"
+  },
+  {
+   "id": "N13",
+   "price": 46185,
+   "label": "AR local, bas du creek",
+   "kind": "supply",
+   "tag": "AR loc.",
+   "reason": "high du 15/12 13h CET : rebond réflexe après le SC, porté par des shorts qui sortent (OI −4,39 %, 511 BTC de shorts liquidés) ; lu LPSY en redistribution, AR en accumulation. Bas du creek 46 185–46 880 : support du LPS de A1, sa cassure en clôture lance D1",
+   "rank": "major"
+  },
+  {
+   "id": "N4",
+   "price": 46067,
+   "label": "creux plus haut",
+   "kind": "demand",
+   "reason": "low du repli du 07/12 13h : creux plus haut. Cassé le 14/12 à 21h CET par le SOW ; dépassé en mèche le 15/12 à 13h CET (46 185) sans clôture au-dessus : support devenu résistance",
+   "tag": "CP",
+   "rank": "minor"
+  },
+  {
+   "id": "N11",
+   "price": 45649,
+   "label": "T3",
+   "kind": "demand",
+   "reason": "low de T3 (11/12 16h CET) ; perdu en clôture le 15/12 à 1h CET (SOW). Le back-up du 15/12 clôture dessous à 13h CET (45 063) : résistance. Niveau interne (418 points sous 46 067) : il fait zone avec le CP",
+   "tag": "T3",
+   "rank": "major"
+  },
+  {
+   "id": "N6",
+   "price": 42000,
+   "label": "SC",
+   "kind": "demand",
+   "reason": "low du SC du 04/12 21h (7 321 BTC de longs liquidés, OI −6,3 %) : zone de capitulation",
+   "tag": "SC",
+   "rank": "major"
+  },
+  {
+   "id": "N7",
+   "price": 40833,
+   "label": "plancher",
+   "kind": "demand",
+   "reason": "low du ST du 05/12 13h, plus-bas du cycle : plancher de la plage ; une acceptance dessous (2 clôtures 4h) relance le markdown",
+   "tag": "ST",
+   "rank": "major"
+  },
+  {
+   "id": "N22",
+   "price": 46880,
+   "label": "haut du creek",
+   "tag": "Creek",
+   "kind": "supply",
+   "reason": "high du 14/12 21h CET, bougie qui ouvre le SOW : haut de la zone cassée et du creek. Franchi par le jump du 19/12 à 1h (clôture 46 935)",
+   "rank": "major"
+  },
+  {
+   "id": "N23",
+   "price": 43818,
+   "label": "test du spring (18/12)",
+   "tag": "Test spring",
+   "kind": "demand",
+   "reason": "low du 18/12 14h CET : creux plus haut que le spring (42 507), au niveau du SC local ; lu « mèche rachetée » en redistribution, test du spring en accumulation (pas sec : ×1,38). Cible des shorts de D",
+   "rank": "major"
+  },
+  {
+   "id": "N27",
+   "price": 42507,
+   "label": "spring (16/12)",
+   "tag": "Spring",
+   "kind": "pivot",
+   "reason": "low du 16/12 19h CET : cassure du SC local (43 675) rachetée dès la bougie 4h suivante (×1,82, CLV 0,93, perp +5 304) ; lu SOW en redistribution, spring en accumulation. Sa cassure en clôture invaliderait l'accumulation locale",
+   "rank": "major"
+  },
+  {
+   "id": "N28",
+   "price": 47478,
+   "label": "sommet du jump (19/12)",
+   "tag": "Sommet jump",
+   "kind": "supply",
+   "reason": "high du 19/12 9h CET, après le jump across the creek ; sommets égaux 1h à 47 453–47 478, au cœur 47,4k (score 4 : POC, Fibonacci 0,786 de l'AR → spring, sommets égaux 1h). Une clôture 4h au-dessus à ≥ ×1,3 serait le SOS",
+   "rank": "major"
+  },
+  {
+   "id": "N29",
+   "tag": "LPS",
+   "price": 46148,
+   "label": "LPS du 20/12, cassé le 21/12",
+   "kind": "demand",
+   "rank": "major",
+   "reason": "creux du back-up du 20/12 à 1h CET (balayage du bas du creek repris dans l'heure, ×0,55) : le LPS de A. Cassé en clôture le 21/12 à 1h (45 581, OI +1,53 %, perp −2 313) : devenu résistance ; une reprise au-dessus, avec du volume, en ferait un spring (A1)."
+  },
+  {
+   "id": "N31",
+   "tag": "Sommet 20/12",
+   "price": 47442,
+   "label": "sommet plus bas du 20/12",
+   "kind": "supply",
+   "rank": "major",
+   "from": "20/12 13:00",
+   "reason": "high de la bougie 4h de 13h le 20/12 : poussée de dimanche (171 BTC de shorts liquidés en 15 minutes) qui cale 36 points sous le sommet du jump (47 478) puis repart à 45 900 dans l'heure. Sommet plus bas : en D, le test de l'UTAD ; avec 47 478, une poche de stops (sommets égaux)."
+  },
+  {
+   "id": "N32",
+   "tag": "Creux 21/12",
+   "price": 45391,
+   "label": "creux du 21/12",
+   "kind": "pivot",
+   "rank": "major",
+   "from": "21/12 05:00",
+   "reason": "low de la bougie 4h de 5h le 21/12 (provisoire), sous T3 (45 649) : le creux du SOW candidat. Une clôture 4h dessous lance D3 ; le retest par en dessous est l'entrée S1."
+  },
+  {
+   "id": "N33",
+   "tag": "OB 20/12",
+   "price": 46873,
+   "label": "haut du bearish order block 4h",
+   "kind": "supply",
+   "rank": "major",
+   "from": "20/12 17:00",
+   "reason": "haut du corps de la bougie 4h de 17h le 20/12 (46 383–46 873), dernière haussière avant la cassure du LPS (46 148) : bearish order block 4h. Avec le haut du creek (46 880) : l'invalidation des LPSY de D1 et D2."
+  },
+  {
+   "id": "N50",
+   "tag": "Creux 15h",
+   "price": 44673,
+   "label": "creux de la purge de 15h",
+   "kind": "demand",
+   "rank": "major",
+   "from": "21/12 15:00",
+   "reason": "Mèche de 15h (×2,89, 146 BTC de longs liquidés), rachetée (CLV 0,58) : plancher de la structure 1h, dans la zone du LPS profond d'A2 (44 482–44 856)."
+  },
+  {
+   "id": "N51",
+   "tag": "LPSY 17h",
+   "price": 45480,
+   "label": "sommet de 17h",
+   "kind": "supply",
+   "rank": "major",
+   "from": "21/12 17:00",
+   "reason": "Rebond de 17h porté par des longs neufs (OI +0,53 %), rejeté à 18h (CLV 0,09) ; sommet égal à celui de 10h (45 476) : poche de stops."
+  },
+  {
+   "id": "N52",
+   "tag": "Retest 10h",
+   "price": 45476,
+   "label": "retest du creux cassé",
+   "kind": "supply",
+   "rank": "minor",
+   "from": "21/12 10:00",
+   "reason": "Premier retour par en dessous sur le creux cassé (45 391), ×0,86."
+  }
+ ],
+ "cores": [
+  {
+   "lo": 47333,
+   "hi": 47547,
+   "score": 3,
+   "items": [
+    {
+     "family": "wyckoff",
+     "label": "sommet du jump (19/12)",
+     "lo": 47478,
+     "hi": 47478,
+     "draw": {
+      "kind": "line"
+     }
+    },
+    {
+     "family": "liq",
+     "label": "sommets égaux 1h (47 478 / 47 453 / 47 442)",
+     "lo": 47442,
+     "hi": 47478,
+     "draw": {
+      "kind": "liq",
+      "ts": [
+       1797667200,
+       1797681600,
+       1797768000
+      ]
+     }
+    },
+    {
+     "family": "liq",
+     "label": "sommets égaux 4h (47 478 / 47 442)",
+     "lo": 47442,
+     "hi": 47478,
+     "draw": {
+      "kind": "liq",
+      "ts": [
+       1797667200,
+       1797768000
+      ]
+     }
+    },
+    {
+     "family": "wyckoff",
+     "label": "sommet plus bas du 20/12",
+     "lo": 47442,
+     "hi": 47442,
+     "draw": {
+      "kind": "line"
+     }
+    },
+    {
+     "family": "fib",
+     "label": "Fib 0,786 de AR → spring",
+     "lo": 47427,
+     "hi": 47427,
+     "draw": {
+      "kind": "fib",
+      "leg": [
+       1796630400,
+       48767.0,
+       1797436800,
+       42507.0
+      ],
+      "ratio": 0.786,
+      "ratios": [
+       0.75,
+       0.786
+      ],
+      "band": [
+       0.75,
+       0.786
+      ]
+     }
+    },
+    {
+     "family": "fib",
+     "label": "retracement profond 0,75–0,786 de AR → spring",
+     "lo": 47202,
+     "hi": 47427,
+     "draw": {
+      "kind": "fib",
+      "leg": [
+       1796630400,
+       48767.0,
+       1797436800,
+       42507.0
+      ],
+      "ratio": null,
+      "ratios": [
+       0.75,
+       0.786
+      ],
+      "band": [
+       0.75,
+       0.786
+      ]
+     }
+    },
+    {
+     "family": "liq",
+     "label": "sommets égaux 1h (47 301 / 47 279 / 47 333)",
+     "lo": 47279,
+     "hi": 47333,
+     "draw": {
+      "kind": "liq",
+      "ts": [
+       1797249600,
+       1797638400,
+       1797710400
+      ]
+     }
+    },
+    {
+     "family": "fib",
+     "label": "Fib 0,75 de AR → spring",
+     "lo": 47202,
+     "hi": 47202,
+     "draw": {
+      "kind": "fib",
+      "leg": [
+       1796630400,
+       48767.0,
+       1797436800,
+       42507.0
+      ],
+      "ratio": 0.75,
+      "ratios": [
+       0.75,
+       0.786
+      ],
+      "band": [
+       0.75,
+       0.786
+      ]
+     }
+    }
+   ],
+   "id": "C1",
+   "note": "Cœur du plan 4h."
+  },
+  {
+   "lo": 46825,
+   "hi": 46959,
+   "score": 5,
+   "items": [
+    {
+     "family": "fib",
+     "label": "Fib 0,786 de jump 19/12 → creux 21/12",
+     "lo": 47031,
+     "hi": 47031,
+     "draw": {
+      "kind": "fib",
+      "leg": [
+       1797667200,
+       47478.0,
+       1797811200,
+       45391.0
+      ],
+      "ratio": 0.786,
+      "ratios": [
+       0.75,
+       0.786
+      ],
+      "band": [
+       0.75,
+       0.786
+      ]
+     }
+    },
+    {
+     "family": "fib",
+     "label": "retracement profond 0,75–0,786 de jump 19/12 → creux 21/12",
+     "lo": 46956,
+     "hi": 47031,
+     "draw": {
+      "kind": "fib",
+      "leg": [
+       1797667200,
+       47478.0,
+       1797811200,
+       45391.0
+      ],
+      "ratio": null,
+      "ratios": [
+       0.75,
+       0.786
+      ],
+      "band": [
+       0.75,
+       0.786
+      ]
+     }
+    },
+    {
+     "family": "fib",
+     "label": "Fib 0,75 de jump 19/12 → creux 21/12",
+     "lo": 46956,
+     "hi": 46956,
+     "draw": {
+      "kind": "fib",
+      "leg": [
+       1797667200,
+       47478.0,
+       1797811200,
+       45391.0
+      ],
+      "ratio": 0.75,
+      "ratios": [
+       0.75,
+       0.786
+      ],
+      "band": [
+       0.75,
+       0.786
+      ]
+     }
+    },
+    {
+     "family": "vp",
+     "label": "POC de la plage",
+     "lo": 46737,
+     "hi": 46865,
+     "draw": {
+      "kind": "vp",
+      "t": 1796414400,
+      "poc": [
+       46737,
+       46865
+      ],
+      "vah": 48148,
+      "val": 43913
+     }
+    },
+    {
+     "family": "fvg",
+     "label": "FVG baissier 1h 20/12 21h",
+     "lo": 46719,
+     "hi": 46826,
+     "draw": {
+      "kind": "box",
+      "t": 1797782400,
+      "t1": 1797796800,
+      "lo": 46719,
+      "hi": 46826,
+      "tf": "1h",
+      "line": null
+     }
+    },
+    {
+     "family": "fvg",
+     "label": "FVG baissier 1h 20/12 21h, milieu (CE)",
+     "lo": 46772,
+     "hi": 46772,
+     "draw": {
+      "kind": "box",
+      "t": 1797782400,
+      "t1": 1797796800,
+      "lo": 46719,
+      "hi": 46826,
+      "tf": "1h",
+      "line": 46772
+     }
+    },
+    {
+     "family": "ob",
+     "label": "bearish order block 4h 20/12 17h (cassure du creux 46 148)",
+     "lo": 46383,
+     "hi": 46873,
+     "draw": {
+      "kind": "box",
+      "t": 1797782400,
+      "tf": "4h"
+     }
+    },
+    {
+     "family": "wyckoff",
+     "label": "creek : AR local et haut de la zone cassée",
+     "lo": 46185,
+     "hi": 46880,
+     "draw": {
+      "kind": "line"
+     }
+    }
+   ],
+   "id": "C2",
+   "note": "Cœur du plan 4h."
+  },
+  {
+   "lo": 46371,
+   "hi": 46505,
+   "score": 4,
+   "items": [
+    {
+     "family": "ob",
+     "label": "bearish order block 4h 20/12 17h (cassure du creux 46 148)",
+     "lo": 46383,
+     "hi": 46873,
+     "draw": {
+      "kind": "box",
+      "t": 1797782400,
+      "tf": "4h"
+     }
+    },
+    {
+     "family": "fvg",
+     "label": "FVG baissier 1h 20/12 22h",
+     "lo": 46505,
+     "hi": 46589,
+     "draw": {
+      "kind": "box",
+      "t": 1797796800,
+      "t1": 1797796800,
+      "lo": 46505,
+      "hi": 46589,
+      "tf": "1h",
+      "line": null
+     }
+    },
+    {
+     "family": "fvg",
+     "label": "FVG baissier 1h 20/12 22h, milieu (CE)",
+     "lo": 46547,
+     "hi": 46547,
+     "draw": {
+      "kind": "box",
+      "t": 1797796800,
+      "t1": 1797796800,
+      "lo": 46505,
+      "hi": 46589,
+      "tf": "1h",
+      "line": 46547
+     }
+    },
+    {
+     "family": "wyckoff",
+     "label": "creek : AR local et haut de la zone cassée",
+     "lo": 46185,
+     "hi": 46880,
+     "draw": {
+      "kind": "line"
+     }
+    },
+    {
+     "family": "ema",
+     "label": "EMA 50 4h",
+     "lo": 46390,
+     "hi": 46390,
+     "draw": {
+      "kind": "curve",
+      "pts": [
+       [
+        1795665600,
+        61501.8
+       ],
+       [
+        1795680000,
+        61470.9
+       ],
+       [
+        1795694400,
+        61437.5
+       ],
+       [
+        1795708800,
+        61409.3
+       ],
+       [
+        1795723200,
+        61376.7
+       ],
+       [
+        1795737600,
+        61378.0
+       ],
+       [
+        1795752000,
+        61389.6
+       ],
+       [
+        1795766400,
+        61400.3
+       ],
+       [
+        1795780800,
+        61350.0
+       ],
+       [
+        1795795200,
+        61293.5
+       ],
+       [
+        1795809600,
+        61239.8
+       ],
+       [
+        1795824000,
+        61192.3
+       ],
+       [
+        1795838400,
+        61139.0
+       ],
+       [
+        1795852800,
+        61064.4
+       ],
+       [
+        1795867200,
+        61003.0
+       ],
+       [
+        1795881600,
+        60937.8
+       ],
+       [
+        1795896000,
+        60876.5
+       ],
+       [
+        1795910400,
+        60814.4
+       ],
+       [
+        1795924800,
+        60758.2
+       ],
+       [
+        1795939200,
+        60692.9
+       ],
+       [
+        1795953600,
+        60665.1
+       ],
+       [
+        1795968000,
+        60657.0
+       ],
+       [
+        1795982400,
+        60631.8
+       ],
+       [
+        1795996800,
+        60624.2
+       ],
+       [
+        1796011200,
+        60588.0
+       ],
+       [
+        1796025600,
+        60540.8
+       ],
+       [
+        1796040000,
+        60476.3
+       ],
+       [
+        1796054400,
+        60383.2
+       ],
+       [
+        1796068800,
+        60353.0
+       ],
+       [
+        1796083200,
+        60361.4
+       ],
+       [
+        1796097600,
+        60374.6
+       ],
+       [
+        1796112000,
+        60407.9
+       ],
+       [
+        1796126400,
+        60432.5
+       ],
+       [
+        1796140800,
+        60441.4
+       ],
+       [
+        1796155200,
+        60412.2
+       ],
+       [
+        1796169600,
+        60390.6
+       ],
+       [
+        1796184000,
+        60382.7
+       ],
+       [
+        1796198400,
+        60368.7
+       ],
+       [
+        1796212800,
+        60342.8
+       ],
+       [
+        1796227200,
+        60321.7
+       ],
+       [
+        1796241600,
+        60267.3
+       ],
+       [
+        1796256000,
+        60232.5
+       ],
+       [
+        1796270400,
+        60073.3
+       ],
+       [
+        1796284800,
+        59776.7
+       ],
+       [
+        1796299200,
+        59576.9
+       ],
+       [
+        1796313600,
+        59254.6
+       ],
+       [
+        1796328000,
+        59003.5
+       ],
+       [
+        1796342400,
+        58730.8
+       ],
+       [
+        1796356800,
+        58413.0
+       ],
+       [
+        1796371200,
+        58126.9
+       ],
+       [
+        1796385600,
+        57853.1
+       ],
+       [
+        1796400000,
+        57497.6
+       ],
+       [
+        1796414400,
+        57027.1
+       ],
+       [
+        1796428800,
+        56521.4
+       ],
+       [
+        1796443200,
+        56063.2
+       ],
+       [
+        1796457600,
+        55569.4
+       ],
+       [
+        1796472000,
+        55047.7
+       ],
+       [
+        1796486400,
+        54583.3
+       ],
+       [
+        1796500800,
+        54132.1
+       ],
+       [
+        1796515200,
+        53740.6
+       ],
+       [
+        1796529600,
+        53359.1
+       ],
+       [
+        1796544000,
+        53030.6
+       ],
+       [
+        1796558400,
+        52771.3
+       ],
+       [
+        1796572800,
+        52532.8
+       ],
+       [
+        1796587200,
+        52293.4
+       ],
+       [
+        1796601600,
+        52093.7
+       ],
+       [
+        1796616000,
+        51928.4
+       ],
+       [
+        1796630400,
+        51758.7
+       ],
+       [
+        1796644800,
+        51596.1
+       ],
+       [
+        1796659200,
+        51441.5
+       ],
+       [
+        1796673600,
+        51284.1
+       ],
+       [
+        1796688000,
+        51118.5
+       ],
+       [
+        1796702400,
+        50981.1
+       ],
+       [
+        1796716800,
+        50859.3
+       ],
+       [
+        1796731200,
+        50683.3
+       ],
+       [
+        1796745600,
+        50565.7
+       ],
+       [
+        1796760000,
+        50438.7
+       ],
+       [
+        1796774400,
+        50321.2
+       ],
+       [
+        1796788800,
+        50240.7
+       ],
+       [
+        1796803200,
+        50175.6
+       ],
+       [
+        1796817600,
+        50191.4
+       ],
+       [
+        1796832000,
+        50180.6
+       ],
+       [
+        1796846400,
+        50190.5
+       ],
+       [
+        1796860800,
+        50139.8
+       ],
+       [
+        1796875200,
+        50074.6
+       ],
+       [
+        1796889600,
+        50002.7
+       ],
+       [
+        1796904000,
+        49894.3
+       ],
+       [
+        1796918400,
+        49800.2
+       ],
+       [
+        1796932800,
+        49687.3
+       ],
+       [
+        1796947200,
+        49568.0
+       ],
+       [
+        1796961600,
+        49440.1
+       ],
+       [
+        1796976000,
+        49342.3
+       ],
+       [
+        1796990400,
+        49239.0
+       ],
+       [
+        1797004800,
+        49137.4
+       ],
+       [
+        1797019200,
+        49052.2
+       ],
+       [
+        1797033600,
+        48990.0
+       ],
+       [
+        1797048000,
+        48931.3
+       ],
+       [
+        1797062400,
+        48881.7
+       ],
+       [
+        1797076800,
+        48851.0
+       ],
+       [
+        1797091200,
+        48809.1
+       ],
+       [
+        1797105600,
+        48762.7
+       ],
+       [
+        1797120000,
+        48731.4
+       ],
+       [
+        1797134400,
+        48728.4
+       ],
+       [
+        1797148800,
+        48687.4
+       ],
+       [
+        1797163200,
+        48655.0
+       ],
+       [
+        1797177600,
+        48628.3
+       ],
+       [
+        1797192000,
+        48588.0
+       ],
+       [
+        1797206400,
+        48540.0
+       ],
+       [
+        1797220800,
+        48492.9
+       ],
+       [
+        1797235200,
+        48430.2
+       ],
+       [
+        1797249600,
+        48374.1
+       ],
+       [
+        1797264000,
+        48312.7
+       ],
+       [
+        1797278400,
+        48211.8
+       ],
+       [
+        1797292800,
+        48093.4
+       ],
+       [
+        1797307200,
+        47938.1
+       ],
+       [
+        1797321600,
+        47836.6
+       ],
+       [
+        1797336000,
+        47727.8
+       ],
+       [
+        1797350400,
+        47639.5
+       ],
+       [
+        1797364800,
+        47508.7
+       ],
+       [
+        1797379200,
+        47403.7
+       ],
+       [
+        1797393600,
+        47292.8
+       ],
+       [
+        1797408000,
+        47162.5
+       ],
+       [
+        1797422400,
+        46993.2
+       ],
+       [
+        1797436800,
+        46867.5
+       ],
+       [
+        1797451200,
+        46756.6
+       ],
+       [
+        1797465600,
+        46691.9
+       ],
+       [
+        1797480000,
+        46634.3
+       ],
+       [
+        1797494400,
+        46600.1
+       ],
+       [
+        1797508800,
+        46558.4
+       ],
+       [
+        1797523200,
+        46532.2
+       ],
+       [
+        1797537600,
+        46466.0
+       ],
+       [
+        1797552000,
+        46398.4
+       ],
+       [
+        1797566400,
+        46337.0
+       ],
+       [
+        1797580800,
+        46266.3
+       ],
+       [
+        1797595200,
+        46231.2
+       ],
+       [
+        1797609600,
+        46213.6
+       ],
+       [
+        1797624000,
+        46195.0
+       ],
+       [
+        1797638400,
+        46224.1
+       ],
+       [
+        1797652800,
+        46264.1
+       ],
+       [
+        1797667200,
+        46302.0
+       ],
+       [
+        1797681600,
+        46339.1
+       ],
+       [
+        1797696000,
+        46362.1
+       ],
+       [
+        1797710400,
+        46390.1
+       ],
+       [
+        1797724800,
+        46394.6
+       ],
+       [
+        1797739200,
+        46400.9
+       ],
+       [
+        1797753600,
+        46405.0
+       ],
+       [
+        1797768000,
+        46404.1
+       ],
+       [
+        1797782400,
+        46422.5
+       ],
+       [
+        1797796800,
+        46423.3
+       ],
+       [
+        1797811200,
+        46390.3
+       ]
+      ]
+     }
+    }
+   ],
+   "id": "C3",
+   "note": "Cœur du plan 4h."
+  },
+  {
+   "lo": 45443,
+   "hi": 45511,
+   "score": 4,
+   "items": [
+    {
+     "family": "wyckoff",
+     "label": "LPSY sous la glace : retour dans la bande creux cassé – T3 (45 391–45 649) cassé, par en dessous",
+     "lo": 45391,
+     "hi": 45649,
+     "draw": {
+      "kind": "line"
+     }
+    },
+    {
+     "family": "fib",
+     "label": "retracement faible 0,5–0,618 de jambe 21/12 8h → 15h (46 085 → 44 673)",
+     "lo": 45379,
+     "hi": 45546,
+     "draw": {
+      "kind": "fib",
+      "leg": [
+       null,
+       46085.11,
+       null,
+       44673.05
+      ],
+      "ratio": null
+     }
+    },
+    {
+     "family": "wyckoff",
+     "label": "sommet de 17h (45 480) : LPSY 1h rejeté",
+     "lo": 45480,
+     "hi": 45480,
+     "draw": {
+      "kind": "line"
+     }
+    },
+    {
+     "family": "fib",
+     "label": "Fibonacci 0,618 de jambe 21/12 8h → 15h (46 085 → 44 673)",
+     "lo": 45546,
+     "hi": 45546,
+     "draw": {
+      "kind": "fib",
+      "leg": [
+       null,
+       46085.11,
+       null,
+       44673.05
+      ],
+      "ratio": 0.618
+     }
+    },
+    {
+     "family": "fvg",
+     "label": "FVG baissier 1h 21/12 08h",
+     "lo": 45476,
+     "hi": 45815,
+     "draw": {
+      "kind": "box",
+      "t": 1797836400,
+      "tf": "1h",
+      "t1": 1797843600
+     }
+    }
+   ],
+   "note": "Zone du schéma du second LPSY de D3b : lPSY sous la glace : retour dans la bande creux cassé – T3 (45 391–45 649) cassé, par en dessous. La confluence la resserre à 45443–45511 (3 familles en plus du schéma). Autres cœurs de la zone, de score plus faible : 45391–45421 (score 2), 45615–45653 (score 2). 38 confluences hors zone ne comptent pas.",
+   "id": "C4"
+  },
+  {
+   "lo": 45701,
+   "hi": 45851,
+   "score": 4,
+   "items": [
+    {
+     "family": "wyckoff",
+     "label": "LPSY sous la glace : retour dans la bande K4 (CP – T3, 45 649–46 067) cassé, par en dessous",
+     "lo": 45649,
+     "hi": 46067,
+     "draw": {
+      "kind": "line"
+     }
+    },
+    {
+     "family": "fvg",
+     "label": "FVG baissier 1h 21/12 08h",
+     "lo": 45476,
+     "hi": 45815,
+     "draw": {
+      "kind": "box",
+      "t": 1797836400,
+      "tf": "1h",
+      "t1": 1797843600
+     }
+    },
+    {
+     "family": "fib",
+     "label": "Fibonacci 0,75 de jambe 21/12 8h → 15h (46 085 → 44 673)",
+     "lo": 45732,
+     "hi": 45732,
+     "draw": {
+      "kind": "fib",
+      "leg": [
+       null,
+       46085.11,
+       null,
+       44673.05
+      ],
+      "ratio": 0.75
+     }
+    },
+    {
+     "family": "fib",
+     "label": "retracement profond 0,75–0,786 de jambe 21/12 8h → 15h (46 085 → 44 673)",
+     "lo": 45732,
+     "hi": 45783,
+     "draw": {
+      "kind": "fib",
+      "leg": [
+       null,
+       46085.11,
+       null,
+       44673.05
+      ],
+      "ratio": null
+     }
+    },
+    {
+     "family": "fib",
+     "label": "Fibonacci 0,786 de jambe 21/12 8h → 15h (46 085 → 44 673)",
+     "lo": 45783,
+     "hi": 45783,
+     "draw": {
+      "kind": "fib",
+      "leg": [
+       null,
+       46085.11,
+       null,
+       44673.05
+      ],
+      "ratio": 0.786
+     }
+    },
+    {
+     "family": "ob",
+     "label": "bearish order block 1h 21/12 07h",
+     "lo": 45858,
+     "hi": 45978,
+     "draw": {
+      "kind": "box",
+      "t": 1797836400,
+      "tf": "1h"
+     }
+    }
+   ],
+   "note": "Zone du schéma du LPSY profond de D3c : lPSY sous la glace : retour dans la bande K4 (CP – T3, 45 649–46 067) cassé, par en dessous. La confluence la resserre à 45701–45851 (3 familles en plus du schéma). Autres cœurs de la zone, de score plus faible : 45649–45679 (score 2), 46030–46068 (score 2). 36 confluences hors zone ne comptent pas.",
+   "id": "C5"
+  }
+ ]
+}

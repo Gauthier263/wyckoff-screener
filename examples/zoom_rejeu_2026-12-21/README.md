@@ -1,4 +1,4 @@
-# Zoom d'entrée — rejeu du 21/12 7h30 CET (modèle)
+# Zoom d'entrée — rejeux du 21/12 7h30 et 20h CET (modèles)
 
 Zoom 1h short sous le plan BTC 4h du 21/12 7h30 (`analyses/btc_4h/2026-12-21_0730.json`).
 Notes assemblées : `analyses/btc_1h_zoom/2026-12-21_0730.json`.
@@ -15,3 +15,10 @@ Ordre (chaque script lit et écrit dans `SP`, le dossier de travail, à adapter 
    --ohlcv $SP/ohlcv_1h.parquet --out $SP/page.html --notes-out $SP/notes.json`.
 
 Pour un zoom en direct, même chaîne sans coupure : l'heure du zoom est la dernière bougie.
+
+## Mise à niveau de 20h
+
+Même chaîne, sous le suivi 4h de 16h30 (`analyses/btc_4h/2026-12-21_1630.json`) : `calc_2000.py` (coupe à
+la bougie 1h de 19h, confluences), `text_2000.py`, `build_2000.py` (D3 décliné en D3a / D3b / D3c), puis
+`python -m screener.zoom --master analyses/btc_4h/2026-12-21_1630.json --spec $SP/spec20.json …`.
+Notes : `analyses/btc_1h_zoom/2026-12-21_2000.json`.

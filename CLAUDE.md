@@ -541,6 +541,14 @@ onglet « pour / contre » par sous-scénario suffit. Archive : `analyses/<actif
 (LPSY dans K4) à 28 % ; l'entrée K4 (46 050, stop 8h 46 820 au-dessus du cœur 46,4k) gagnait dans D3a **et** D1,
 servie à 7h, LPSY sec à 46 085 à 8h, cassure à 9h. Règle ajoutée pendant ce rejeu : un cœur déjà dépassé par le
 rebond ne compte pas.
+**Rejeu de 20h** (`analyses/btc_1h_zoom/2026-12-21_2000.json`, sous le suivi 4h de 16h30) : D3a (cassure directe)
+52 % de D, D3b (second LPSY 45,5k) 31 %, D3c (LPSY dans K4) 5 % ; aucune entrée verte (stop 8h : moins de 2 R
+jusqu'à 43 818). C'est D3c qui s'est joué (des shorts liquidés à 3h–4h, sommet 45 917, rechute à 44 640) ; l'échelle
+EB 45 480 / EK4 45 780 à stop 8h a tenu, le stop 1h de EB a sauté. **Leçon** : le stock de shorts ouverts depuis le
+SOW (OI coin en hausse sur la baisse, aucun short liquidé) est le carburant d'un LPSY plus haut ; il était écrit
+dans la lecture froide mais ne pesait rien dans l'arbitrage (critère à ajouter). Corrections du 22/12 :
+`master_probs` lit les probabilités du dernier suivi (plus `plan.probs`), `trim_stale` coupe les trajets hérités
+devenus loin du cours.
 
 **Distinguer du suivi rapide** : une simple question d'état (« où en est BTC », « réactualise
 sur la dernière bougie », « le niveau X tient ? ») n'est PAS une analyse de séquence → réponse

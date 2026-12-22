@@ -730,7 +730,7 @@
      "price": 45600,
      "verdict": "ROUGE",
      "ko": "position, stop",
-     "why": "creux 45 391 + 0 5 ATR 1h (205 points) : 45 600. Plus serré : R plus grand, mais sous 0,5 ATR 8h de l'invalidation (règle A8, leçon du 22/11)."
+     "why": "creux 45 391 + 0,5 ATR 1h (205 points) : 45 600. Plus serré : R plus grand, mais sous 0,5 ATR 8h de l'invalidation (règle A8, leçon du 22/11)."
     },
     "why_red": "position (entrée à 43% de la plage 8h (quart haut attendu))",
     "cond": "si clôture 1h sous 45 391",
@@ -770,7 +770,7 @@
      "price": 46360,
      "verdict": "ROUGE",
      "ko": "position, stop",
-     "why": "LPS 46 148 + 0 5 ATR 1h (205 points) : 46 360. Plus serré : R plus grand, mais sous 0,5 ATR 8h de l'invalidation (règle A8, leçon du 22/11)."
+     "why": "LPS 46 148 + 0,5 ATR 1h (205 points) : 46 360. Plus serré : R plus grand, mais sous 0,5 ATR 8h de l'invalidation (règle A8, leçon du 22/11)."
     },
     "why_red": "position (entrée à 49% de la plage 8h (quart haut attendu))",
     "scen_notes": {
@@ -804,7 +804,7 @@
      "price": 46710,
      "verdict": "ROUGE",
      "ko": "position, stop",
-     "why": "haut du cœur 46 4k (46 505) + 0 5 ATR 1h (205 points) : 46 710. Plus serré : R plus grand, mais sous 0,5 ATR 8h de l'invalidation (règle A8, leçon du 22/11)."
+     "why": "haut du cœur 46 4k (46 505) + 0,5 ATR 1h (205 points) : 46 710. Plus serré : R plus grand, mais sous 0,5 ATR 8h de l'invalidation (règle A8, leçon du 22/11)."
     },
     "why_red": "position (entrée à 53% de la plage 8h (quart haut attendu)); stop (marge au-delà de l'invalidation +677 pts = +0.51 ATR (≥ 0.5) ; à 108 pts de l'extrême 24 h (0.08 ATR) ; stop collé à une zone de stops évidente ; risque 1100 pts = 0.82 ATR)",
     "was": "ES2",
@@ -835,7 +835,7 @@
      "price": 47170,
      "verdict": "ROUGE",
      "ko": "position, stop",
-     "why": "haut du cœur 46 9k (46 959) + 0 5 ATR 1h (205 points) : 47 170. Plus serré : R plus grand, mais sous 0,5 ATR 8h de l'invalidation (règle A8, leçon du 22/11)."
+     "why": "haut du cœur 46 9k (46 959) + 0,5 ATR 1h (205 points) : 47 170. Plus serré : R plus grand, mais sous 0,5 ATR 8h de l'invalidation (règle A8, leçon du 22/11)."
     },
     "why_red": "position (entrée à 57% de la plage 8h (quart haut attendu))",
     "was": "ES1b",

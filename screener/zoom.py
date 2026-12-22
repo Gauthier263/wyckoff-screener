@@ -64,12 +64,16 @@ def family_of(sid: str, families: dict) -> str:
 
 
 def master_probs(master: dict) -> dict[str, float]:
-    """Probabilités totales des scénarios du plan (en %), plan figé prioritaire (`plan.probs`)."""
-    plan = (master.get("plan") or {}).get("probs")
+    """Probabilités totales des scénarios du plan 4h (en %), **telles que réévaluées au dernier
+    suivi** (`prob` de chaque scénario) : le zoom part de l'état le plus récent du plan. `plan.probs`
+    (probabilités du plan figé, qui ne servent qu'à garder le code d'alertes du plan) n'est lu qu'à
+    défaut de `prob`. Correction du 22/12 : la version du 21/12 lisait `plan.probs` en premier, donc
+    un zoom posé après un suivi repartait des probabilités du matin."""
+    plan = (master.get("plan") or {}).get("probs") or {}
     out = {}
     for sc in (master.get("forecast") or {}).get("scenarios", []):
         sid = str(sc["id"])
-        v = plan.get(sid) if plan and sid in plan else sc.get("prob")
+        v = sc.get("prob") if sc.get("prob") not in (None, "") else plan.get(sid)
         out[sid] = _pct(v)
     return out
 
@@ -90,6 +94,16 @@ def project_points(points: list, ratio: int, shift: int = 0, horizon: float | No
         if k > 0 and (horizon is None or k <= horizon):
             out.append([round(k, 2), p[1], *(p[2:] or [""])])
     return out
+
+
+def trim_stale(points: list, price: float, tol: float) -> list:
+    """Trajet hérité devenu périmé : retire les premiers points à plus de ``tol`` (ATR de structure)
+    du cours actuel, jusqu'au premier qui en est proche (22/12 : le trajet B du plan de 7h30 partait
+    de 46 700 alors que le cours était à 44 827). Un trajet entièrement loin du cours est vidé."""
+    for k, p in enumerate(points):
+        if abs(float(p[1]) - price) <= tol:
+            return points[k:]
+    return []
 
 
 def inherit(master: dict, ratio: int, shift: int = 0, keep_levels: set[str] | None = None,
@@ -449,7 +463,15 @@ def build_zoom_notes(master: dict, spec: dict) -> dict:
     subs = {s["id"]: s for s in spec.get("scenarios", [])}
     parents = {s.get("parent") for s in spec.get("scenarios", [])}
     scen = [dict(s, points=[p for p in s.get("points", []) if float(p[0]) <= hz]) for s in spec.get("scenarios", [])]
-    scen += [s for s in inh["scenarios"] if s["id"] not in parents and s["id"] not in subs]
+    price = (spec.get("plan") or {}).get("price")
+    tol = (spec.get("entries") or {}).get("atr")
+    for s in inh["scenarios"]:
+        if s["id"] in parents or s["id"] in subs:
+            continue
+        if price is not None and tol:
+            s = dict(s, points=trim_stale(s["points"], float(price), float(tol)))
+        if s["points"]:
+            scen.append(s)
     fams = dict(inh["families"])
     fams.update(spec.get("families", {}))
     notes = {k: v for k, v in spec.items() if k not in ("scenarios", "levels", "setups", "families",
