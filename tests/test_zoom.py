@@ -180,3 +180,16 @@ def test_trim_stale_drops_far_leading_points():
     pts = [[1, 46700], [9, 46200], [17, 45400, "x"], [25, 44600]]
     assert zoom.trim_stale(pts, 44827, 1336) == [[17, 45400, "x"], [25, 44600]]
     assert zoom.trim_stale([[1, 50000]], 44827, 1336) == []
+
+
+def test_short_stock_counts_initiative_shorts_minus_liquidations():
+    idx = pd.date_range("2026-12-21", periods=6, freq="1h", tz="UTC")
+    oi = pd.Series([1000, 1010, 1030, 1025, 1040, 1041.0], index=idx)
+    pdl = pd.Series([0, -50, -80, 30, 20, -5.0], index=idx)     # + / OI↑ (longs neufs) ne compte pas
+    liq = pd.Series([0, 0, 5, 0, 0, 0.0], index=idx)
+    r = zoom.short_stock(oi, pdl, liq, idx[1])
+    assert r["opened"] == pytest.approx(10 + 20 + 1)            # bougies 1, 2 et 5
+    assert r["stock"] == pytest.approx(26) and r["pct"] == pytest.approx(2.6)
+    st = {"short_stock_pct": r["pct"]}
+    c = zoom.Check("stock", "short_stock_pct", ">", zoom.SHORT_STOCK_PCT)
+    assert zoom._eval(c, st, None, None)[0] == "ok"

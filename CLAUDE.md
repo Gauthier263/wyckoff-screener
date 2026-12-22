@@ -537,16 +537,20 @@ rattrapage** (le retest après cassure, écrit d'avance) et **deux stops** : str
 défaut, A8) et variante 1h, chacun avec son garde-fou (la variante 1h sort en général rouge sur le point stop :
 le dire) ; (6) sous-scénarios datés bougie par bougie sur 8 à 24 h, chacun avec son **signe attendu** ; un
 onglet « pour / contre » par sous-scénario suffit. Archive : `analyses/<actif>_<tf>_zoom/AAAA-MM-JJ_HHMM.json`.
-**Rejeu du 21/12 7h30** (`analyses/btc_1h_zoom/2026-12-21_0730.json`) : D1 restait en tête (50 % de D), D3a
-(LPSY dans K4) à 28 % ; l'entrée K4 (46 050, stop 8h 46 820 au-dessus du cœur 46,4k) gagnait dans D3a **et** D1,
+**Rejeu du 21/12 7h30** (`analyses/btc_1h_zoom/2026-12-21_0730.json`) : D1 restait en tête (54 % de D avec le critère
+du stock de shorts, 50 % sans), D3a (LPSY dans K4) à 24 % (28 % sans) ; l'entrée K4 (46 050, stop 8h 46 820 au-dessus du cœur 46,4k) gagnait dans D3a **et** D1,
 servie à 7h, LPSY sec à 46 085 à 8h, cassure à 9h. Règle ajoutée pendant ce rejeu : un cœur déjà dépassé par le
 rebond ne compte pas.
 **Rejeu de 20h** (`analyses/btc_1h_zoom/2026-12-21_2000.json`, sous le suivi 4h de 16h30) : D3a (cassure directe)
-52 % de D, D3b (second LPSY 45,5k) 31 %, D3c (LPSY dans K4) 5 % ; aucune entrée verte (stop 8h : moins de 2 R
+43 % de D, D3b (second LPSY 45,5k) 34 %, D3c (LPSY dans K4) 9 % (52 / 31 / 5 % sans le critère du stock de shorts) ; aucune entrée verte (stop 8h : moins de 2 R
 jusqu'à 43 818). C'est D3c qui s'est joué (des shorts liquidés à 3h–4h, sommet 45 917, rechute à 44 640) ; l'échelle
 EB 45 480 / EK4 45 780 à stop 8h a tenu, le stop 1h de EB a sauté. **Leçon** : le stock de shorts ouverts depuis le
 SOW (OI coin en hausse sur la baisse, aucun short liquidé) est le carburant d'un LPSY plus haut ; il était écrit
-dans la lecture froide mais ne pesait rien dans l'arbitrage (critère à ajouter). Corrections du 22/12 :
+dans la lecture froide mais ne pesait rien dans l'arbitrage. **Critère ajouté le 22/12** (`zoom.short_stock`,
+`SHORT_STOCK_PCT` = 1 % de l'OI, heuristique non mesurée) : hausses d'OI coin à delta perp négatif depuis le sommet
+de la jambe, moins les shorts liquidés ; au-dessus du seuil, × 1,3 aux LPSY plus hauts, ÷ 1,3 à la cassure directe.
+Rejoué : il rapproche 20h de la réalité (D3c 5 → 9 %) et éloigne 7h30 (D3a 28 → 24 %, le stock de 2,1 % n'y a pas
+été purgé) ; aucun classement de tête ne change. Un stock de shorts est un carburant possible, pas une promesse. Corrections du 22/12 :
 `master_probs` lit les probabilités du dernier suivi (plus `plan.probs`), `trim_stale` coupe les trajets hérités
 devenus loin du cours.
 

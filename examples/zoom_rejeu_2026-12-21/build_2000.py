@@ -13,6 +13,9 @@ print("plan 4h (suivi 16h30)", mp)
 df = add_features(pd.read_parquet(SP + "ohlcv_1h_2000.parquet"))
 oi = pd.read_pickle(SP + "oi_1h.pkl")["close"]; pdl = pd.read_pickle(SP + "pdelta_1h.pkl"); sdl = pd.read_pickle(SP + "sdelta_1h.pkl")
 st = zoom.rebound_stats(df, u("2026-12-21 14:00"), oi, pdl, sdl, leg_high=46085.11)
+SS = zoom.short_stock(oi, pdl, pd.read_pickle(SP + "liq_1h.pkl")["short_liq"], u("2026-12-21 07:00"), u("2026-12-21 18:00"))
+st["short_stock_pct"] = SS["pct"]
+print("stock de shorts", {k: round(v, 2) for k, v in SS.items()})
 ATR8, ATR1 = 1336.0, round(float(df["atr"].iloc[-1]))
 struct = StructureTF("8h", ATR8, 40833, 51460, 50, 8.0, True)
 PRICE = float(df["close"].iloc[-1])                     # 44 827, clôture de la bougie 1h de 19h
@@ -38,12 +41,14 @@ proj = {sc["id"]: zoom.project_points(sc["points"], 4, 15) for sc in master["for
 def splice(early, sid):
     return early + [p for p in proj[sid] if p[0] > early[-1][0]]
 NO_FUEL = Check("Carburant d'un rebond plus haut : des shorts sortent (OI coin en baisse)", "oi_pct", "<", 0)
+STOCK_UP = Check(f"Carburant en stock : shorts d'initiative non liquidés depuis le sommet de 46 085 (≥ {zoom.SHORT_STOCK_PCT:g} % de l'OI)".replace(".", ","), "short_stock_pct", ">", zoom.SHORT_STOCK_PCT)
+STOCK_LOW = Check(f"Pas de stock de shorts à purger (sous {zoom.SHORT_STOCK_PCT:g} % de l'OI)".replace(".", ","), "short_stock_pct", "<", zoom.SHORT_STOCK_PCT)
 NO_SPOT = Check("Demande spot (delta spot cumulé au-dessus de +150 BTC)", "sdelta", ">", 150)
 subs = [
   SubScenario("D3a", "D3", "cassure directe : le LPSY de 17h était le bon", 0.5, checks=[
      Check("Le rebond de 17h cale sous T3 (45 649)", "high", "not_reached", 45649),
      Check("Comptant vendeur sur la séquence (delta spot cumulé négatif)", "sdelta", "<", 0),
-     Check("Le prix a rendu le rebond (clôture sous 45 000)", "last", "<", 45000)],
+     Check("Le prix a rendu le rebond (clôture sous 45 000)", "last", "<", 45000), STOCK_LOW],
      points=splice([[1, 44780, ""], [2, 44700, ""], [3, 44560, "SOW"], [4, 44640, "LPSY"], [6, 44400, ""], [9, 44200, ""], [13, 44000, ""], [17, 43800, "test"]], "D3")),
   SubScenario("D3b", "D3", "second LPSY sous la glace (45 391–45 649)", 0.3, zone=ZB, checks=[
      Check("Le creux de 15h tient (clôture au-dessus de 44 673)", "last", ">", 44673),
@@ -51,13 +56,13 @@ subs = [
      Check("Le perp reste acheteur sur la séquence (delta perp cumulé positif)", "pdelta", ">", 0)],
      points=splice([[1, 44900, ""], [2, 45050, ""], [4, 45250, ""], [6, 45400, ""], [7, 45480, "LPSY"], [8, 45350, ""], [10, 45050, ""], [12, 44750, ""], [14, 44560, "SOW"], [16, 44640, ""], [19, 44200, ""], [23, 43800, "test"]], "D3")),
   SubScenario("D3c", "D3", "LPSY profond dans K4, après des sorties de shorts", 0.2, zone=K4, checks=[
-     NO_FUEL, NO_SPOT, Check("Le rebond reprend T3 (45 649)", "high", "reached", 45649)],
+     NO_FUEL, NO_SPOT, Check("Le rebond reprend T3 (45 649)", "high", "reached", 45649), STOCK_UP],
      points=splice([[1, 44950, ""], [3, 45200, ""], [5, 45450, ""], [7, 45650, ""], [9, 45780, "LPSY"], [11, 45550, ""], [14, 45150, ""], [17, 44800, ""], [20, 44560, "SOW"], [24, 44150, ""], [29, 43800, "test"]], "D3")),
   SubScenario("D1", "D1", "LPSY au cœur 46,4k (plus tard)", 1.0, checks=[
-     NO_FUEL, NO_SPOT, Check("Le rebond reprend le LPS (46 148)", "high", "reached", 46148)],
+     NO_FUEL, NO_SPOT, Check("Le rebond reprend le LPS (46 148)", "high", "reached", 46148), STOCK_UP],
      points=splice([[2, 45100, ""], [5, 45500, ""], [8, 45900, ""], [11, 46200, ""], [14, 46450, "LPSY"], [17, 46100, ""], [21, 45500, ""], [26, 44900, ""], [30, 44500, ""]], "D1")),
   SubScenario("D2", "D2", "LPSY au cœur 46,9k (plus tard)", 1.0, checks=[
-     NO_FUEL, NO_SPOT, Check("Le rebond reprend le LPS (46 148)", "high", "reached", 46148)],
+     NO_FUEL, NO_SPOT, Check("Le rebond reprend le LPS (46 148)", "high", "reached", 46148), STOCK_UP],
      points=splice([[3, 45200, ""], [7, 45700, ""], [11, 46200, ""], [15, 46600, ""], [19, 46950, "LPSY"], [23, 46500, ""], [27, 45900, ""], [31, 45300, ""]], "D2")),
 ]
 rows = zoom.arbitrate(subs, st, mp)

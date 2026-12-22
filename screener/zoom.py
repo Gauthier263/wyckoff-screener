@@ -47,6 +47,8 @@ CLOCK_LR = 2.0           # horloge dépassée sans que la zone soit atteinte : �
 TF_MIN = {"15m": 15, "30m": 30, "1h": 60, "2h": 120, "4h": 240, "8h": 480}
 ZONE_MIN_SCORE = 2       # familles de confluence (en plus du schéma) pour former un cœur dans la zone
 STOP_MARGIN = 0.5        # stop au-delà de l'invalidation, en ATR (structure ou TF basse)
+SHORT_STOCK_PCT = 1.0    # stock de shorts d'initiative non liquidés (en % de l'OI) au-delà duquel un LPSY
+                         # plus haut a du carburant (heuristique du 22/12, non mesurée)
 HORIZON = 72             # horizon des trajets du zoom, en bougies TF basse (3 jours en 1h)
 
 
@@ -250,6 +252,26 @@ def rebound_stats(df: pd.DataFrame, start, oi: pd.Series | None = None,
     return out
 
 
+def short_stock(oi: pd.Series, pdelta: pd.Series, short_liq: pd.Series | None, start, end=None) -> dict:
+    """Stock de shorts d'initiative ouverts pendant la jambe baissière et pas encore liquidés
+    (22/12, leçon du rejeu de 20h) : somme des hausses d'OI coin sur les bougies à delta perp
+    négatif (grille delta perp × OI : − / OI↑ = shorts d'initiative), moins les shorts liquidés
+    sur la même fenêtre, rapportée à l'OI d'avant la jambe. C'est le carburant d'un rebond plus haut
+    (des shorts qui sortent ou sont liquidés) : un LPSY profond en a besoin, une cassure directe
+    s'en passe. Approximation : une hausse d'OI à delta négatif peut aussi venir de longs passifs."""
+    start = pd.Timestamp(start)
+    d = oi.diff()
+    w = oi.index >= start
+    if end is not None:
+        w &= oi.index <= pd.Timestamp(end)
+    pdl = pdelta.reindex(oi.index)
+    opened = float(d[w & (pdl < 0) & (d > 0)].sum())
+    sl = float(short_liq.reindex(oi.index)[w].sum()) if short_liq is not None else 0.0
+    before = oi[oi.index < start]
+    base = float(before.iloc[-1]) if len(before) else float(oi[w].iloc[0])
+    return dict(opened=opened, short_liq=sl, stock=opened - sl, pct=(opened - sl) / base * 100 if base else 0.0)
+
+
 def who_acts(st: dict) -> str:
     """Grille delta perp × OI (CLAUDE.md) sur le rebond."""
     d, o = st.get("pdelta"), st.get("oi_pct")
@@ -303,7 +325,8 @@ def _eval(c: Check, st: dict, zone: WyckoffZone | None, window) -> tuple[str, st
     v = st.get(c.key)
     if v is None:
         return "?", "donnée manquante"
-    txt = f"{v:+.2f}" if c.key in ("oi_pct", "vol_slope") else f"{v:.2f}" if abs(v) < 10 else f"{v:,.0f}".replace(",", " ")
+    txt = (f"{v:+.2f}" if c.key in ("oi_pct", "vol_slope") else f"{v:.2f}" if abs(v) < 10
+           else f"{v:,.0f}".replace(",", " ")).replace(".", ",")        # décimales à la française
     if c.op == ">":
         return ("ok" if v > c.value else "ko"), txt
     if c.op == "<":

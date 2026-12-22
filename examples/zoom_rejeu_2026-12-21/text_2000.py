@@ -71,8 +71,8 @@ t = {
 
 ### 3. Arbitrage des sous-scénarios
 [[block: arbitrage]]
-- Les parts de D partent du suivi de 16h30 ; D3 est décliné en trois (moitié pour D3a, qui est le trajet du plan, 30 % pour D3b, 20 % pour D3c). Un critère rempli pèse × 1,3, un critère contredit ÷ 1,3 ; le total de D reste 58 %. Appréciations, non mesurées.
-- **Résultat à 20h** : {{D3a}} 52 % de D, {{D3b}} 31 %, {{D3c}} 5 %, {{D1}} 7 %, {{D2}} 5 %. Les données de 15h à 19h ne départagent pas D3a et D3b (les deux remplissent leurs critères) ; elles écartent les LPSY plus hauts, faute de shorts qui sortent et de comptant acheteur.
+- Les parts de D partent du suivi de 16h30 ; D3 est décliné en trois (moitié pour D3a, qui est le trajet du plan, 30 % pour D3b, 20 % pour D3c). Un critère rempli pèse × 1,3, un critère contredit ÷ 1,3 ; le total de D reste 58 %. Critère ajouté le 22/12 : le stock de shorts d'initiative non liquidés depuis le sommet de 46 085 (1,4 % de l'OI, au-dessus du seuil de 1 %) donne du carburant aux LPSY plus hauts (D3c, D1, D2) et contredit la cassure directe (D3a). Appréciations, non mesurées.
+- **Résultat à 20h** : {{D3a}} 43 % de D, {{D3b}} 34 %, {{D3c}} 9 %, {{D1}} 9 %, {{D2}} 5 %. D3a reste en tête mais perd du terrain : le stock de shorts non liquidés laisse du carburant à un rebond plus haut. Les LPSY au-dessus de T3 restent minoritaires, faute de shorts qui sortent sur le rebond de 17h et de comptant acheteur.
 - **Ce qui départagera** : une clôture 1h sous 44 673 à ≥ ×1,3 avec un OI en hausse donne {{D3a}} ; un retour sec (≤ ×0,85) dans 45 443–45 511 donne {{D3b}} ; une montée au-dessus de T3 (45 649) avec un OI en baisse (des shorts sortent ou sont liquidés) ouvre {{D3c}}.
 
 ### 4. Scénarios 1h
@@ -114,7 +114,7 @@ Code 1h : zones EB et EK4, signaux de l'arbitrage (LPSY sec sous la glace, sorti
 - **3h–4h le 22/12** : poussée à 45 893, ×1,40 puis ×1,67, OI −0,22 % puis −0,37 %, perp +1 701 et +714, 69 puis 54 BTC de shorts liquidés : des shorts sont liquidés. C'est le carburant qui manquait à {{D3c}} à 20h. {{EB}} (45 480) est servie à 3h, {{EK4}} (45 780) à 4h ; le stop 1h de EB (45 840) est touché à 4h.
 - **5h** : sommet 45 917 dans K4, CLV 0,12, perp −1 394, OI −0,66 % : des longs sortent. **6h** : 45 623 → 44 809 (creux 44 717), ×1,74, spread 2,38 ATR, CLV 0,10, perp −1 608, spot −493, 113 BTC de longs liquidés. Creux 44 640 à 7h.
 - **Bilan à 8h (provisoire, 44 758)** : EB +722 points (+0,9 R sur le stop 8h), EK4 +1 022 (+1,0 R) ; aucun stop 8h touché ; S1 du plan toujours ouverte (stop 46 100 non touché). La cible (43 818) n'est pas atteinte.
-- **Lecture honnête** : à 20h, le zoom donnait {{D3c}} à 5 % de D ; c'est lui qui s'est joué. Le critère qui l'aurait ouvert (OI en baisse sur la montée) ne pouvait se lire qu'à 3h. Le point « des shorts ouverts depuis 9h, jamais liquidés » était écrit dans la lecture froide, mais il ne pesait rien dans l'arbitrage. Ce qui a protégé, c'est encore l'échelle des zones avec stop 8h ; la variante 1h de EB a été sortie.
+- **Lecture honnête** : à 20h, le zoom donnait {{D3c}} à 9 % de D (5 % sans le critère du stock de shorts, ajouté le 22/12 après ce rejeu) ; c'est lui qui s'est joué. Le critère qui l'aurait ouvert franchement (OI en baisse sur la montée) ne pouvait se lire qu'à 3h. Ce qui a protégé, c'est encore l'échelle des zones avec stop 8h ; la variante 1h de EB a été sortie.
 
 ###+ 8. Bandes
 [[bands]]

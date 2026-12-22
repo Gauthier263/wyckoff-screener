@@ -68,8 +68,8 @@ spec = {
 
 ### 3. Arbitrage des sous-scénarios
 [[block: arbitrage]]
-- Les parts de D partent de celles du plan 4h ; D3 est coupé en deux (moitié chacun). Un critère rempli pèse × 1,3, un critère contredit ÷ 1,3, l'horloge dépassée ÷ 2 ; le total de D reste 50 %. Appréciations, non mesurées.
-- **Résultat à 7h30** : {{D1}} reste en tête (50 % de D), {{D3a}} monte à 28 % : rien dans le rebond ne fournit le carburant d'un LPSY plus haut (OI en hausse, pas de spot). {{D3b}} tombe (6 %) : le prix est déjà au-dessus de T3. {{D2}} recule (16 %).
+- Les parts de D partent de celles du plan 4h ; D3 est coupé en deux (moitié chacun). Critère ajouté le 22/12 : le stock de shorts d'initiative non liquidés depuis le sommet de 46 999 (2,1 % de l'OI, au-dessus du seuil de 1 %) donne du carburant aux LPSY plus hauts (D1, D2) et contredit la cassure sans rebond (D3b). Un critère rempli pèse × 1,3, un critère contredit ÷ 1,3, l'horloge dépassée ÷ 2 ; le total de D reste 50 %. Appréciations, non mesurées.
+- **Résultat à 7h30** : {{D1}} reste en tête (54 % de D), {{D3a}} monte à 24 % : rien dans le rebond ne fournit le carburant d'un LPSY plus haut (OI en hausse, pas de spot). {{D3b}} tombe (4 %) : le prix est déjà au-dessus de T3. {{D2}} recule (18 %).
 - **Ce qui départagera, dans les 1 à 4 prochaines bougies** : un sommet 1h qui cale sous le CP (46 067) sur volume ≤ ×0,85 donne {{D3a}} ; une clôture 1h au-dessus du LPS (46 148) avec un OI en baisse donne {{D1}} ; un delta spot qui dépasse +300 BTC avec un OI en baisse ouvre {{D2}}.
 
 ### 4. Scénarios 1h
@@ -111,6 +111,7 @@ Code 1h : zones des entrées, signaux de l'arbitrage (LPSY sec sous le CP, repri
 - **10h** : retour à 45 476 par en dessous : {{ES1}} (45 350) est servie à son tour.
 - **Ensuite** : creux 44 900 à 12h, puis 44 673 à 15h (×2,89). Les deux entrées restent ouvertes : aucun stop touché (8h ni 1h). Meilleur point 44 673 : +1 377 points pour {{EK4}} (+1,8 R sur le stop 8h), +677 pour {{ES1}} (+1,0 R). La cible (43 818) n'est pas atteinte.
 - **Lecture honnête** : à 7h30, le zoom ne désignait pas {{D3a}} comme le plus probable ({{D1}} restait en tête). Ce qui évitait de rater le short, c'est l'ordre posé dans le cœur de K4, dont le stop 8h couvrait aussi D1, puis le rattrapage écrit d'avance. À 9h (deux bougies de plus), l'horloge et le sommet sec de 8h auraient fait passer {{D3a}} devant.
+- **Critère du stock de shorts (22/12)** : il pousse ici dans le mauvais sens (D1 de 50 à 54 % de D, D3a de 28 à 24 %). Les 2 400 BTC de shorts ouverts dans la nuit n'ont pas été purgés à la hausse : le rebond a calé sous le CP. Un stock de shorts est un carburant possible, pas une promesse.
 - **Règle fixée pendant ce rejeu** : un cœur que le rebond a déjà dépassé ne compte pas (ici T3 + VWAP, 45 657–45 690, sous le cours) ; à score égal, le short prend le cœur le plus haut.
 
 ###+ 8. Bandes

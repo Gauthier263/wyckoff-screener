@@ -13,6 +13,11 @@ raw = pd.read_parquet(SP + "ohlcv_1h_0730.parquet"); df = add_features(raw)
 closed = df[df.index <= u("2026-12-21 05:00")]
 oi = pd.read_pickle(SP + "oi_1h.pkl")["close"]; pdl = pd.read_pickle(SP + "pdelta_1h.pkl"); sdl = pd.read_pickle(SP + "sdelta_1h.pkl")
 st = zoom.rebound_stats(closed, u("2026-12-21 04:00"), oi, pdl, sdl, leg_high=46999.8)
+SS = zoom.short_stock(oi, pdl, pd.read_pickle(SP + "liq_1h.pkl")["short_liq"], u("2026-12-20 18:00"), u("2026-12-21 05:00"))
+st["short_stock_pct"] = SS["pct"]
+print("stock de shorts", {k: round(v, 2) for k, v in SS.items()})
+STOCK_UP = Check(f"Carburant en stock : shorts d'initiative non liquidés depuis le sommet de 46 999 (≥ {zoom.SHORT_STOCK_PCT:g} % de l'OI)".replace(".", ","), "short_stock_pct", ">", zoom.SHORT_STOCK_PCT)
+STOCK_LOW = Check(f"Pas de stock de shorts à purger (sous {zoom.SHORT_STOCK_PCT:g} % de l'OI)".replace(".", ","), "short_stock_pct", "<", zoom.SHORT_STOCK_PCT)
 ATR8, ATR1 = 1336.0, round(float(df["atr"].iloc[-1]))
 struct = StructureTF("8h", ATR8, 40833, 51460, 50, 8.0, True)
 PRICE = 45925.0                                                   # cours à 7h30 (clôture 15m 7h15)
@@ -47,17 +52,17 @@ subs = [
   SubScenario("D3b", "D3", "cassure sans rebond", 0.5, checks=[
      Check("Le rebond reste sous T3 (45 649)", "high", "not_reached", 45649),
      Check("Delta perp négatif sur le rebond", "pdelta", "<", 0),
-     Check("Volume du rebond sous ×0,8", "vol_mean", "<", 0.8)],
+     Check("Volume du rebond sous ×0,8", "vol_mean", "<", 0.8), STOCK_LOW],
      points=splice([[1, 45750, ""], [2, 45450, ""], [3, 45250, "SOW"], [4, 45380, "LPSY"], [6, 45050, ""], [9, 44800, ""]], "D3")),
   SubScenario("D1", "D1", "LPSY au cœur 46,4k", 1.0, zone=zoom.WyckoffZone(46371, 46505, "cœur 46,4k du plan 4h"), window=(4, 12), checks=[
      Check("Carburant d'un rebond plus haut : des shorts sortent (OI coin en baisse)", "oi_pct", "<", 0),
      Check("Clôture 1h au-dessus de T3 (45 649) qui tient", "last", ">", 45649),
-     Check("Horloge : le cœur 46,4k atteint en 4 à 12 bougies", "clock", "reached")],
+     Check("Horloge : le cœur 46,4k atteint en 4 à 12 bougies", "clock", "reached"), STOCK_UP],
      points=splice([[1, 46050, ""], [2, 46150, ""], [3, 46000, ""], [5, 46250, ""], [7, 46400, ""], [9, 46450, "LPSY"], [11, 46250, ""], [14, 45900, ""], [18, 45500, ""]], "D1")),
   SubScenario("D2", "D2", "LPSY au cœur 46,9k", 1.0, zone=zoom.WyckoffZone(46825, 46959, "cœur 46,9k du plan 4h"), window=(12, 24), checks=[
      Check("Carburant : des shorts sortent (OI coin en baisse)", "oi_pct", "<", 0),
      Check("Demande spot franche (delta spot cumulé au-dessus de +300 BTC)", "sdelta", ">", 300),
-     Check("Horloge : le cœur 46,9k atteint en 12 à 24 bougies", "clock", "reached")],
+     Check("Horloge : le cœur 46,9k atteint en 12 à 24 bougies", "clock", "reached"), STOCK_UP],
      points=splice([[1, 46050, ""], [3, 46250, ""], [6, 46550, ""], [9, 46450, ""], [13, 46750, ""], [17, 46950, "LPSY"], [20, 46600, ""], [23, 46250, ""]], "D2")),
 ]
 rows = zoom.arbitrate(subs, st, mp)
