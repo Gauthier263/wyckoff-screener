@@ -14,7 +14,11 @@ Limites : un tweet isolé sans image, non relayé sur Telegram, peut manquer qua
 (l'en-tête de la sortie le dit) ; les vidéos YouTube ne sont pas transcrites (titre et description).
 Le poids à donner à ces lectures est fixé dans CLAUDE.md (« CrypNuevo ») : une tierce, plafonnée.
 
-    python -m screener.crypnuevo --days 7 [--images dossier]
+**Seulement les nouveaux posts** (Gauthier, 23/12) : sans `--days`, la recherche part de la date du dernier post
+répertorié dans la dernière analyse archivée (`last_listed`) ; les posts déjà dans ses notes sont écartés.
+
+    python -m screener.crypnuevo [--images dossier]          # depuis le dernier post répertorié
+    python -m screener.crypnuevo --days 7 [--images dossier]  # relecture complète, sur demande
 """
 from __future__ import annotations
 
@@ -35,6 +39,8 @@ CHANNEL = "CrypNuevoTA"
 FX = "https://api.fxtwitter.com/2"
 ARCHIVE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                        "research", "crypnuevo_posts.json")
+NOTES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "analyses", "btc_4h")
+FALLBACK_DAYS = 7                                    # aucune analyse archivée avec des posts de ce compte
 _STATUS = re.compile(r"https?://(?:x|twitter)\.com/" + USER + r"/status/(\d+)", re.I)
 
 
@@ -88,6 +94,41 @@ def load_archive(path: str = ARCHIVE) -> list[dict]:
         return []
     with open(path) as f:
         return [{**p, "at": datetime.fromisoformat(p["at"])} for p in json.load(f)]
+
+
+def last_listed(key: str, folder: str = NOTES) -> tuple[datetime | None, set[str]]:
+    """Date (UTC) du dernier post répertorié sous `key` (« tweets », « eliz », « rlinda ») dans l'analyse
+    archivée la plus récente qui en porte, et adresses de tous les posts qui y sont. (None, vide) sinon.
+    Les notes donnent « 23/12 18h51 CET » sans année : elle vient du nom du fichier (AAAA-MM-JJ_HHMM)."""
+    names = sorted(f for f in (os.listdir(folder) if os.path.isdir(folder) else [])
+                   if re.match(r"\d{4}-\d\d-\d\d_\d{4}\.json$", f))
+    for f in reversed(names):
+        with open(os.path.join(folder, f), encoding="utf-8") as h:
+            posts = json.load(h).get(key) or []
+        if not posts:
+            continue
+        ats = []
+        for p in posts:
+            m = re.match(r"(\d\d)/(\d\d) (\d{1,2})h(\d\d)", p.get("when", ""))
+            if m:
+                d, mo, hh, mi = map(int, m.groups())
+                y = int(f[:4]) - ((mo, d) > (int(f[5:7]), int(f[8:10])))      # post de décembre lu en janvier
+                ats.append(clock.parse(f"{d:02d}/{mo:02d} {hh:02d}:{mi:02d}", y).to_pydatetime())
+        if ats:
+            return max(ats), {p["url"] for p in posts if p.get("url")}
+    return None, set()
+
+
+def window(key: str, days: float | None, folder: str = NOTES,
+           now: datetime | None = None) -> tuple[float, set[str], str]:
+    """(jours à couvrir, adresses à écarter, libellé) : `days` si donné, sinon depuis le dernier post répertorié."""
+    if days is not None:
+        return days, set(), f"{days:g} derniers jours"
+    at, known = last_listed(key, folder)
+    if at is None:
+        return FALLBACK_DAYS, set(), f"{FALLBACK_DAYS} derniers jours (aucun post répertorié)"
+    d = ((now or datetime.now(timezone.utc)) - at).total_seconds() / 86400
+    return max(d, 0), known, f"depuis le dernier post répertorié ({clock.fmt(at, '%d/%m %Hh%M')})"
 
 
 def save_archive(posts: list[dict], path: str = ARCHIVE) -> None:
@@ -161,9 +202,9 @@ def fetch(days: float = 7, now: datetime | None = None, archive: list[dict] | No
     return out, state
 
 
-def render(posts: list[dict], state: dict, days: float) -> str:
+def render(posts: list[dict], state: dict, label: str) -> str:
     """Texte lisible, heure de Paris (pur)."""
-    out = [f"CrypNuevo, {days:g} derniers jours : {len(posts)} posts",
+    out = [f"CrypNuevo, {label} : {len(posts)} posts",
            "Sources : " + ", ".join(f"{k} {v}" for k, v in state.items())]
     if not state.get("statuses", "").startswith("ok"):
         out.append("Attention : un tweet isolé sans image, non relayé sur Telegram, peut manquer.")
@@ -175,12 +216,15 @@ def render(posts: list[dict], state: dict, days: float) -> str:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--days", type=float, default=7)
+    ap.add_argument("--days", type=float, help="par défaut : depuis le dernier post répertorié")
     ap.add_argument("--images", help="télécharge les graphes dans ce dossier")
     a = ap.parse_args(argv)
-    posts, state = fetch(a.days, archive=load_archive())
-    save_archive(posts)
-    print(render(posts, state, a.days))
+    days, known, label = window("tweets", a.days)
+    posts, state = fetch(days, archive=load_archive())
+    if posts:
+        save_archive(posts)
+    posts = [p for p in posts if p["url"] not in known]
+    print(render(posts, state, label))
     if a.images:
         os.makedirs(a.images, exist_ok=True)
         for p in posts:
@@ -191,7 +235,7 @@ def main(argv=None) -> int:
                         f.write(_get(u))
                 except Exception as e:
                     print(f"image non lue : {u} ({e})")
-    return 0 if posts else 1
+    return 0 if posts or any(v.startswith("ok") for v in state.values()) else 1
 
 
 if __name__ == "__main__":

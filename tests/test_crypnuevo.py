@@ -48,7 +48,7 @@ def test_fetch_sources_hs_signalees(monkeypatch):
     posts, state = C.fetch(7, now=datetime(2026, 12, 23, tzinfo=timezone.utc))
     assert [p["id"] for p in posts] == ["1582", "1583"]
     assert state["media"].startswith("HS") and state["fils"].startswith("HS")
-    txt = C.render(posts, state, 7)
+    txt = C.render(posts, state, "7 derniers jours")
     assert "peut manquer" in txt and "21/12 02h09" in txt        # heure de Paris
 
 
@@ -64,3 +64,29 @@ def test_archive_complete_une_source_hs(monkeypatch, tmp_path):
     posts, state = C.fetch(7, now=datetime(2026, 12, 23, tzinfo=timezone.utc),
                            archive=C.load_archive(path))
     assert [p["id"] for p in posts] == ["9", "10"] and state["archive"].startswith("2 ")
+
+
+def _notes(tmp_path, name, **keys):
+    import json
+    (tmp_path / name).write_text(json.dumps(keys), encoding="utf-8")
+
+
+def test_dernier_poste_repertorie(tmp_path):
+    _notes(tmp_path, "2026-12-22_1800.json", tweets=[{"when": "21/12 2h05 CET", "url": "a"}], eliz=[{"when": "22/12 9h00 CET", "url": "e"}])
+    _notes(tmp_path, "2026-12-23_2100.json", tweets=[{"when": "22/12 20h01 CET", "url": "b"}, {"when": "23/12 18h51 CET", "url": "c"}])
+    at, known = C.last_listed("tweets", str(tmp_path))
+    assert at == datetime(2026, 12, 23, 17, 51, tzinfo=timezone.utc) and known == {"b", "c"}
+    # compte absent de la dernière analyse : on remonte à la précédente
+    assert C.last_listed("eliz", str(tmp_path))[0] == datetime(2026, 12, 22, 8, 0, tzinfo=timezone.utc)
+    assert C.last_listed("rlinda", str(tmp_path)) == (None, set())
+    # fenêtre : depuis ce post, sauf si --days est donné ; repli sans post répertorié
+    now = datetime(2026, 12, 24, 17, 51, tzinfo=timezone.utc)
+    d, k, lab = C.window("tweets", None, str(tmp_path), now)
+    assert d == 1 and k == {"b", "c"} and "23/12 18h51" in lab
+    assert C.window("tweets", 7, str(tmp_path), now)[:2] == (7, set())
+    assert C.window("rlinda", None, str(tmp_path), now)[0] == C.FALLBACK_DAYS
+
+
+def test_dernier_poste_de_decembre_lu_en_janvier(tmp_path):
+    _notes(tmp_path, "2027-01-02_0900.json", tweets=[{"when": "30/12 10h00 CET", "url": "a"}])
+    assert C.last_listed("tweets", str(tmp_path))[0].year == 2026

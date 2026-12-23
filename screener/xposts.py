@@ -1,7 +1,10 @@
 """xposts.py — derniers tweets avec image d'un compte X public (Eliz, demande de Gauthier, 23/12).
 
-    python -m screener.xposts --user eliz883 --days 4 --match BTC --images <dossier>
-    python -m screener.xposts --user RLindaTrade --telegram RLindaTrade --days 8 --match BTC
+    python -m screener.xposts --user eliz883 --images <dossier>
+    python -m screener.xposts --user RLindaTrade --telegram RLindaTrade --match BTC
+
+Sans `--days`, seulement les posts parus **depuis le dernier répertorié** dans la dernière analyse archivée
+(`crypnuevo.last_listed`, Gauthier, 23/12) ; `--days 8` force une relecture complète.
 
 Lecture seule via FxTwitter (`profile/statuses` puis `profile/media`, avec pagination), comme
 `crypnuevo.py`. `--match` ne garde que les tweets dont le texte contient le mot ; un graphe BTC peut
@@ -17,7 +20,9 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
 from . import clock
-from .crypnuevo import FX, _get, parse_telegram, parse_tweet
+from .crypnuevo import FX, _get, parse_telegram, parse_tweet, window
+
+KEYS = {"eliz883": "eliz", "rlindatrade": "rlinda"}     # compte → clé des posts dans les notes
 
 
 def own_photos(results: list[dict], user: str) -> list[dict]:
@@ -80,16 +85,18 @@ def fetch_telegram(channel: str, days: float = 4, pages: int = 5) -> tuple[list[
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--user", default="eliz883")
-    ap.add_argument("--days", type=float, default=4)
+    ap.add_argument("--days", type=float, help="par défaut : depuis le dernier post répertorié")
     ap.add_argument("--match", default="")
     ap.add_argument("--images")
     ap.add_argument("--telegram", default="", help="canal Telegram public du même auteur, en plus de X")
     a = ap.parse_args(argv)
-    posts, state = fetch(a.user, a.days)
+    days, known, label = window(KEYS.get(a.user.lower(), a.user), a.days)
+    posts, state = fetch(a.user, days)
     if a.telegram:
-        tg, st = fetch_telegram(a.telegram, a.days)
+        tg, st = fetch_telegram(a.telegram, days)
         posts, state = sorted(posts + tg, key=lambda p: p["at"], reverse=True), {**state, **st}
-    posts = [p for p in posts if a.match.lower() in p["text"].lower()]
+    posts = [p for p in posts if a.match.lower() in p["text"].lower() and p["url"] not in known]
+    print(f"{a.user}, {label} : {len(posts)} posts")
     print("Sources : " + ", ".join(f"{k} {v}" for k, v in state.items()))
     for p in posts:
         print(f"\n## {clock.fmt(p['at'], '%d/%m %Hh%M')} — {p['url']}\n{p['text']}")
@@ -102,7 +109,7 @@ def main(argv=None) -> int:
                         f.write(_get(u))
                 except Exception as e:
                     print(f"image non lue ({e})")
-    return 0 if posts else 1
+    return 0 if posts or any(v.startswith("ok") for v in state.values()) else 1
 
 
 if __name__ == "__main__":

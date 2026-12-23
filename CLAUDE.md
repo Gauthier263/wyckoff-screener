@@ -175,9 +175,9 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
 - `screener/crypnuevo.py` — **posts publics de CrypNuevo** (23/12) : tweets et fils X (FxTwitter), canal
   Telegram officiel `CrypNuevoTA`, heure de Paris ; état de chaque source en tête de sortie ; archive
   cumulée `research/crypnuevo_posts.json` (les sources tombent par moments ; à commiter). CLI
-  `python -m screener.crypnuevo --days 7 --images <scratchpad>/cn`. Usage : convention « CrypNuevo ».
+  `python -m screener.crypnuevo --images <scratchpad>/cn` (sans `--days` : seulement les posts **depuis le dernier répertorié**). Usage : convention « CrypNuevo ».
 - `screener/xposts.py` — **derniers tweets avec image d'un compte X** (Eliz, `eliz883`, 23/12) : CLI
-  `python -m screener.xposts --days 4 --images <scratchpad>/el`, puis tri à l'œil des graphes BTC.
+  `python -m screener.xposts --images <scratchpad>/el` (même règle : depuis le dernier répertorié), puis tri à l'œil des graphes BTC.
 - `screener/prob_track.py` — **suivi des probabilités des scénarios** (16/12) : lit les notes archivées
   (`analyses/…`) et rend le tableau d'évolution par trajet (`track`, à défaut `label` via `LABEL_TRACK`),
   familles comprises (parts en fraction d'avant le 15/12 converties). CLI
@@ -414,8 +414,14 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   qu'au prix et à l'OI. Ne jamais laisser le CVD sur un fuseau différent : une barre
   CVD décalée fausse la lecture de divergence. Toujours réaligner sur l'index des bougies prix.
 - **CrypNuevo — lecture externe dans chaque analyse et suivi BTC 4h** (Gauthier, 23/12). Lancer
-  `python -m screener.crypnuevo --days 7 --images …`, **ouvrir ses graphes** (les niveaux y sont souvent, pas
+  `python -m screener.crypnuevo --images …`, **ouvrir ses graphes** (les niveaux y sont souvent, pas
   dans le texte), puis :
+  (0) **seulement les nouveaux posts** (Gauthier, 23/12 ; vaut pour CrypNuevo, Eliz et RLinda) : ne pas relire tous les
+  tweets à chaque analyse. Les commandes sans `--days` partent de la date du dernier post répertorié dans la dernière
+  analyse archivée (`last_listed`) et écartent ceux qui y sont déjà. Les posts des notes précédentes sont repris tels
+  quels, les nouveaux ajoutés en tête, les plus anciens retirés au-delà de la limite (garder celui dont vient le tracé
+  affiché). Rien de neuf : lecture et tracé inchangés, le dire en une ligne. `--days 7` : relecture complète, seulement si
+  Gauthier la demande ou si une source était HS à l'analyse précédente (un post a pu manquer) ;
   (1) **après** avoir fixé les probabilités sur volume → OI → tierces, jamais avant (sinon sa thèse oriente la
   lecture) ;
   (2) dans la Synthèse, bloc replié `[[fold: Lecture externe : CrypNuevo]]` : date du dernier post, biais,
@@ -467,7 +473,7 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   qu'Eliz (8 derniers posts BTC avec graphe, étoile, aucun poids, absent du code d'alertes) ; tracé `rlinda_path` (id « RL »),
   **aux couleurs de son image** (Gauthier, 23/12 : tracé noir, range vert → jaune bordé d'orange en pointillés, triggers rouges et poi / D1lvl bleus en tirets ;
   champs `color`, `fill`, `dash`, `tcolor`), bouton « RLinda ». Compte X surtout sur l'or : compléter avec son canal Telegram public, où sont ses graphes BTC récents
-  (`python -m screener.xposts --user RLindaTrade --telegram RLindaTrade --days 8 --match BTC`) ; bandeau publicitaire du
+  (`python -m screener.xposts --user RLindaTrade --telegram RLindaTrade --match BTC`) ; bandeau publicitaire du
   canal retiré du texte ; écarter les posts sur d'autres actifs qui citent #btc et les graphes de résultat de trade ;
   (4 octies) **ancienneté** : chaque post affiche « il y a 2 j 3 h », calculé à l'ouverture depuis son heure `when` ;
   (5) il ne crée ni n'invalide un scénario, une entrée ou un verdict du garde-fou ; un désaccord se dit ;
