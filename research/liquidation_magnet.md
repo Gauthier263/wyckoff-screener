@@ -39,6 +39,24 @@ Portées 5 % et 12 %, et moitié la plus asymétrique des dates : de 41 à 54 %.
 seule exclut 50 %, et dans le sens contraire à l'aimant (portée 5 %, ± 2 % : 43 %, IC 37–49 %) ; sur
 18 essais, c'est attendu par hasard.
 
+## Test 3 : la poche proche avant la poche éloignée ?
+
+Objection de Gauthier (23/12) : une poche proche et dense a plus de chances d'être touchée d'abord qu'une
+poche plus éloignée. Une poche de chaque côté du prix ; laquelle est touchée d'abord (horizon 30 jours) ?
+« Hasard » = marche aléatoire : chance de toucher la proche d'abord = distance de l'éloignée / somme des
+deux distances.
+
+| Groupe | Poche proche d'abord | IC 95 % | Hasard, aux mêmes distances |
+|---|---|---|---|
+| Carte reconstruite, toutes les dates | 188 / 288 = 65 % | 57–74 % | 64 % |
+| … la proche est la plus dense | 127 / 190 = 67 % | 57–77 % | 65 % |
+| … l'éloignée est la plus dense | 61 / 98 = 62 % | 45–79 % | 63 % |
+| Cartes Hyblock (2026) | 6 / 11 = 55 % | 28–79 % | 66 % |
+
+**L'affirmation est vraie, et c'est la distance qui l'explique** : le taux mesuré est celui du hasard à ces
+distances. La densité n'ajoute rien de visible (+2 et −1 point, très en deçà des intervalles). Les onze
+cartes Hyblock sont trop peu nombreuses pour trancher.
+
 ## Ce que disent les autres
 
 - [CoinGlass](https://www.coinglass.com/liquidation-levels/BTC), qui vend ces cartes : « In backtesting,
@@ -63,5 +81,7 @@ seule exclut 50 %, et dans le sens contraire à l'aimant (portée 5 %, ± 2 % : 
 
 ## Règle d'usage
 
-Aucun point de probabilité pour un amas. Il sert à trois choses : cible d'un trajet, lieu d'un piège
+Aucun point de probabilité pour la **densité** d'un amas. Sa **proximité** compte, par la distance seule : la
+part des scénarios qui touchent d'abord la poche du haut se compare à `p_near` (écart de plus de 10 points = à
+justifier par la structure). L'amas sert aussi à trois choses : cible d'un trajet, lieu d'un piège
 (UTAD, spring), zone où un stop risque d'être balayé.

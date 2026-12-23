@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from screener.htf.magnet_study import magnet_vs_mirror, near_edge, skew, test_references as run_refs, wilson
+from screener.htf.magnet_study import magnet_vs_mirror, near_edge, near_vs_far, p_near, peaks, skew, test_references as run_refs, wilson
 
 
 def _h1(path):
@@ -46,3 +46,19 @@ def test_skew_and_wilson():
     assert skew(m) == pytest.approx(0.5)
     lo, hi = wilson(19, 43)
     assert lo == pytest.approx(.304, abs=.005) and hi == pytest.approx(.589, abs=.005)
+
+
+def test_near_vs_far():
+    """Témoin de distance : la poche deux fois plus proche est touchée d'abord 2 fois sur 3 au hasard."""
+    assert p_near(100 * np.exp(.02), 100 * np.exp(-.04), 100) == pytest.approx(2 / 3)
+    up, dn = _h1([100] * 5 + list(range(101, 121))), _h1([100] * 5 + list(range(99, 79, -1)))
+    m = near_vs_far(up, up.index[5], 100, 105, 85)
+    assert m["near"] == 105 and m["proche_d_abord"] is True
+    assert near_vs_far(dn, dn.index[5], 100, 105, 85)["proche_d_abord"] is False
+    assert near_vs_far(up, up.index[5], 100, 115, 97)["proche_d_abord"] is False
+
+
+def test_peaks_by_side():
+    m = {"grid": [92, 97, 100, 103, 108], "price": 100, "liq_short": [9, 9, 9, 2, 5], "liq_long": [4, 1, 9, 9, 9]}
+    assert peaks(m) == (108.0, 5.0, 92.0, 4.0)
+    assert peaks({**m, "liq_long": [0] * 5}) is None

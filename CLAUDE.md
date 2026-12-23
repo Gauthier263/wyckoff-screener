@@ -436,7 +436,10 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   toujours le **dernier** publié, remplacé à chaque mise à jour ; ligne `{#CN}` dans le chapitre 0 ;
   (4 quater) **un amas de liquidations n'attire pas le prix de façon mesurable** (23/12, `research/liquidation_magnet.md`,
   `python -m screener.htf.magnet_study` : amas touché avant son niveau miroir 19/43 = 44 %, IC 30–59 % ; CoinGlass dit
-  de même) : **0 point de probabilité** pour sa taille ou sa proximité. Il place une cible, un piège (UTAD, spring) ou un
+  de même) : **0 point de probabilité** pour sa taille. Sa **proximité** compte par la distance seule (Gauthier, 23/12 :
+  « la poche proche d'abord » est vrai, 65 % des cas, autant que le hasard à ces distances, 64 %) : comparer la part des
+  scénarios qui touchent d'abord la poche du haut à `magnet_study.p_near`, écart de plus de 10 points = à justifier par
+  la structure. Il place une cible, un piège (UTAD, spring) ou un
   stop à éviter ; ne pas l'appeler « aimant » ;
   (5) il ne crée ni n'invalide un scénario, une entrée ou un verdict du garde-fou ; un désaccord se dit ;
   (6) source HS ou vidéo non lue : le dire, ne rien supposer. Prévision datée avec cible → l'ajouter à
