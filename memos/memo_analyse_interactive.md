@@ -118,6 +118,7 @@ comportements de rendu que la page d'analyse ; seul le contenu est allégé.
 | Ratio L/S comptes | `fetch_long_short_ratio(sym, tf, limit)` → ratio, pct_long | Compte des **comptes**, pas des montants |
 | Liquidations | `fetch_liquidations(sym, tf, limit)` → long_liq, short_liq | En BTC |
 | Contexte (macro, phase) | `fetch_ohlcv` en 3D / 1D / 4h | Pour les deux schémas de la section 1 |
+| CrypNuevo (BTC 4h) | `python -m screener.crypnuevo --days 7 --images …` | Lu après les probabilités, 5 points au plus (`CLAUDE.md`, « CrypNuevo ») |
 
 - **Fuseau** : heure de Paris (CET l'hiver, CEST l'été) via `screener/clock.py` ; le générateur
   convertit tout seul, les heures des notes s'écrivent en heure de Paris. L'ancien « +2h CEST toute

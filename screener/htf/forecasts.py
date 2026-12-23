@@ -119,6 +119,15 @@ FORECASTS = [
     {"asof": "2026-11-22T20:52Z", "dir": 1, "cible": 65400, "inval": 55130, "h": 10,
      "bornes": (60000, 81341, (59000, 60600), (81000, 81500)),
      "texte": "acceptance au-dessus de 60,6k : +8 à 10 % ; mur à 58,6k"},
+    {"asof": "2026-11-29T20:41Z", "dir": 1, "cible": 66000, "inval": 57000, "h": 14,
+     "bornes": (60000, 81341, (57000, 60600), (81000, 81500)),
+     "texte": "rotation vers le mid-range, amas 62,5-66k ; stop hunt possible à 57-57,5k d'abord"},
+    {"asof": "2026-12-14T01:40Z", "dir": -1, "cible": 44000, "inval": 52000, "h": 21,
+     "bornes": (42098, 51142, (40000, 44000), (51142, 52000)),
+     "texte": "retour au bas du range (mur d'OI à 44k) ; acceptance au-dessus de 52k l'invalide"},
+    {"asof": "2026-12-21T01:05Z", "dir": 1, "cible": 49500, "inval": 42000, "h": 11,
+     "bornes": (42098, 51142, (40000, 44000), (51142, 52000)),
+     "texte": "piège vers 44k (42,3k au plus), puis amas 47,5-49,5k et haut du range à 51k"},
 ]
 
 

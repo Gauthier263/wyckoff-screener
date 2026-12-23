@@ -1237,6 +1237,10 @@ Conventions graphes : sauf mention, « TradingView, BTCUSDT Binance ». Couleur 
 - Prévision : V-recovery possible en laissant la mèche (57,1k / 55,1k) non remplie pour un temps ; mur d'OI à 58,6k ; acceptance > 60,6k → +8-10 % (thin air jusqu'à ~65-66k, liquidations shorts 66k). NVDA : rebond de soulagement près du mid-range.
 - Outils / concepts : OI wall / low OI = thin air, acceptance above level, short liquidations target 66k, wick fill (exception), corrélation NVDA/SPX, overextension vs EMAs.
 
+## Après le 22/11/2026
+
+Relevé automatique : `research/crypnuevo_posts.json` (`python -m screener.crypnuevo`), tweets et canal Telegram.
+
 ---
 
 # Glossaire de sa méthode
