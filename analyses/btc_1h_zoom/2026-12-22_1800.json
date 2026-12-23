@@ -529,9 +529,10 @@
      "ko": "position, stop",
      "why": "LPS 46 148 + 0,5 ATR 1h (222 points) : 46 370. Plus serré : R plus grand, mais à moins de 0,5 ATR 8h de l'invalidation (règle A8)."
     },
-    "why_red": "suspendue : accumulation locale 1h confirmée (relecture à rebours), mise à niveau 4h proposée; position (entrée à 49% de la plage 8h (quart haut attendu))",
+    "why_red": "suspendue : accumulation locale confirmée au balayage automatique (6 maillons) ; mise à niveau 4h proposée; position (entrée à 49% de la plage 8h (quart haut attendu))",
     "was": "EK4",
-    "p_success": 27.0
+    "p_success": 27.0,
+    "suspended": true
    },
    {
     "id": "Z2",
@@ -567,9 +568,10 @@
      "ko": "position, stop",
      "why": "sommet du LPSY 45 666 + 0,5 ATR 1h (222 points) : 45 890. Plus serré : R plus grand, mais à moins de 0,5 ATR 8h de l'invalidation (règle A8)."
     },
-    "why_red": "suspendue : accumulation locale 1h confirmée (relecture à rebours), mise à niveau 4h proposée; position (entrée à 45% de la plage 8h (quart haut attendu))",
+    "why_red": "suspendue : accumulation locale confirmée au balayage automatique (6 maillons) ; mise à niveau 4h proposée; position (entrée à 45% de la plage 8h (quart haut attendu))",
     "was": "EZ",
-    "p_success": 17.0
+    "p_success": 17.0,
+    "suspended": true
    },
    {
     "id": "Z3",
@@ -605,9 +607,10 @@
      "ko": "position, stop",
      "why": "haut du bearish order block 4h (46 873) + 0,5 ATR 1h (222 points) : 47 100. Plus serré : R plus grand, mais à moins de 0,5 ATR 8h de l'invalidation (règle A8)."
     },
-    "why_red": "suspendue : accumulation locale 1h confirmée (relecture à rebours), mise à niveau 4h proposée; position (entrée à 53% de la plage 8h (quart haut attendu))",
+    "why_red": "suspendue : accumulation locale confirmée au balayage automatique (6 maillons) ; mise à niveau 4h proposée; position (entrée à 53% de la plage 8h (quart haut attendu))",
     "was": "ES2",
-    "p_success": 16.0
+    "p_success": 16.0,
+    "suspended": true
    },
    {
     "id": "Z4",
@@ -643,9 +646,10 @@
      "ko": "position, stop",
      "why": "sommet du jump (47 478) + 0,5 ATR 1h (222 points) : 47 700. Plus serré : R plus grand, mais à moins de 0,5 ATR 8h de l'invalidation (règle A8)."
     },
-    "why_red": "suspendue : accumulation locale 1h confirmée (relecture à rebours), mise à niveau 4h proposée; position (entrée à 57% de la plage 8h (quart haut attendu))",
+    "why_red": "suspendue : accumulation locale confirmée au balayage automatique (6 maillons) ; mise à niveau 4h proposée; position (entrée à 57% de la plage 8h (quart haut attendu))",
     "was": "ES1b",
-    "p_success": 6.0
+    "p_success": 6.0,
+    "suspended": true
    },
    {
     "id": "R1",
@@ -681,11 +685,12 @@
      "ko": "position, stop",
      "why": "creux de 14h 45 073 + 0,5 ATR 1h (222 points) : 45 300. Plus serré : R plus grand, mais à moins de 0,5 ATR 8h de l'invalidation (règle A8)."
     },
-    "why_red": "suspendue : accumulation locale 1h confirmée (relecture à rebours), mise à niveau 4h proposée; position (entrée à 40% de la plage 8h (quart haut attendu)); stop (marge au-delà de l'invalidation +677 pts = +0.51 ATR (≥ 0.5) ; à 167 pts de l'extrême 24 h (0.13 ATR) ; stop collé à une zone de stops évidente ; risque 700 pts = 0.52 ATR); gain/risque (1.76 R à la 1re cible (≥ 2))",
+    "why_red": "suspendue : accumulation locale confirmée au balayage automatique (6 maillons) ; mise à niveau 4h proposée; position (entrée à 40% de la plage 8h (quart haut attendu)); stop (marge au-delà de l'invalidation +677 pts = +0.51 ATR (≥ 0.5) ; à 167 pts de l'extrême 24 h (0.13 ATR) ; stop collé à une zone de stops évidente ; risque 700 pts = 0.52 ATR); gain/risque (1.76 R à la 1re cible (≥ 2))",
     "cond": "si clôture 1h sous 45 073",
     "rattrapage": true,
     "was": "EA",
-    "p_success": 58.0
+    "p_success": 58.0,
+    "suspended": true
    }
   ]
  },
@@ -2128,5 +2133,20 @@
    "note": "Zone du schéma du LPSY plus haut de D3b : lPSY sous la glace : retour dans la bande K4 (CP – T3, 45 649–46 067) cassé, par en dessous. La confluence la resserre à 46030–46074 (3 familles en plus du schéma). Autres cœurs de la zone : 45879–45959 (score 2). 35 confluences hors zone ne comptent pas.",
    "id": "C5"
   }
- ]
+ ],
+ "local_guard": {
+  "frame": "distribution",
+  "opposite": "accumulation",
+  "status": "confirmée",
+  "summary": "Structure locale en accumulation confirmée, plancher intact : 2 petites fenêtres sur 4 la lisent à cette clôture et à la précédente.",
+  "suspend": true,
+  "links": [
+   "SC 21/12 15:00 (44 673)",
+   "ST 21/12 19:00 (44 743)",
+   "SPRING 21/12 21:00 (44 468)",
+   "SOS 22/12 03:00 (45 612)",
+   "TEST 22/12 07:00 (44 640)",
+   "LPS 22/12 08:00 (44 730)"
+  ]
+ }
 }

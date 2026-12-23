@@ -82,7 +82,7 @@ def entry(eid, name, e, invalid, inv_note, target, zone, why, sw, tw, cut, cond=
              stop_alt=dict(tf="1h", price=s["ltf"], verdict=g1["verdict"], ko=", ".join(k.split(" (")[0] for k in g1["ko"]),
                            why=f"{inv_note} + 0,5 ATR 1h ({round(0.5 * ATR1)} points) : " + f"{s['ltf']:,}".replace(",", " ")
                                + ". Plus serré : R plus grand, mais à moins de 0,5 ATR 8h de l'invalidation (règle A8)."),
-             why_red="; ".join([SUSP] + [k for k in g4["ko"]]))
+             why_red="; ".join(k for k in g4["ko"]))
     if cond: d["cond"] = cond
     if rattrapage: d["rattrapage"] = True
     print(eid, e, s, g4["verdict"], g4["score"], round(g4["r"], 2), [k.split(" (")[0] for k in g4["ko"]], "| 1h", g1["verdict"], round(g1["r"], 2))

@@ -544,6 +544,82 @@ def _rename(s: str, ren: dict) -> str:
 # --------------------------------------------------------------------------- #
 # Assemblage des notes de la page
 # --------------------------------------------------------------------------- #
+def local_guard(df: pd.DataFrame, side: str, oi: pd.Series | None = None, min_links: int = 3) -> dict:
+    """**Balayage automatique** (relecture à rebours, règle du 19/12, lancée par le zoom depuis le 23/12) :
+    `window.scan_local` sur les bougies du zoom, dans la grammaire **opposée** au sens du trade (un short
+    cherche une accumulation locale, un long une distribution). Si la structure opposée est
+    **confirmée** (au moins deux petites fenêtres la lisent à cette clôture et à la précédente) et
+    qu'elle compte au moins ``min_links`` maillons, les entrées sont **suspendues** et une mise à niveau
+    du plan 4h est proposée. ``df`` = bougies telles qu'à l'heure du zoom (avec ``add_features``).
+    Leçon du rejeu du 22/12 18h : les shorts proposés auraient tous été stoppés par le SOS de 21h."""
+    from .window import LOCAL_MIN_AGREE, LOCAL_SMALL, event_price, scan_local
+    frame = "distribution" if side == "short" else "accumulation"
+    o = oi.reindex(df.index).ffill() if oi is not None else None
+    scan = scan_local(df, frame=frame, oi=o)
+
+    def alive(w) -> bool:
+        """Structure opposée encore en vie : son plancher (accumulation : le plus bas de ses événements,
+        SC / spring / ST) n'a pas été enfoncé ensuite dans la fenêtre (miroir pour une distribution).
+        Rejeu du 21/12 7h30 : l'accumulation lue avait son plancher percé par le creux de 5h (45 391),
+        elle ne comptait plus."""
+        if w.bias != scan.opposite or not w.events:
+            return False
+        px = [event_price(e) for e in w.events]
+        tol = 5e-4 * px[0]
+        return w.low >= min(px) - tol if scan.opposite == "accumulation" else w.high <= max(px) + tol
+
+    def n_alive(rows):
+        return sum(1 for lb, w in rows if lb <= LOCAL_SMALL and alive(w))
+
+    now, before = n_alive(scan.rows), n_alive(scan.prev)
+    status = ("confirmée" if before >= LOCAL_MIN_AGREE else "naissante") if now >= LOCAL_MIN_AGREE else ""
+    best = max((w for lb, w in scan.rows if alive(w)), key=lambda w: len(w.events), default=None)
+    links = [(e.name, e.ts, event_price(e)) for e in (best.events if best else [])]
+    broken = sum(1 for lb, w in scan.rows if lb <= LOCAL_SMALL and w.bias == scan.opposite and not alive(w))
+    small = sum(1 for lb, _ in scan.rows if lb <= LOCAL_SMALL)
+    if status:
+        summary = (f"Structure locale en {scan.opposite} {status}, plancher intact : {now} petites fenêtres sur {small} "
+                   f"la lisent{' à cette clôture et à la précédente' if status == 'confirmée' else ' à cette clôture'}.")
+    elif broken:
+        summary = (f"Pas de structure locale opposée en vie : {broken} petite{'s' * (broken > 1)} fenêtre{'s' * (broken > 1)} "
+                   f"li{'sent' if broken > 1 else 't'} une {scan.opposite} dont le plancher a été enfoncé depuis.")
+    else:
+        summary = scan.summary()
+    suspend = status == "confirmée" and len(links) >= min_links
+    return dict(frame=frame, opposite=scan.opposite, status=status, summary=summary, links=links, suspend=suspend)
+
+
+def apply_local_guard(notes: dict, df: pd.DataFrame, oi: pd.Series | None = None) -> dict:
+    """Applique `local_guard` aux notes du zoom : bougies coupées à l'heure du zoom (`plan`), tableau du
+    balayage dans la page (`[[local]]`, ajouté en tête de la section 3 s'il manque), verdict écrit, et
+    entrées marquées ``suspended`` quand la structure opposée est confirmée. Renvoie de nouvelles notes."""
+    from . import clock
+    from .interactive import plan_frame
+    setups = (notes.get("entries") or {}).get("setups", [])
+    sides = [s.get("side") for s in setups]
+    side = notes.get("side") or (max(set(sides), key=sides.count) if sides else "short")
+    d = plan_frame(df, notes.get("plan"))
+    g = local_guard(d, side, oi)
+    out = copy.deepcopy(notes)
+    out["local_scan"] = {"frame": g["frame"]}
+    out["local_guard"] = {k: v for k, v in g.items() if k != "links"} | {
+        "links": [f"{n} {clock.fmt(t)} ({p:,.0f})".replace(",", " ") for n, t, p in g["links"]]}
+    if g["suspend"]:
+        msg = (f"suspendue : {g['opposite']} locale confirmée au balayage automatique "
+               f"({len(g['links'])} maillons) ; mise à niveau 4h proposée")
+        for st in out["entries"]["setups"]:
+            st["suspended"] = True
+            st["why_red"] = "; ".join(x for x in (msg, st.get("why_red", "")) if x)
+    text = out.get("text", "")
+    if "[[local]]" not in text:
+        verdict = (f"- **Balayage automatique** : {g['summary']} "
+                   + ("**Entrées suspendues, mise à niveau 4h proposée.**" if g["suspend"] else "Entrées maintenues."))
+        block = f"### Relecture à rebours (balayage automatique)\n[[local]]\n{verdict}\n\n"
+        i = text.find("\n### ", 1)
+        out["text"] = (text[:i + 1] + block + text[i + 1:]) if i >= 0 else block + text
+    return out
+
+
 def build_zoom_notes(master: dict, spec: dict) -> dict:
     """Notes de la page de zoom : héritage du plan 4h (`inherit`) + contenu du zoom (`spec` :
     événements, niveaux, sous-scénarios et leurs trajets, entrées, texte, blocs HTML déjà
@@ -604,12 +680,17 @@ def main(argv: list[str] | None = None) -> None:
     master, spec = load_master(a.master), load_master(a.spec)
     tf = spec.get("tf", "1h")
     notes = build_zoom_notes(master, spec)
-    if a.notes_out:
-        Path(a.notes_out).write_text(json.dumps(notes, ensure_ascii=False, indent=1), encoding="utf-8")
     ex = data_mod.get_exchange("binance")
     raw = (pd.read_parquet(a.ohlcv) if a.ohlcv else data_mod.fetch_ohlcv(ex, a.symbol, tf, a.limit, use_cache=False))
     df = add_features(raw[["open", "high", "low", "close", "volume"]])
     oi = data_mod.fetch_open_interest_ohlc(a.symbol, tf, a.limit, start=df.index[0], end=df.index[-1])
+    # balayage automatique (23/12) : structure locale opposée confirmée → entrées suspendues
+    notes = apply_local_guard(notes, df, oi["close"] if oi is not None and len(oi) else None)
+    g = notes["local_guard"]
+    print(f"balayage : {g['opposite']} {g['status'] or 'absente'}, {len(g['links'])} maillons"
+          + (" → entrées suspendues" if g["suspend"] else ""), file=sys.stderr)
+    if a.notes_out:
+        Path(a.notes_out).write_text(json.dumps(notes, ensure_ascii=False, indent=1), encoding="utf-8")
     build_interactive_html(a.symbol, tf, df, a.out, struct=None, notes=notes, oi_ohlc=oi)
     print(f"→ zoom : {a.out}", file=sys.stderr)
 

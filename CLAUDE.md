@@ -201,7 +201,9 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   variante 1h, chacun avec son garde-fou ; `NEXT_LINK` (prochain maillon et sa zone classique) +
   `link_validated` + `arbitrate(…, pending=…)` = **pas d'étape sautée en tête** (un sous-scénario `skips`
   un maillon non validé finit un point sous la meilleure part) ; `short_stock` = stock de shorts
-  d'initiative non liquidés ; `rank_entries` classe les entrées de zone par probabilité de réussite et les
+  d'initiative non liquidés ; `local_guard` / `apply_local_guard` = **balayage automatique** (23/12, lancé par la
+  CLI du zoom) : `window.scan_local` dans la grammaire opposée au trade, structures dont le plancher a été
+  enfoncé écartées ; opposée confirmée et ≥ 3 maillons → entrées `suspended` (« SUSPENDUE » dans les fiches) ; `rank_entries` classe les entrées de zone par probabilité de réussite et les
   renomme **Z1, Z2…**, le rattrapage à part (**R1**, `rattrapage: true`, groupe « Rattrapage (plan B) ») ; `build_zoom_notes` assemble des notes pour `interactive.py` (`[[block: …]]` pour le
   tableau d'arbitrage, `stop_alt` dans la fiche, `{Z1}` cliquable). Modèle : `examples/zoom_rejeu_2026-12-21/`.
 - `screener/crypnuevo.py` — **posts publics de CrypNuevo** (23/12) : tweets et fils X (FxTwitter), canal
@@ -648,6 +650,16 @@ Rejoué : il rapproche 20h de la réalité (D3c 5 → 9 %) et éloigne 7h30 (D3a
 été purgé) ; aucun classement de tête ne change. Un stock de shorts est un carburant possible, pas une promesse. Corrections du 22/12 :
 `master_probs` lit les probabilités du dernier suivi (plus `plan.probs`), `trim_stale` coupe les trajets hérités
 devenus loin du cours.
+
+**Balayage automatique dans le zoom** (Gauthier, 23/12) : à chaque zoom, la CLI lance la relecture à rebours
+(`zoom.apply_local_guard`) : `window.scan_local` sur les bougies du zoom, dans la grammaire opposée au sens du
+trade (short → accumulation, long → distribution). Une structure opposée ne compte que si son **plancher est
+intact** (accumulation : aucun creux ultérieur sous le plus bas de ses événements ; miroir pour une
+distribution). Si elle est **confirmée** (deux petites fenêtres, à cette clôture et à la précédente) avec au
+moins trois maillons : **entrées suspendues** et **mise à niveau 4h proposée** ; le tableau `[[local]]` et le
+verdict sont ajoutés à la page. Rejoué : 21/12 7h30, accumulation lue mais plancher enfoncé (45 391) → pas de
+suspension (le short gagnait) ; 21/12 20h, rien ; 22/12 18h, accumulation confirmée, 6 maillons → suspension (les
+shorts auraient été stoppés par le SOS de 21h). Critère du plancher posé après le rejeu de 7h30 : à éprouver.
 
 **Le schéma d'abord, à chaque étape** (Gauthier, 22/12 ; règle générale, plan 4h, suivis et zoom). Ordre de
 lecture : (1) pour chaque scénario, situer la séquence et **nommer le prochain maillon** du schéma

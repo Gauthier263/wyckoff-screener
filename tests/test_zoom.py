@@ -229,3 +229,47 @@ def test_rank_entries_keeps_rattrapage_apart():
     n = zoom.build_zoom_notes(m, spec)
     assert [s["id"] for s in n["entries"]["setups"]] == ["Z1", "R1"]
     assert n["text"] == "{R1} {Z1}"
+
+
+def _fake_scan(bias_small, prev_small, n_events=6, floor=44900.0):
+    from screener.window import LocalScan, WindowEvent, WindowStructure
+    ts = pd.Timestamp("2026-12-22 08:00", tz="UTC")
+    ev = [WindowEvent(name=n, bias="accumulation", ts=ts, bars_ago=1, price=45000.0, bar_high=45100.0, bar_low=44900.0,
+                      vol_ratio=1.0, spread_atr=1.0, clv=0.5, strength=0.5, why="", theory="")
+          for n in ["SC", "ST", "SPRING", "SOS", "TEST", "LPS"][:n_events]]
+    mk = lambda b: WindowStructure(bias=b, low=floor, high=46000.0, events=ev if b == "accumulation" else [], score=1.0)
+    rows = [(lb, mk(bias_small if lb in (25, 30) else "neutral")) for lb in (15, 20, 25, 30, 40)]
+    prev = [(lb, mk(prev_small if lb in (25, 30) else "neutral")) for lb in (15, 20, 25, 30, 40)]
+    return LocalScan("distribution", rows, prev)
+
+
+def test_local_guard_suspends_short_entries(monkeypatch):
+    import screener.window as w
+    df = _df(80)
+    notes = {"text": "### 1. A\nx\n\n### 2. B\ny", "plan": {},
+             "entries": {"setups": [{"id": "Z1", "side": "short", "entry": 46000, "stop": 46800, "target": 44000, "why_red": "position"}]}}
+    monkeypatch.setattr(w, "scan_local", lambda *a, **k: _fake_scan("accumulation", "accumulation"))
+    n = zoom.apply_local_guard(notes, df)
+    g = n["local_guard"]
+    assert g["frame"] == "distribution" and g["status"] == "confirmée" and g["suspend"]
+    st = n["entries"]["setups"][0]
+    assert st["suspended"] and st["why_red"].startswith("suspendue") and st["why_red"].endswith("position")
+    assert "[[local]]" in n["text"] and n["text"].index("[[local]]") < n["text"].index("### 2. B")
+    assert n["local_scan"] == {"frame": "distribution"} and "suspended" not in notes["entries"]["setups"][0]
+    monkeypatch.setattr(w, "scan_local", lambda *a, **k: _fake_scan("accumulation", "neutral"))
+    n2 = zoom.apply_local_guard(notes, df)                                  # naissante : pas de suspension
+    assert n2["local_guard"]["status"] == "naissante" and not n2["local_guard"]["suspend"]
+    assert "suspended" not in n2["entries"]["setups"][0]
+    monkeypatch.setattr(w, "scan_local", lambda *a, **k: _fake_scan("accumulation", "accumulation", n_events=2))
+    assert not zoom.apply_local_guard(notes, df)["local_guard"]["suspend"]  # moins de 3 maillons
+    monkeypatch.setattr(w, "scan_local", lambda *a, **k: _fake_scan("accumulation", "accumulation", floor=44000.0))
+    g = zoom.apply_local_guard(notes, df)["local_guard"]                    # plancher (44 900) enfoncé depuis : morte
+    assert g["status"] == "" and not g["suspend"] and "enfoncé" in g["summary"]
+
+
+def test_entry_card_shows_suspended():
+    from screener.interactive import build_model
+    notes = {"text": "[[entries]]", "forecast": {"scenarios": [{"id": "D1", "prob": "50 %", "points": [[2, 45000]]}]},
+             "entries": {"setups": [{"id": "Z1", "side": "short", "entry": 46500, "stop": 47000, "target": 45000,
+                                     "verdict": "ORANGE", "scenarios": {"D1": "ok"}, "suspended": True}]}}
+    assert "SUSPENDUE" in build_model("BTC/USDT", "1h", _df(60), notes=notes)["text_html"]

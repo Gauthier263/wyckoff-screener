@@ -1798,8 +1798,9 @@ def entry_cards(notes: dict, refs: dict[str, dict]) -> str:
     for st, x in rows:
         o.append(f'<tr><td><button class="ref tx" data-eref="{e(st["id"])}"><b>{e(st["id"])}</b></button>'
                  f'</td><td>{_sp(st["entry"])}</td><td>{_r_txt(x["r"])}</td>'
-                 f'<td class="{_vclass(st.get("verdict", ""))}">{e(st.get("verdict", "").upper())}</td>'
-                 f'<td><b>{x["trig"]:.0f} %</b></td><td><b>{x["win"] * 100:.0f} %</b></td>'
+                 + (f'<td class="v-pend">SUSPENDUE</td>' if st.get("suspended") else      # zoom, balayage (23/12)
+                    f'<td class="{_vclass(st.get("verdict", ""))}">{e(st.get("verdict", "").upper())}</td>')
+                 + f'<td><b>{x["trig"]:.0f} %</b></td><td><b>{x["win"] * 100:.0f} %</b></td>'
                  f'<td class="{"pos" if x["ev"] >= 0 else "neg"}">{_ev_txt(x["ev"])}</td></tr>')
     o.append('</tbody></table></div>')
     o.append('<p class="eleg">Scénarios : <span class="chip c-ok">réussit</span><span class="chip c-no">échoue (stop)</span>'
