@@ -193,38 +193,3 @@ def test_short_stock_counts_initiative_shorts_minus_liquidations():
     st = {"short_stock_pct": r["pct"]}
     c = zoom.Check("stock", "short_stock_pct", ">", zoom.SHORT_STOCK_PCT)
     assert zoom._eval(c, st, None, None)[0] == "ok"
-
-
-def test_lpsy_first_schema_priors_and_cap():
-    bar = pd.Series({"vol_ratio": 1.32, "clv": 0.53})
-    ok, why = zoom.lpsy_validated(bar)
-    assert not ok and "pas sec" in why
-    assert zoom.lpsy_validated(pd.Series({"vol_ratio": 0.7, "clv": 0.2}))[0]
-    C = zoom.Check
-    st = dict(bars=2, high=45480, last=44827, oi_pct=1.9, sdelta=-426)
-    subs = [zoom.SubScenario("Xa", "D3", "cassure", 0.5, role="cassure", checks=[C("spot vend", "sdelta", "<", 0)] * 3),
-            zoom.SubScenario("Xb", "D3", "court", 0.3, role="court"),
-            zoom.SubScenario("Xc", "D3", "glace", 0.2, role="glace", checks=[C("OI↓", "oi_pct", "<", 0)]),
-            zoom.SubScenario("D1", "D1", "profond", 1.0, role="profond")]
-    pp = {"D3": 42, "D1": 10}
-    base = {r["id"]: r for r in zoom.arbitrate(subs, st, pp)}                  # LPSY inconnu : départ plan 4h
-    assert base["Xa"]["prior"] == pytest.approx(21) and not base["Xa"]["schema"]
-    rows = {r["id"]: r for r in zoom.arbitrate(subs, st, pp, lpsy_ok=False)}
-    assert rows["Xc"]["prior"] == pytest.approx(26)                             # glace : 50 % de 52
-    assert rows["Xa"]["prior"] == pytest.approx(52 * 0.2)
-    assert rows["Xb"]["prior"] + rows["D1"]["prior"] == pytest.approx(52 * 0.3)
-    assert rows["Xa"]["post"] == pytest.approx(52 * zoom.CASSURE_CAP) and rows["Xa"]["capped"]
-    assert sum(r["post_r"] for r in rows.values()) == 52
-    assert "départ schéma" in zoom.arbitrage_html(list(rows.values()))
-
-
-def test_rank_entries_keeps_rattrapage_apart():
-    m = _master()
-    spec = {"tf": "1h", "shift": 3, "text": "{EA} {EB}",
-            "scenarios": [{"id": "D1", "parent": "D1", "prob": "30 %", "points": [[2, 46450], [10, 43000]]}],
-            "setups": [{"id": "EA", "side": "short", "entry": 45350, "stop": 46060, "target": 43818, "scenarios": "auto", "rattrapage": True},
-                       {"id": "EB", "side": "short", "entry": 46400, "stop": 47500, "target": 43818, "scenarios": "auto"}],
-            "plan": {"price": 45925}}
-    n = zoom.build_zoom_notes(m, spec)
-    assert [s["id"] for s in n["entries"]["setups"]] == ["Z1", "R1"]
-    assert n["text"] == "{R1} {Z1}"

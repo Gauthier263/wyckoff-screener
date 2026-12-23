@@ -68,9 +68,8 @@ spec = {
 
 ### 3. Arbitrage des sous-scénarios
 [[block: arbitrage]]
-- **Maillon LPSY d'abord** (règle du 22/12) : le dernier rebond (sommet 46 473 à 1h) n'était pas un LPSY sec (×1,21 pour un seuil de ×0,85). Le schéma attend donc encore son LPSY, au retour sous la glace K4 : les parts de départ viennent du schéma (glace 50 %, LPSY plus hauts 30 %, cassure directe 20 %, plafonnée à 25 % de D ; poids provisoires), pas du trajet du plan 4h.
-- Critères de flux ensuite. Critère ajouté le 22/12 : le stock de shorts d'initiative non liquidés depuis le sommet de 46 999 (2,1 % de l'OI, au-dessus du seuil de 1 %) donne du carburant aux LPSY plus hauts (D1, D2) et contredit la cassure sans rebond (D3b). Un critère rempli pèse × 1,3, un critère contredit ÷ 1,3, l'horloge dépassée ÷ 2 ; le total de D reste 50 %. Appréciations, non mesurées.
-- **Résultat à 7h30** : {{D3a}} (LPSY sous la glace) 74 % de D, {{D1}} 16 %, {{D2}} 6 %, {{D3b}} 4 %. Le flux confirme le schéma : rien dans le rebond ne fournit le carburant d'un LPSY plus haut (OI en hausse, pas de spot), et le prix est déjà au-dessus de T3. Sans la règle, D1 restait en tête (54 %).
+- Les parts de D partent de celles du plan 4h ; D3 est coupé en deux (moitié chacun). Critère ajouté le 22/12 : le stock de shorts d'initiative non liquidés depuis le sommet de 46 999 (2,1 % de l'OI, au-dessus du seuil de 1 %) donne du carburant aux LPSY plus hauts (D1, D2) et contredit la cassure sans rebond (D3b). Un critère rempli pèse × 1,3, un critère contredit ÷ 1,3, l'horloge dépassée ÷ 2 ; le total de D reste 50 %. Appréciations, non mesurées.
+- **Résultat à 7h30** : {{D1}} reste en tête (54 % de D), {{D3a}} monte à 24 % : rien dans le rebond ne fournit le carburant d'un LPSY plus haut (OI en hausse, pas de spot). {{D3b}} tombe (4 %) : le prix est déjà au-dessus de T3. {{D2}} recule (18 %).
 - **Ce qui départagera, dans les 1 à 4 prochaines bougies** : un sommet 1h qui cale sous le CP (46 067) sur volume ≤ ×0,85 donne {{D3a}} ; une clôture 1h au-dessus du LPS (46 148) avec un OI en baisse donne {{D1}} ; un delta spot qui dépasse +300 BTC avec un OI en baisse ouvre {{D2}}.
 
 ### 4. Scénarios 1h
@@ -96,8 +95,8 @@ Le schéma trace la zone, la confluence la resserre : {{C4}} est le seul cœur t
 
 ### 6. Entrées, classées par probabilité
 [[entries]]
-- **Entrées de zone** : {{EK4}} est la première. C'est l'entrée du LPSY sous la glace ; son stop 8h (46 820) est au-dessus du cœur 46,4k, donc elle gagne aussi dans {{D1}}. {{ES2}} et {{ES1b}} ne servent que si le rebond monte plus haut.
-- **Rattrapage (plan B, hors classement)** : {{ES1}}, le retest de 45 300–45 400 après une clôture 1h sous 45 391. Il gagne dans toute la famille D, mais il attend la cassure, son R est plus faible et il n'est servi que si la cassure revient tester.
+- **Entrée + rattrapage** : {{ES1}} a la meilleure probabilité de réussite parce qu'elle attend la cassure : elle gagne dans toute la famille D. Mais elle n'est servie que si la cassure revient tester 45 300–45 400, et son R est plus faible.
+- {{EK4}} entre avant, au meilleur prix. Son stop 8h (46 820) est au-dessus du cœur 46,4k : elle gagne dans {{D3a}} **et** dans {{D1}}, dont le LPSY à 46 450 ne la sort pas. Ensemble, les deux couvrent D1, D3a et D3b ; {{ES2}} et {{ES1b}} ne servent que si le rebond monte plus haut.
 [[space]]
 [[fold.cell: Alertes TradingView]]
 Code 1h : zones des entrées, signaux de l'arbitrage (LPSY sec sous le CP, reprise du LPS, cassure du creux) et règles d'invalidation. Indicateur à poser sur le graphe 1h.
@@ -111,7 +110,7 @@ Code 1h : zones des entrées, signaux de l'arbitrage (LPSY sec sous le CP, repri
 - **9h** : 45 978 → 45 298, ×1,69, spread 1,61 ATR, CLV 0,05. Delta perp −1 637 BTC, spot −185 BTC, OI +0,03 %, 69,5 BTC de longs liquidés : des longs sortent ou sont liquidés et autant de shorts entrent. Le creux de 45 391 casse : SOW 1h.
 - **10h** : retour à 45 476 par en dessous : {{ES1}} (45 350) est servie à son tour.
 - **Ensuite** : creux 44 900 à 12h, puis 44 673 à 15h (×2,89). Les deux entrées restent ouvertes : aucun stop touché (8h ni 1h). Meilleur point 44 673 : +1 377 points pour {{EK4}} (+1,8 R sur le stop 8h), +677 pour {{ES1}} (+1,0 R). La cible (43 818) n'est pas atteinte.
-- **Lecture honnête** : avec la règle « maillon LPSY d'abord », le zoom de 7h30 met {{D3a}} en tête (74 % de D) ; c'est lui qui s'est joué. Sans elle, {{D1}} restait en tête (54 %). La règle a été posée le 22/12, après ce rejeu : elle reste à éprouver sur d'autres cas.
+- **Lecture honnête** : à 7h30, le zoom ne désignait pas {{D3a}} comme le plus probable ({{D1}} restait en tête). Ce qui évitait de rater le short, c'est l'ordre posé dans le cœur de K4, dont le stop 8h couvrait aussi D1, puis le rattrapage écrit d'avance. À 9h (deux bougies de plus), l'horloge et le sommet sec de 8h auraient fait passer {{D3a}} devant.
 - **Critère du stock de shorts (22/12)** : il pousse ici dans le mauvais sens (D1 de 50 à 54 % de D, D3a de 28 à 24 %). Les 2 400 BTC de shorts ouverts dans la nuit n'ont pas été purgés à la hausse : le rebond a calé sous le CP. Un stock de shorts est un carburant possible, pas une promesse.
 - **Règle fixée pendant ce rejeu** : un cœur que le rebond a déjà dépassé ne compte pas (ici T3 + VWAP, 45 657–45 690, sous le cours) ; à score égal, le short prend le cœur le plus haut.
 

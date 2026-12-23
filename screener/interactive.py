@@ -1517,7 +1517,7 @@ def entry_cards(notes: dict, refs: dict[str, dict]) -> str:
     rows = [(st, entry_stats(st, probs)) for st in kept]
     if not rows or any(stt is None for _, stt in rows):
         return ""
-    rows.sort(key=lambda q: (q[0].get("side") != "short", bool(q[0].get("rattrapage"))))   # shorts d'abord (14/12), rattrapage à part (22/12)
+    rows.sort(key=lambda q: q[0].get("side") != "short")            # shorts d'abord (14/12)
     e = html.escape
     o = ['<div class="efiche"><div class="scroll"><table class="ecmp"><thead><tr><th>Entrée</th><th>Prix</th>'
          '<th>R</th><th>Verdict</th><th>Décl.</th><th>Réussite</th><th>Espérance</th>'
@@ -1534,10 +1534,9 @@ def entry_cards(notes: dict, refs: dict[str, dict]) -> str:
              'réussite = part verte ; espérance = réussite × R − échec. Appréciations, non mesurées.</p>')
     group = None
     for st, x in rows:
-        g = ("rattrapage", st.get("side")) if st.get("rattrapage") else st.get("side")
-        if g != group:
-            group = g
-            o.append(f'<div class="egrp">{"Rattrapage (plan B, hors classement)" if st.get("rattrapage") else "Shorts" if group == "short" else "Longs"}</div>')
+        if st.get("side") != group:
+            group = st.get("side")
+            o.append(f'<div class="egrp">{"Shorts" if group == "short" else "Longs"}</div>')
         risk, be, part = _risk_marks(st["side"], float(st["entry"]), float(st["stop"]))
         m = st.get("scenarios", {})
         chips = []
