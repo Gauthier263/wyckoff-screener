@@ -710,7 +710,16 @@ def test_ext_paths_offsets_and_absence():
     e = ext_path_model({"eliz_path": {"points": [["22/12 17:00", 45000], ["01/01 17:00", 42000]]}}, idx, "eliz_path")
     assert e["id"] == "EL" and e["pts"][-1][0] == 60.0               # 10 jours, pas −355
     assert ext_path_model({}, idx) is None and ext_path_model({}, idx, "eliz_path") is None
-    assert 'id="cnbtn"' in _TEMPLATE and 'id="elbtn"' in _TEMPLATE and "EXT.forEach(drawExtPath);" in _TEMPLATE
+    assert 'id="cnbtn"' in _TEMPLATE and 'id="elbtn"' in _TEMPLATE and "EXT.forEach(E => drawExtPath(E, plotW));" in _TEMPLATE
+    assert m["ctx"] == []
+    # contexte de l'image (bande, ligne, moyenne) : mêmes décalages ; moyenne arrêtée à la date du post
+    c = ext_path_model({"crypnuevo_path": {"points": [["22/12 09:00", 1], ["22/12 17:00", 2]], "context": [
+        {"lo": 10, "hi": 12, "from": "22/12 09:00", "to": "23/12 17:00"},
+        {"points": [["22/12 09:00", 5], ["22/12 17:00", 5]], "text": "x", "arrow": True},
+        {"ema": 3, "from": "21/12 01:00", "to": "22/12 13:00"}]}}, idx, close=pd.Series(7.0, index=idx))["ctx"]
+    assert (c[0]["k0"], c[0]["k1"], c[0]["lo"], c[0]["hi"]) == (-2.0, 6.0, 10.0, 12.0)
+    assert c[1]["pts"] == [[-2.0, 5.0], [0.0, 5.0]] and c[1]["arrow"] and c[1]["text"] == "x"
+    assert c[2]["pts"][-1] == [-1, 7.0] and c[2]["pts"][0] == [-10, 7.0]
 
 
 def test_liquidation_bands_stop_where_price_passed():

@@ -680,7 +680,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
         page_title=notes.get("page_title", ""),
         hyblock=hb,                            # amas de liquidations et murs d'OI (22/12)
         # derniers tracés de CrypNuevo et d'Eliz (23/12)
-        ext_paths=[p for p in (ext_path_model(notes, df.index, k[0]) for k in EXT_PATHS) if p],
+        ext_paths=[p for p in (ext_path_model(notes, df.index, k[0], df["close"]) for k in EXT_PATHS) if p],
         proj=_projections(notes, df_plan, T(df_plan.index[-1]), step, {lv["id"]: lv for lv in lv_out}),
         show_oi=bool(notes.get("oi_pane", False)),          # panneau OI retiré par défaut (12/12)
         text_html=render_text(text, refs, thumbs_on=bool(notes.get("thumbs", False))).replace(
@@ -974,10 +974,14 @@ EXT_PATHS = (("crypnuevo_path", "CN", "CrypNuevo", "#8a3ffc", "end"),
              ("eliz_path", "EL", "Eliz", "#d81b78", "top"))
 
 
-def ext_path_model(notes: dict, index: pd.DatetimeIndex, key: str = "crypnuevo_path") -> dict | None:
+def ext_path_model(notes: dict, index: pd.DatetimeIndex, key: str = "crypnuevo_path",
+                   close: pd.Series | None = None) -> dict | None:
     """Dernier tracé prospectif d'un analyste tiers (CrypNuevo 23/12, Eliz 23/12) : `points` =
     [[heure de Paris, prix]…] relevés sur son graphe, `text` = étiquette datée. Hors des scénarios
-    calculés, sans probabilité. Chaque point → [décalage en bougies depuis la dernière, prix]."""
+    calculés, sans probabilité. Chaque point → [décalage en bougies depuis la dernière, prix].
+    `context` (23/12) = ce que l'image montre autour du tracé : bande {`lo`, `hi`, `from`, `to`}, ligne ou
+    flèche {`points`, `arrow`, `w`}, moyenne {`ema`, `from`, `to`} recalculée sur nos clôtures ; `text`,
+    `pos` (end, above, below, tip = après la flèche), `at` = heure de Paris où écrire le nom."""
     cp = notes.get(key) or {}
     if len(cp.get("points") or []) < 2 or len(index) < 2:
         return None
@@ -992,7 +996,23 @@ def ext_path_model(notes: dict, index: pd.DatetimeIndex, key: str = "crypnuevo_p
         elif x - last > pd.Timedelta("183D"):
             x = clock.parse(t, last.year - 1)
         return round((x - last) / step, 3)
-    return dict(id=cp.get("id", pid), text=cp.get("text", name), color=color, label=label,
+    ctx = []
+    for c in cp.get("context") or []:
+        base = dict(text=c.get("text", ""), pos=c.get("pos", "end"), arrow=bool(c.get("arrow")), w=c.get("w", 1),
+                    **({"kt": at(c["at"])} if c.get("at") else {}))
+        if "lo" in c:
+            ctx.append(dict(base, lo=float(c["lo"]), hi=float(c["hi"]), k0=at(c["from"]), k1=at(c["to"])))
+        elif "ema" in c:
+            if close is None:
+                continue
+            k0, k1, n = at(c["from"]), at(c["to"]), len(index) - 1
+            ema = close.ewm(span=int(c["ema"]), adjust=False).mean()
+            pts = [[i - n, round(float(v), 1)] for i, v in enumerate(ema) if k0 <= i - n <= k1]
+            if len(pts) > 1:
+                ctx.append(dict(base, pts=pts))
+        else:
+            ctx.append(dict(base, pts=[[at(t), float(p)] for t, p in c["points"]]))
+    return dict(id=cp.get("id", pid), text=cp.get("text", name), color=color, label=label, ctx=ctx,
                 pts=[[at(t), float(p)] for t, p in cp["points"]])
 
 
@@ -2406,12 +2426,49 @@ function drawHyblock(plotW) {
 const EXT = D.ext_paths || [], showExt = {};
 for (const p of EXT) { showExt[p.id] = true;
   try { showExt[p.id] = localStorage.getItem('wy-' + p.id.toLowerCase()) !== '0'; } catch (e) {} }
-function drawExtPath(E) {
+// bandes, niveaux, moyenne et repères de l'image d'origine (23/12) : même couleur que le tracé, plus légers
+function drawExtCtx(E, X, plotW) {
+  const Y = v => candles.priceToCoordinate(v);
+  ctx.save(); ctx.strokeStyle = ctx.fillStyle = E.color; ctx.lineJoin = 'round'; ctx.font = '9px sans-serif'; ctx.textBaseline = 'middle';
+  for (const c of E.ctx || []) {
+    let P;
+    if (c.lo != null) {
+      const x0 = X(c.k0), x1 = X(c.k1), ya = Y(c.hi), yb = Y(c.lo); if (ya == null || yb == null) continue;
+      ctx.globalAlpha = .13; ctx.fillRect(x0, ya, x1 - x0, yb - ya);
+      ctx.globalAlpha = .45; ctx.lineWidth = .8; ctx.strokeRect(x0, ya, x1 - x0, yb - ya);
+      P = [[x0, ya], [x1, ya]];
+    } else {
+      P = c.pts.map(([k, v]) => [X(k), Y(v)]); if (P.some(q => q[1] == null)) continue;
+      ctx.globalAlpha = .6; ctx.lineWidth = c.w;
+      ctx.beginPath(); P.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
+      if (c.arrow) { const [x, y] = P[P.length - 1], [xp, yp] = P[P.length - 2], a = Math.atan2(y - yp, x - xp);
+        for (const s of [-1, 1]) { ctx.moveTo(x, y); ctx.lineTo(x - 6 * Math.cos(a + s * .5), y - 6 * Math.sin(a + s * .5)); } }
+      ctx.stroke();
+    }
+    if (!c.text) continue;
+    ctx.globalAlpha = .85;
+    if (c.kt != null) {                      // nom au-dessus de la courbe, à la date `at`
+      const xt = X(c.kt), q = P.reduce((m, r) => Math.abs(r[0] - xt) < Math.abs(m[0] - xt) ? r : m);
+      ctx.textAlign = 'left'; ctx.fillText(c.text, q[0] + 3, q[1] - 8);
+    } else if (c.pos === 'tip') { ctx.textAlign = 'left'; ctx.fillText(c.text, P[P.length - 1][0] + 4, P[P.length - 1][1]);
+    } else if (c.pos === 'end') {                   // nom au bout de la ligne, ramené dans l'écran si elle en sort
+      const xe = Math.min(P[P.length - 1][0], plotW - 6); if (xe < P[0][0]) continue;
+      ctx.textAlign = 'right'; ctx.fillText(c.text, xe, P[P.length - 1][1] - 7);
+    } else {
+      const ys = P.map(q => q[1]); ctx.textAlign = 'center';
+      ctx.fillText(c.text, (P[0][0] + P[P.length - 1][0]) / 2, c.pos === 'above' ? Math.min(...ys) - 7 : Math.max(...ys) + 8);
+    }
+  }
+  ctx.restore();
+}
+function drawExtPath(E, plotW) {
   if (!showExt[E.id] || confSel) return;
   const ts = chart.timeScale(), n = D.candles.length - 1;
   // logicalToCoordinate ne lit que des indices entiers : décalages fractionnaires posés à la largeur d'une bougie
   const xn = ts.logicalToCoordinate(n); if (xn == null) return;
-  const P = E.pts.map(([k, v]) => [xn + k * ts.options().barSpacing, candles.priceToCoordinate(v)]);
+  const X = k => xn + k * ts.options().barSpacing;
+  drawExtCtx(E, X, plotW);
+  const P = E.pts.map(([k, v]) => [X(k), candles.priceToCoordinate(v)]);
   if (P.some(q => q[1] == null)) return;
   ctx.save(); ctx.strokeStyle = ctx.fillStyle = E.color; ctx.lineWidth = 1.6; ctx.lineJoin = 'round';
   ctx.beginPath(); P.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.stroke();
@@ -2538,7 +2595,7 @@ function drawOverlay() {
   const lv = D.levels.find(l => l.id === focusId);
   if (lv) { const y = candles.priceToCoordinate(lv.price);
     if (y != null) { ctx.fillStyle = lv.color + '2a'; ctx.fillRect(0, y - 5, plotW, 10); } }
-  EXT.forEach(drawExtPath);
+  EXT.forEach(E => drawExtPath(E, plotW));
   ctx.restore();
 }
 chart.timeScale().subscribeVisibleLogicalRangeChange(() => requestAnimationFrame(drawOverlay));

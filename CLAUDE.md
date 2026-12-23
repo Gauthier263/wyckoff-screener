@@ -436,6 +436,11 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   « CrypNuevo, JJ/MM HHhMM », `points`: [[heure de Paris, prix]…] relevés au pixel}), tracé violet sur le graphe, bouton
   « Tracé CrypNuevo » (affiché par défaut). **Hors de nos scénarios, sans probabilité**, absent du code d'alertes ;
   toujours le **dernier** publié, remplacé à chaque mise à jour ; clic sur son nom → le chapitre 0.a ;
+  (4 ter bis) **contexte des tracés tiers** (Gauthier, 23/12) : le tracé de CrypNuevo et celui d'Eliz s'affichent avec les
+  **bandes, niveaux, moyennes et repères de leur image**, dans la même couleur, plus légers, avec le même bouton : clé
+  `context` de `crypnuevo_path` / `eliz_path` (bande `lo` / `hi` / `from` / `to` ; ligne ou flèche `points`, `arrow` ;
+  `ema` recalculée sur nos clôtures jusqu'à la date du post ; `text`, `pos`, `at`). Prix écrits sur l'image repris tels
+  quels, les autres relevés au pixel (échelle log d'Eliz) ; rien d'ajouté qui ne soit pas sur l'image ;
   (4 quater) **un amas de liquidations n'attire pas le prix de façon mesurable** (23/12, `research/liquidation_magnet.md`,
   `python -m screener.htf.magnet_study` : amas touché avant son niveau miroir 19/43 = 44 %, IC 30–59 % ; CoinGlass dit
   de même) : **0 point de probabilité** pour sa taille. Sa **proximité** compte par la distance seule (Gauthier, 23/12 :
