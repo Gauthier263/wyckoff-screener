@@ -12,7 +12,7 @@ ob          order block : dernière bougie opposée avant un déplacement ≥ 2 
             non invalidé (aucune clôture au-delà de son extrémité opposée)
 fvg         fair value gap à 3 bougies non comblé ; son milieu (consequent encroachment)
 fib         retracements 0,5 / 0,618 / 0,705 / 0,786 d'une jambe ; OTE = 0,618–0,786
-ema         EMA 20 et 50 (4h, 8h, 1D) et EMA 50 1W
+ema         EMA 50 en 4h, 1D et 1W ; jamais l'EMA 50 8h (Gauthier, 23/12)
 liq         pools de liquidité : sommets / creux égaux (stops au-delà), extrêmes récents
 vp          volume profile de la plage : POC, VAH, VAL (zone de valeur à 70 %)
 vwap        VWAP ancré sur le climax
@@ -23,6 +23,19 @@ pas d'avantage pour un order block ou un FVG pris seul face à un rectangle au h
 « la confluence fait le retournement » reste à tester (étude prévue, même protocole que
 `screener/htf/rules_study.py`). Le score est donc un **décompte transparent**, pas une
 probabilité : chaque zone liste ses raisons.
+
+**Cœurs par scénario** (Gauthier, 21/12) — logique en deux temps, qui remplace le score global où
+Wyckoff n'était qu'une famille parmi d'autres :
+
+1. **le schéma trace la zone** (:class:`SchemaZone`) : chaque sous-scénario dit où son rebond doit
+   s'arrêter (LPSY léger : sous la borne cassée, :func:`zone_retest` ; LPSY profond : retracement
+   de la dernière jambe, sous le dernier sommet, :func:`zone_retracement`), et son trajet donne la
+   fenêtre de temps (:func:`path_window`, l'horloge) ;
+2. **la confluence resserre la zone de l'intérieur** (:func:`schema_core`) : order blocks, FVG,
+   Fibonacci, liquidité et POC, en 1h et en 4h (`SCHEMA_FAMILIES`, `SCHEMA_TFS`), ne comptent que
+   s'ils tombent dans la zone du schéma ; ils la resserrent et y placent l'ordre. Une confluence
+   hors de la zone est ignorée, quel que soit son score. Les cœurs dépendent donc des scénarios
+   (constructeur : `screener/scenario_cores.py`). :func:`zones` reste pour l'étude du 17/12.
 
 Placement retenu par Gauthier (17/12) :
 - **déclencheur** : balayage de la liquidité de la zone, puis cassure de structure (MSS) en
@@ -54,6 +67,8 @@ POINT_TOL_ATR = 0.1         # épaisseur d'un niveau-ligne (Fibonacci, EMA, POC)
 GRID_STEP_ATR = 0.02        # pas de la grille de score
 STOP_MARGIN_ATR = 0.5       # marge du stop au-delà de l'extrême de la confluence
 VALUE_AREA = 0.70           # zone de valeur du volume profile
+SCHEMA_FAMILIES = ("ob", "fvg", "fib", "liq", "vp")   # familles admises dans la zone du schéma (21/12)
+SCHEMA_TFS = ("1h", "4h")   # unités des order blocks, FVG et pools de liquidité dans la zone (21/12)
 
 
 @dataclass
@@ -362,6 +377,143 @@ def zones(levels: list[Level], atr: float, lo: float, hi: float, min_score: int 
             out.append(Zone(zlo, zhi, mem))
         i = j + 1
     return out
+
+
+# --------------------------------------------------------------------------- #
+# Cœurs par scénario (Gauthier, 21/12) : le schéma trace la zone, la confluence la resserre
+# --------------------------------------------------------------------------- #
+@dataclass
+class SchemaZone:
+    """Zone d'arrêt d'un sous-scénario, tracée par le schéma Wyckoff : plage de prix, fenêtre de
+    temps (décalages en bougies après la bougie du plan, `t0`–`t1`), nature (« borne cassée »,
+    « retracement »…) et raison."""
+    scenario: str
+    lo: float
+    hi: float
+    kind: str = ""
+    why: str = ""
+    t0: int | None = None
+    t1: int | None = None
+
+    @property
+    def mid(self) -> float:
+        return (self.lo + self.hi) / 2
+
+
+def zone_retest(scenario: str, lo: float, hi: float, why: str = "",
+                kind: str = "borne cassée") -> SchemaZone:
+    """Rebond léger (LPSY / LPS léger) : retour sous (ou sur) la borne cassée, entre ses deux
+    bornes ``lo``–``hi`` (ex. zone cassée CP–T3)."""
+    a, b = _band(lo, hi)
+    return SchemaZone(scenario, a, b, kind, why)
+
+
+def zone_retracement(scenario: str, leg_from: float, leg_to: float, cap: float | None = None,
+                     ratios=(0.618, 0.786), why: str = "", kind: str = "retracement") -> SchemaZone:
+    """Rebond profond : retracement ``ratios`` de la dernière jambe ``leg_from`` → ``leg_to``
+    (sommet → creux pour un LPSY, creux → sommet pour un LPS), borné par le dernier extrême
+    ``cap`` (le rebond doit rester sous le dernier sommet / au-dessus du dernier creux)."""
+    a, b = _band(*(leg_to + (leg_from - leg_to) * r for r in ratios))
+    if cap is not None:
+        if leg_from > leg_to:          # LPSY : sous le dernier sommet
+            b = min(b, cap)
+        else:                          # LPS : au-dessus du dernier creux
+            a = max(a, cap)
+    return SchemaZone(scenario, a, b, kind, why)
+
+
+def path_window(points, start: float, lo: float, hi: float, pad: int = 1) -> tuple[int, int] | None:
+    """Fenêtre de temps du schéma (l'horloge) : bougies où le trajet du scénario (points
+    [décalage, prix], interpolés bougie par bougie depuis ``start`` au décalage 0) est dans la zone
+    ``lo``–``hi`` (première visite), ± ``pad`` bougie. Trajet qui n'y entre pas : la bougie où il
+    en passe le plus près, ± ``pad``. None sans trajet."""
+    pts = sorted([(0.0, float(start))] + [(float(p[0]), float(p[1])) for p in (points or [])])
+    if len(pts) < 2:
+        return None
+    ks = np.arange(0, int(round(pts[-1][0])) + 1)
+    vals = np.interp(ks, [p[0] for p in pts], [p[1] for p in pts])
+    inside = (vals >= lo) & (vals <= hi)
+    if inside[1:].any():
+        i = 1 + int(np.argmax(inside[1:]))
+        j = i
+        while j + 1 < len(ks) and inside[j + 1]:
+            j += 1
+    else:
+        gap = np.where(vals > hi, vals - hi, lo - vals)
+        i = j = 1 + int(np.argmin(gap[1:]))
+    return max(1, int(ks[i]) - pad), int(ks[j]) + pad
+
+
+@dataclass
+class SchemaCore:
+    """Cœur d'un scénario : la zone du schéma, la plage resserrée par les confluences qui tombent
+    dedans (`lo`–`hi`), leurs familles (score), le prix de l'ordre, et les confluences voisines
+    ignorées parce qu'hors de la zone."""
+    zone: SchemaZone
+    lo: float
+    hi: float
+    levels: list[Level] = field(default_factory=list)
+    ignored: list[Level] = field(default_factory=list)
+
+    @property
+    def families(self) -> list[str]:
+        return sorted({lv.family for lv in self.levels})
+
+    @property
+    def score(self) -> int:
+        return len(self.families)
+
+    @property
+    def order(self) -> float:
+        return (self.lo + self.hi) / 2
+
+
+def schema_core(zone: SchemaZone, levels: list[Level], atr: float,
+                families=SCHEMA_FAMILIES, tol: float = POINT_TOL_ATR,
+                step: float = GRID_STEP_ATR, near: float = 0.25) -> SchemaCore:
+    """Resserre la zone du schéma avec les confluences qui tombent dedans (Gauthier, 21/12).
+
+    Seules comptent les familles ``families`` (order block, FVG, Fibonacci, liquidité, POC) dont
+    la plage recoupe la zone ; chacune est coupée aux bornes de la zone. Une ligne (Fibonacci, POC)
+    prend une épaisseur de ``tol`` ATR ; une plage (order block, FVG, pool) n'est pas élargie,
+    pour qu'une confluence voisine ne compte pas sans toucher la zone. Le cœur est la plage
+    contiguë où le plus de familles se superposent (à égalité : celle qui porte le plus de
+    niveaux, puis la plus proche du milieu de la zone) ; l'ordre se place en son milieu. Sans
+    aucune confluence dans la zone, le cœur est la zone entière. ``ignored`` : les confluences des
+    mêmes familles à moins de ``near`` ATR hors de la zone, écartées quel que soit leur score."""
+    fams = set(families)
+    cand = [l for l in levels if l.family in fams]
+    inside = [l for l in cand if l.hi >= zone.lo and l.lo <= zone.hi]
+    ids = {id(l) for l in inside}
+    ignored = [l for l in cand if id(l) not in ids
+               and min(abs(l.lo - zone.hi), abs(l.hi - zone.lo), abs(l.lo - zone.lo), abs(l.hi - zone.hi)) <= near * atr]
+    t = tol * atr
+    is_point = lambda l: (l.hi - l.lo) < step * atr
+    clip = lambda l: (max(l.lo - (t if is_point(l) else 0), zone.lo), min(l.hi + (t if is_point(l) else 0), zone.hi))
+    if not inside or zone.hi <= zone.lo:
+        return SchemaCore(zone, zone.lo, zone.hi, inside, ignored)
+    grid = np.arange(zone.lo, zone.hi + step * atr / 2, step * atr)
+    cover = {f: np.zeros(len(grid), bool) for f in fams}
+    for l in inside:
+        a, b = clip(l)
+        cover[l.family] |= (grid >= a) & (grid <= b)
+    score = np.sum([cover[f] for f in sorted(fams)], axis=0)
+    best = int(score.max())
+    runs, i = [], 0
+    while i < len(grid):
+        if score[i] == best:
+            j = i
+            while j + 1 < len(grid) and score[j + 1] == best:
+                j += 1
+            runs.append((float(grid[i]), float(grid[j])))
+            i = j + 1
+        else:
+            i += 1
+
+    def members(r):
+        return [l for l in inside if clip(l)[1] >= r[0] and clip(l)[0] <= r[1]]
+    lo, hi = max(runs, key=lambda r: (len(members(r)), -abs((r[0] + r[1]) / 2 - zone.mid)))
+    return SchemaCore(zone, lo, hi, members((lo, hi)), ignored)
 
 
 def stop_beyond(zone: Zone, side: str, atr: float, margin: float = STOP_MARGIN_ATR,

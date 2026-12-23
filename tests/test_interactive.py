@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 from screener.features import add_features
-from screener.interactive import build_interactive_html, build_model, render_text
+from screener.interactive import _TEMPLATE, build_interactive_html, build_model, render_text
 from screener.window import detect_window_structure
 
 
@@ -658,3 +658,174 @@ def test_bands_chapter_and_ids():
     h = m["text_html"]
     assert 'id="anc-K1"' in h and 'id="anc-K2"' in h
     assert "Composants" in h and "UT 101 (sommet du 09/12)" in h and "plafond de la grande plage" in h
+
+
+def test_hyblock_layer_buttons_and_cards():
+    """Carte Hyblock (22/12) : amas (rangées normalisées) et murs d'OI dans le modèle, fiches ancrées,
+    un bouton par couche ; sans données, rien n'est ajouté."""
+    df = _df()
+    hb = {"asof": "carte du 20/12",
+          "liq": [{"id": "H1", "text": "Liquidations haut", "lo": 120, "hi": 110,
+                   "rows": [[110, 115, 30], [115, 120, 60]], "why": "amas <b>"}],
+          "oi": [{"id": "W1", "text": "Mur", "price": 95, "usd": 119.5, "role": "support"},
+                 {"price": 97, "usd": 40}]}
+    m = build_model("X/USDT", "4h", df, None, {"hyblock": hb, "text": "### 0. X\n[[hyblock]]"})
+    assert (m["hyblock"]["liq"][0]["lo"], m["hyblock"]["liq"][0]["hi"]) == (110, 120)
+    assert [r[2] for r in m["hyblock"]["liq"][0]["rows"]] == [0.5, 1.0]
+    assert len(m["hyblock"]["oi"]) == 2
+    h = m["text_html"]
+    assert 'id="anc-H1"' in h and 'id="anc-W1"' in h and "amas &lt;b&gt;" in h and "carte du 20/12" in h
+    assert 'id="liqbtn"' in _TEMPLATE and 'id="wallbtn"' in _TEMPLATE
+    m0 = build_model("X/USDT", "4h", df, None, {"text": "x"})
+    assert m0["hyblock"] == {"liq": [], "oi": []}
+
+
+def test_tweets_chapter_embeds_images(tmp_path):
+    """Posts externes (22/12) : texte échappé, image locale embarquée en data URI, image absente
+    signalée sans bloquer, hôte non prévu refusé."""
+    from PIL import Image
+    from screener.interactive import _image_uri, tweets_html
+    f = tmp_path / "i.png"
+    Image.new("RGBA", (20, 10), (255, 0, 0, 255)).save(f)
+    h = tweets_html([{"when": "21/12", "source": "X", "url": "https://x.com/a", "brief": "b",
+                      "parts": [{"text": "l1\n<script>", "images": [{"src": str(f), "caption": "c"}]},
+                                {"text": "l2", "images": [{"src": str(tmp_path / "absent.png"), "caption": "z"}]}]}])
+    assert "data:image/jpeg;base64," in h and "&lt;script&gt;" in h and "<script>" not in h
+    assert "Image non chargée : z" in h and 'href="https://x.com/a"' in h
+    assert _image_uri("https://example.com/a.png") == ""
+    assert tweets_html(None) == ""
+    r = tweets_html([{"when": "a", "plan": True, "text": "x"}, {"when": "b", "text": "y"}])     # nouveau plan (23/12)
+    assert r.count("★ Nouveau plan") == 1 and r.count('class="tw plan"') == 1
+
+
+def test_post_age_from_paris_time():
+    """Ancienneté des posts (23/12) : heure de Paris de `when` → UTC, année la plus proche du graphe."""
+    from screener.interactive import _post_ts, tweets_html
+    ref = pd.Timestamp("2027-01-02 08:00", tz="UTC")
+    assert _post_ts("23/12 9h24 CET", ref) == int(pd.Timestamp("2026-12-23 08:24", tz="UTC").timestamp())
+    assert _post_ts("02/01 14h38 CET", ref) == int(pd.Timestamp("2027-01-02 13:38", tz="UTC").timestamp())
+    assert _post_ts("hier", ref) is None and _post_ts("23/12 9h24", None) is None
+    h = tweets_html([{"when": "23/12 9h24 CET", "text": "x"}], "RL", ref)
+    assert 'class="twage" data-ts="' in h and 'id="anc-RL"' in h
+
+
+def test_layers_all_off_at_opening():
+    """À l'ouverture, toutes les couches sont éteintes et aucun choix n'est relu (23/12)."""
+    assert "getItem('wy-theme')" in _TEMPLATE and _TEMPLATE.count("localStorage.getItem") == 1
+    assert "let showLiq = false, showWall = false" in _TEMPLATE and "let showAllLv = false, showEv = false" in _TEMPLATE
+    assert "showBands = false" in _TEMPLATE and ">Bandes</button>" in _TEMPLATE and "lineVisible: showEv || showAllLv" in _TEMPLATE
+    assert "showExt[p.id] = false" in _TEMPLATE
+    assert ">CrypNuevo</button>" in _TEMPLATE and ">Eliz</button>" in _TEMPLATE and ">Événements</button>" in _TEMPLATE
+
+
+def test_ext_paths_offsets_and_absence():
+    """Tracés de CrypNuevo et d'Eliz (23/12) : décalages en bougies depuis la dernière, passés et futurs ;
+    « 01/01 » relevé en décembre = année suivante ; sans probabilité ; un bouton chacun ; absents → rien."""
+    from screener.interactive import ext_path_model
+    idx = pd.date_range("2026-12-21 00:00", "2026-12-22 16:00", freq="4h", tz="UTC")
+    m = ext_path_model({"crypnuevo_path": {"text": "CN 21/12", "points": [
+        ["22/12 09:00", 44625], ["25/12 17:00", 50800]]}}, idx)      # 9h CET = 8h UTC
+    assert m["pts"] == [[-2.0, 44625.0], [18.0, 50800.0]] and m["id"] == "CN"
+    assert "prob" not in m
+    e = ext_path_model({"eliz_path": {"points": [["22/12 17:00", 45000], ["01/01 17:00", 42000]]}}, idx, "eliz_path")
+    assert e["id"] == "EL" and e["pts"][-1][0] == 60.0               # 10 jours, pas −355
+    assert ext_path_model({}, idx) is None and ext_path_model({}, idx, "eliz_path") is None
+    assert 'id="cnbtn"' in _TEMPLATE and 'id="elbtn"' in _TEMPLATE and 'id="rlbtn"' in _TEMPLATE and "EXT.forEach(E => drawExtPath(E, plotW));" in _TEMPLATE
+    assert m["ctx"] == []
+    # contexte de l'image (bande, ligne, moyenne) : mêmes décalages ; moyenne arrêtée à la date du post
+    c = ext_path_model({"crypnuevo_path": {"points": [["22/12 09:00", 1], ["22/12 17:00", 2]], "context": [
+        {"lo": 10, "hi": 12, "from": "22/12 09:00", "to": "23/12 17:00"},
+        {"points": [["22/12 09:00", 5], ["22/12 17:00", 5]], "text": "x", "arrow": True},
+        {"ema": 3, "from": "21/12 01:00", "to": "22/12 13:00"}]}}, idx, close=pd.Series(7.0, index=idx))["ctx"]
+    assert (c[0]["k0"], c[0]["k1"], c[0]["lo"], c[0]["hi"]) == (-2.0, 6.0, 10.0, 12.0)
+    assert c[1]["pts"] == [[-2.0, 5.0], [0.0, 5.0]] and c[1]["arrow"] and c[1]["text"] == "x"
+    assert "color" not in c[0] and "fill" not in c[1]
+    q = ext_path_model({"rlinda_path": {"color": "ink", "points": [["22/12 09:00", 1], ["22/12 17:00", 2]], "context": [
+        {"lo": 1, "hi": 2, "from": "22/12 09:00", "to": "22/12 17:00", "fill": ["a", "b"], "color": "none"}]}}, idx, "rlinda_path")
+    assert q["color"] == "ink" and q["ctx"][0]["fill"] == ["a", "b"] and q["ctx"][0]["color"] == "none"
+    assert c[2]["pts"][-1] == [-1, 7.0] and c[2]["pts"][0] == [-10, 7.0]
+
+
+def test_liquidation_bands_stop_where_price_passed():
+    """Bandes jaunes (23/12) : interrompues à la bougie qui les traverse, coupées à la hauteur atteinte,
+    prolongées si jamais touchées ; départ au dernier passage avant la carte ; même donnée dans le code."""
+    from screener.interactive import hyblock_model, liq_pieces
+    assert liq_pieces(100, 200, [(1, 90, 80), (2, 150, 90), (3, 180, 140)]) == [
+        (100, 150, 2), (150, 180, 3), (180, 200, None)]
+    assert liq_pieces(100, 200, [(1, 198, 50)]) == [(100, 200, 1)]          # reste < 5 % = consommé
+    assert liq_pieces(100, 200, [(1, 160, 140)]) == [(100, 140, None), (140, 160, 1), (160, 200, None)]
+    idx = pd.date_range("2026-12-20 00:00", periods=6, freq="4h", tz="UTC")
+    df = pd.DataFrame({"high": [125, 105, 105, 105, 125, 105], "low": [100, 100, 100, 100, 100, 100.]}, index=idx)
+    hb = {"at": "20/12 14:00", "liq": [{"text": "haut", "lo": 110, "hi": 120}, {"text": "bas", "lo": 80, "hi": 90}]}
+    q = hyblock_model({"hyblock": hb}, df)["liq"]
+    assert q[0]["i0"] == 0 and q[0]["rows"] == [[110, 120, 1.0, 4]]
+    assert q[1]["i0"] is None and q[1]["rows"] == [[80, 90, 1.0, None]]
+    from screener.tvalerts import alert_code
+    c = alert_code({"alerts": {"levels": []}}, {}, "4h", {"liq": q})
+    assert f"%haut=110-120@{int(idx[0].timestamp())}-{q[0]['tmap']}|j" in c
+
+
+def test_xposts_keeps_own_photo_tweets():
+    from screener.xposts import own_photos
+    t = lambda i, who, media, txt="$BTC": {"id": i, "author": {"screen_name": who}, "text": txt,
+        "created_at": "Tue Dec 22 22:28:13 +0000 2026", "media": {"all": media}}
+    ph = [{"type": "photo", "url": "https://pbs.twimg.com/a.jpg"}]
+    r = own_photos([t(1, "Eliz883", ph), t(2, "eliz883", []), t(3, "autre", ph), t(4, "eliz883", ph, "@x oui")], "eliz883")
+    assert [p["id"] for p in r] == ["1"] and r[0]["url"] == "https://x.com/eliz883/status/1"
+
+
+def test_ema_curves_4h_and_daily():
+    """Bouton « EMA 50 » (23/12) : une valeur 1D par jour, posée sur sa dernière bougie 4h ; la bougie en cours
+    prend le dernier cours du graphe ; rien de postérieur ; historique trop court ou unité plus fine → absente."""
+    from screener.interactive import ema_curves
+    h4 = pd.date_range("2026-06-01", periods=1200, freq="4h", tz="UTC")
+    c4 = pd.Series(np.linspace(100, 200, 1200), index=h4)
+    d1 = c4.resample("1D").last()
+    df = pd.DataFrame({"close": c4.iloc[600:1003]})                       # s'arrête en cours de journée
+    T = lambda ts: int(ts.timestamp())
+    e4, ed = ema_curves(df, {"4h": c4, "1d": d1}, T)
+    assert e4["text"] == "EMA 50 4h" and ed["text"] == "EMA 50 1D"
+    assert e4["pts"][-1][1] == round(c4.iloc[:1003].ewm(span=50, adjust=False).mean().iloc[-1], 2)
+    assert all(pd.Timestamp(t, unit="s").hour == 20 for t, _ in ed["pts"][:-1])
+    assert ed["pts"][-1][0] == T(df.index[-1])
+    live = d1[d1.index <= df.index[-1]].copy(); live.iloc[-1] = df["close"].iloc[-1]
+    assert ed["pts"][-1][1] == round(live.ewm(span=50, adjust=False).mean().iloc[-1], 2)
+    assert ema_curves(df, {"1d": d1.iloc[:60]}, T) == [] and ema_curves(df, None, T) == []
+    daily = pd.DataFrame({"close": d1})
+    assert [m["text"] for m in ema_curves(daily, {"4h": c4, "1d": d1}, T)] == ["EMA 50 1D"]
+
+
+def test_chart_buttons_and_key_axis():
+    """Événements masquables (ronds et noms), niveaux prolongés jusqu'à l'échelle, échelle réduite aux majeurs (23/12)."""
+    assert 'id="evbtn"' in _TEMPLATE and 'id="emabtn"' in _TEMPLATE and "levelTails(plotW)" in _TEMPLATE
+    assert "lastValueVisible: major || !KEYAX" in _TEMPLATE and "tickmarksFormatter" in _TEMPLATE
+
+
+def test_no_8h_ema_in_confluences():
+    """L'EMA 50 8h n'entre jamais dans les confluences, même fournie (Gauthier, 23/12)."""
+    from screener.confluence import ema_levels
+    ix = pd.date_range("2026-01-01", periods=200, freq="8h", tz="UTC")
+    f = pd.DataFrame({"close": np.linspace(1, 2, 200)}, index=ix)
+    assert [lv.meta["tf"] for lv in ema_levels({"4h": f, "8h": f, "1d": f})] == ["4h", "1d"]
+
+
+def test_scenario_core_chapter_and_windowed_bands():
+    """Cœurs par scénario (21/12) : le chapitre dit la zone du schéma, sa fenêtre et l'ordre ; les
+    bandes des vues Scénarios sont posées sur leur fenêtre de temps."""
+    df = _df()
+    u = int(df.index[5].timestamp())
+    notes = {"cores": [{"id": "C1", "scenario": "D1", "lo": 100.2, "hi": 100.6, "score": 2, "order": 100.4,
+                        "zone": {"lo": 100, "hi": 101, "kind": "borne cassée", "why": "LPSY léger", "t0": 2, "t1": 5},
+                        "ignored": ["sommets égaux 1h"],
+                        "items": [{"family": "ob", "label": "bearish order block 4h", "lo": 100.2, "hi": 100.8,
+                                   "draw": {"kind": "box", "t": u}}]}],
+             "forecast": {"scenarios": [{"id": "D1", "prob": "50 %", "points": [[3, 100.5]]}],
+                          "bands": [{"lo": 100, "hi": 101, "zone": True, "scen": "D1", "t0": 2, "t1": 5},
+                                    {"lo": 100.2, "hi": 100.6, "core": "C1", "scen": "D1", "t0": 2, "t1": 5}]},
+             "text": "### 5. Cœurs\n[[cores]]"}
+    m = build_model("TEST/USDT", "1h", df, notes=notes, min_bars=10)
+    h = m["text_html"]
+    assert "Zone du schéma" in h and "LPSY léger" in h and "fenêtre" in h and "Ignorées hors zone" in h
+    assert "D1 · Cœur" in h
+    bands = m["proj"]["forecast"]["bands"]
+    assert bands[0]["t0"] > m["candles"][-1]["time"] and bands[0]["t1"] > bands[0]["t0"]

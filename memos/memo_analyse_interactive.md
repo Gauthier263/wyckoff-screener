@@ -37,7 +37,7 @@ Réponse dans le fil après publication : le lien, quelques lignes (biais, ce qu
 attendu, niveaux justifiés), le mémo théorie joint. Le code d'alertes TradingView n'est jamais collé dans le fil : une ligne
 « nouveau code : bouton « Copier le code d'alertes » de la page » suffit (20/12) ; en « inline », pièce jointe texte. Le détail est dans la page. Pas d'emoji,
 pas de pastille de couleur.
-Structure et principes de ce texte, avec le tableau garde-fou des entrées possibles :
+Structure et principes de ce texte, avec les commentaires sur les entrées (le tableau garde-fou reste dans la page, 23/12) :
 `CLAUDE.md`, « Texte dans le fil qui accompagne la page » (validé le 11/12).
 
 ## 1 bis. Page de suivi (actualisations, gestion de position)
@@ -47,7 +47,7 @@ se repérer, avec un clic sur chaque niveau ou événement cité dans le texte. 
 comportements de rendu que la page d'analyse ; seul le contenu est allégé.
 
 - **Notes** : `title` `ACTIF TF — suivi JJ/MM HHh` (+ position si donnée, ex. « short 65 150 »),
-  `page_title` « BTC 1h suivi », `subtitle` (sources + heure de la donnée), `bias`, `view` **resserrée sur la zone de
+  `page_title` « BTC 1h suivi », `subtitle` vide, `bias`, `view` **resserrée sur la zone de
   position** (~30 bougies : plage en cours + dernier extrême ; la règle des 80 bougies écrase la
   zone utile, « Tout » garde le contexte) : `"view": {"from": …, "to": …, "min_bars": 30}`. **Pas de `macro` ni de `phase`** (déjà dans la page d'analyse).
 - **Niveaux `N…`** : tous les prix cités (stop, entrée, cibles, invalidation, bornes) avec
@@ -80,8 +80,8 @@ comportements de rendu que la page d'analyse ; seul le contenu est allégé.
   actif et TF, republiée de même. La TF peut changer d'une actualisation à l'autre sur la même page.
 - **Fil** : le lien + la réponse courte habituelle (état, signal attendu, action) ; le détail
   et les clics sont dans la page.
-- **En-tête obligatoire (A8, 23/11)** : première ligne du suivi (fil et page, dans
-  `subtitle` ou en tête de « Lecture à froid ») = `structure_tf(...).header()` ; un niveau
+- **En-tête obligatoire (A8, 23/11)** : première ligne du suivi, dans le fil (plus sur la
+  page ni dans `subtitle` depuis le 23/12) = `structure_tf(...).header()` ; un niveau
   interne (< 1 ATR de structure) est marqué tel quel dans son `reason`.
 - **Garde-fou (A1, 23/11)** : si une entrée est annoncée ou proposée, la ligne
   `Garde-fou : …` vient **juste après l'en-tête**, avant la lecture à froid (fil) ; dans la page,
@@ -138,6 +138,7 @@ Fond : `CLAUDE.md`, « Zoom d'entrée ». Forme :
 | Ratio L/S comptes | `fetch_long_short_ratio(sym, tf, limit)` → ratio, pct_long | Compte des **comptes**, pas des montants |
 | Liquidations | `fetch_liquidations(sym, tf, limit)` → long_liq, short_liq | En BTC |
 | Contexte (macro, phase) | `fetch_ohlcv` en 3D / 1D / 4h | Pour les deux schémas de la section 1 |
+| CrypNuevo (BTC 4h) | `python -m screener.crypnuevo --images …` (posts depuis le dernier répertorié) | Lu après les probabilités, 5 points au plus (`CLAUDE.md`, « CrypNuevo ») ; posts et images en premier chapitre replié (`[[tweets]]`), amas et murs d'OI Hyblock dans `hyblock` (boutons « Liquidations » / « Murs OI »), fiches `[[hyblock]]` ; dernier tracé de CrypNuevo dans `crypnuevo_path` (bouton « CrypNuevo », sans probabilité) ; modèle `analyses/btc_4h/2026-12-22_1800.json` |
 
 - **Fuseau** : heure de Paris (CET l'hiver, CEST l'été) via `screener/clock.py` ; le générateur
   convertit tout seul, les heures des notes s'écrivent en heure de Paris. L'ancien « +2h CEST toute
@@ -157,7 +158,7 @@ Fond : `CLAUDE.md`, « Zoom d'entrée ». Forme :
 |---|---|---|
 | `page_title` | Nom court de l'onglet (2-4 mots), ex. « BTC 15m Wyckoff » | Pas d'explication après un tiret |
 | `title` | `ACTIF TF — séquence et dates` | **Non affiché** sur la page ; sert de référence dans le fichier |
-| `subtitle` | Sources (spot / Coinalyze) + fenêtre ou heure de mise à jour | Une phrase, affichée en tête du panneau |
+| `subtitle` | Laisser vide (23/12) : A8, sources et heure des données se disent dans le fil | Rien en tête du panneau |
 | `bias` | `"distribution"` ou `"accumulation"` | Cadre de la théorie auto |
 | `view` | `{"from": "JJ/MM HH:MM", "to": "JJ/MM HH:MM"}` | Vue initiale ≥ 80 bougies |
 | `macro` | `{"points": [{"date", "price", "label"}…], "lines": [{"price", "label"}], "caption"}` | Sommets / creux de la tendance primaire jusqu'au prix actuel (dernier point). Placé par `[[macro]]` en tête de la section 1 |
@@ -271,6 +272,7 @@ python -m screener.theory_table $SP/memo_theorie.html
   autoscale. Ancrage : bougie dont le high/low vaut le prix (± 0.02 %), sinon `from`, sinon
   toute la largeur.
 - Marqueurs d'événement = **nom seul** (le ×vol est dans le tableau) ; ronds petits dessinés par l'overlay (rayon 2 px, 3,5 à la sélection, transparents ; 20/12) ; prix seul sur l'échelle (plus de nom de niveau) ; cœurs masqués par défaut, bouton « Cœurs » : bandes après la dernière bougie, titre au-dessus (rectangles refusés), clic → passage du cœur ; boutons « Cœurs », « Zones M », « Niveaux » (état = bouton enfoncé), plus de « Tout » ni de clair / sombre.
+- **Cœurs par scénario** (21/12) : `schema` sur chaque sous-scénario (`retest` / `retracement` / `zone`), `cores_cfg` (`legs`, `vp_from`), puis `python -m screener.scenario_cores --notes … --until "JJ/MM HH:MM" --write` avant de générer la page ; le chapitre 5 dit, par cœur, le scénario, la zone du schéma, sa fenêtre, l'ordre et les confluences ignorées.
 - **Chapitre « Bandes »** (21/12) : `###+ 7. Bandes` + `[[bands]]` avant les Niveaux (8) et les Mouvements (9) ; chaque bande de `alerts.bands` porte `id` (K1…), `scale`, `parts`, `why` ; clic sur son nom sur le graphe → sa fiche.
 - **Bandes clés** (20/12) : `alerts.bands` tracées en bleu clair sur toute la largeur du graphe, nom justifié au bord droit ; titres des cœurs sur le graphe « Cœur 46,7k, 4 », en 9 px, en rouge légèrement transparent.
 - Order blocks : toujours **« bearish order block » / « bullish order block »** (19/12), dans les notes comme dans le texte, avec la raison entre parenthèses (« cassure du sommet 46 493 » / « déplacement 2,0 ATR ») ; bullish tracé en vert, bearish en rouge.

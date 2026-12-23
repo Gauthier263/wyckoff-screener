@@ -76,3 +76,16 @@ serait tentant ; sur douze cas, ce serait du sur-ajustement. C'est noté, pas ap
   favorise les lectures de court terme.
 - Les bornes sont les siennes : le rejeu « ses bornes » est optimiste sur la partie
   détection. En usage réel, c'est à l'analyste de tracer ses bornes.
+
+## Mise à jour du 23/12/2026 : trois prévisions de plus (CrypNuevo seul)
+
+| Date (UTC) | Prévision | Issue | Premier mouvement de 5 % |
+|---|---|---|---|
+| 29/11 20:41 | haussier : 60 240 → 66 000 (haut de l'amas 62,5–66k), invalidation 57 000 | invalidée en 80 h | baisse : faux |
+| 14/12 01:40 | baissier : 47 161 → 44 000 (mur d'OI, bas du range), invalidation 52 000 | cible en 28 h | baisse : juste |
+| 21/12 01:05 | haussier : 46 094 → 49 500 (haut de l'amas 47,5–49,5k), invalidation 42 000 | cible en 44 h (pic 49 588) | hausse : juste |
+
+Le fil du 06/12 (rebond possible, puis retest du creux) donne deux voies : écarté, comme les autres lectures neutres.
+Cumul de sa direction : 20 / 36 = **56 %** (IC 95 % 40–70 %) ; sa cible : 18 / 32 résolus = 56 %. Toujours non
+distinguable du hasard. Le moteur de biais n'a pas été rejoué sur ces trois dates : le tableau « Résultat »
+ci-dessus reste celui des 33 premières.

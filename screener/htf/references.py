@@ -191,6 +191,17 @@ REFERENCES = [
      "clusters": [{"low": 65_500, "high": 66_500, "side": "short", "status": "pending",
                    "rank": 1}],
      "note": "le gros des liquidations est en haut, à 66k"},
+
+    # Ajouts du 23/12 : texte du fil du 29/11 (bornes données par lui), carte du 20/12 relevée au pixel.
+    {"asof": "2026-11-29T20:41:00Z", "price": 60_240, "kind": "heatmap_ltf", "venues": ["binance", "bybit", "bitmex"],
+     "clusters": [{"low": 62_500, "high": 66_000, "side": "short", "status": "pending", "rank": 1},
+                  {"low": 57_000, "high": 57_500, "side": "long", "status": "pending"}],
+     "note": "amas important 62,5-66k, peu de chose à 57-57,5k"},
+    {"asof": "2026-12-20T16:53:00Z", "price": 46_400, "kind": "heatmap_ltf", "venues": ["binance", "bybit", "bitmex"],
+     "clusters": [{"low": 47_520, "high": 49_620, "side": "short", "status": "pending", "rank": 1},
+                  {"low": 43_535, "high": 43_727, "side": "long", "status": "pending"},
+                  {"low": 42_190, "high": 42_460, "side": "long", "status": "pending"}],
+     "note": "gros amas 47,5-49,5k, prochaine cible ; 42,3k en bas du range"},
 ]
 
 

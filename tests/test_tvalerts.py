@@ -144,8 +144,8 @@ def test_alert_code_light():
 
 def test_alert_code_bands():
     """20/12 : bandes clés de structure haute « %Nom=bas-haut », tracées en bleu clair par le script."""
-    code = alert_code({"alerts": {"bands": [{"text": "AR + EMA 50 8h", "lo": 48396, "hi": 48903}]}}, {}, "4h")
-    assert code == "WY1;TF=240;%AR + EMA 50 8h=48396-48903"
+    code = alert_code({"alerts": {"bands": [{"text": "AR + Fib 0,786", "lo": 48396, "hi": 48903}]}}, {}, "4h")
+    assert code == "WY1;TF=240;%AR + Fib 0,786=48396-48903"
     # 21/12 : bande secondaire (rank minor) → « |m »
     code2 = alert_code({"alerts": {"bands": [{"text": "SC loc.", "lo": 43675, "hi": 43913, "rank": "minor"}]}}, {}, "4h")
     assert code2 == "WY1;TF=240;%SC loc.=43675-43913|m"

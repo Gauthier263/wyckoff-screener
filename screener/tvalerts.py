@@ -242,6 +242,11 @@ def alert_code(notes: dict, levels: dict[str, dict], timeframe: str, ctx: dict |
         # (21/12) bande secondaire (`rank: "minor"`, éléments surtout 4h locaux) : « |m », plus pâle
         parts.append(f'%{_name(b["text"]).replace("|", " ")}={_px(b["lo"])}-{_px(b["hi"])}'
                      + ("|m" if b.get("rank") == "minor" else ""))
+    # (23/12) amas de liquidations Hyblock, bandes jaunes : « %Nom=bas-haut@début-date de la carte|j » ;
+    # le script les interrompt lui-même au passage du cours et alerte au contact d'une partie intacte
+    for a in (ctx or {}).get("liq") or []:
+        if a.get("tmap"):
+            parts.append(f'%{_name(a["text"]).replace("|", " ")}={_px(a["lo"])}-{_px(a["hi"])}@{a["t0"]}-{a["tmap"]}|j')
     for b in spec.get("boxes", []):
         parts.append(f'#{_name(b["text"]).replace("|", " ")}={_px(b["lo"])}-{_px(b["hi"])}{_when(b.get("window"), ctx)}'
                      + (f'|{b["color"]}' if b.get("color") else "") + (f'^{_info(b["info"])}' if b.get("info") else ""))

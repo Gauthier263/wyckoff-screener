@@ -1,4 +1,4 @@
-// Script Wyckoff – alertes de l'analyse · version v21/12-a (la même que dans « Alertes actives »)
+// Script Wyckoff – alertes de l'analyse · version v23/12-a (la même que dans « Alertes actives »)
 //@version=5
 // Wyckoff – alertes de l'analyse (script FIXE du dépôt wyckoff-screener).
 //
@@ -27,6 +27,8 @@
 //   %TEXTE=bas-haut|m                (21/12-a) « |m » : bande secondaire, tracée plus pâle
 //   %TEXTE=bas-haut                  (20/12-d) bande clé de structure haute : bleu clair, toute la largeur ;
 //                   (20/12-g) alerte dès que le cours la touche (en cours de bougie, une fois par bougie)
+//   %TEXTE=bas-haut@début-carte|j    (23/12-a) amas de liquidations Hyblock : bande jaune, interrompue là où
+//                   le cours est passé depuis la date de la carte, prolongée à droite sinon ; alerte au contact
 //   …=bas-haut@t0-t1                 (16/12) fenêtre de temps du cadre, en secondes UTC : le cadre
 //                   est posé sur la période où l'entrée ou le signal est probable (L1 après un
 //                   spring, plusieurs jours plus tard). Sans « @ », cadre autour de la dernière bougie.
@@ -39,7 +41,7 @@
 //   clé déjà vue est ignorée (les entrées étaient écrites deux fois, en haut et en bas du cadre). Signaux et rectangles
 //   sans bordure. (17/12) Cadres qui se chevauchent (prix et temps) : textes empilés en haut / en
 //   bas / au milieu du cadre ; texte des rectangles annotés écrit au-dessus de leur bord haut.
-indicator("Wyckoff – alertes de l'analyse", overlay = true, max_lines_count = 300, max_labels_count = 300, max_boxes_count = 40)
+indicator("Wyckoff – alertes de l'analyse", overlay = true, max_lines_count = 300, max_labels_count = 300, max_boxes_count = 100)
 
 code = input.text_area("", "Code d'alertes (copié depuis la page d'analyse)")
 // (17/12) couches affichées : masquer une couche n'enlève que son tracé, ses alertes restent actives
@@ -48,6 +50,7 @@ showZn  = input.bool(true, "Entrées", group = "Afficher (les alertes restent ac
 // (20/12-e) signaux : plus tracés sur le graphe, leurs alertes restent actives
 showBx  = input.bool(true, "Rectangles annotés", group = "Afficher (les alertes restent actives)")
 showBd  = input.bool(true, "Bandes clés (structure haute)", group = "Afficher (les alertes restent actives)")
+showLq  = input.bool(true, "Liquidations (bandes jaunes)", group = "Afficher (les alertes restent actives)")
 // (20/12-f) Pine ne connaît pas l'espace vide à droite de la dernière bougie : quand elle est à
 // l'écran, le nom des bandes finit ce nombre de bougies après elle (à régler sur son écran)
 bdOff   = input.int(22, "Noms des bandes : bougies après la dernière", minval = 0, group = "Afficher (les alertes restent actives)")
@@ -61,7 +64,7 @@ subA    = input.string("tous", "A : sous-scénario affiché", options = ["tous",
 subD    = input.string("tous", "D : sous-scénario affiché", options = ["tous", "1", "2", "3", "4"], group = "Trajets des scénarios")
 // version du script, rappelée dans la notification « Alertes actives » : si elle manque ou
 // diffère de celle de la page, recopier le script
-scriptVer = "v21/12-a"
+scriptVer = "v23/12-a"
 
 var string[] lvName = array.new_string()
 var float[]  lvPx   = array.new_float()
@@ -93,6 +96,18 @@ var string[] bdText = array.new_string()
 var float[]  bdLo   = array.new_float()
 var float[]  bdHi   = array.new_float()
 var bool[]   bdMin  = array.new_bool()      // (21/12-a) bande secondaire « |m » : plus pâle
+// (23/12-a) amas de liquidations : morceaux encore intacts (lqEnd = na) ou consommés (heure du passage)
+var string[] lqName = array.new_string()
+var float[]  lqLo   = array.new_float()
+var float[]  lqHi   = array.new_float()
+var float[]  lqT0   = array.new_float()
+var float[]  lqMap  = array.new_float()
+var float[]  lqTol  = array.new_float()
+var float[]  lqEnd  = array.new_float()
+var int      lqN    = 0                    // nombre d'amas du code (les morceaux s'ajoutent après)
+var float[]  lqTop  = array.new_float()
+var box[]    lqBox  = array.new_box()
+var label[]  lqLab  = array.new_label()
 var string[] bxText = array.new_string()
 var string[] bxCol  = array.new_string()
 var float[]  bxLo   = array.new_float()
@@ -219,7 +234,17 @@ if barstate.isfirst
                     array.push(bxInfo, inf)
             else if str.startswith(k, "%")
                 [lo, hi, t0, t1] = parseZone(array.get(str.split(v, "|"), 0))
-                if not na(hi)
+                if not na(hi) and str.contains(v, "|j")
+                    array.push(lqName, str.substring(k, 1))
+                    array.push(lqLo, lo)
+                    array.push(lqHi, hi)
+                    array.push(lqT0, na(t0) ? time : t0)
+                    array.push(lqMap, na(t1) ? time : t1)
+                    array.push(lqTol, 0.05 * (hi - lo))
+                    array.push(lqEnd, na)
+                    array.push(lqTop, hi)
+                    lqN += 1
+                else if not na(hi)
                     array.push(bdText, str.substring(k, 1))
                     array.push(bdLo, lo)
                     array.push(bdHi, hi)
@@ -258,6 +283,57 @@ if barstate.isfirst
             else
                 array.push(lvName, k)
                 array.push(lvPx, str.tonumber(v))
+
+// ---- Liquidations (23/12-a) ----
+// à chaque bougie après la date de la carte : la partie d'un amas traversée par le cours s'arrête à cette
+// bougie ; ce qui n'est pas touché continue (reste sous 5 % de la hauteur de l'amas = consommé)
+string lqMsg = ""
+nlq = array.size(lqLo)
+if nlq > 0
+    for i = 0 to nlq - 1
+        qa = array.get(lqLo, i)
+        qb = array.get(lqHi, i)
+        if na(array.get(lqEnd, i)) and time_close > array.get(lqMap, i) and high >= qa and low <= qb
+            tol = array.get(lqTol, i)
+            float c0 = math.max(qa, low)
+            float c1 = math.min(qb, high)
+            lqMsg += (lqMsg == "" ? "" : " ; ") + array.get(lqName, i) + " (" + str.tostring(qa, "#") + "–" + str.tostring(qb, "#") + ")"
+            if c0 - qa > tol
+                array.push(lqName, array.get(lqName, i))
+                array.push(lqLo, qa)
+                array.push(lqHi, c0)
+                array.push(lqT0, array.get(lqT0, i))
+                array.push(lqMap, array.get(lqMap, i))
+                array.push(lqTol, tol)
+                array.push(lqEnd, na)
+            else
+                c0 := qa
+            if qb - c1 > tol
+                array.push(lqName, array.get(lqName, i))
+                array.push(lqLo, c1)
+                array.push(lqHi, qb)
+                array.push(lqT0, array.get(lqT0, i))
+                array.push(lqMap, array.get(lqMap, i))
+                array.push(lqTol, tol)
+                array.push(lqEnd, na)
+            else
+                c1 := qb
+            array.set(lqLo, i, c0)
+            array.set(lqHi, i, c1)
+            array.set(lqEnd, i, time)
+
+// redessinées à chaque mise à jour de la dernière bougie : l'interruption suit le cours en direct
+if barstate.islast and showLq and array.size(lqLo) > 0
+    while array.size(lqBox) > 0
+        box.delete(array.pop(lqBox))
+    while array.size(lqLab) > 0
+        label.delete(array.pop(lqLab))
+    for i = 0 to array.size(lqLo) - 1
+        e = array.get(lqEnd, i)
+        rt = na(e) ? time + timeframe.in_seconds() * 1000 : e
+        array.push(lqBox, box.new(int(array.get(lqT0, i)), array.get(lqHi, i), int(rt), array.get(lqLo, i), xloc = xloc.bar_time, extend = na(e) ? extend.right : extend.none, border_color = color(na), border_width = 0, bgcolor = color.new(#d69e00, 80)))
+        if i < lqN
+            array.push(lqLab, label.new(int(array.get(lqT0, i)), array.get(lqTop, i), array.get(lqName, i) + "\n ", xloc = xloc.bar_time, style = label.style_label_left, color = color(na), textcolor = color.new(#966900, 5), size = size.tiny))
 
 // ---- Empilage des textes (17/12) ----
 // chaque cadre dessiné est enregistré (prix et temps, en ms) ; un cadre qui chevauche n cadres déjà
@@ -447,6 +523,12 @@ if barstate.isrealtime and not armed
         msg += " · trajets : " + array.join(scName, ", ")
     if array.size(bdText) > 0
         msg += " · bandes (alerte au contact) : " + array.join(bdText, ", ")
+    if array.size(lqLo) > 0
+        string lqs = ""
+        for i = 0 to array.size(lqLo) - 1
+            if na(array.get(lqEnd, i))
+                lqs += (lqs == "" ? "" : ", ") + array.get(lqName, i)
+        msg += lqs == "" ? " · liquidations : toutes consommées" : " · liquidations (alerte au contact) : " + lqs
     if array.size(sgName) > 0 and na(oiC)
         msg += " · OI indisponible sur ce graphe (prendre BTCUSDT.P) : contrôle OI à faire à la main"
     if tfCode != "" and timeframe.period != tfCode
@@ -481,6 +563,10 @@ if nbA > 0
         if inNow and not inPrev
             side = prevClose > hi ? " par le haut" : prevClose < lo ? " par le bas" : ""
             alert(syminfo.ticker + " – bande « " + array.get(bdText, i) + " » (" + str.tostring(lo, "#") + "–" + str.tostring(hi, "#") + ") touchée" + side + " à " + str.tostring(close, "#"), alert.freq_once_per_bar)
+
+// (23/12-a) amas de liquidations : alerte dès que le cours touche une partie encore intacte
+if lqMsg != ""
+    alert(syminfo.ticker + " – amas de liquidations touché : " + lqMsg + " à " + str.tostring(close, "#"), alert.freq_once_per_bar)
 
 if barstate.isconfirmed
     // niveau franchi en clôture
