@@ -140,6 +140,23 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   bougie) ; **zone = corps de la bougie seul, sans les mèches**, invalidée par une clôture au-delà du côté lointain du corps (Gauthier, 20/12) ; `meta["why"]` dit lequel (« cassure du sommet 46 493 ») ; bullish en vert sur le graphe. Erreur
   corrigée : la bougie du 18/12 21h, dernière baissière avant le jump (0,97 ATR), n'entrait pas dans le cœur
   45,8k. L'étude du 17/12 garde la règle à 2 ATR (`bos=False`). Mesuré le 17/12 : pas d'avantage du score seul (`research/confluence.md`).
+  **Cœurs par scénario** (Gauthier, 21/12 ; remplace le score global où Wyckoff n'était qu'une famille parmi
+  d'autres) : (1) **le schéma trace la zone** : chaque sous-scénario porte un `schema` dans les notes (LPSY / LPS
+  léger : `retest` sous la borne cassée, `zone_retest` ; profond : `retracement` 0,618–0,786 de la dernière jambe,
+  plafonné sous le dernier sommet / au-dessus du dernier creux, `zone_retracement` ; ou `zone` écrite à la main), et
+  son trajet donne la **fenêtre de temps** (`path_window`, l'horloge) ; (2) **la confluence resserre la zone de
+  l'intérieur** (`schema_core`) : order blocks, FVG, Fibonacci, liquidité et POC, **en 1h et en 4h**
+  (`SCHEMA_FAMILIES`, `SCHEMA_TFS`), ne comptent que s'ils tombent dans la zone (coupés à ses bornes ; une ligne
+  prend 0,1 ATR d'épaisseur, une plage n'est pas élargie) ; le cœur est la plage où le plus de familles se
+  superposent, l'**ordre** en son milieu ; sans confluence, le cœur est la zone entière ; une confluence hors de la
+  zone est **ignorée quel que soit son score** (celles à moins de 0,25 ATR sont listées « ignorées hors zone ») ;
+  EMA, VWAP et niveaux Wyckoff n'entrent plus dans le score (le schéma, c'est la zone) ; le Fibonacci de la jambe
+  qui trace une zone de retracement n'y compte pas (double compte). Constructeur `screener/scenario_cores.py`
+  (`collect_levels`, `build_cores`, `apply_cores` ; réglages `cores_cfg` : `legs`, `vp_from`) ; CLI
+  `python -m screener.scenario_cores --notes … --until "JJ/MM HH:MM" --write` (écrit `cores`, `forecast.bands`
+  avec la zone du schéma posée sur sa fenêtre, `entries.bands`). Page : chaque cœur dit son scénario, sa zone du
+  schéma (prix, fenêtre, raison), son ordre et les confluences ignorées ; en vue Scénarios, zone en tirets et cœur
+  sur la fenêtre de temps, masqués avec leur scénario. `zones()` reste pour l'étude du 17/12.
 - `screener/journal.py` — **journal des trades (A7)** : CSV `journal/trades.csv` (heures de
   Paris), `add` / `close` / `attempts_today` (→ point « tentatives » du garde-fou) /
   `weekly_summary`. CLI `python -m screener.journal add|close|list|week`. **Versionné** dans le
@@ -764,7 +781,8 @@ Règles du tableau :
   profile POC / VAH / VAL de la plage, VWAP ancré sur le climax ; score = nombre de **familles**
   distinctes qui se superposent, chaque raison listée). **Déclencheur** : balayage de la liquidité de
   la zone, puis **MSS en 15m / 1h** (`mss_after_sweep`), entrée sur le retour dans le FVG / order
-  block de cette TF basse (TF basses = timing seulement, A8). **Stop** : au-delà de l'extrême le plus
+  block de cette TF basse (TF basses = timing seulement, A8). **Depuis le 21/12, le cœur dépend du scénario** : la zone
+  vient du schéma du sous-scénario, la confluence la resserre de l'intérieur (cf. `screener/scenario_cores.py`). **Stop** : au-delà de l'extrême le plus
   lointain de la confluence (order block, Fibonacci 0,786, pool de liquidité) **+ 0,5 ATR de
   structure** (`stop_beyond`). **Mesuré le 17/12** (`research/confluence.md`, BTC / ETH 4h, 6 ans) :
   le score automatisable (sans la famille Wyckoff) ne sépare pas les zones d'un témoin au hasard, et
