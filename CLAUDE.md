@@ -178,11 +178,8 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   dépassée ÷ 2, total de la famille gardé, `arbitrage_html`) ; `ice_zone` / `retrace_zone` = zone du
   **schéma**, `zone_confluence` = cœur **dans** cette zone (confluences hors zone ignorées ; short : cœurs
   au-dessus du cours seulement, à égalité le plus haut) ; `two_stops` + `guard_line` = stop 8h (A8) et
-  variante 1h, chacun avec son garde-fou ; `lpsy_validated` + `arbitrate(…, lpsy_ok=False)` = **maillon LPSY
-  d'abord** (parts de départ fixées par le schéma selon le `role` de chaque sous-scénario, `SCHEMA_WEIGHTS`,
-  cassure plafonnée `CASSURE_CAP`) ; `short_stock` = stock de shorts d'initiative non liquidés ;
-  `rank_entries` classe les entrées de zone par probabilité de réussite et les renomme **Z1, Z2…**, le
-  rattrapage à part (**R1**, `rattrapage: true`, groupe « Rattrapage (plan B) » des fiches) ; `build_zoom_notes` assemble des notes pour `interactive.py` (`[[block: …]]` pour le
+  variante 1h, chacun avec son garde-fou ; `rank_entries` classe par probabilité de réussite et renomme
+  **Z1, Z2…** ; `build_zoom_notes` assemble des notes pour `interactive.py` (`[[block: …]]` pour le
   tableau d'arbitrage, `stop_alt` dans la fiche, `{Z1}` cliquable). Modèle : `examples/zoom_rejeu_2026-12-21/`.
 - `screener/prob_track.py` — **suivi des probabilités des scénarios** (16/12) : lit les notes archivées
   (`analyses/…`) et rend le tableau d'évolution par trajet (`track`, à défaut `label` via `LABEL_TRACK`),
@@ -556,23 +553,6 @@ Rejoué : il rapproche 20h de la réalité (D3c 5 → 9 %) et éloigne 7h30 (D3a
 été purgé) ; aucun classement de tête ne change. Un stock de shorts est un carburant possible, pas une promesse. Corrections du 22/12 :
 `master_probs` lit les probabilités du dernier suivi (plus `plan.probs`), `trim_stale` coupe les trajets hérités
 devenus loin du cours.
-
-**Maillon LPSY d'abord — le schéma avant le flux** (Gauthier, 22/12 ; zoom et plan 4h). **Erreur à ne plus
-refaire** (rejeux du 21/12) : le scénario principal était la cassure directe (« le dernier rebond était le
-LPSY ») alors que ce rebond n'était **pas sec** (×1,21 à 1h, ×1,32 à 17h) ; ses parts venaient du trajet du plan
-4h et l'arbitrage ne lisait que le flux. Règles : (1) après un SOW, l'étape classique suivante est un **LPSY :
-retour faible sous la glace**, par en dessous, volume en baisse ; (2) la **glace = la bande de structure cassée**
-(support de l'unité de structure, ex. K4 CP–T3, 8h), pas un creux local 1h ; un rebond qui cale avant est un
-**LPSY court**, un rebond qui la dépasse vers un cœur plus haut un **LPSY profond** ; (3) **tant que le LPSY n'est
-pas validé** (bougie du sommet du rebond à vol× ≤ ×0,85 et CLV ≤ 0,5, `zoom.lpsy_validated`), les parts de départ
-viennent du **schéma** (glace 50 %, autres LPSY 30 %, cassure directe 20 %, **poids provisoires, à valider**) et la
-cassure directe est **plafonnée** (25 % de la famille, provisoire) ; (4) **ensuite seulement le flux** (OI coin,
-deltas, stock de shorts) départage la profondeur ; (5) les **cœurs de confluence affinent** l'entrée dans la zone
-du schéma, ils ne la décident pas ; (6) entrées de zone classées par probabilité (Z1…), **rattrapage à part**
-(plan B, R1, hors classement). Rejoué le 21/12 : 7h30, D3a (LPSY sous la glace K4) 74 % de D (D1 54 % sans la
-règle), sommet réel 46 085 sous le CP ; 20h, D3c (glace K4) 36 %, D3b (court) 28 %, D3a (cassure) 24 % (D3c 9 %
-sans la règle), sommet réel 45 917 dans K4. Règle et choix de la glace posés **après** avoir vu l'issue : à
-éprouver sur d'autres cas.
 
 **Distinguer du suivi rapide** : une simple question d'état (« où en est BTC », « réactualise
 sur la dernière bougie », « le niveau X tient ? ») n'est PAS une analyse de séquence → réponse
