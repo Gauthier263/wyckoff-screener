@@ -55,7 +55,7 @@ def parse_tweet(t: dict) -> dict:
             "reply": (t.get("text") or "").startswith("@")}
 
 
-def parse_telegram(page: str) -> list[dict]:
+def parse_telegram(page: str, channel: str = CHANNEL) -> list[dict]:
     """Page publique `t.me/s/<canal>` → posts (pur)."""
     out = []
     for p in re.split(r'(?=<div class="tgme_widget_message_wrap)', page)[1:]:
@@ -68,7 +68,7 @@ def parse_telegram(page: str) -> list[dict]:
         out.append({"source": "telegram", "id": i.group(1), "at": datetime.fromisoformat(d[-1]),
                     "text": txt.strip(),
                     "images": re.findall(r"message_photo_wrap[^>]*background-image:url\('([^']+)'", p),
-                    "url": f"https://t.me/{CHANNEL}/{i.group(1)}", "reply": False,
+                    "url": f"https://t.me/{channel}/{i.group(1)}", "reply": False,
                     "tweets": sorted(set(_STATUS.findall(p)))})
     return out
 

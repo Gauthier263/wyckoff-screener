@@ -268,7 +268,7 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
         line = raw.strip()
         if not line:
             flush()
-        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast|alerts|suivi|cores|double|maillons|local|bands|tweets|eliz|hyblock)\]\]", line):
+        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast|alerts|suivi|cores|double|maillons|local|bands|tweets|eliz|rlinda|hyblock)\]\]", line):
             flush()
             out.append(f'<div class="slot" data-slot="{line[2:-2]}"></div>')
         elif line == "[[space]]":
@@ -680,7 +680,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
         subtitle=notes.get("subtitle", ""), footer=notes.get("footer", ""),
         page_title=notes.get("page_title", ""),
         hyblock=hb,                            # amas de liquidations et murs d'OI (22/12)
-        # derniers tracés de CrypNuevo et d'Eliz (23/12)
+        # derniers tracés de CrypNuevo, d'Eliz et de RLinda (23/12)
         ext_paths=[p for p in (ext_path_model(notes, df.index, k[0], df["close"]) for k in EXT_PATHS) if p],
         emas=ema_curves(df, ema_frames, T),    # bouton « EMA 50 » : 4h et 1D (23/12)
         proj=_projections(notes, df_plan, T(df_plan.index[-1]), step, {lv["id"]: lv for lv in lv_out}),
@@ -699,8 +699,9 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
                                                                      tz_hours)).replace(
             '<div class="slot" data-slot="cores"></div>', cores_html(cores)).replace(
             '<div class="slot" data-slot="bands"></div>', bands_html(_key_bands(notes))).replace(
-            '<div class="slot" data-slot="tweets"></div>', tweets_html(notes.get("tweets"), "CN")).replace(
-            '<div class="slot" data-slot="eliz"></div>', tweets_html(notes.get("eliz"), "EL")).replace(
+            '<div class="slot" data-slot="tweets"></div>', tweets_html(notes.get("tweets"), "CN", df.index[-1])).replace(
+            '<div class="slot" data-slot="eliz"></div>', tweets_html(notes.get("eliz"), "EL", df.index[-1])).replace(
+            '<div class="slot" data-slot="rlinda"></div>', tweets_html(notes.get("rlinda"), "RL", df.index[-1])).replace(
             '<div class="slot" data-slot="hyblock"></div>', hyblock_html(notes)).replace(
             '<div class="slot" data-slot="alerts"></div>',
             # code d'alertes du plan : mêmes fenêtres, mêmes probabilités → rien à recoller en suivi
@@ -973,7 +974,8 @@ def hyblock_model(notes: dict, df: "pd.DataFrame | None" = None) -> dict:
 
 # tracés prospectifs d'analystes tiers : clé des notes, ID, nom, couleur, place de l'étiquette
 EXT_PATHS = (("crypnuevo_path", "CN", "CrypNuevo", "#8a3ffc", "end"),
-             ("eliz_path", "EL", "Eliz", "#d81b78", "top"))
+             ("eliz_path", "EL", "Eliz", "#d81b78", "top"),
+             ("rlinda_path", "RL", "RLinda", "#00838f", "top"))
 
 
 def ext_path_model(notes: dict, index: pd.DatetimeIndex, key: str = "crypnuevo_path",
@@ -1094,11 +1096,23 @@ def _image_uri(src: str, max_w: int = 1400) -> str:
         return ""
 
 
-def tweets_html(posts: list[dict] | None, anchor: str = "") -> str:
+def _post_ts(when: str, ref: pd.Timestamp | None) -> int | None:
+    """« 23/12 14h38 CET » (heure de Paris) → secondes UTC ; année la plus proche de ``ref`` (pur)."""
+    m = re.match(r"(\d{1,2})/(\d{1,2}) (\d{1,2})h(\d{2})", when or "")
+    if not m or ref is None:
+        return None
+    d, mo, h, mi = map(int, m.groups())
+    ref = ref if ref.tz is not None else ref.tz_localize("UTC")
+    xs = [clock.parse(f"{d:02d}/{mo:02d} {h:02d}:{mi:02d}", y) for y in (ref.year - 1, ref.year, ref.year + 1)]
+    return int(min(xs, key=lambda x: abs(x - ref)).timestamp())
+
+
+def tweets_html(posts: list[dict] | None, anchor: str = "", ref: pd.Timestamp | None = None) -> str:
     """Chapitre des posts externes (`[[tweets]]`, Gauthier 22/12) : par post, sa date (Paris), sa
     source, le texte d'origine et ses images (embarquées, un clic agrandit), sans commentaire (23/12 ;
     `brief`, facultatif, n'est plus utilisé). `anchor` = ancre du tracé cliqué sur le graphe. `parts` =
-    messages d'un fil, dans l'ordre : [{"text", "images": [{"src", "caption"}]}]."""
+    messages d'un fil, dans l'ordre : [{"text", "images": [{"src", "caption"}]}]. L'ancienneté (« il y a
+    2 j 3 h ») est calculée par la page à l'ouverture, depuis l'heure de `when` (année : celle de `ref`)."""
     if not posts:
         return ""
     o = []
@@ -1120,7 +1134,9 @@ def tweets_html(posts: list[dict] | None, anchor: str = "") -> str:
         brief = f'<p class="twbrief"><b>En bref</b> : {html.escape(p["brief"])}</p>' if p.get("brief") else ""
         # `plan` (23/12) : premier post qui dévoile un tracé prospectif → étoile et fond rouge
         cls, star = (' plan', '<span class="twplan">★ Nouveau plan</span> ') if p.get("plan") else ('', '')
-        o.append(f'<div class="tw{cls}"><div class="twh">{star}<b>{html.escape(p.get("when", ""))}</b> · '
+        ts = _post_ts(p.get("when", ""), ref)
+        age = f' · <span class="twage" data-ts="{ts}"></span>' if ts else ""
+        o.append(f'<div class="tw{cls}"><div class="twh">{star}<b>{html.escape(p.get("when", ""))}</b>{age} · '
                  f'{html.escape(p.get("source", ""))}{link}</div>{brief}'
                  f'<blockquote lang="{html.escape(p.get("lang", "en"))}">{"".join(body)}</blockquote></div>')
     anc = f'<span class="anc" id="anc-{html.escape(anchor)}"></span>' if anchor else ""
@@ -2293,10 +2309,11 @@ td.why details.evd>summary{color:var(--muted)}
         <button id="corebtn" hidden title="Afficher / masquer les cœurs de confluence" aria-pressed="false">Cœurs</button>
         <button id="liqbtn" hidden title="Amas de liquidations Hyblock" aria-pressed="false">Liquidations</button>
         <button id="wallbtn" hidden title="Murs d'OI Hyblock (positions ouvertes par prix)" aria-pressed="false">Murs OI</button>
-        <button id="cnbtn" hidden title="Dernier tracé publié par CrypNuevo, hors de nos scénarios" aria-pressed="false">Tracé CrypNuevo</button>
-        <button id="elbtn" hidden title="Dernier tracé publié par Eliz, hors de nos scénarios" aria-pressed="false">Tracé Eliz</button>
+        <button id="cnbtn" hidden title="Dernier tracé publié par CrypNuevo, hors de nos scénarios" aria-pressed="false">CrypNuevo</button>
+        <button id="elbtn" hidden title="Dernier tracé publié par Eliz, hors de nos scénarios" aria-pressed="false">Eliz</button>
+        <button id="rlbtn" hidden title="Dernier tracé publié par RLinda, hors de nos scénarios" aria-pressed="false">RLinda</button>
         <button id="emabtn" hidden title="EMA 50 en 4h et en 1D" aria-pressed="false">EMA 50</button>
-        <button id="evbtn" hidden title="Afficher / masquer le nom des événements (les ronds restent)" aria-pressed="true">Noms événements</button>
+        <button id="evbtn" hidden title="Afficher / masquer les événements (ronds et noms)" aria-pressed="false">Événements</button>
         <button id="zonesbtn" title="Afficher / masquer les rectangles des mouvements M1, M2…" aria-pressed="false">Zones M</button>
         <button id="confhide" hidden title="Effacer le tracé de la confluence">Masquer le tracé</button>
         <button id="lvbtn" hidden title="Afficher aussi les niveaux caducs ou internes" aria-pressed="false">Niveaux</button>
@@ -2429,13 +2446,10 @@ function applyTheme() {
 // ---------------- Overlay : zones + traits d'événements + surbrillance ----------------
 const cv = $('#overlay'), ctx = cv.getContext('2d');
 let showCores = false, coreHits = [], bandHits = [];                       // cœurs de confluence masqués par défaut (Gauthier, 20/12)
-try { showCores = localStorage.getItem('wy-cores') === '1'; } catch (e) {}
 let showZones = false;                       // zones M masquées par principe (Gauthier, 11/12)
-try { showZones = localStorage.getItem('wy-zones') === '1'; } catch (e) {}
-// carte Hyblock (22/12) : amas de liquidations et murs d'OI, un bouton chacun, affichés par défaut
+// carte Hyblock (22/12) : amas de liquidations et murs d'OI, un bouton chacun ; toutes les couches sont éteintes à l'ouverture (23/12)
 const HB = D.hyblock || {liq: [], oi: []};
-let showLiq = true, showWall = true, hbHits = [];
-try { showLiq = localStorage.getItem('wy-liq') !== '0'; showWall = localStorage.getItem('wy-wall') !== '0'; } catch (e) {}
+let showLiq = false, showWall = false, hbHits = [];
 function drawHyblock(plotW) {
   hbHits = []; if (confSel) return;
   const Y = v => candles.priceToCoordinate(v), X = i => chart.timeScale().logicalToCoordinate(i) ?? 0;
@@ -2458,10 +2472,9 @@ function drawHyblock(plotW) {
       if (w.text) name(w.id, w.text, L + 5, y, 'rgba(14,110,52,.95)'); } }
   ctx.textBaseline = 'alphabetic';
 }
-// derniers tracés de CrypNuevo et d'Eliz (23/12) : hors de nos scénarios, sans probabilité ; un bouton chacun
+// derniers tracés de CrypNuevo, d'Eliz et de RLinda (23/12) : hors de nos scénarios, sans probabilité ; un bouton chacun
 const EXT = D.ext_paths || [], showExt = {};
-for (const p of EXT) { showExt[p.id] = true;
-  try { showExt[p.id] = localStorage.getItem('wy-' + p.id.toLowerCase()) !== '0'; } catch (e) {} }
+for (const p of EXT) showExt[p.id] = false;
 // bandes, niveaux, moyenne et repères de l'image d'origine (23/12) : même couleur que le tracé, plus légers
 function drawExtCtx(E, X, plotW) {
   const Y = v => candles.priceToCoordinate(v);
@@ -2531,8 +2544,7 @@ function levelTails(plotW) {
   ctx.restore();
 }
 // EMA 50 4h et 1D (bouton « EMA 50 », masquées par défaut) : l'échelle s'élargit pour montrer leur dernière valeur
-let showEma = false, showEvNames = true;
-try { showEma = localStorage.getItem('wy-ema') === '1'; showEvNames = localStorage.getItem('wy-evnames') !== '0'; } catch (e) {}
+let showEma = false, showEv = false;
 const emaSeries = (D.emas || []).map(m => { const v = m.pts[m.pts.length - 1][1];
   const s = chart.addSeries(LW.LineSeries, {color: m.color, lineWidth: 1, visible: showEma, priceLineVisible: false, lastValueVisible: false,
     crosshairMarkerVisible: false, priceFormat, autoscaleInfoProvider: () => ({priceRange: {minValue: v, maxValue: v}})}, 0);
@@ -2597,12 +2609,13 @@ function drawOverlay() {
   // événement cliqué / survolé : plus de trait vertical (18/12), seul son rond grossit (drawMarkers)
   // noms des événements en petit (9 px, 19/12), au-dessus / au-dessous du rond
   if (!confSel) { ctx.font = '9px sans-serif'; ctx.textAlign = 'center';
-    for (const e of D.events) { const x = ts.timeToCoordinate(e.time), c = D.candles[idxOf(e.time)];
+    for (const e of D.events) { if (!showEv && focusId !== e.id) continue;      // bouton « Événements » : ronds et noms (23/12)
+      const x = ts.timeToCoordinate(e.time), c = D.candles[idxOf(e.time)];
       if (x == null || !c) continue; const hi = e.where === 'high';
       const y = candles.priceToCoordinate(hi ? c.high : c.low); if (y == null) continue;
       const yc = hi ? y - 5 : y + 5, r = focusId === e.id ? 3.5 : 2;
       ctx.globalAlpha = 0.7; ctx.fillStyle = e.color; ctx.beginPath(); ctx.arc(x, yc, r, 0, 2 * Math.PI); ctx.fill();
-      ctx.globalAlpha = 1; if (showEvNames || focusId === e.id) ctx.fillText(evLabel(e), x, hi ? y - 11 : y + 17); }
+      ctx.globalAlpha = 1; ctx.fillText(evLabel(e), x, hi ? y - 11 : y + 17); }
     ctx.textAlign = 'left'; }
   // trajets en grand : repères de timing (prospective) ou boîtes risque / gain (entrées)
   if (mode && D.proj && D.proj[mode] && !confSel) {
@@ -2906,26 +2919,28 @@ $('#all').onclick = () => chart.timeScale().fitContent();
 function syncZonesBtn() { const b = $('#zonesbtn'); b.setAttribute('aria-pressed', String(showZones));
   b.textContent = 'Zones M'; }                       // (20/12) état lu sur le bouton enfoncé
 $('#zonesbtn').onclick = () => { showZones = !showZones; syncZonesBtn();
-  try { localStorage.setItem('wy-zones', showZones ? '1' : '0'); } catch (e) {}
   requestAnimationFrame(drawOverlay); };
 if (!D.zones.length) $('#zonesbtn').hidden = true;
 function syncCoresBtn() { const b = $('#corebtn'); b.setAttribute('aria-pressed', String(showCores));
   b.textContent = 'Cœurs'; }
 if ((D.cores || []).length) { $('#corebtn').hidden = false; syncCoresBtn();
   $('#corebtn').onclick = () => { showCores = !showCores; syncCoresBtn();
-    try { localStorage.setItem('wy-cores', showCores ? '1' : '0'); } catch (e) {}
     requestAnimationFrame(drawOverlay); }; }
-function hbBtn(sel, n, get, flip, key) { const b = $(sel); if (!n) return; b.hidden = false;
+function hbBtn(sel, n, get, flip) { const b = $(sel); if (!n) return; b.hidden = false;
   const sync = () => b.setAttribute('aria-pressed', String(get())); sync();
-  b.onclick = () => { flip(); sync(); try { localStorage.setItem(key, get() ? '1' : '0'); } catch (e) {}
-    requestAnimationFrame(drawOverlay); }; }
-hbBtn('#emabtn', (D.emas || []).length, () => showEma, () => { showEma = !showEma; syncEma(); }, 'wy-ema');
-hbBtn('#evbtn', D.events.length, () => showEvNames, () => { showEvNames = !showEvNames; }, 'wy-evnames');
-hbBtn('#liqbtn', HB.liq.length, () => showLiq, () => { showLiq = !showLiq; }, 'wy-liq');
-hbBtn('#wallbtn', HB.oi.length, () => showWall, () => { showWall = !showWall; }, 'wy-wall');
-for (const [id, sel] of [['CN', '#cnbtn'], ['EL', '#elbtn']]) hbBtn(sel, EXT.some(p => p.id === id) ? 1 : 0, () => showExt[id], () => {
+  b.onclick = () => { flip(); sync(); requestAnimationFrame(drawOverlay); }; }
+hbBtn('#emabtn', (D.emas || []).length, () => showEma, () => { showEma = !showEma; syncEma(); });
+hbBtn('#evbtn', D.events.length, () => showEv, () => { showEv = !showEv; });
+hbBtn('#liqbtn', HB.liq.length, () => showLiq, () => { showLiq = !showLiq; });
+hbBtn('#wallbtn', HB.oi.length, () => showWall, () => { showWall = !showWall; });
+for (const [id, sel] of [['CN', '#cnbtn'], ['EL', '#elbtn'], ['RL', '#rlbtn']]) hbBtn(sel, EXT.some(p => p.id === id) ? 1 : 0, () => showExt[id], () => {
   showExt[id] = !showExt[id]; const r = chart.timeScale().getVisibleLogicalRange();
-  if (showExt[id] && r && r.to < N - 1 + cnEnd()) chart.timeScale().setVisibleLogicalRange({from: r.from, to: N - 1 + cnEnd()}); }, 'wy-' + id.toLowerCase());
+  if (showExt[id] && r && r.to < N - 1 + cnEnd()) chart.timeScale().setVisibleLogicalRange({from: r.from, to: N - 1 + cnEnd()}); });
+// ancienneté des posts, tenue à jour tant que la page est ouverte
+function twAges() { document.querySelectorAll('.twage').forEach(n => {
+  const m = Math.max(0, Math.floor((Date.now() / 1000 - n.dataset.ts) / 60)), j = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
+  n.textContent = 'il y a ' + (j ? j + ' j' + (h ? ' ' + h + ' h' : '') : h ? h + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + ' min'); }); }
+twAges(); setInterval(twAges, 60000);
 document.addEventListener('click', ev => { const old = document.getElementById('lightbox');
   if (old) { old.remove(); return; }
   const im = ev.target.closest('.twimg img'); if (!im) return;

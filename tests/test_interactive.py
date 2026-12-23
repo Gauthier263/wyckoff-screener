@@ -698,6 +698,25 @@ def test_tweets_chapter_embeds_images(tmp_path):
     assert r.count("★ Nouveau plan") == 1 and r.count('class="tw plan"') == 1
 
 
+def test_post_age_from_paris_time():
+    """Ancienneté des posts (23/12) : heure de Paris de `when` → UTC, année la plus proche du graphe."""
+    from screener.interactive import _post_ts, tweets_html
+    ref = pd.Timestamp("2027-01-02 08:00", tz="UTC")
+    assert _post_ts("23/12 9h24 CET", ref) == int(pd.Timestamp("2026-12-23 08:24", tz="UTC").timestamp())
+    assert _post_ts("02/01 14h38 CET", ref) == int(pd.Timestamp("2027-01-02 13:38", tz="UTC").timestamp())
+    assert _post_ts("hier", ref) is None and _post_ts("23/12 9h24", None) is None
+    h = tweets_html([{"when": "23/12 9h24 CET", "text": "x"}], "RL", ref)
+    assert 'class="twage" data-ts="' in h and 'id="anc-RL"' in h
+
+
+def test_layers_all_off_at_opening():
+    """À l'ouverture, toutes les couches sont éteintes et aucun choix n'est relu (23/12)."""
+    assert "getItem('wy-theme')" in _TEMPLATE and _TEMPLATE.count("localStorage.getItem") == 1
+    assert "let showLiq = false, showWall = false" in _TEMPLATE and "let showEma = false, showEv = false" in _TEMPLATE
+    assert "showExt[p.id] = false" in _TEMPLATE
+    assert ">CrypNuevo</button>" in _TEMPLATE and ">Eliz</button>" in _TEMPLATE and ">Événements</button>" in _TEMPLATE
+
+
 def test_ext_paths_offsets_and_absence():
     """Tracés de CrypNuevo et d'Eliz (23/12) : décalages en bougies depuis la dernière, passés et futurs ;
     « 01/01 » relevé en décembre = année suivante ; sans probabilité ; un bouton chacun ; absents → rien."""
@@ -710,7 +729,7 @@ def test_ext_paths_offsets_and_absence():
     e = ext_path_model({"eliz_path": {"points": [["22/12 17:00", 45000], ["01/01 17:00", 42000]]}}, idx, "eliz_path")
     assert e["id"] == "EL" and e["pts"][-1][0] == 60.0               # 10 jours, pas −355
     assert ext_path_model({}, idx) is None and ext_path_model({}, idx, "eliz_path") is None
-    assert 'id="cnbtn"' in _TEMPLATE and 'id="elbtn"' in _TEMPLATE and "EXT.forEach(E => drawExtPath(E, plotW));" in _TEMPLATE
+    assert 'id="cnbtn"' in _TEMPLATE and 'id="elbtn"' in _TEMPLATE and 'id="rlbtn"' in _TEMPLATE and "EXT.forEach(E => drawExtPath(E, plotW));" in _TEMPLATE
     assert m["ctx"] == []
     # contexte de l'image (bande, ligne, moyenne) : mêmes décalages ; moyenne arrêtée à la date du post
     c = ext_path_model({"crypnuevo_path": {"points": [["22/12 09:00", 1], ["22/12 17:00", 2]], "context": [
@@ -772,7 +791,7 @@ def test_ema_curves_4h_and_daily():
 
 
 def test_chart_buttons_and_key_axis():
-    """Noms d'événements masquables, niveaux prolongés jusqu'à l'échelle, échelle réduite aux majeurs (23/12)."""
+    """Événements masquables (ronds et noms), niveaux prolongés jusqu'à l'échelle, échelle réduite aux majeurs (23/12)."""
     assert 'id="evbtn"' in _TEMPLATE and 'id="emabtn"' in _TEMPLATE and "levelTails(plotW)" in _TEMPLATE
     assert "lastValueVisible: major || !KEYAX" in _TEMPLATE and "tickmarksFormatter" in _TEMPLATE
 
