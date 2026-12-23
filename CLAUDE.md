@@ -615,7 +615,7 @@ sans mémo théorie. Procédure :
      calculés. **Une flèche noire pointillée par scénario**, partant du dernier cours (`path` =
      trajet supposé : décalage en bougies, prix) — **scénarios distincts**, pas un trajet
      enchaîné. **Pas d'entrées rouges** sur ce graphe ni dans la section (elles restent dans le
-     tableau du fil). Sous le graphe : une puce par entrée verte (entrée, stop justifié, cible,
+     tableau de la page). Sous le graphe : une puce par entrée verte (entrée, stop justifié, cible,
      verdict, point mort, partiel, condition d'annulation), chacune suivie de **deux blocs repliés sans cadre** (`[[fold.plain: …]]`, 13/12) : « pourquoi cette entrée » (rouges : pourquoi elle tente, pourquoi elle est rouge) et « conditions de validation et d'invalidation » ; puis, dans un bloc replié sans cadre **« Alertes TradingView »**, le paragraphe des alertes et le bloc **`[[alerts]]`**
      (alertes TradingView : `alerts.levels` / `alerts.zones` / `alerts.rules`, `zone` de chaque
      entrée, vertes et rouges ; bouton « Copier le code d'alertes », script Pine replié). Écritures fines, sans gras ni halo ;
@@ -710,10 +710,13 @@ quoi faire à quel prix**. Modèle : réponses « Analyse BTC 4h » des 09, 10 e
    reprise telle quelle tant que l'idée du trajet est la même.
 5. **Pas de trade à <prix>** (si le prix est au milieu) : position dans la plage en %, pourquoi
    il n'y a pas d'avantage, et ce qui est résistance plutôt que cible.
-6. **Garde-fou sur les entrées possibles** : le tableau ci-dessous, puis une puce par entrée
-   verte (point mort, partiel, condition d'annulation). **À une mise à jour** (Gauthier, 16/12) :
-   **une ligne par entrée, seulement ce qui a changé** (prix, stop, R, verdict, probabilités ; « inchangée »
-   sinon) ; le tableau complet reste dans la page.
+6. **Entrées possibles : commentaires seuls, jamais le tableau** (Gauthier, 23/12 : le tableau entrée /
+   stop → cible / garde-fou / probabilités ne se met **plus dans le fil**, ni sa version en liste ; il
+   reste dans la page, section 6). Garder dans le fil les commentaires : quelle entrée est la meilleure et
+   pourquoi, celles à éviter, la contradiction éventuelle entre garde-fou et espérance, la condition à
+   attendre, et la gestion de l'entrée recommandée (point mort, partiel, condition d'annulation). Chaque
+   entrée citée se comprend sans le tableau (sens, prix, verdict). À une mise à jour : dire seulement ce
+   qui a changé.
    **Signaux à surveiller** (16/12) : chaque signal de « Ce qui départagera » est aussi mis dans le **code
    d'alertes TradingView** (`alerts.signals` : prix franchi en clôture ou zone touchée + contrôles
    `vol_min` / `vol_max` / `spread_min` / `clv_max` / `clv_min` / `oi`) ; le message de l'alerte dit ce qu'il
@@ -737,7 +740,8 @@ quoi faire à quel prix**. Modèle : réponses « Analyse BTC 4h » des 09, 10 e
   vers le haut.
 - Pas de répétition entre les blocs ; phrases courtes ; tableau ≤ 4 colonnes ; pas d'emoji.
 
-**Tableau garde-fou des entrées possibles** (A1, calculé avec `guard.check_trade`) :
+**Tableau garde-fou des entrées possibles** (A1, calculé avec `guard.check_trade`) — **page seulement, plus
+dans le fil** (Gauthier, 23/12) :
 
 | Entrée | Stop → cible | Garde-fou | Probabilités |
 |---|---|---|---|
@@ -793,7 +797,7 @@ Règles du tableau :
   (recommandée), **2** = rouge (rang 2, moins recommandée) : S1, L1, S2, L2. Mêmes noms partout (page, légende,
   onglets, code d'alertes, fil). Plusieurs entrées de même sens et même rang : S1a, S1b.
 - **Ordre** (14/12) : **shorts d'abord, puis longs**, chacun par rang (S1, S1b, S2, puis L1, L1b, L2), dans le
-  tableau du fil, dans la section 5 de la page (sous-titres « Shorts » / « Longs », sans phrase
+  tableau et les fiches de la section 6 de la page (sous-titres « Shorts » / « Longs », sans phrase
   d'introduction de groupe) et dans la légende du graphe. **Boutons de la légende = identifiant seul**
   (S1, S1b, L2…).
 - **Confluences pour placer entrée et stop** (Gauthier, 17/12) : Wyckoff + tierces fixent les

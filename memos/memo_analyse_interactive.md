@@ -37,7 +37,7 @@ Réponse dans le fil après publication : le lien, quelques lignes (biais, ce qu
 attendu, niveaux justifiés), le mémo théorie joint. Le code d'alertes TradingView n'est jamais collé dans le fil : une ligne
 « nouveau code : bouton « Copier le code d'alertes » de la page » suffit (20/12) ; en « inline », pièce jointe texte. Le détail est dans la page. Pas d'emoji,
 pas de pastille de couleur.
-Structure et principes de ce texte, avec le tableau garde-fou des entrées possibles :
+Structure et principes de ce texte, avec les commentaires sur les entrées (le tableau garde-fou reste dans la page, 23/12) :
 `CLAUDE.md`, « Texte dans le fil qui accompagne la page » (validé le 11/12).
 
 ## 1 bis. Page de suivi (actualisations, gestion de position)
