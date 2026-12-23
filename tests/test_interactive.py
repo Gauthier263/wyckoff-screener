@@ -807,3 +807,25 @@ def test_no_8h_ema_in_confluences():
     ix = pd.date_range("2026-01-01", periods=200, freq="8h", tz="UTC")
     f = pd.DataFrame({"close": np.linspace(1, 2, 200)}, index=ix)
     assert [lv.meta["tf"] for lv in ema_levels({"4h": f, "8h": f, "1d": f})] == ["4h", "1d"]
+
+
+def test_scenario_core_chapter_and_windowed_bands():
+    """Cœurs par scénario (21/12) : le chapitre dit la zone du schéma, sa fenêtre et l'ordre ; les
+    bandes des vues Scénarios sont posées sur leur fenêtre de temps."""
+    df = _df()
+    u = int(df.index[5].timestamp())
+    notes = {"cores": [{"id": "C1", "scenario": "D1", "lo": 100.2, "hi": 100.6, "score": 2, "order": 100.4,
+                        "zone": {"lo": 100, "hi": 101, "kind": "borne cassée", "why": "LPSY léger", "t0": 2, "t1": 5},
+                        "ignored": ["sommets égaux 1h"],
+                        "items": [{"family": "ob", "label": "bearish order block 4h", "lo": 100.2, "hi": 100.8,
+                                   "draw": {"kind": "box", "t": u}}]}],
+             "forecast": {"scenarios": [{"id": "D1", "prob": "50 %", "points": [[3, 100.5]]}],
+                          "bands": [{"lo": 100, "hi": 101, "zone": True, "scen": "D1", "t0": 2, "t1": 5},
+                                    {"lo": 100.2, "hi": 100.6, "core": "C1", "scen": "D1", "t0": 2, "t1": 5}]},
+             "text": "### 5. Cœurs\n[[cores]]"}
+    m = build_model("TEST/USDT", "1h", df, notes=notes, min_bars=10)
+    h = m["text_html"]
+    assert "Zone du schéma" in h and "LPSY léger" in h and "fenêtre" in h and "Ignorées hors zone" in h
+    assert "D1 · Cœur" in h
+    bands = m["proj"]["forecast"]["bands"]
+    assert bands[0]["t0"] > m["candles"][-1]["time"] and bands[0]["t1"] > bands[0]["t0"]

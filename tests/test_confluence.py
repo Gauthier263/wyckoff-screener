@@ -135,3 +135,44 @@ def test_levels_carry_drawing_meta():
     assert len(ema.meta["curve"]) == len(df) and ema.meta["period"] == 5
     vw = C.anchored_vwap(df, df.index[3])[0]
     assert vw.meta["anchor"] == df.index[3] and len(vw.meta["curve"]) == len(df) - 3
+
+
+# --------------------------------------------------------------------------- #
+# Cœurs par scénario (21/12) : le schéma trace la zone, la confluence la resserre
+# --------------------------------------------------------------------------- #
+def test_schema_zones_and_window():
+    from screener.confluence import zone_retest, zone_retracement, path_window
+    z = zone_retest("D1", 46148, 45649, "LPSY léger sous la borne cassée")
+    assert (z.lo, z.hi) == (45649, 46148)
+    # LPSY profond : retracement 0,618–0,786 de 47 478 → 45 391, plafonné sous le dernier sommet
+    z2 = zone_retracement("D2", 47478, 45391, cap=46900)
+    assert round(z2.lo) == round(45391 + 0.618 * 2087) and z2.hi == 46900
+    # LPS profond (jambe creux → sommet) : plancher au-dessus du dernier creux
+    z3 = zone_retracement("A2", 43818, 47478, cap=44700)
+    assert z3.lo == 44700 and round(z3.hi) == round(47478 - 0.618 * 3660)
+    # fenêtre : bougies où le trajet est dans la zone (première visite), ± 1
+    pts = [[2, 46000], [4, 46400], [6, 45200]]
+    assert path_window(pts, 45500, 46100, 46500) == (2, 5)
+    # trajet qui n'y entre pas : la bougie la plus proche ± 1
+    assert path_window([[3, 45000]], 45500, 46100, 46500) == (1, 2)
+
+
+def test_schema_core_ignores_confluence_outside_zone():
+    from screener.confluence import Level, SchemaZone, schema_core
+    atr = 1000.0
+    z = SchemaZone("D1", 46000, 46500)
+    inside = [Level("ob", 46300, 46450, "bearish order block 4h"),
+              Level("fib", 46380, 46380, "Fib 0,786"),
+              Level("fvg", 46350, 46600, "FVG baissier 1h")]          # coupé à 46 500
+    outside = [Level("liq", 46550, 46600, "sommets égaux 1h"),       # 50 points au-dessus : ignoré
+               Level("vp", 48000, 48100, "POC de la plage"),          # à plus d'un ATR : hors voisinage
+               Level("ema", 46400, 46400, "EMA 50 4h")]              # famille non admise
+    c = schema_core(z, inside + outside, atr)
+    assert c.score == 3 and set(c.families) == {"ob", "fib", "fvg"}
+    assert 46350 <= c.lo <= c.hi <= 46450 and c.zone is z
+    assert 46350 <= c.order <= 46450
+    labels = [l.label for l in c.ignored]
+    assert "sommets égaux 1h" in labels and "POC de la plage" not in labels and "EMA 50 4h" not in labels
+    # un order block qui ne touche pas la zone n'est pas élargi pour la toucher (les lignes, si)
+    c2 = schema_core(z, [Level("ob", 46520, 46700, "OB voisin")], atr)
+    assert c2.score == 0 and (c2.lo, c2.hi) == (46000, 46500)          # pas de confluence : la zone entière

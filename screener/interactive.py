@@ -652,6 +652,11 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
                                chip=f'{z["id"]} {z["label"]}'.strip()) for z in zn_out})
     refs.update({e["id"]: dict(type="event", color=e["color"], chip=e["id"]) for e in ev_list})
     cores = cores_model(notes, T)
+    for c in cores:                       # fenêtre de temps de la zone du schéma (21/12), heure d'affichage
+        z = c.get("zone") or {}
+        if z.get("t0") is not None and z.get("t1") is not None:
+            c["_t0"] = int(T(df_plan.index[-1]) + int(z["t0"]) * step)
+            c["_t1"] = int(T(df_plan.index[-1]) + int(z["t1"]) * step)
     refs.update({c["id"]: dict(type="core", color="", chip=c["title"]) for c in cores})
     # scénarios de la prospective : {D3} → bouton qui affiche ce trajet seul sur le graphe (15/12)
     for sc in ((notes or {}).get("forecast") or {}).get("scenarios", []):
@@ -881,7 +886,10 @@ def cores_model(notes: dict | None, T=None) -> list[dict]:
         lo, hi = float(c["lo"]), float(c["hi"])
         score = int(c.get("score") or len({i["family"] for i in items}))
         out.append(dict(id=c["id"], lo=lo, hi=hi, score=score, items=items,
-                        title=core_title(lo, hi, score), note=c.get("note", "")))
+                        title=core_title(lo, hi, score), note=c.get("note", ""),
+                        # cœurs par scénario (21/12) : zone du schéma, ordre, confluences ignorées
+                        scenario=c.get("scenario", ""), zone=c.get("zone"), order=c.get("order"),
+                        ignored=list(c.get("ignored") or [])))
     return out
 
 
@@ -1167,8 +1175,22 @@ def cores_html(cores: list[dict]) -> str:
                            else f'{html.escape(it["fam_name"])}</b> · {html.escape(it["label"])}')
                         + f'</button> · {price}</li>')
         note = f'<p>{html.escape(c["note"])}</p>' if c.get("note") else ""
+        head = f'{html.escape(c["title"])} · {_sp(c["lo"])}–{_sp(c["hi"])}'
+        sch = ""
+        z = c.get("zone")
+        if z:                                   # cœur par scénario (21/12) : le schéma trace la zone
+            head = f'{html.escape(c.get("scenario", ""))} · ' + head
+            why = f' : {html.escape(z["why"])}' if z.get("why") else ""
+            win = (f' ; fenêtre : {clock_fmt_wall(c["_t0"])} → {clock_fmt_wall(c["_t1"])}'
+                   if c.get("_t0") is not None else "")
+            sch = (f'<p><b>Zone du schéma</b> ({html.escape(z.get("kind", ""))}) : {_sp(z["lo"])}–{_sp(z["hi"])}{win}{why}.</p>'
+                   + (f'<p><b>Ordre</b> : {_sp(c["order"])} (milieu du cœur, resserré par {c["score"]} famille'
+                      f'{"s" if c["score"] > 1 else ""} dans la zone).</p>' if c.get("score") and c.get("order") is not None
+                      else '<p><b>Ordre</b> : aucune confluence dans la zone ; le cœur est la zone du schéma entière.</p>')
+                   + (f'<p class="muted"><b>Ignorées hors zone</b> : {html.escape("; ".join(c["ignored"]))}.</p>'
+                      if c.get("ignored") else ""))
         o.append(f'<div class="cell core"><div class="ch"><span class="anc" id="anc-{html.escape(c["id"])}"></span>'
-                 f'{html.escape(c["title"])} · {_sp(c["lo"])}–{_sp(c["hi"])}</div>{note}'
+                 f'{head}</div>{sch}{note}'
                  f'<ul class="conflist">{"".join(rows)}</ul></div>')
     return '<div class="cores">' + "".join(o) + "</div>"
 
@@ -1429,7 +1451,10 @@ def _projections(notes: dict, df: pd.DataFrame, last_t: int, step: int,
         out["forecast"] = dict(paths=paths, families=_families(fc),
                                back=int(fc.get("bars", 60)), fut=max(horizon, int(fc.get("fut", 0))),
                                levels=[i for i in fc.get("extend", fc.get("levels", [])) if i in levels],
-                               bands=fc.get("bands", []),
+                               # bandes posées sur leur fenêtre de temps (`t0`, `t1` en bougies, 21/12)
+                               bands=[dict(b, **({"t0": tt(b["t0"]), "t1": tt(b["t1"])} if b.get("t0") is not None
+                                                 and b.get("t1") is not None else {}))
+                                      for b in fc.get("bands", [])],
                                marks=[dict(time=tt(round(float(m["at"]))), label=m.get("label", ""))
                                       for m in fc.get("marks", [])])
         horizon = max(horizon, int(fc.get("fut", 0)))
@@ -2636,9 +2661,18 @@ function drawOverlay() {
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, bottom); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = mu; ctx.fillText(m.label, x + 3, 64); }
     for (const bd of (P.bands || [])) {
-      if (bd.core && !showCores) continue;
-      const xa = ts.timeToCoordinate(D.candles[N - 1].time), xb = ts.timeToCoordinate(D.proj.future[D.proj.future.length - 1]);
+      if ((bd.core || bd.zone) && !showCores) continue;
+      if (bd.scen && hiddenIds.has(bd.scen)) continue;     // (21/12) cœur d'un scénario masqué : masqué aussi
+      // (21/12) bande posée sur sa fenêtre de temps (zone du schéma : l'horloge du scénario)
+      const xa = ts.timeToCoordinate(bd.t0 != null ? bd.t0 : D.candles[N - 1].time),
+            xb = ts.timeToCoordinate(bd.t1 != null ? bd.t1 : D.proj.future[D.proj.future.length - 1]);
       const ya = candles.priceToCoordinate(bd.hi), yb = candles.priceToCoordinate(bd.lo);
+      if (bd.zone) {                                       // zone du schéma : contour en tirets, fond très pâle
+        if (xa != null && xb != null && ya != null && yb != null) {
+          ctx.fillStyle = 'rgba(239,83,80,.04)'; ctx.fillRect(xa, ya, xb - xa, yb - ya);
+          ctx.strokeStyle = 'rgba(239,83,80,.45)'; ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
+          ctx.strokeRect(xa, ya, xb - xa, yb - ya); ctx.setLineDash([]); }
+        continue; }
       if (xa != null && xb != null && ya != null && yb != null) { ctx.fillStyle = 'rgba(239,83,80,.10)'; ctx.fillRect(xa, ya, xb - xa, yb - ya);
         if (bd.core) coreHits.push({id: bd.core, x0: xa, x1: xb, y0: ya - 11, y1: Math.max(yb, ya + 2) + 1});
         // cœurs (20/12) : nom en rouge légèrement transparent, « Cœur 46,7k, 4 » (score sans le mot)
