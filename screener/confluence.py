@@ -12,7 +12,7 @@ ob          order block : dernière bougie opposée avant un déplacement ≥ 2 
             non invalidé (aucune clôture au-delà de son extrémité opposée)
 fvg         fair value gap à 3 bougies non comblé ; son milieu (consequent encroachment)
 fib         retracements 0,5 / 0,618 / 0,705 / 0,786 d'une jambe ; OTE = 0,618–0,786
-ema         EMA 20 et 50 (4h, 8h, 1D) et EMA 50 1W
+ema         EMA 50 en 4h, 1D et 1W ; jamais l'EMA 50 8h (Gauthier, 23/12)
 liq         pools de liquidité : sommets / creux égaux (stops au-delà), extrêmes récents
 vp          volume profile de la plage : POC, VAH, VAL (zone de valeur à 70 %)
 vwap        VWAP ancré sur le climax

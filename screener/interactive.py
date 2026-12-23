@@ -492,7 +492,8 @@ LEVEL_RANKS = ("major", "minor", "hidden")
 def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
                 struct: WindowStructure | None = None, notes: dict | None = None,
                 oi_ohlc: pd.DataFrame | None = None, tz_hours: int | None = None,
-                tz_label: str | None = None, min_bars: int = 80) -> dict:
+                tz_label: str | None = None, min_bars: int = 80,
+                ema_frames: dict[str, pd.Series] | None = None) -> dict:
     """Assemble les données sérialisées en JSON pour la page (fonction pure, hors-ligne).
     Heures en heure de Paris par défaut (CET l'hiver, CEST l'été)."""
     notes = notes or {}
@@ -681,6 +682,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
         hyblock=hb,                            # amas de liquidations et murs d'OI (22/12)
         # derniers tracés de CrypNuevo et d'Eliz (23/12)
         ext_paths=[p for p in (ext_path_model(notes, df.index, k[0], df["close"]) for k in EXT_PATHS) if p],
+        emas=ema_curves(df, ema_frames, T),    # bouton « EMA 50 » : 4h et 1D (23/12)
         proj=_projections(notes, df_plan, T(df_plan.index[-1]), step, {lv["id"]: lv for lv in lv_out}),
         show_oi=bool(notes.get("oi_pane", False)),          # panneau OI retiré par défaut (12/12)
         text_html=render_text(text, refs, thumbs_on=bool(notes.get("thumbs", False))).replace(
@@ -1014,6 +1016,35 @@ def ext_path_model(notes: dict, index: pd.DatetimeIndex, key: str = "crypnuevo_p
             ctx.append(dict(base, pts=[[at(t), float(p)] for t, p in c["points"]]))
     return dict(id=cp.get("id", pid), text=cp.get("text", name), color=color, label=label, ctx=ctx,
                 pts=[[at(t), float(p)] for t, p in cp["points"]])
+
+
+EMA_SHOWN = (("4h", "EMA 50 4h", "#e07b00"), ("1d", "EMA 50 1D", "#7a4b1e"))
+
+
+def ema_curves(df: pd.DataFrame, frames: dict[str, pd.Series] | None, T, span: int = 50) -> list[dict]:
+    """EMA 50 4h et 1D du bouton « EMA 50 » (Gauthier, 23/12). ``frames`` = clôtures par unité, avec assez
+    d'historique pour que la moyenne soit établie. Une valeur par bougie de l'unité, posée sur la dernière
+    bougie du graphe qu'elle contient ; la bougie en cours prend le dernier cours du graphe (provisoire,
+    comme TradingView) : rien de postérieur au graphe. Unité plus petite que celle du graphe : ignorée."""
+    out, last = [], df.index[-1]
+    step = pd.Series(df.index).diff().median()
+    for tf, text, color in EMA_SHOWN:
+        c = (frames or {}).get(tf)
+        dur = pd.Timedelta(tf.replace("d", "D"))
+        if c is None or dur < step:
+            continue
+        c = c[c.index <= last].astype(float).copy()
+        if len(c) < 2 * span:
+            continue
+        c.iloc[-1] = float(df["close"].iloc[-1])
+        e, pts = c.ewm(span=span, adjust=False).mean().iloc[span:], {}
+        for ts, v in e.items():
+            i = int(df.index.searchsorted(ts + dur)) - 1     # dernière bougie ouverte avant sa clôture
+            if i >= 0 and df.index[i] >= ts:
+                pts[T(df.index[i])] = round(float(v), 2)
+        if len(pts) > 1:
+            out.append(dict(text=text, color=color, pts=[[t, v] for t, v in pts.items()]))
+    return out
 
 
 def hyblock_html(notes: dict) -> str:
@@ -1990,9 +2021,9 @@ def _auto_text(bias: str, levels: list[dict], events: list[dict]) -> str:
 def build_interactive_html(symbol: str, timeframe: str, df: pd.DataFrame, out_path: str,
                            struct: WindowStructure | None = None, notes: dict | None = None,
                            oi_ohlc: pd.DataFrame | None = None, tz_hours: int | None = None,
-                           tz_label: str | None = None) -> str:
+                           tz_label: str | None = None, ema_frames: dict[str, pd.Series] | None = None) -> str:
     """Écrit la page interactive autonome (librairie inlinée) et renvoie son chemin."""
-    model = build_model(symbol, timeframe, df, struct, notes, oi_ohlc, tz_hours, tz_label)
+    model = build_model(symbol, timeframe, df, struct, notes, oi_ohlc, tz_hours, tz_label, ema_frames=ema_frames)
     payload = json.dumps(model, ensure_ascii=False).replace("</", "<\\/")
     lib = _VENDOR.read_text(encoding="utf-8")
     page = (_TEMPLATE.replace("__TITLE__", html.escape(model.get("page_title") or model["title"]))
@@ -2264,6 +2295,8 @@ td.why details.evd>summary{color:var(--muted)}
         <button id="wallbtn" hidden title="Murs d'OI Hyblock (positions ouvertes par prix)" aria-pressed="false">Murs OI</button>
         <button id="cnbtn" hidden title="Dernier tracé publié par CrypNuevo, hors de nos scénarios" aria-pressed="false">Tracé CrypNuevo</button>
         <button id="elbtn" hidden title="Dernier tracé publié par Eliz, hors de nos scénarios" aria-pressed="false">Tracé Eliz</button>
+        <button id="emabtn" hidden title="EMA 50 en 4h et en 1D" aria-pressed="false">EMA 50</button>
+        <button id="evbtn" hidden title="Afficher / masquer le nom des événements (les ronds restent)" aria-pressed="true">Noms événements</button>
         <button id="zonesbtn" title="Afficher / masquer les rectangles des mouvements M1, M2…" aria-pressed="false">Zones M</button>
         <button id="confhide" hidden title="Effacer le tracé de la confluence">Masquer le tracé</button>
         <button id="lvbtn" hidden title="Afficher aussi les niveaux caducs ou internes" aria-pressed="false">Niveaux</button>
@@ -2314,9 +2347,12 @@ const chart = LW.createChart(el, {
   timeScale: {timeVisible: true, secondsVisible: false, borderVisible: false, rightOffset: 6},
   crosshair: {mode: LW.CrosshairMode.Normal},
 });
+// (23/12) échelle de droite : seuls les prix des niveaux clés (majeurs) ; sans niveau majeur → échelle ordinaire
+const KEYAX = D.levels.some(l => l.rank === 'major');
 const priceFormat = {type: 'price', precision: D.precision, minMove: Math.pow(10, -D.precision)};
+if (KEYAX) Object.assign(priceFormat, {type: 'custom', formatter: v => v.toFixed(D.precision), tickmarksFormatter: ps => ps.map(() => '')});
 const candles = chart.addSeries(LW.CandlestickSeries, {
-  priceLineVisible: false,                       // pas de ligne pointillée du dernier prix
+  priceLineVisible: false, lastValueVisible: !KEYAX,   // ni ligne ni étiquette du dernier prix (il est dans l'en-tête)
   upColor: css('--up'), downColor: css('--down'), wickUpColor: css('--up'), wickDownColor: css('--down'),
   borderVisible: false, priceFormat,
 }, 0);
@@ -2353,16 +2389,16 @@ let labelFam = D.label_family || null;
 const evLabel = e => (labelFam && e.alt && e.alt[labelFam]) || e.id;
 let confSel = null, confSeries = null, confCore = null;   // confluence tracée (19/12)
 function lvStyle(lv, on) {
-  if (confSel) return {visible: false};   // tracé d'une confluence : rien d'autre (19/12)
-  if (on) return {lineWidth: 3, lineStyle: LW.LineStyle.Solid, visible: true, color: lv.color};
+  if (confSel) return {visible: false, lastValueVisible: false};   // tracé d'une confluence : rien d'autre (19/12)
+  if (on) return {lineWidth: 3, lineStyle: LW.LineStyle.Solid, visible: true, lastValueVisible: true, color: lv.color};
   // 19/12 : majeurs en pointillé discret, secondaires en pointillé espacé et plus pâle encore
   const major = lv.rank === 'major';
-  return {lineWidth: 1, lineStyle: major ? LW.LineStyle.Dotted : LW.LineStyle.SparseDotted,
+  return {lineWidth: 1, lastValueVisible: major || !KEYAX, lineStyle: major ? LW.LineStyle.Dotted : LW.LineStyle.SparseDotted,
     color: lv.color + (major ? 'b3' : '59'), visible: lv.rank !== 'hidden' || showAllLv};
 }
 for (const lv of D.levels) {
   const ls = chart.addSeries(LW.LineSeries, {...lvStyle(lv, false),
-    priceLineVisible: false, lastValueVisible: true, title: '', crosshairMarkerVisible: false,   // (20/12) prix seul sur l'échelle
+    priceLineVisible: false, title: '', crosshairMarkerVisible: false,   // (20/12) prix seul sur l'échelle
     pointMarkersVisible: false, autoscaleInfoProvider: () => null, priceFormat}, 0);
   ls.setData(levelData(lv, D.candles[0].time, D.candles[D.candles.length - 1].time));
   plines[lv.id] = ls;
@@ -2482,6 +2518,33 @@ function drawExtPath(E, plotW) {
   hbHits.push({id: E.id, x0: xr - w - 4, x1: xr + 4, y0: yt - 8, y1: yt + 8});
   ctx.restore();
 }
+// lignes de niveau prolongées de la dernière bougie jusqu'à l'échelle des prix (23/12), même trait
+function levelTails(plotW) {
+  const x0 = chart.timeScale().timeToCoordinate(D.candles[D.candles.length - 1].time), h0 = chart.panes()[0].getHeight();
+  if (confSel || x0 == null || x0 >= plotW) return;
+  ctx.save();
+  for (const lv of D.levels) { const s = lvStyle(lv, focusId === lv.id); if (!s.visible) continue;
+    const y = candles.priceToCoordinate(lv.price); if (y == null || y < 0 || y > h0) continue;
+    ctx.strokeStyle = s.color; ctx.lineWidth = s.lineWidth;
+    ctx.setLineDash(s.lineStyle === LW.LineStyle.Solid ? [] : s.lineStyle === LW.LineStyle.Dotted ? [1, 1] : [1, 4]);
+    const yy = Math.round(y) + .5; ctx.beginPath(); ctx.moveTo(Math.max(0, x0), yy); ctx.lineTo(plotW, yy); ctx.stroke(); }
+  ctx.restore();
+}
+// EMA 50 4h et 1D (bouton « EMA 50 », masquées par défaut) : l'échelle s'élargit pour montrer leur dernière valeur
+let showEma = false, showEvNames = true;
+try { showEma = localStorage.getItem('wy-ema') === '1'; showEvNames = localStorage.getItem('wy-evnames') !== '0'; } catch (e) {}
+const emaSeries = (D.emas || []).map(m => { const v = m.pts[m.pts.length - 1][1];
+  const s = chart.addSeries(LW.LineSeries, {color: m.color, lineWidth: 1, visible: showEma, priceLineVisible: false, lastValueVisible: false,
+    crosshairMarkerVisible: false, priceFormat, autoscaleInfoProvider: () => ({priceRange: {minValue: v, maxValue: v}})}, 0);
+  s.setData(m.pts.map(([time, value]) => ({time, value}))); return s; });
+function syncEma() { emaSeries.forEach(s => s.applyOptions({visible: showEma && !confSel})); }
+function drawEmaNames() {
+  if (!showEma || confSel) return;
+  const ts = chart.timeScale(); ctx.save(); ctx.font = '9px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  for (const m of (D.emas || [])) { const [t, v] = m.pts[m.pts.length - 1], x = ts.timeToCoordinate(t), y = candles.priceToCoordinate(v);
+    if (x == null || y == null) continue; ctx.fillStyle = m.color; ctx.fillText(m.text + ' · ' + fmt(v, 0), x + 8, y); }
+  ctx.restore();
+}
 let mode = null;                             // 'forecast' | 'entries' : trajets affichés en grand
 function drawOverlay() {
   const dpr = window.devicePixelRatio || 1, w = el.clientWidth, h = el.clientHeight;
@@ -2539,7 +2602,7 @@ function drawOverlay() {
       const y = candles.priceToCoordinate(hi ? c.high : c.low); if (y == null) continue;
       const yc = hi ? y - 5 : y + 5, r = focusId === e.id ? 3.5 : 2;
       ctx.globalAlpha = 0.7; ctx.fillStyle = e.color; ctx.beginPath(); ctx.arc(x, yc, r, 0, 2 * Math.PI); ctx.fill();
-      ctx.globalAlpha = 1; ctx.fillText(evLabel(e), x, hi ? y - 11 : y + 17); }
+      ctx.globalAlpha = 1; if (showEvNames || focusId === e.id) ctx.fillText(evLabel(e), x, hi ? y - 11 : y + 17); }
     ctx.textAlign = 'left'; }
   // trajets en grand : repères de timing (prospective) ou boîtes risque / gain (entrées)
   if (mode && D.proj && D.proj[mode] && !confSel) {
@@ -2595,6 +2658,7 @@ function drawOverlay() {
   const lv = D.levels.find(l => l.id === focusId);
   if (lv) { const y = candles.priceToCoordinate(lv.price);
     if (y != null) { ctx.fillStyle = lv.color + '2a'; ctx.fillRect(0, y - 5, plotW, 10); } }
+  levelTails(plotW); drawEmaNames();
   EXT.forEach(E => drawExtPath(E, plotW));
   ctx.restore();
 }
@@ -2653,6 +2717,7 @@ function setMode(m) {
     futAxis.setData(D.proj.future.map(t => ({time: t})));
     const tEnd = D.proj.future[D.proj.future.length - 1], tNow = D.candles[N - 1].time;
     for (const id of (P.levels || [])) { const lv = D.levels.find(l => l.id === id); if (!lv) continue;
+      if (lvStyle(lv, false).visible) continue;        // déjà prolongé jusqu'à l'échelle (levelTails)
       const ext = chart.addSeries(LW.LineSeries, {...lvStyle(lv, false), visible: true,
         priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, pointMarkersVisible: false,
         autoscaleInfoProvider: () => null}, 0);
@@ -2854,6 +2919,8 @@ function hbBtn(sel, n, get, flip, key) { const b = $(sel); if (!n) return; b.hid
   const sync = () => b.setAttribute('aria-pressed', String(get())); sync();
   b.onclick = () => { flip(); sync(); try { localStorage.setItem(key, get() ? '1' : '0'); } catch (e) {}
     requestAnimationFrame(drawOverlay); }; }
+hbBtn('#emabtn', (D.emas || []).length, () => showEma, () => { showEma = !showEma; syncEma(); }, 'wy-ema');
+hbBtn('#evbtn', D.events.length, () => showEvNames, () => { showEvNames = !showEvNames; }, 'wy-evnames');
 hbBtn('#liqbtn', HB.liq.length, () => showLiq, () => { showLiq = !showLiq; }, 'wy-liq');
 hbBtn('#wallbtn', HB.oi.length, () => showWall, () => { showWall = !showWall; }, 'wy-wall');
 for (const [id, sel] of [['CN', '#cnbtn'], ['EL', '#elbtn']]) hbBtn(sel, EXT.some(p => p.id === id) ? 1 : 0, () => showExt[id], () => {
@@ -3022,7 +3089,7 @@ function confRange(it) {          // instants et prix à montrer pour lire le tr
 function confIsolate() {          // niveaux, ronds, trajets : masqués pendant le tracé, rétablis après
   for (const [k, pl] of Object.entries(plines)) pl.applyOptions(lvStyle(D.levels.find(l => l.id === k), k === focusId));
   for (const x of projSeries) x.applyOptions({visible: !confSel && !(Object.entries(pathSeries).some(([id, s]) => s === x && hiddenIds.has(id)))});
-  drawMarkers();
+  syncEma(); drawMarkers();
 }
 function hideConf() { const had = !!confSel; confSel = null; confCore = null; if (confSeries) { chart.removeSeries(confSeries); confSeries = null; }
   if (had) confIsolate();
@@ -3214,7 +3281,14 @@ def main(argv: list[str] | None = None) -> None:
         a.symbol, a.timeframe, a.limit, source=a.oi_source, start=df.index[0], end=df.index[-1])
     notes = json.loads(Path(a.notes).read_text(encoding="utf-8")) if a.notes else None
     out = a.out or f"chart_{a.symbol.replace('/', '').lower()}_{a.timeframe}.html"
-    build_interactive_html(a.symbol, a.timeframe, df, out, struct=struct, notes=notes, oi_ohlc=oi_ohlc)
+    emas = {}
+    for tf, text, _ in EMA_SHOWN:               # historique long : la moyenne doit être établie
+        try:
+            emas[tf] = data_mod.fetch_ohlcv(ex, a.symbol, tf, 600, use_cache=False)["close"]
+        except Exception as err:                # noqa: BLE001 — la page reste utilisable sans la courbe
+            print(f"{text} absente du graphe : {err}", file=sys.stderr)
+    build_interactive_html(a.symbol, a.timeframe, df, out, struct=struct, notes=notes, oi_ohlc=oi_ohlc,
+                           ema_frames=emas)
     print(f"→ graphe interactif : {out}", file=sys.stderr)
 
 

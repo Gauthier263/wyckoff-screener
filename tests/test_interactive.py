@@ -748,3 +748,38 @@ def test_xposts_keeps_own_photo_tweets():
     ph = [{"type": "photo", "url": "https://pbs.twimg.com/a.jpg"}]
     r = own_photos([t(1, "Eliz883", ph), t(2, "eliz883", []), t(3, "autre", ph), t(4, "eliz883", ph, "@x oui")], "eliz883")
     assert [p["id"] for p in r] == ["1"] and r[0]["url"] == "https://x.com/eliz883/status/1"
+
+
+def test_ema_curves_4h_and_daily():
+    """Bouton « EMA 50 » (23/12) : une valeur 1D par jour, posée sur sa dernière bougie 4h ; la bougie en cours
+    prend le dernier cours du graphe ; rien de postérieur ; historique trop court ou unité plus fine → absente."""
+    from screener.interactive import ema_curves
+    h4 = pd.date_range("2026-06-01", periods=1200, freq="4h", tz="UTC")
+    c4 = pd.Series(np.linspace(100, 200, 1200), index=h4)
+    d1 = c4.resample("1D").last()
+    df = pd.DataFrame({"close": c4.iloc[600:1003]})                       # s'arrête en cours de journée
+    T = lambda ts: int(ts.timestamp())
+    e4, ed = ema_curves(df, {"4h": c4, "1d": d1}, T)
+    assert e4["text"] == "EMA 50 4h" and ed["text"] == "EMA 50 1D"
+    assert e4["pts"][-1][1] == round(c4.iloc[:1003].ewm(span=50, adjust=False).mean().iloc[-1], 2)
+    assert all(pd.Timestamp(t, unit="s").hour == 20 for t, _ in ed["pts"][:-1])
+    assert ed["pts"][-1][0] == T(df.index[-1])
+    live = d1[d1.index <= df.index[-1]].copy(); live.iloc[-1] = df["close"].iloc[-1]
+    assert ed["pts"][-1][1] == round(live.ewm(span=50, adjust=False).mean().iloc[-1], 2)
+    assert ema_curves(df, {"1d": d1.iloc[:60]}, T) == [] and ema_curves(df, None, T) == []
+    daily = pd.DataFrame({"close": d1})
+    assert [m["text"] for m in ema_curves(daily, {"4h": c4, "1d": d1}, T)] == ["EMA 50 1D"]
+
+
+def test_chart_buttons_and_key_axis():
+    """Noms d'événements masquables, niveaux prolongés jusqu'à l'échelle, échelle réduite aux majeurs (23/12)."""
+    assert 'id="evbtn"' in _TEMPLATE and 'id="emabtn"' in _TEMPLATE and "levelTails(plotW)" in _TEMPLATE
+    assert "lastValueVisible: major || !KEYAX" in _TEMPLATE and "tickmarksFormatter" in _TEMPLATE
+
+
+def test_no_8h_ema_in_confluences():
+    """L'EMA 50 8h n'entre jamais dans les confluences, même fournie (Gauthier, 23/12)."""
+    from screener.confluence import ema_levels
+    ix = pd.date_range("2026-01-01", periods=200, freq="8h", tz="UTC")
+    f = pd.DataFrame({"close": np.linspace(1, 2, 200)}, index=ix)
+    assert [lv.meta["tf"] for lv in ema_levels({"4h": f, "8h": f, "1d": f})] == ["4h", "1d"]
