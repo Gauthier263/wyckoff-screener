@@ -694,6 +694,8 @@ def test_tweets_chapter_embeds_images(tmp_path):
     assert "Image non chargée : z" in h and 'href="https://x.com/a"' in h
     assert _image_uri("https://example.com/a.png") == ""
     assert tweets_html(None) == ""
+    r = tweets_html([{"when": "a", "plan": True, "text": "x"}, {"when": "b", "text": "y"}])     # nouveau plan (23/12)
+    assert r.count("★ Nouveau plan") == 1 and r.count('class="tw plan"') == 1
 
 
 def test_ext_paths_offsets_and_absence():

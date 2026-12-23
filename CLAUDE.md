@@ -302,7 +302,7 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
 - **Actions A1, A7, A8 ACTIVÉES** (Gauthier, 23/11/2026, après le dossier « Erreurs et takeaways
   du short du dimanche 22/11 ») :
   - **A8 — unité de structure déclarée** : en tête de **chaque** analyse et **chaque** suivi
-    (fil ou page), la ligne `structure_tf(...).header()` : TF qui commande + son ATR + la plage de
+    (**dans le fil**, plus en tête de page depuis le 23/12), la ligne `structure_tf(...).header()` : TF qui commande + son ATR + la plage de
     structure. Tout niveau tiré d'une plage < 1 ATR de cette TF est signalé « **niveau interne, ne
     pas trader seul** ». Les TF basses (5m/15m) restent pour le *timing*, jamais pour fixer seules
     entrée et stop. **Structure locale** (19/12) : une structure de la même TF mais plus petite que
@@ -449,7 +449,9 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   le **code d'alertes** (« %Nom=bas-haut@début-carte|j », script v23/12-a) : bande jaune que le script interrompt
   lui-même en direct, alerte au contact d'une partie intacte ;
   (4 sexies) **Eliz** (Gauthier, 23/12) : chapitre `###+ 0.b Eliz : posts BTC` (`[[eliz]]`, clé `eliz` des notes) = ses
-  **3 derniers tweets avec graphe et sur BTC seulement**, texte et image, **sans commentaire** ; dernier tracé prospectif
+  **8 derniers tweets avec graphe et sur BTC seulement**, texte et image, **sans commentaire** ; `"plan": true` sur celui qui
+  **dévoile pour la première fois un tracé prospectif** (pas les reprises du même tracé ni de simples niveaux) : étoile
+  « ★ Nouveau plan » et fond rouge ; dernier tracé prospectif
   dans `eliz_path` (id « EL », `text` « Eliz, JJ/MM HHhMM » = date du premier post de ce tracé), en rose, bouton « Tracé
   Eliz ». Lecture rapportée seulement : aucun poids dans les probabilités, absent du code d'alertes ;
   (5) il ne crée ni n'invalide un scénario, une entrée ou un verdict du garde-fou ; un désaccord se dit ;
@@ -583,7 +585,7 @@ sans mémo théorie. Procédure :
 1. Faire l'analyse normalement (données, lecture volume → OI → tierces), puis écrire un
    `notes.json` sur le modèle **`examples/notes_btc_15m_reference.json`** (référence actuelle) :
    - `title` (en-tête canonique `ACTIF TF — séquence et dates`), `page_title` (nom court de
-     l'onglet, 2-4 mots), `subtitle` (sources + fenêtre), `bias` (cadre pour la théorie auto),
+     l'onglet, 2-4 mots), `subtitle` **vide** (Gauthier, 23/12 : plus de paragraphe unité de structure / sources en tête de page ; la ligne A8, l'heure des données et la bougie provisoire se disent dans le fil), `bias` (cadre pour la théorie auto),
      `view` (`from`/`to` en heure de Paris : fenêtre initiale ≥ 80 bougies), `footer` (phrase mémo théorie :
      **non affichée sur la page** depuis le 13/12, elle sert au fil ; plus de ligne d'aide « Clic sur une référence… ») ;
    - `levels` `N1…` (prix + `reason` obligatoire + **`tag` = l'événement qui cause le niveau**

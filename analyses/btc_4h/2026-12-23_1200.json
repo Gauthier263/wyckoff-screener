@@ -1,7 +1,7 @@
 {
  "page_title": "BTC 4h Wyckoff, 23/12",
  "title": "BTCUSDT 4h — 23/12 (12h) : SOS à 49 588 repris sous 47 478, repli sec au-dessus de 46 698 ; accumulation locale en tête, conviction faible",
- "subtitle": "Unité de structure : 8h (ATR 1 349 ; plage 40 833–51 460 = 7,9 ATR, 57 bougies). Niveau < 1 349 points = interne, ne pas trader seul. Le plafond reste 51 100 (spot Binance, 4h). Structure locale 4h : 42 507–49 588 = 6,3 ATR 4h, 5,3 ATR 8h : elle peut porter un scénario ; entrées et stops restent calibrés sur l'ATR 8h. Données au mercredi 23/12/2026 à 12h CET, prix 47 212. Sources : Binance, Coinalyze, Hyblock (images de CrypNuevo du 20/12). Dernière bougie 4h close : 5h ; celle de 9h est provisoire (3 h sur 4).",
+ "subtitle": "",
  "bias": "distribution",
  "view": {
   "from": "09/12 05:00",
@@ -4191,6 +4191,88 @@
      ]
     }
    ]
+  },
+  {
+   "when": "22/12 21h58 CET",
+   "source": "X",
+   "url": "https://x.com/eliz883/status/2135480079727927574",
+   "parts": [
+    {
+     "text": "$BTC I’ve got nothing to say \n\nA retweet would be appreciated \n\nUp 6% \n\nHave a lovely day",
+     "images": [
+      {
+       "src": "https://pbs.twimg.com/media/HaK_z-NXAAEOkeK.jpg?name=orig"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "when": "22/12 21h32 CET",
+   "source": "X",
+   "url": "https://x.com/eliz883/status/2135473464744002037",
+   "parts": [
+    {
+     "text": "Accurate $BTC",
+     "images": [
+      {
+       "src": "https://pbs.twimg.com/media/HaK5y8gWwAAvNmk.jpg?name=orig"
+      },
+      {
+       "src": "https://pbs.twimg.com/media/HaK5PdUW8AAtRuI.jpg?name=orig"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "when": "22/12 10h52 CET",
+   "source": "X",
+   "url": "https://x.com/eliz883/status/2135312486349869451",
+   "parts": [
+    {
+     "text": "$BTC \n\nin summary from this, you can see that you need to rein in your depraved nature in leverage",
+     "images": [
+      {
+       "src": "https://pbs.twimg.com/media/HaInYy1XIAA7CGu.jpg?name=orig"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "when": "22/12 10h18 CET",
+   "source": "X",
+   "url": "https://x.com/eliz883/status/2135303951431897430",
+   "parts": [
+    {
+     "text": "The market bounced exactly from the level I highlighted.\nAs mentioned earlier, today I'm spending time with my daughter. I'll be back on the charts in the late afternoon.\nVolume is low, and I wouldn't be surprised to see a few scam moves soon. Be very careful with leverage and don't force trades. 🤗",
+     "images": [
+      {
+       "src": "https://pbs.twimg.com/media/HaIfn_SXQAA6xL6.jpg?name=orig"
+      },
+      {
+       "src": "https://pbs.twimg.com/media/HaIfn_PXUAADewx.jpg?name=orig"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "when": "21/12 10h44 CET",
+   "source": "X",
+   "url": "https://x.com/eliz883/status/2134948163547238480",
+   "parts": [
+    {
+     "text": "$BTC \n\nTechnically, this move would be perfect \n\nHold these levels – a squeeze up to take profits, then back down again \n\nThe only thing that’s really holding me back is that on Mondays, price action usually takes a turn for the worse",
+     "images": [
+      {
+       "src": "https://pbs.twimg.com/media/HaDcCWtWQAAbmN4.jpg?name=orig"
+      }
+     ]
+    }
+   ],
+   "plan": true
   }
  ],
  "eliz_path": {

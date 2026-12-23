@@ -47,7 +47,7 @@ se repérer, avec un clic sur chaque niveau ou événement cité dans le texte. 
 comportements de rendu que la page d'analyse ; seul le contenu est allégé.
 
 - **Notes** : `title` `ACTIF TF — suivi JJ/MM HHh` (+ position si donnée, ex. « short 65 150 »),
-  `page_title` « BTC 1h suivi », `subtitle` (sources + heure de la donnée), `bias`, `view` **resserrée sur la zone de
+  `page_title` « BTC 1h suivi », `subtitle` vide, `bias`, `view` **resserrée sur la zone de
   position** (~30 bougies : plage en cours + dernier extrême ; la règle des 80 bougies écrase la
   zone utile, « Tout » garde le contexte) : `"view": {"from": …, "to": …, "min_bars": 30}`. **Pas de `macro` ni de `phase`** (déjà dans la page d'analyse).
 - **Niveaux `N…`** : tous les prix cités (stop, entrée, cibles, invalidation, bornes) avec
@@ -80,8 +80,8 @@ comportements de rendu que la page d'analyse ; seul le contenu est allégé.
   actif et TF, republiée de même. La TF peut changer d'une actualisation à l'autre sur la même page.
 - **Fil** : le lien + la réponse courte habituelle (état, signal attendu, action) ; le détail
   et les clics sont dans la page.
-- **En-tête obligatoire (A8, 23/11)** : première ligne du suivi (fil et page, dans
-  `subtitle` ou en tête de « Lecture à froid ») = `structure_tf(...).header()` ; un niveau
+- **En-tête obligatoire (A8, 23/11)** : première ligne du suivi, dans le fil (plus sur la
+  page ni dans `subtitle` depuis le 23/12) = `structure_tf(...).header()` ; un niveau
   interne (< 1 ATR de structure) est marqué tel quel dans son `reason`.
 - **Garde-fou (A1, 23/11)** : si une entrée est annoncée ou proposée, la ligne
   `Garde-fou : …` vient **juste après l'en-tête**, avant la lecture à froid (fil) ; dans la page,
@@ -138,7 +138,7 @@ comportements de rendu que la page d'analyse ; seul le contenu est allégé.
 |---|---|---|
 | `page_title` | Nom court de l'onglet (2-4 mots), ex. « BTC 15m Wyckoff » | Pas d'explication après un tiret |
 | `title` | `ACTIF TF — séquence et dates` | **Non affiché** sur la page ; sert de référence dans le fichier |
-| `subtitle` | Sources (spot / Coinalyze) + fenêtre ou heure de mise à jour | Une phrase, affichée en tête du panneau |
+| `subtitle` | Laisser vide (23/12) : A8, sources et heure des données se disent dans le fil | Rien en tête du panneau |
 | `bias` | `"distribution"` ou `"accumulation"` | Cadre de la théorie auto |
 | `view` | `{"from": "JJ/MM HH:MM", "to": "JJ/MM HH:MM"}` | Vue initiale ≥ 80 bougies |
 | `macro` | `{"points": [{"date", "price", "label"}…], "lines": [{"price", "label"}], "caption"}` | Sommets / creux de la tendance primaire jusqu'au prix actuel (dernier point). Placé par `[[macro]]` en tête de la section 1 |

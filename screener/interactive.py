@@ -1067,7 +1067,9 @@ def tweets_html(posts: list[dict] | None, anchor: str = "") -> str:
         link = (f' · <a href="{html.escape(url, quote=True)}" target="_blank" rel="noopener">voir le post</a>'
                 if url.startswith("https://") else "")
         brief = f'<p class="twbrief"><b>En bref</b> : {html.escape(p["brief"])}</p>' if p.get("brief") else ""
-        o.append(f'<div class="tw"><div class="twh"><b>{html.escape(p.get("when", ""))}</b> · '
+        # `plan` (23/12) : premier post qui dévoile un tracé prospectif → étoile et fond rouge
+        cls, star = (' plan', '<span class="twplan">★ Nouveau plan</span> ') if p.get("plan") else ('', '')
+        o.append(f'<div class="tw{cls}"><div class="twh">{star}<b>{html.escape(p.get("when", ""))}</b> · '
                  f'{html.escape(p.get("source", ""))}{link}</div>{brief}'
                  f'<blockquote lang="{html.escape(p.get("lang", "en"))}">{"".join(body)}</blockquote></div>')
     anc = f'<span class="anc" id="anc-{html.escape(anchor)}"></span>' if anchor else ""
@@ -2151,6 +2153,7 @@ details.fold.plain{border:none;background:transparent;padding:0;margin:2px 0 4px
 .vspace{height:14px}
 /* posts externes (22/12) : texte d'origine et images, un clic agrandit */
 .tw{border-top:1px solid var(--border);padding:8px 0 4px}.twh{color:var(--muted);font-size:12px}.twh b{color:var(--text)}
+.tw.plan{background:rgba(224,62,62,.13);border:1px solid rgba(224,62,62,.45);border-radius:6px;padding:8px 10px;margin:8px 0}.twplan{color:#c62828;font-weight:600}:root[data-theme=dark] .twplan{color:#ff8a80}
 .twh a{color:inherit}.tw blockquote{margin:6px 0;padding-left:10px;border-left:2px solid var(--border)}
 .twimg{margin:8px 0}.twimg img{display:block;border:1px solid var(--border);border-radius:6px;cursor:zoom-in;max-width:100%;max-height:480px;width:auto;height:auto}
 .twimg figcaption,.twmiss{color:var(--muted);font-size:11.5px;margin-top:2px}
