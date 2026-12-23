@@ -308,6 +308,43 @@ class SubScenario:
     zone: WyckoffZone | None = None
     window: tuple[int, int] | None = None     # horloge : bougies TF basse où le rebond doit culminer
     points: list = field(default_factory=list)
+    skips: str | None = None      # maillon du schéma que ce sous-scénario suppose déjà fait (ex. « LPSY »
+                                  # pour une cassure directe) : interdit en tête tant qu'il n'est pas validé
+
+
+# Prochain maillon du schéma (Gauthier, 22/12 : le schéma d'abord, à chaque étape). Dernier maillon acquis
+# → (maillon attendu, zone classique, sens de la clôture qui le valide). Repère pour le texte et les tests.
+NEXT_LINK = {
+    "SC": ("AR", "rebond réflexe qui fixe la borne haute", None),
+    "AR (accumulation)": ("ST", "retour vers la zone du SC, sur volume en baisse", "up"),
+    "SPRING": ("TEST", "creux plus haut au-dessus du spring, volume sec", "up"),
+    "SOS": ("LPS / BUEC", "retour sur le creek cassé, par au-dessus, volume sec", "up"),
+    "BC": ("AR", "réaction qui fixe la borne basse", None),
+    "AR (distribution)": ("ST", "retour vers la zone du BC, lower high, volume en baisse", "down"),
+    "UTAD": ("SOW", "cassure large et volumique vers le bas de la plage", "down"),
+    "SOW": ("LPSY", "retour sous le support cassé, par en dessous, volume sec", "down"),
+}
+TEST_LINKS = {"ST", "TEST", "LPS", "BUEC", "LPS / BUEC", "LPSY"}
+
+
+def link_validated(bar, link: str, side: str, th=None) -> tuple[bool, str]:
+    """Le maillon ``link`` est-il rempli par la bougie ``bar`` (ligne d'``add_features``) ? Critères du
+    mémo théorie, lus dans `Thresholds` : un **test** (ST, test du spring, LPS / BUEC, LPSY) demande un
+    volume sec (vol× ≤ ``test_vol``) et une clôture dans le sens du schéma (``side`` « down » : CLV ≤
+    ``reclaim_clv`` ; « up » : CLV ≥ ``reclaim_clv``) ; un **signe** (SOS, SOW) un volume ≥ ``sos_vol``, un
+    spread ≥ ``wide_spread_atr`` et la même clôture. Renvoie (validé, raison chiffrée)."""
+    from .events import Thresholds
+    th = th or Thresholds()
+    vr, clv, sp = float(bar["vol_ratio"]), float(bar["clv"]), float(bar.get("spread_atr", 0.0))
+    close_ok = clv <= th.reclaim_clv if side == "down" else clv >= th.reclaim_clv
+    cl = f"CLV {clv:.2f} ({'dans le sens' if close_ok else 'à contresens'}, seuil {th.reclaim_clv:g})"
+    if link.upper() in {l.upper() for l in TEST_LINKS}:
+        dry = vr <= th.test_vol
+        why = f"volume ×{vr:.2f} ({'sec' if dry else 'pas sec'}, seuil ×{th.test_vol:g}), {cl}"
+        return dry and close_ok, why.replace(".", ",")
+    strong = vr >= th.sos_vol and sp >= th.wide_spread_atr
+    why = (f"volume ×{vr:.2f} (seuil ×{th.sos_vol:g}), spread {sp:.2f} ATR (seuil {th.wide_spread_atr:g}), {cl}")
+    return strong and close_ok, why.replace(".", ",")
 
 
 def _eval(c: Check, st: dict, zone: WyckoffZone | None, window) -> tuple[str, str]:
@@ -342,11 +379,16 @@ def _eval(c: Check, st: dict, zone: WyckoffZone | None, window) -> tuple[str, st
 
 
 def arbitrate(subs: list[SubScenario], st: dict, parent_probs: dict[str, float],
-              lr: float = LR, clock_lr: float = CLOCK_LR) -> list[dict]:
+              lr: float = LR, clock_lr: float = CLOCK_LR, pending: set[str] | None = None) -> list[dict]:
     """Parts des sous-scénarios après lecture du rebond. Prior = probabilité du parent (plan 4h) ×
     part ; chaque critère rempli × ``lr``, contredit ÷ ``lr`` (horloge dépassée ÷ ``clock_lr``),
     inconnu × 1 ; puis renormalisation **dans la famille** : le total de la famille reste celui
-    du plan 4h (retour vers le plan limité aux parts, Gauthier 21/12)."""
+    du plan 4h (retour vers le plan limité aux parts, Gauthier 21/12).
+
+    **Pas d'étape sautée en tête** (Gauthier, 22/12) : ``pending`` = maillons du schéma attendus et non
+    validés (`link_validated`). Un sous-scénario qui en suppose un déjà fait (``skips``) ne peut pas être le
+    plus probable de sa famille : sa part est ramenée un point sous la meilleure part des autres, l'excédent
+    rendu aux autres au prorata. Le reste du calcul ne change pas."""
     rows = []
     for s in subs:
         prior = parent_probs.get(s.parent, 0.0) * s.share
@@ -357,7 +399,8 @@ def arbitrate(subs: list[SubScenario], st: dict, parent_probs: dict[str, float],
             mult *= f
             det.append(dict(name=c.name, obs=obs, status=status, factor=f, note=c.note))
         rows.append(dict(id=s.id, parent=s.parent, label=s.label, prior=prior, mult=mult,
-                         raw=prior * mult, checks=det))
+                         raw=prior * mult, checks=det,
+                         skips=s.skips if (s.skips and pending and s.skips in pending) else None))
     fams: dict[str, list[dict]] = {}
     for r in rows:
         fams.setdefault(r["parent"][:1], []).append(r)
@@ -366,6 +409,21 @@ def arbitrate(subs: list[SubScenario], st: dict, parent_probs: dict[str, float],
         total_raw = sum(r["raw"] for r in rs)
         for r in rs:
             r["post"] = r["raw"] / total_raw * total_prior if total_raw else r["prior"]
+        for r in [r for r in rs if r["skips"]]:     # pas d'étape sautée en tête
+            others = [o for o in rs if not o["skips"]]
+            if not others:
+                continue
+            top = max(others, key=lambda o: o["post"])
+            if r["post"] > top["post"] - 1.0:
+                # plafond c tel qu'après redistribution de l'excédent au prorata, r finisse un point sous la
+                # meilleure part : c = (t + r·t/S − 1) / (1 + t/S), t = part de tête, S = somme des autres
+                so = sum(o["post"] for o in others) or 1
+                k = top["post"] / so
+                c = max((top["post"] + r["post"] * k - 1.0) / (1 + k), 0.0)
+                excess, r["post"] = r["post"] - c, c
+                for o in others:
+                    o["post"] += excess * o["post"] / so
+                r["capped"] = True
         # arrondi au point entier qui garde le total de la famille (plus fort reste) : le tableau,
         # la légende et les fiches d'entrée lisent les mêmes nombres
         target = round(total_prior)
@@ -373,6 +431,11 @@ def arbitrate(subs: list[SubScenario], st: dict, parent_probs: dict[str, float],
         rest = sorted(rs, key=lambda r: -(r["post"] - math.floor(r["post"])))
         for r in rest[:max(0, target - sum(fl.values()))]:
             fl[id(r)] += 1
+        for r in [r for r in rs if r.get("capped")]:     # l'arrondi ne doit pas le remettre à égalité
+            top = max((o for o in rs if not o["skips"]), key=lambda o: fl[id(o)])
+            while fl[id(r)] >= fl[id(top)] and fl[id(r)] > 0:
+                fl[id(r)] -= 1
+                fl[id(top)] += 1
         for r in rs:
             r["post_r"] = fl[id(r)]
             r["share_fam"] = r["post_r"] / target if target else 0.0
@@ -388,9 +451,10 @@ def arbitrage_html(rows: list[dict], fam_label: str = "") -> str:
     o = ['<table class="suivi"><tr><th>Sous-scénario</th><th>Critère de signature</th><th>Observé</th><th>Lecture</th></tr>']
     for r in rows:
         tot_p = sum(x["prior"] for x in rows if x["parent"][:1] == r["parent"][:1]) or 1
+        cap = f' ; suppose fait le {e(r["skips"])} non validé : pas en tête' if r.get("capped") else ""
         head = (f'<tr class="sfam"><td><b>{e(r["id"])}</b> · {e(r["label"])}</td><td colspan="3">'
                 f'part de {e(r["parent"][:1])} : {r["prior"] / tot_p * 100:.0f} % → <b>{r["share_fam"] * 100:.0f} %</b> '
-                f'(total {r["prior"]:.0f} → <b>{r["post_r"]} %</b>, facteur × {r["mult"]:.2f})</td></tr>'.replace(".", ","))
+                f'(total {r["prior"]:.0f} → <b>{r["post_r"]} %</b>, facteur × {r["mult"]:.2f}{cap})</td></tr>'.replace(".", ","))
         o.append(head)
         for c in r["checks"]:
             f = c["factor"]
@@ -445,7 +509,13 @@ def rank_entries(notes: dict, prefix: str = "Z") -> dict:
         p = (x["trig"] * x["win"]) if x else 0.0
         scored.append((p, x["ev"] if x else 0.0, st))
     scored.sort(key=lambda q: (-q[0], -q[1]))
-    ren = {st["id"]: f"{prefix}{k + 1}" for k, (_, _, st) in enumerate(scored)}
+    # rattrapage (plan B) hors classement, à part et en dernier (Gauthier, 22/12) : il attend la cassure,
+    # sa probabilité de réussite le mettrait en tête sans qu'il soit l'entrée de la zone
+    zone = [q for q in scored if not q[2].get("rattrapage")]
+    back = [q for q in scored if q[2].get("rattrapage")]
+    scored = zone + back
+    ren = {st["id"]: f"{prefix}{k + 1}" for k, (_, _, st) in enumerate(zone)}
+    ren.update({st["id"]: f"R{k + 1}" for k, (_, _, st) in enumerate(back)})
     orig = {st["id"]: st for st in notes["entries"]["setups"]}
     new = []
     for p, ev, st in scored:

@@ -69,6 +69,7 @@ spec = {
 ### 3. Arbitrage des sous-scénarios
 [[block: arbitrage]]
 - Les parts de D partent de celles du plan 4h ; D3 est coupé en deux (moitié chacun). Critère ajouté le 22/12 : le stock de shorts d'initiative non liquidés depuis le sommet de 46 999 (2,1 % de l'OI, au-dessus du seuil de 1 %) donne du carburant aux LPSY plus hauts (D1, D2) et contredit la cassure sans rebond (D3b). Un critère rempli pèse × 1,3, un critère contredit ÷ 1,3, l'horloge dépassée ÷ 2 ; le total de D reste 50 %. Appréciations, non mesurées.
+- **Prochain maillon du schéma** (règle du 22/12) : après le SOW 4h, le schéma attend un LPSY. Le rebond de 0h–1h (46 473) n'en est pas un validé : ×1,21 pour un seuil de ×0,85. Le sous-scénario qui le suppose fait, {{D3b}} (cassure sans rebond), ne peut donc pas être en tête ; il ne l'est pas ici, la règle ne change rien aux parts.
 - **Résultat à 7h30** : {{D1}} reste en tête (54 % de D), {{D3a}} monte à 24 % : rien dans le rebond ne fournit le carburant d'un LPSY plus haut (OI en hausse, pas de spot). {{D3b}} tombe (4 %) : le prix est déjà au-dessus de T3. {{D2}} recule (18 %).
 - **Ce qui départagera, dans les 1 à 4 prochaines bougies** : un sommet 1h qui cale sous le CP (46 067) sur volume ≤ ×0,85 donne {{D3a}} ; une clôture 1h au-dessus du LPS (46 148) avec un OI en baisse donne {{D1}} ; un delta spot qui dépasse +300 BTC avec un OI en baisse ouvre {{D2}}.
 
@@ -95,8 +96,8 @@ Le schéma trace la zone, la confluence la resserre : {{C4}} est le seul cœur t
 
 ### 6. Entrées, classées par probabilité
 [[entries]]
-- **Entrée + rattrapage** : {{ES1}} a la meilleure probabilité de réussite parce qu'elle attend la cassure : elle gagne dans toute la famille D. Mais elle n'est servie que si la cassure revient tester 45 300–45 400, et son R est plus faible.
-- {{EK4}} entre avant, au meilleur prix. Son stop 8h (46 820) est au-dessus du cœur 46,4k : elle gagne dans {{D3a}} **et** dans {{D1}}, dont le LPSY à 46 450 ne la sort pas. Ensemble, les deux couvrent D1, D3a et D3b ; {{ES2}} et {{ES1b}} ne servent que si le rebond monte plus haut.
+- **Rattrapage (plan B, hors classement)** : {{ES1}}, le retest de 45 300–45 400 après une clôture 1h sous 45 391. Il gagne dans toute la famille D mais attend la cassure ; son R est plus faible.
+- **Entrées de zone** : {{EK4}} est la première ; elle entre avant, au meilleur prix. Son stop 8h (46 820) est au-dessus du cœur 46,4k : elle gagne dans {{D3a}} **et** dans {{D1}}, dont le LPSY à 46 450 ne la sort pas. Ensemble, les deux couvrent D1, D3a et D3b ; {{ES2}} et {{ES1b}} ne servent que si le rebond monte plus haut.
 [[space]]
 [[fold.cell: Alertes TradingView]]
 Code 1h : zones des entrées, signaux de l'arbitrage (LPSY sec sous le CP, reprise du LPS, cassure du creux) et règles d'invalidation. Indicateur à poser sur le graphe 1h.

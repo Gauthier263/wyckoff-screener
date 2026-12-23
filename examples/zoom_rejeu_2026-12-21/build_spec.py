@@ -49,7 +49,7 @@ subs = [
      Check("Pas de demande spot (delta spot cumulé sous +150 BTC)", "sdelta", "<", 150),
      Check("Horloge : la bande K4 atteinte en 1 à 4 bougies", "clock", "reached")],
      points=splice([[1, 46000, ""], [2, 46050, "LPSY"], [3, 45800, ""], [4, 45550, ""], [5, 45300, "SOW"], [6, 45200, ""], [8, 45380, "LPSY 2"], [10, 45050, ""], [13, 44800, ""]], "D3")),
-  SubScenario("D3b", "D3", "cassure sans rebond", 0.5, checks=[
+  SubScenario("D3b", "D3", "cassure sans rebond", 0.5, skips="LPSY", checks=[
      Check("Le rebond reste sous T3 (45 649)", "high", "not_reached", 45649),
      Check("Delta perp négatif sur le rebond", "pdelta", "<", 0),
      Check("Volume du rebond sous ×0,8", "vol_mean", "<", 0.8), STOCK_LOW],
@@ -65,7 +65,9 @@ subs = [
      Check("Horloge : le cœur 46,9k atteint en 12 à 24 bougies", "clock", "reached"), STOCK_UP],
      points=splice([[1, 46050, ""], [3, 46250, ""], [6, 46550, ""], [9, 46450, ""], [13, 46750, ""], [17, 46950, "LPSY"], [20, 46600, ""], [23, 46250, ""]], "D2")),
 ]
-rows = zoom.arbitrate(subs, st, mp)
+LPSY_OK, LPSY_WHY = zoom.link_validated(df.loc[u("2026-12-21 00:00")], "LPSY", "down")   # sommet 46 473, bougie de 1h CET
+print("LPSY de 1h validé ?", LPSY_OK, LPSY_WHY)
+rows = zoom.arbitrate(subs, st, mp, pending=set() if LPSY_OK else {"LPSY"})
 for r in rows: print(r["id"], round(r["prior"], 1), round(r["mult"], 2), round(r["post"], 1), round(r["share_fam"] * 100))
 post = {r["id"]: r["post_r"] for r in rows}
 style = {"D1": "solid", "D3a": "dash", "D2": "dotted", "D3b": "long"}
@@ -115,6 +117,7 @@ setups = [
 
 # EK4 : ordre limite au-dessus du cours ; D3b ne remonte pas à 46 050 (la lecture auto le comptait servi à 0,3 % près)
 setups[0]["scenarios"] = {sid: "auto" for sid in ["D1", "D3a", "D2", "D3b", "B", "A2", "A1"]} | {"D3b": "na"}
+setups[3]["rattrapage"] = True
 setups[0]["scen_notes"] = {"D3b": "le prix ne remonte pas à 46 050 : ordre non servi"}
 spec = json.load(open(SP + "spec_text.json"))
 spec.update(scenarios=scen, setups=setups, cores=[core_k4],

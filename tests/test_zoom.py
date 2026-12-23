@@ -193,3 +193,39 @@ def test_short_stock_counts_initiative_shorts_minus_liquidations():
     st = {"short_stock_pct": r["pct"]}
     c = zoom.Check("stock", "short_stock_pct", ">", zoom.SHORT_STOCK_PCT)
     assert zoom._eval(c, st, None, None)[0] == "ok"
+
+
+def test_no_skipped_link_on_top():
+    bar = pd.Series({"vol_ratio": 1.32, "clv": 0.53, "spread_atr": 1.38})
+    ok, why = zoom.link_validated(bar, "LPSY", "down")
+    assert not ok and "pas sec" in why
+    assert zoom.link_validated(pd.Series({"vol_ratio": 0.7, "clv": 0.2, "spread_atr": 0.5}), "LPSY", "down")[0]
+    assert zoom.link_validated(pd.Series({"vol_ratio": 0.7, "clv": 0.8, "spread_atr": 0.5}), "LPS", "up")[0]
+    assert zoom.link_validated(pd.Series({"vol_ratio": 1.6, "clv": 0.1, "spread_atr": 1.5}), "SOW", "down")[0]
+    assert not zoom.link_validated(pd.Series({"vol_ratio": 1.0, "clv": 0.1, "spread_atr": 1.5}), "SOW", "down")[0]
+    C = zoom.Check
+    st = dict(last=44827, sdelta=-426)
+    subs = [zoom.SubScenario("Xa", "D3", "cassure", 0.5, skips="LPSY", checks=[C("spot vend", "sdelta", "<", 0)] * 2),
+            zoom.SubScenario("Xb", "D3", "LPSY court", 0.3),
+            zoom.SubScenario("D1", "D1", "LPSY profond", 1.0)]
+    pp = {"D3": 42, "D1": 10}
+    free = {r["id"]: r for r in zoom.arbitrate(subs, st, pp)}
+    assert free["Xa"]["post_r"] > free["Xb"]["post_r"]                 # sans maillon attendu : inchangé
+    rows = {r["id"]: r for r in zoom.arbitrate(subs, st, pp, pending={"LPSY"})}
+    assert rows["Xa"]["post_r"] < rows["Xb"]["post_r"] and rows["Xa"]["capped"]
+    assert rows["Xb"]["post"] - rows["Xa"]["post"] == pytest.approx(1.0)      # un point sous la tête, pas plus
+    assert sum(r["post_r"] for r in rows.values()) == 44                     # 42 × (0,5 + 0,3) + 10
+    assert "pas en tête" in zoom.arbitrage_html(list(rows.values()))
+    assert zoom.NEXT_LINK["SOW"][0] == "LPSY" and zoom.NEXT_LINK["SOS"][0] == "LPS / BUEC"
+
+
+def test_rank_entries_keeps_rattrapage_apart():
+    m = _master()
+    spec = {"tf": "1h", "shift": 3, "text": "{EA} {EB}",
+            "scenarios": [{"id": "D1", "parent": "D1", "prob": "30 %", "points": [[2, 46450], [10, 43000]]}],
+            "setups": [{"id": "EA", "side": "short", "entry": 45350, "stop": 46060, "target": 43818, "scenarios": "auto", "rattrapage": True},
+                       {"id": "EB", "side": "short", "entry": 46400, "stop": 47500, "target": 43818, "scenarios": "auto"}],
+            "plan": {"price": 45925}}
+    n = zoom.build_zoom_notes(m, spec)
+    assert [s["id"] for s in n["entries"]["setups"]] == ["Z1", "R1"]
+    assert n["text"] == "{R1} {Z1}"

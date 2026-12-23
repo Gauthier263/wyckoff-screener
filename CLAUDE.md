@@ -178,8 +178,11 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   dépassée ÷ 2, total de la famille gardé, `arbitrage_html`) ; `ice_zone` / `retrace_zone` = zone du
   **schéma**, `zone_confluence` = cœur **dans** cette zone (confluences hors zone ignorées ; short : cœurs
   au-dessus du cours seulement, à égalité le plus haut) ; `two_stops` + `guard_line` = stop 8h (A8) et
-  variante 1h, chacun avec son garde-fou ; `rank_entries` classe par probabilité de réussite et renomme
-  **Z1, Z2…** ; `build_zoom_notes` assemble des notes pour `interactive.py` (`[[block: …]]` pour le
+  variante 1h, chacun avec son garde-fou ; `NEXT_LINK` (prochain maillon et sa zone classique) +
+  `link_validated` + `arbitrate(…, pending=…)` = **pas d'étape sautée en tête** (un sous-scénario `skips`
+  un maillon non validé finit un point sous la meilleure part) ; `short_stock` = stock de shorts
+  d'initiative non liquidés ; `rank_entries` classe les entrées de zone par probabilité de réussite et les
+  renomme **Z1, Z2…**, le rattrapage à part (**R1**, `rattrapage: true`, groupe « Rattrapage (plan B) ») ; `build_zoom_notes` assemble des notes pour `interactive.py` (`[[block: …]]` pour le
   tableau d'arbitrage, `stop_alt` dans la fiche, `{Z1}` cliquable). Modèle : `examples/zoom_rejeu_2026-12-21/`.
 - `screener/prob_track.py` — **suivi des probabilités des scénarios** (16/12) : lit les notes archivées
   (`analyses/…`) et rend le tableau d'évolution par trajet (`track`, à défaut `label` via `LABEL_TRACK`),
@@ -553,6 +556,22 @@ Rejoué : il rapproche 20h de la réalité (D3c 5 → 9 %) et éloigne 7h30 (D3a
 été purgé) ; aucun classement de tête ne change. Un stock de shorts est un carburant possible, pas une promesse. Corrections du 22/12 :
 `master_probs` lit les probabilités du dernier suivi (plus `plan.probs`), `trim_stale` coupe les trajets hérités
 devenus loin du cours.
+
+**Le schéma d'abord, à chaque étape** (Gauthier, 22/12 ; règle générale, plan 4h, suivis et zoom). Ordre de
+lecture : (1) pour chaque scénario, situer la séquence et **nommer le prochain maillon** du schéma
+(`zoom.NEXT_LINK` : après un SC, l'AR puis le ST ; après un spring, son test ; après un SOS, le LPS / BUEC ;
+après un BC, l'AR puis le ST ; après un UTAD, le SOW ; après un SOW, le LPSY) ; (2) le **placer dans sa zone
+classique** (LPSY : retour sous le support cassé ; LPS / BUEC : retour sur le creek cassé ; ST : vers la zone du
+climax ; test du spring : creux plus haut au-dessus du spring ; UTAD : au-dessus de la borne haute) ; (3) **ne
+jamais le supposer fait tant qu'il n'est pas validé** (critères du mémo théorie, `zoom.link_validated` : un test
+= volume ≤ ×0,85 et clôture dans le sens du schéma ; un signe = volume ≥ ×1,3, spread ≥ 1,3 ATR, même clôture) :
+un scénario qui saute un maillon non validé **ne peut pas être le plus probable** (seule contrainte chiffrée ;
+le reste du calcul ne change pas) ; (4) les **cœurs de confluence affinent** le prix dans la zone du maillon, ils
+ne la choisissent pas ; (5) le **flux vient en dernier** (OI coin, deltas, tierces) : il départage les variantes
+d'un même maillon (profondeur, timing), il ne choisit pas le maillon. **Erreur à ne plus refaire** (zoom du 21/12
+20h) : la cassure directe était en tête (43 % de D) en supposant fait un LPSY non sec (rebond de 17h, ×1,32) ;
+avec la règle, le LPSY à 45 480 passe devant (38 % contre 36 %). Rejeu de 7h30 : inchangé (le sous-scénario qui
+saute le LPSY, la cassure sans rebond, n'était pas en tête). Dans le zoom, rattrapage à part (plan B, R1).
 
 **Distinguer du suivi rapide** : une simple question d'état (« où en est BTC », « réactualise
 sur la dernière bougie », « le niveau X tient ? ») n'est PAS une analyse de séquence → réponse

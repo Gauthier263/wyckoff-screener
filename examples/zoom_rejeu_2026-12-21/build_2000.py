@@ -45,7 +45,7 @@ STOCK_UP = Check(f"Carburant en stock : shorts d'initiative non liquidés depuis
 STOCK_LOW = Check(f"Pas de stock de shorts à purger (sous {zoom.SHORT_STOCK_PCT:g} % de l'OI)".replace(".", ","), "short_stock_pct", "<", zoom.SHORT_STOCK_PCT)
 NO_SPOT = Check("Demande spot (delta spot cumulé au-dessus de +150 BTC)", "sdelta", ">", 150)
 subs = [
-  SubScenario("D3a", "D3", "cassure directe : le LPSY de 17h était le bon", 0.5, checks=[
+  SubScenario("D3a", "D3", "cassure directe : le LPSY de 17h était le bon", 0.5, skips="LPSY", checks=[
      Check("Le rebond de 17h cale sous T3 (45 649)", "high", "not_reached", 45649),
      Check("Comptant vendeur sur la séquence (delta spot cumulé négatif)", "sdelta", "<", 0),
      Check("Le prix a rendu le rebond (clôture sous 45 000)", "last", "<", 45000), STOCK_LOW],
@@ -65,7 +65,9 @@ subs = [
      NO_FUEL, NO_SPOT, Check("Le rebond reprend le LPS (46 148)", "high", "reached", 46148), STOCK_UP],
      points=splice([[3, 45200, ""], [7, 45700, ""], [11, 46200, ""], [15, 46600, ""], [19, 46950, "LPSY"], [23, 46500, ""], [27, 45900, ""], [31, 45300, ""]], "D2")),
 ]
-rows = zoom.arbitrate(subs, st, mp)
+LPSY_OK, LPSY_WHY = zoom.link_validated(df.loc[u("2026-12-21 16:00")], "LPSY", "down")   # sommet 45 480, bougie de 17h CET
+print("LPSY de 17h validé ?", LPSY_OK, LPSY_WHY)
+rows = zoom.arbitrate(subs, st, mp, pending=set() if LPSY_OK else {"LPSY"})
 for r in rows: print(r["id"], round(r["prior"], 1), round(r["mult"], 2), r["post_r"], round(r["share_fam"] * 100))
 post = {r["id"]: r["post_r"] for r in rows}
 style = {"D3a": "solid", "D3b": "dash", "D3c": "dotted", "D1": "long", "D2": "long"}
@@ -116,6 +118,7 @@ setups = [
         "Entrée S1b du plan 4h : cœur 46,9k, zone du schéma de {D2}.", "Sommet du jump (47 478) + 0,5 ATR 8h : {stop}.", TW,
         "clôture 1h au-dessus de 47 478"),
 ]
+setups[2]["rattrapage"] = True
 txt = json.load(open(SP + "text20.json"))
 spec = dict(txt, scenarios=scen, setups=setups, cores=cores, blocks={"arbitrage": zoom.arbitrage_html(rows)},
             plan=dict(at="21/12 19:00", price=PRICE, made="21/12 20h (rejeu)",
