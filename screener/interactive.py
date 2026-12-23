@@ -268,7 +268,7 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
         line = raw.strip()
         if not line:
             flush()
-        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast|alerts|suivi|cores|double|maillons|local|bands)\]\]", line):
+        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast|alerts|suivi|cores|double|maillons|local|bands|tweets|hyblock)\]\]", line):
             flush()
             out.append(f'<div class="slot" data-slot="{line[2:-2]}"></div>')
         elif line == "[[space]]":
@@ -677,6 +677,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
                    for k, b in enumerate(_key_bands(notes))],
         subtitle=notes.get("subtitle", ""), footer=notes.get("footer", ""),
         page_title=notes.get("page_title", ""),
+        hyblock=hyblock_model(notes),          # amas de liquidations et murs d'OI (22/12)
         proj=_projections(notes, df_plan, T(df_plan.index[-1]), step, {lv["id"]: lv for lv in lv_out}),
         show_oi=bool(notes.get("oi_pane", False)),          # panneau OI retiré par défaut (12/12)
         text_html=render_text(text, refs, thumbs_on=bool(notes.get("thumbs", False))).replace(
@@ -693,6 +694,8 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
                                                                      tz_hours)).replace(
             '<div class="slot" data-slot="cores"></div>', cores_html(cores)).replace(
             '<div class="slot" data-slot="bands"></div>', bands_html(_key_bands(notes))).replace(
+            '<div class="slot" data-slot="tweets"></div>', tweets_html(notes.get("tweets"))).replace(
+            '<div class="slot" data-slot="hyblock"></div>', hyblock_html(notes)).replace(
             '<div class="slot" data-slot="alerts"></div>',
             # code d'alertes du plan : mêmes fenêtres, mêmes probabilités → rien à recoller en suivi
             alerts_html(plan_notes(notes), {lv["id"]: lv for lv in lv_out}, timeframe,
@@ -897,6 +900,100 @@ def bands_html(bands: list[dict]) -> str:
         o.append(f'<div class="cell band-k"><div class="ch"><span class="anc" id="anc-{html.escape(bid)}"></span>'
                  f'{html.escape(b.get("text", ""))} · {_sp(b["lo"])}–{_sp(b["hi"])}</div>{scale}{comp}{why}</div>')
     return '<div class="bands-k">' + "".join(o) + "</div>"
+
+
+def hyblock_model(notes: dict) -> dict:
+    """Carte Hyblock relevée sur les images de CrypNuevo (`hyblock` des notes, 22/12) : `liq` = amas
+    de liquidations (`lo`, `hi`, `rows` = [[bas, haut, intensité]…] pour garder l'aspect heatmap),
+    `oi` = positions ouvertes par prix (`price`, `usd` en M$ ; `text` = mur nommé, sinon barre seule)."""
+    hb = notes.get("hyblock") or {}
+    liq = []
+    for k, a in enumerate(hb.get("liq") or []):
+        lo, hi = sorted((float(a["lo"]), float(a["hi"])))
+        rows = [[float(x), float(y), float(v)] for x, y, v in (a.get("rows") or [[lo, hi, 1.0]])]
+        liq.append(dict(id=a.get("id") or f"H{k + 1}", text=a.get("text", ""), lo=lo, hi=hi, rows=rows))
+    vmax = max((r[2] for a in liq for r in a["rows"]), default=1.0) or 1.0
+    for a in liq:
+        a["rows"] = [[x, y, round(v / vmax, 3)] for x, y, v in a["rows"]]
+    oi = [dict(id=w.get("id") or "", text=w.get("text", ""), price=float(w["price"]), usd=float(w["usd"]))
+          for w in hb.get("oi") or []]
+    return dict(liq=liq, oi=oi)
+
+
+def hyblock_html(notes: dict) -> str:
+    """Fiches de la carte Hyblock (`[[hyblock]]`) : date du relevé, puis par amas / mur nommé sa
+    plage, ce qu'il représente et son état à la dernière bougie. Ancres `anc-H1`…, `anc-W1`…"""
+    hb = notes.get("hyblock") or {}
+    items = [(a, f'{_sp(a["lo"])}–{_sp(a["hi"])}') for a in hb.get("liq") or []]
+    items += [(w, f'{_sp(w["price"])} · {w["usd"]:.0f} M$') for w in hb.get("oi") or [] if w.get("text")]
+    if not items:
+        return ""
+    o = [f'<p>{html.escape(hb["asof"])}</p>'] if hb.get("asof") else []
+    for a, rng in items:
+        lines = "".join(f"<p><b>{t}</b> : {html.escape(a[k])}</p>" for k, t in
+                        (("why", "Ce que c'est"), ("state", "État"), ("role", "Rôle dans les scénarios"))
+                        if a.get(k))
+        o.append(f'<div class="cell band-k"><div class="ch"><span class="anc" id="anc-{html.escape(a.get("id", ""))}">'
+                 f'</span>{html.escape(a.get("text", ""))} · {rng}</div>{lines}</div>')
+    return '<div class="bands-k">' + "".join(o) + "</div>"
+
+
+def _image_uri(src: str, max_w: int = 1400) -> str:
+    """Image d'un post → data URI JPEG (page autonome : la page publiée ne charge rien au dehors).
+    `src` = fichier local, sinon adresse https d'un serveur d'images de X / Telegram. Échec → ""."""
+    import base64
+    import io
+    try:
+        from PIL import Image
+        if src.startswith("https://"):
+            import requests
+            from urllib.parse import urlparse
+            host = urlparse(src).hostname or ""
+            if not (host == "pbs.twimg.com" or host.endswith(".telesco.pe")):
+                return ""
+            r = requests.get(src, timeout=20)
+            r.raise_for_status()
+            raw = r.content
+        else:
+            raw = Path(src).read_bytes()
+        im = Image.open(io.BytesIO(raw)).convert("RGB")
+        if im.width > max_w:
+            im = im.resize((max_w, round(im.height * max_w / im.width)))
+        buf = io.BytesIO()
+        im.save(buf, "JPEG", quality=82, optimize=True)
+        return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+    except Exception as exc:                      # une image absente ne bloque pas la page
+        print(f"image non chargée ({src}) : {exc}")
+        return ""
+
+
+def tweets_html(posts: list[dict] | None) -> str:
+    """Chapitre des posts externes (`[[tweets]]`, Gauthier 22/12) : par post, sa date (Paris), sa
+    source, le texte d'origine, ses images (embarquées, un clic agrandit) et « En bref ». `parts` =
+    messages d'un fil, dans l'ordre : [{"text", "images": [{"src", "caption"}]}]."""
+    if not posts:
+        return ""
+    o = []
+    for p in posts:
+        body = []
+        for part in p.get("parts") or [p]:
+            for t in (part.get("text") or "").split("\n"):
+                if t.strip():
+                    body.append(f"<p>{html.escape(t.strip())}</p>")
+            for im in part.get("images") or []:
+                uri = _image_uri(im["src"])
+                cap = html.escape(im.get("caption", ""))
+                body.append(f'<figure class="twimg"><img src="{uri}" alt="{cap}" loading="lazy">'
+                            f'<figcaption>{cap}</figcaption></figure>' if uri else
+                            f'<p class="twmiss">Image non chargée : {cap}</p>')
+        url = p.get("url", "")
+        link = (f' · <a href="{html.escape(url, quote=True)}" target="_blank" rel="noopener">voir le post</a>'
+                if url.startswith("https://") else "")
+        brief = f'<p class="twbrief"><b>En bref</b> : {html.escape(p["brief"])}</p>' if p.get("brief") else ""
+        o.append(f'<div class="tw"><div class="twh"><b>{html.escape(p.get("when", ""))}</b> · '
+                 f'{html.escape(p.get("source", ""))}{link}</div>{brief}'
+                 f'<blockquote lang="{html.escape(p.get("lang", "en"))}">{"".join(body)}</blockquote></div>')
+    return '<div class="tweets">' + "".join(o) + "</div>"
 
 
 def cores_html(cores: list[dict]) -> str:
@@ -1809,6 +1906,7 @@ _TEMPLATE = r"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITLE__</title>
+<meta name="claude:search" content="Analyse Wyckoff interactive : graphe en chandeliers relié au texte, avec niveaux, scénarios, entrées possibles et couches à afficher ou masquer.">
 <style>
 :root{
   --bg:#ffffff; --panel:#f6f7f9; --text:#16181d; --muted:#626a76; --border:#dfe2e7;
@@ -1972,6 +2070,13 @@ details.fold[open]>.foldbody{border-left:2px solid var(--border);padding-left:10
 details.fold .foldbody{padding:0 0 6px}
 details.fold.plain{border:none;background:transparent;padding:0;margin:2px 0 4px}
 .vspace{height:14px}
+/* posts externes (22/12) : texte d'origine et images, un clic agrandit */
+.tw{border-top:1px solid var(--border);padding:8px 0 4px}.twh{color:var(--muted);font-size:12px}.twh b{color:var(--text)}
+.twh a{color:inherit}.tw blockquote{margin:6px 0;padding-left:10px;border-left:2px solid var(--border)}
+.twimg{margin:8px 0}.twimg img{display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:6px;cursor:zoom-in}
+.twimg figcaption,.twmiss{color:var(--muted);font-size:11.5px;margin-top:2px}
+#lightbox{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.88);overflow:auto;cursor:zoom-out}
+#lightbox img{display:block;margin:auto;width:max(100%,1100px);height:auto}
 .cores .core{margin:8px 0 12px}.conflist{margin:4px 0 0}.conflist li{margin:2px 0}
 button.conf.on{background:var(--panel)}
 button.ref.tx.conf{white-space:normal;text-align:left}
@@ -2053,6 +2158,8 @@ td.why details.evd>summary{color:var(--muted)}
         <button id="fcbtn" hidden title="Afficher les scénarios de la prospective Wyckoff sur le graphe" aria-pressed="false">Scénarios</button>
         <button id="enbtn" hidden title="Afficher les entrées possibles sur le graphe" aria-pressed="false">Entrées</button>
         <button id="corebtn" hidden title="Afficher / masquer les cœurs de confluence" aria-pressed="false">Cœurs</button>
+        <button id="liqbtn" hidden title="Amas de liquidations Hyblock" aria-pressed="false">Liquidations</button>
+        <button id="wallbtn" hidden title="Murs d'OI Hyblock (positions ouvertes par prix)" aria-pressed="false">Murs OI</button>
         <button id="zonesbtn" title="Afficher / masquer les rectangles des mouvements M1, M2…" aria-pressed="false">Zones M</button>
         <button id="confhide" hidden title="Effacer le tracé de la confluence">Masquer le tracé</button>
         <button id="lvbtn" hidden title="Afficher aussi les niveaux caducs ou internes" aria-pressed="false">Niveaux</button>
@@ -2185,6 +2292,29 @@ let showCores = false, coreHits = [], bandHits = [];                       // c�
 try { showCores = localStorage.getItem('wy-cores') === '1'; } catch (e) {}
 let showZones = false;                       // zones M masquées par principe (Gauthier, 11/12)
 try { showZones = localStorage.getItem('wy-zones') === '1'; } catch (e) {}
+// carte Hyblock (22/12) : amas de liquidations et murs d'OI, un bouton chacun, affichés par défaut
+const HB = D.hyblock || {liq: [], oi: []};
+let showLiq = true, showWall = true, hbHits = [];
+try { showLiq = localStorage.getItem('wy-liq') !== '0'; showWall = localStorage.getItem('wy-wall') !== '0'; } catch (e) {}
+function drawHyblock(plotW) {
+  hbHits = []; if (confSel) return;
+  const Y = v => candles.priceToCoordinate(v);
+  ctx.font = '9px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  const name = (id, t, x, y, col) => { ctx.fillStyle = col; ctx.fillText(t, x, y);
+    hbHits.push({id, x0: x - 4, x1: x + ctx.measureText(t).width + 6, y0: y - 8, y1: y + 8}); };
+  if (showLiq) for (const a of HB.liq) {
+    const ya = Y(a.hi), yb = Y(a.lo); if (ya == null || yb == null) continue;
+    for (const [lo, hi, v] of a.rows) { const y0 = Y(hi), y1 = Y(lo); if (y0 == null || y1 == null) continue;
+      ctx.fillStyle = `rgba(214,158,0,${(0.04 + 0.26 * v * v).toFixed(3)})`; ctx.fillRect(0, y0, plotW, Math.max(y1 - y0, 1)); }
+    name(a.id, a.text, 6, ya - 6, 'rgba(150,105,0,.95)'); }
+  if (showWall && HB.oi.length) {
+    const top = Math.max(...HB.oi.map(w => w.usd)), len = Math.min(plotW * 0.22, 190);
+    for (const w of HB.oi) { const y = Y(w.price); if (y == null) continue;
+      const L = len * w.usd / top; ctx.fillStyle = w.text ? 'rgba(20,150,70,.75)' : 'rgba(20,150,70,.32)';
+      ctx.fillRect(0, y - (w.text ? 1.5 : 1), L, w.text ? 3 : 2);
+      if (w.text) name(w.id, w.text, L + 5, y, 'rgba(14,110,52,.95)'); } }
+  ctx.textBaseline = 'alphabetic';
+}
 let mode = null;                             // 'forecast' | 'entries' : trajets affichés en grand
 function drawOverlay() {
   const dpr = window.devicePixelRatio || 1, w = el.clientWidth, h = el.clientHeight;
@@ -2207,6 +2337,7 @@ function drawOverlay() {
       const tw = ctx.measureText(kb.text).width, ym = (ya + yb) / 2;
       bandHits.push({id: kb.id, x0: plotW - 10 - tw, x1: plotW, y0: ym - 8, y1: ym + 8}); }
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
+  drawHyblock(plotW);
   // cœurs de confluence (20/12, bouton « Cœurs ») : bandes de la dernière bougie au bord droit, titre au-dessus ;
   // un clic sur une bande de cœur amène le texte au passage du cœur (coreHits, lu par le clic du graphe)
   coreHits = [];
@@ -2549,6 +2680,18 @@ if ((D.cores || []).length) { $('#corebtn').hidden = false; syncCoresBtn();
   $('#corebtn').onclick = () => { showCores = !showCores; syncCoresBtn();
     try { localStorage.setItem('wy-cores', showCores ? '1' : '0'); } catch (e) {}
     requestAnimationFrame(drawOverlay); }; }
+function hbBtn(sel, n, get, flip, key) { const b = $(sel); if (!n) return; b.hidden = false;
+  const sync = () => b.setAttribute('aria-pressed', String(get())); sync();
+  b.onclick = () => { flip(); sync(); try { localStorage.setItem(key, get() ? '1' : '0'); } catch (e) {}
+    requestAnimationFrame(drawOverlay); }; }
+hbBtn('#liqbtn', HB.liq.length, () => showLiq, () => { showLiq = !showLiq; }, 'wy-liq');
+hbBtn('#wallbtn', HB.oi.length, () => showWall, () => { showWall = !showWall; }, 'wy-wall');
+document.addEventListener('click', ev => { const old = document.getElementById('lightbox');
+  if (old) { old.remove(); return; }
+  const im = ev.target.closest('.twimg img'); if (!im) return;
+  const box = document.createElement('div'); box.id = 'lightbox'; const big = new Image(); big.src = im.src; big.alt = im.alt;
+  box.appendChild(big); document.body.appendChild(box); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') document.getElementById('lightbox')?.remove(); });
 if (D.levels.some(l => l.rank === 'hidden')) { const b = $('#lvbtn'); b.hidden = false;
   b.onclick = () => { showAllLv = !showAllLv; b.setAttribute('aria-pressed', String(showAllLv));
     for (const [k, pl] of Object.entries(plines)) pl.applyOptions(lvStyle(D.levels.find(l => l.id === k), k === focusId)); }; }
@@ -2616,14 +2759,16 @@ el.addEventListener('click', ev => {
 el.addEventListener('mousemove', ev => {
   const r = el.getBoundingClientRect();
   const x = ev.clientX - r.left, y = ev.clientY - r.top;
-  const onBand = bandHits.some(q => x >= q.x0 && x <= q.x1 && y >= q.y0 && y <= q.y1);
+  const onBand = bandHits.concat(hbHits).some(q => x >= q.x0 && x <= q.x1 && y >= q.y0 && y <= q.y1);
   el.style.cursor = levelAtLegend(x, y) || onBand ? 'pointer' : '';
 });
 chart.subscribeClick(p => {
   if (p && p.point) { const h = coreHits.find(r => p.point.x >= r.x0 && p.point.x <= r.x1 && p.point.y >= r.y0 - 3 && p.point.y <= r.y1 + 3);
     if (h) { goAnchor(h.id); return; }                   // clic sur un cœur → son passage du chapitre (20/12)
     const kb = bandHits.find(r => p.point.x >= r.x0 && p.point.x <= r.x1 && p.point.y >= r.y0 && p.point.y <= r.y1);
-    if (kb) { goAnchor(kb.id); return; } }               // clic sur le nom d'une bande → son passage (21/12)
+    if (kb) { goAnchor(kb.id); return; }
+    const hb = hbHits.find(r => p.point.x >= r.x0 && p.point.x <= r.x1 && p.point.y >= r.y0 && p.point.y <= r.y1);
+    if (hb) { goAnchor(hb.id); return; } }               // clic sur le nom d'une bande → son passage (21/12)
   if (!p || p.time == null) return;
   if (mode && D.proj && D.proj[mode] && p.point && p.paneIndex === 0 && p.time > D.candles[N - 1].time) {
     const pr = candles.coordinateToPrice(p.point.y);
@@ -2875,6 +3020,8 @@ def main(argv: list[str] | None = None) -> None:
                                    "(republier une analyse passée sans décaler ses trajets)")
     p.add_argument("--ohlcv", help="bougies enregistrées (parquet ou pickle) au lieu d'un téléchargement : "
                                    "republier une analyse avec la bougie en cours telle qu'elle était")
+    p.add_argument("--oi-ohlc", dest="oi_ohlc", help="bougies d'OI coin enregistrées (pickle, même unité) : en rejeu, "
+                                   "l'OI téléchargé de la bougie en cours serait celui de sa clôture")
     a = p.parse_args(argv)
 
     ex = data_mod.get_exchange("binance")
@@ -2886,10 +3033,12 @@ def main(argv: list[str] | None = None) -> None:
     if a.until:
         raw = raw[raw.index <= clock.parse(a.until, int(raw.index[-1].year))]
     df = add_features(raw)
-    oi = data_mod.fetch_open_interest(a.symbol, a.timeframe, a.limit, source=a.oi_source)
+    saved_oi = pd.read_pickle(a.oi_ohlc) if a.oi_ohlc else None
+    oi = (saved_oi["close"] if saved_oi is not None
+          else data_mod.fetch_open_interest(a.symbol, a.timeframe, a.limit, source=a.oi_source))
     struct = None if a.no_detect else detect_window_structure(df, lookback=a.window, th=Thresholds(), oi=oi)
-    oi_ohlc = data_mod.fetch_open_interest_ohlc(a.symbol, a.timeframe, a.limit, source=a.oi_source,
-                                                start=df.index[0], end=df.index[-1])
+    oi_ohlc = saved_oi if saved_oi is not None else data_mod.fetch_open_interest_ohlc(
+        a.symbol, a.timeframe, a.limit, source=a.oi_source, start=df.index[0], end=df.index[-1])
     notes = json.loads(Path(a.notes).read_text(encoding="utf-8")) if a.notes else None
     out = a.out or f"chart_{a.symbol.replace('/', '').lower()}_{a.timeframe}.html"
     build_interactive_html(a.symbol, a.timeframe, df, out, struct=struct, notes=notes, oi_ohlc=oi_ohlc)

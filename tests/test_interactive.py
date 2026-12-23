@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 from screener.features import add_features
-from screener.interactive import build_interactive_html, build_model, render_text
+from screener.interactive import _TEMPLATE, build_interactive_html, build_model, render_text
 from screener.window import detect_window_structure
 
 
@@ -658,3 +658,39 @@ def test_bands_chapter_and_ids():
     h = m["text_html"]
     assert 'id="anc-K1"' in h and 'id="anc-K2"' in h
     assert "Composants" in h and "UT 101 (sommet du 09/12)" in h and "plafond de la grande plage" in h
+
+
+def test_hyblock_layer_buttons_and_cards():
+    """Carte Hyblock (22/12) : amas (rangées normalisées) et murs d'OI dans le modèle, fiches ancrées,
+    un bouton par couche ; sans données, rien n'est ajouté."""
+    df = _df()
+    hb = {"asof": "carte du 20/12",
+          "liq": [{"id": "H1", "text": "Liquidations haut", "lo": 120, "hi": 110,
+                   "rows": [[110, 115, 30], [115, 120, 60]], "why": "amas <b>"}],
+          "oi": [{"id": "W1", "text": "Mur", "price": 95, "usd": 119.5, "role": "support"},
+                 {"price": 97, "usd": 40}]}
+    m = build_model("X/USDT", "4h", df, None, {"hyblock": hb, "text": "### 0. X\n[[hyblock]]"})
+    assert (m["hyblock"]["liq"][0]["lo"], m["hyblock"]["liq"][0]["hi"]) == (110, 120)
+    assert [r[2] for r in m["hyblock"]["liq"][0]["rows"]] == [0.5, 1.0]
+    assert len(m["hyblock"]["oi"]) == 2
+    h = m["text_html"]
+    assert 'id="anc-H1"' in h and 'id="anc-W1"' in h and "amas &lt;b&gt;" in h and "carte du 20/12" in h
+    assert 'id="liqbtn"' in _TEMPLATE and 'id="wallbtn"' in _TEMPLATE
+    m0 = build_model("X/USDT", "4h", df, None, {"text": "x"})
+    assert m0["hyblock"] == {"liq": [], "oi": []}
+
+
+def test_tweets_chapter_embeds_images(tmp_path):
+    """Posts externes (22/12) : texte échappé, image locale embarquée en data URI, image absente
+    signalée sans bloquer, hôte non prévu refusé."""
+    from PIL import Image
+    from screener.interactive import _image_uri, tweets_html
+    f = tmp_path / "i.png"
+    Image.new("RGBA", (20, 10), (255, 0, 0, 255)).save(f)
+    h = tweets_html([{"when": "21/12", "source": "X", "url": "https://x.com/a", "brief": "b",
+                      "parts": [{"text": "l1\n<script>", "images": [{"src": str(f), "caption": "c"}]},
+                                {"text": "l2", "images": [{"src": str(tmp_path / "absent.png"), "caption": "z"}]}]}])
+    assert "data:image/jpeg;base64," in h and "&lt;script&gt;" in h and "<script>" not in h
+    assert "Image non chargée : z" in h and 'href="https://x.com/a"' in h
+    assert _image_uri("https://example.com/a.png") == ""
+    assert tweets_html(None) == ""
