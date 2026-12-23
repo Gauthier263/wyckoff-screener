@@ -712,7 +712,8 @@ def test_post_age_from_paris_time():
 def test_layers_all_off_at_opening():
     """À l'ouverture, toutes les couches sont éteintes et aucun choix n'est relu (23/12)."""
     assert "getItem('wy-theme')" in _TEMPLATE and _TEMPLATE.count("localStorage.getItem") == 1
-    assert "let showLiq = false, showWall = false" in _TEMPLATE and "let showEma = false, showEv = false" in _TEMPLATE
+    assert "let showLiq = false, showWall = false" in _TEMPLATE and "let showAllLv = false, showEv = false" in _TEMPLATE
+    assert "showBands = false" in _TEMPLATE and ">Bandes</button>" in _TEMPLATE and "lineVisible: showEv || showAllLv" in _TEMPLATE
     assert "showExt[p.id] = false" in _TEMPLATE
     assert ">CrypNuevo</button>" in _TEMPLATE and ">Eliz</button>" in _TEMPLATE and ">Événements</button>" in _TEMPLATE
 
@@ -738,6 +739,10 @@ def test_ext_paths_offsets_and_absence():
         {"ema": 3, "from": "21/12 01:00", "to": "22/12 13:00"}]}}, idx, close=pd.Series(7.0, index=idx))["ctx"]
     assert (c[0]["k0"], c[0]["k1"], c[0]["lo"], c[0]["hi"]) == (-2.0, 6.0, 10.0, 12.0)
     assert c[1]["pts"] == [[-2.0, 5.0], [0.0, 5.0]] and c[1]["arrow"] and c[1]["text"] == "x"
+    assert "color" not in c[0] and "fill" not in c[1]
+    q = ext_path_model({"rlinda_path": {"color": "ink", "points": [["22/12 09:00", 1], ["22/12 17:00", 2]], "context": [
+        {"lo": 1, "hi": 2, "from": "22/12 09:00", "to": "22/12 17:00", "fill": ["a", "b"], "color": "none"}]}}, idx, "rlinda_path")
+    assert q["color"] == "ink" and q["ctx"][0]["fill"] == ["a", "b"] and q["ctx"][0]["color"] == "none"
     assert c[2]["pts"][-1] == [-1, 7.0] and c[2]["pts"][0] == [-10, 7.0]
 
 

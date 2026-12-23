@@ -985,7 +985,9 @@ def ext_path_model(notes: dict, index: pd.DatetimeIndex, key: str = "crypnuevo_p
     calculés, sans probabilité. Chaque point → [décalage en bougies depuis la dernière, prix].
     `context` (23/12) = ce que l'image montre autour du tracé : bande {`lo`, `hi`, `from`, `to`}, ligne ou
     flèche {`points`, `arrow`, `w`}, moyenne {`ema`, `from`, `to`} recalculée sur nos clôtures ; `text`,
-    `pos` (end, above, below, tip = après la flèche), `at` = heure de Paris où écrire le nom."""
+    `pos` (end, above, below, tip = après la flèche), `at` = heure de Paris où écrire le nom. Couleurs de
+    l'image (facultatif, sinon celle du tracé) : `color` (trait ; « ink » = couleur du texte, « none » = sans
+    bord), `fill` (fond d'une bande, ou [haut, bas] en dégradé), `dash` ([plein, vide]), `tcolor` (nom)."""
     cp = notes.get(key) or {}
     if len(cp.get("points") or []) < 2 or len(index) < 2:
         return None
@@ -1003,7 +1005,8 @@ def ext_path_model(notes: dict, index: pd.DatetimeIndex, key: str = "crypnuevo_p
     ctx = []
     for c in cp.get("context") or []:
         base = dict(text=c.get("text", ""), pos=c.get("pos", "end"), arrow=bool(c.get("arrow")), w=c.get("w", 1),
-                    **({"kt": at(c["at"])} if c.get("at") else {}))
+                    **({"kt": at(c["at"])} if c.get("at") else {}),
+                    **{k: c[k] for k in ("color", "fill", "dash", "tcolor") if c.get(k)})
         if "lo" in c:
             ctx.append(dict(base, lo=float(c["lo"]), hi=float(c["hi"]), k0=at(c["from"]), k1=at(c["to"])))
         elif "ema" in c:
@@ -1016,7 +1019,7 @@ def ext_path_model(notes: dict, index: pd.DatetimeIndex, key: str = "crypnuevo_p
                 ctx.append(dict(base, pts=pts))
         else:
             ctx.append(dict(base, pts=[[at(t), float(p)] for t, p in c["points"]]))
-    return dict(id=cp.get("id", pid), text=cp.get("text", name), color=color, label=label, ctx=ctx,
+    return dict(id=cp.get("id", pid), text=cp.get("text", name), color=cp.get("color") or color, label=label, ctx=ctx,
                 pts=[[at(t), float(p)] for t, p in cp["points"]])
 
 
@@ -2307,13 +2310,14 @@ td.why details.evd>summary{color:var(--muted)}
         <button id="fcbtn" hidden title="Afficher les scénarios de la prospective Wyckoff sur le graphe" aria-pressed="false">Scénarios</button>
         <button id="enbtn" hidden title="Afficher les entrées possibles sur le graphe" aria-pressed="false">Entrées</button>
         <button id="corebtn" hidden title="Afficher / masquer les cœurs de confluence" aria-pressed="false">Cœurs</button>
+        <button id="bandbtn" hidden title="Bandes clés de structure haute (8h, 1D)" aria-pressed="false">Bandes</button>
         <button id="liqbtn" hidden title="Amas de liquidations Hyblock" aria-pressed="false">Liquidations</button>
         <button id="wallbtn" hidden title="Murs d'OI Hyblock (positions ouvertes par prix)" aria-pressed="false">Murs OI</button>
         <button id="cnbtn" hidden title="Dernier tracé publié par CrypNuevo, hors de nos scénarios" aria-pressed="false">CrypNuevo</button>
         <button id="elbtn" hidden title="Dernier tracé publié par Eliz, hors de nos scénarios" aria-pressed="false">Eliz</button>
         <button id="rlbtn" hidden title="Dernier tracé publié par RLinda, hors de nos scénarios" aria-pressed="false">RLinda</button>
         <button id="emabtn" hidden title="EMA 50 en 4h et en 1D" aria-pressed="false">EMA 50</button>
-        <button id="evbtn" hidden title="Afficher / masquer les événements (ronds et noms)" aria-pressed="false">Événements</button>
+        <button id="evbtn" hidden title="Afficher / masquer les événements (ronds, noms et traits de niveau)" aria-pressed="false">Événements</button>
         <button id="zonesbtn" title="Afficher / masquer les rectangles des mouvements M1, M2…" aria-pressed="false">Zones M</button>
         <button id="confhide" hidden title="Effacer le tracé de la confluence">Masquer le tracé</button>
         <button id="lvbtn" hidden title="Afficher aussi les niveaux caducs ou internes" aria-pressed="false">Niveaux</button>
@@ -2400,19 +2404,21 @@ function levelData(lv, a, b) {
 }
 // Rang du niveau (18/12) : majeur = plein épais, secondaire = pointillé fin et plus pâle, masqué = caché
 // tant que « Tous les niveaux » n'est pas activé.
-let showAllLv = false;
+let showAllLv = false, showEv = false;
 // étiquettes d'événement selon le cadre du scénario choisi (19/12) : `alt` = {"D": "SOW", "A": "SC"}
 let labelFam = D.label_family || null;
 const evLabel = e => (labelFam && e.alt && e.alt[labelFam]) || e.id;
 let confSel = null, confSeries = null, confCore = null;   // confluence tracée (19/12)
 function lvStyle(lv, on) {
   if (confSel) return {visible: false, lastValueVisible: false};   // tracé d'une confluence : rien d'autre (19/12)
-  if (on) return {lineWidth: 3, lineStyle: LW.LineStyle.Solid, visible: true, lastValueVisible: true, color: lv.color};
+  if (on) return {lineWidth: 3, lineStyle: LW.LineStyle.Solid, visible: true, lineVisible: true, lastValueVisible: true, color: lv.color};
   // 19/12 : majeurs en pointillé discret, secondaires en pointillé espacé et plus pâle encore
   const major = lv.rank === 'major';
   return {lineWidth: 1, lastValueVisible: major || !KEYAX, lineStyle: major ? LW.LineStyle.Dotted : LW.LineStyle.SparseDotted,
-    color: lv.color + (major ? 'b3' : '59'), visible: lv.rank !== 'hidden' || showAllLv};
+    color: lv.color + (major ? 'b3' : '59'), visible: lv.rank !== 'hidden' || showAllLv,
+    lineVisible: showEv || showAllLv};       // traits : boutons « Événements » et « Niveaux » ; le prix reste sur l'échelle (23/12)
 }
+function syncLevels() { for (const [k, pl] of Object.entries(plines)) pl.applyOptions(lvStyle(D.levels.find(l => l.id === k), k === focusId)); }
 for (const lv of D.levels) {
   const ls = chart.addSeries(LW.LineSeries, {...lvStyle(lv, false),
     priceLineVisible: false, title: '', crosshairMarkerVisible: false,   // (20/12) prix seul sur l'échelle
@@ -2445,7 +2451,7 @@ function applyTheme() {
 
 // ---------------- Overlay : zones + traits d'événements + surbrillance ----------------
 const cv = $('#overlay'), ctx = cv.getContext('2d');
-let showCores = false, coreHits = [], bandHits = [];                       // cœurs de confluence masqués par défaut (Gauthier, 20/12)
+let showCores = false, coreHits = [], bandHits = [], showBands = false;                       // cœurs de confluence masqués par défaut (Gauthier, 20/12)
 let showZones = false;                       // zones M masquées par principe (Gauthier, 11/12)
 // carte Hyblock (22/12) : amas de liquidations et murs d'OI, un bouton chacun ; toutes les couches sont éteintes à l'ouverture (23/12)
 const HB = D.hyblock || {liq: [], oi: []};
@@ -2475,27 +2481,31 @@ function drawHyblock(plotW) {
 // derniers tracés de CrypNuevo, d'Eliz et de RLinda (23/12) : hors de nos scénarios, sans probabilité ; un bouton chacun
 const EXT = D.ext_paths || [], showExt = {};
 for (const p of EXT) showExt[p.id] = false;
+const inkCol = c => c === 'ink' ? getComputedStyle(document.documentElement).getPropertyValue('--text').trim() || '#111' : c;
 // bandes, niveaux, moyenne et repères de l'image d'origine (23/12) : même couleur que le tracé, plus légers
 function drawExtCtx(E, X, plotW) {
   const Y = v => candles.priceToCoordinate(v);
-  ctx.save(); ctx.strokeStyle = ctx.fillStyle = E.color; ctx.lineJoin = 'round'; ctx.font = '9px sans-serif'; ctx.textBaseline = 'middle';
+  ctx.save(); ctx.lineJoin = 'round'; ctx.font = '9px sans-serif'; ctx.textBaseline = 'middle';
   for (const c of E.ctx || []) {
-    let P;
+    let P; const own = c.color || c.fill;            // couleurs reprises de l'image (RLinda, 23/12)
+    ctx.strokeStyle = ctx.fillStyle = inkCol(c.color && c.color !== 'none' ? c.color : E.color); ctx.setLineDash(c.dash || []);
     if (c.lo != null) {
       const x0 = X(c.k0), x1 = X(c.k1), ya = Y(c.hi), yb = Y(c.lo); if (ya == null || yb == null) continue;
-      ctx.globalAlpha = .13; ctx.fillRect(x0, ya, x1 - x0, yb - ya);
-      ctx.globalAlpha = .45; ctx.lineWidth = .8; ctx.strokeRect(x0, ya, x1 - x0, yb - ya);
+      if (c.fill) { if (Array.isArray(c.fill)) { const g = ctx.createLinearGradient(0, ya, 0, yb); c.fill.forEach((f, i) => g.addColorStop(i, f)); ctx.fillStyle = g; }
+        else ctx.fillStyle = c.fill; }
+      ctx.globalAlpha = c.fill ? 1 : .13; ctx.fillRect(x0, ya, x1 - x0, yb - ya);
+      if (c.color !== 'none') { ctx.globalAlpha = own ? .9 : .45; ctx.lineWidth = own ? 1 : .8; ctx.strokeRect(x0, ya, x1 - x0, yb - ya); }
       P = [[x0, ya], [x1, ya]];
     } else {
       P = c.pts.map(([k, v]) => [X(k), Y(v)]); if (P.some(q => q[1] == null)) continue;
-      ctx.globalAlpha = .6; ctx.lineWidth = c.w;
+      ctx.globalAlpha = own ? .9 : .6; ctx.lineWidth = c.w;
       ctx.beginPath(); P.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
       if (c.arrow) { const [x, y] = P[P.length - 1], [xp, yp] = P[P.length - 2], a = Math.atan2(y - yp, x - xp);
         for (const s of [-1, 1]) { ctx.moveTo(x, y); ctx.lineTo(x - 6 * Math.cos(a + s * .5), y - 6 * Math.sin(a + s * .5)); } }
       ctx.stroke();
     }
     if (!c.text) continue;
-    ctx.globalAlpha = .85;
+    ctx.globalAlpha = .85; ctx.setLineDash([]); ctx.fillStyle = inkCol(c.tcolor || (c.color && c.color !== 'none' ? c.color : E.color));
     if (c.kt != null) {                      // nom au-dessus de la courbe, à la date `at`
       const xt = X(c.kt), q = P.reduce((m, r) => Math.abs(r[0] - xt) < Math.abs(m[0] - xt) ? r : m);
       ctx.textAlign = 'left'; ctx.fillText(c.text, q[0] + 3, q[1] - 8);
@@ -2519,7 +2529,7 @@ function drawExtPath(E, plotW) {
   drawExtCtx(E, X, plotW);
   const P = E.pts.map(([k, v]) => [X(k), candles.priceToCoordinate(v)]);
   if (P.some(q => q[1] == null)) return;
-  ctx.save(); ctx.strokeStyle = ctx.fillStyle = E.color; ctx.lineWidth = 1.6; ctx.lineJoin = 'round';
+  ctx.save(); ctx.strokeStyle = ctx.fillStyle = inkCol(E.color); ctx.lineWidth = 1.6; ctx.lineJoin = 'round';
   ctx.beginPath(); P.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.stroke();
   const [x, y] = P[P.length - 1], [xp, yp] = P[P.length - 2], a = Math.atan2(y - yp, x - xp);
   ctx.beginPath(); for (const s of [-1, 1]) { ctx.moveTo(x, y); ctx.lineTo(x - 9 * Math.cos(a + s * .45), y - 9 * Math.sin(a + s * .45)); } ctx.stroke();
@@ -2536,7 +2546,7 @@ function levelTails(plotW) {
   const x0 = chart.timeScale().timeToCoordinate(D.candles[D.candles.length - 1].time), h0 = chart.panes()[0].getHeight();
   if (confSel || x0 == null || x0 >= plotW) return;
   ctx.save();
-  for (const lv of D.levels) { const s = lvStyle(lv, focusId === lv.id); if (!s.visible) continue;
+  for (const lv of D.levels) { const s = lvStyle(lv, focusId === lv.id); if (!s.visible || !s.lineVisible) continue;
     const y = candles.priceToCoordinate(lv.price); if (y == null || y < 0 || y > h0) continue;
     ctx.strokeStyle = s.color; ctx.lineWidth = s.lineWidth;
     ctx.setLineDash(s.lineStyle === LW.LineStyle.Solid ? [] : s.lineStyle === LW.LineStyle.Dotted ? [1, 1] : [1, 4]);
@@ -2544,7 +2554,7 @@ function levelTails(plotW) {
   ctx.restore();
 }
 // EMA 50 4h et 1D (bouton « EMA 50 », masquées par défaut) : l'échelle s'élargit pour montrer leur dernière valeur
-let showEma = false, showEv = false;
+let showEma = false;
 const emaSeries = (D.emas || []).map(m => { const v = m.pts[m.pts.length - 1][1];
   const s = chart.addSeries(LW.LineSeries, {color: m.color, lineWidth: 1, visible: showEma, priceLineVisible: false, lastValueVisible: false,
     crosshairMarkerVisible: false, priceFormat, autoscaleInfoProvider: () => ({priceRange: {minValue: v, maxValue: v}})}, 0);
@@ -2568,7 +2578,7 @@ function drawOverlay() {
   const bw = Math.max(ts.options().barSpacing, 2);
   // bandes clés de structure haute (20/12) : bleu clair sur toute la largeur, nom calé à droite
   bandHits = [];
-  if (!confSel) { ctx.font = '9px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  if (showBands && !confSel) { ctx.font = '9px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
     for (const kb of (D.key_bands || [])) {
       const ya = candles.priceToCoordinate(kb.hi), yb = candles.priceToCoordinate(kb.lo);
       if (ya == null || yb == null) continue;
@@ -2930,7 +2940,8 @@ function hbBtn(sel, n, get, flip) { const b = $(sel); if (!n) return; b.hidden =
   const sync = () => b.setAttribute('aria-pressed', String(get())); sync();
   b.onclick = () => { flip(); sync(); requestAnimationFrame(drawOverlay); }; }
 hbBtn('#emabtn', (D.emas || []).length, () => showEma, () => { showEma = !showEma; syncEma(); });
-hbBtn('#evbtn', D.events.length, () => showEv, () => { showEv = !showEv; });
+hbBtn('#evbtn', D.events.length, () => showEv, () => { showEv = !showEv; syncLevels(); });
+hbBtn('#bandbtn', (D.key_bands || []).length, () => showBands, () => { showBands = !showBands; });
 hbBtn('#liqbtn', HB.liq.length, () => showLiq, () => { showLiq = !showLiq; });
 hbBtn('#wallbtn', HB.oi.length, () => showWall, () => { showWall = !showWall; });
 for (const [id, sel] of [['CN', '#cnbtn'], ['EL', '#elbtn'], ['RL', '#rlbtn']]) hbBtn(sel, EXT.some(p => p.id === id) ? 1 : 0, () => showExt[id], () => {
