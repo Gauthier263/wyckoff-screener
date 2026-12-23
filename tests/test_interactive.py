@@ -696,14 +696,44 @@ def test_tweets_chapter_embeds_images(tmp_path):
     assert tweets_html(None) == ""
 
 
-def test_crypnuevo_path_offsets_and_absence():
-    """Tracé de CrypNuevo (23/12) : décalages en bougies depuis la dernière, passés et futurs ;
-    ni scénario ni probabilité ; bouton dédié ; absent des notes → rien."""
-    from screener.interactive import crypnuevo_path_model
+def test_ext_paths_offsets_and_absence():
+    """Tracés de CrypNuevo et d'Eliz (23/12) : décalages en bougies depuis la dernière, passés et futurs ;
+    « 01/01 » relevé en décembre = année suivante ; sans probabilité ; un bouton chacun ; absents → rien."""
+    from screener.interactive import ext_path_model
     idx = pd.date_range("2026-12-21 00:00", "2026-12-22 16:00", freq="4h", tz="UTC")
-    m = crypnuevo_path_model({"crypnuevo_path": {"text": "CN 21/12", "points": [
+    m = ext_path_model({"crypnuevo_path": {"text": "CN 21/12", "points": [
         ["22/12 09:00", 44625], ["25/12 17:00", 50800]]}}, idx)      # 9h CET = 8h UTC
     assert m["pts"] == [[-2.0, 44625.0], [18.0, 50800.0]] and m["id"] == "CN"
     assert "prob" not in m
-    assert crypnuevo_path_model({}, idx) is None
-    assert 'id="cnbtn"' in _TEMPLATE and "drawCnPath();" in _TEMPLATE
+    e = ext_path_model({"eliz_path": {"points": [["22/12 17:00", 45000], ["01/01 17:00", 42000]]}}, idx, "eliz_path")
+    assert e["id"] == "EL" and e["pts"][-1][0] == 60.0               # 10 jours, pas −355
+    assert ext_path_model({}, idx) is None and ext_path_model({}, idx, "eliz_path") is None
+    assert 'id="cnbtn"' in _TEMPLATE and 'id="elbtn"' in _TEMPLATE and "EXT.forEach(drawExtPath);" in _TEMPLATE
+
+
+def test_liquidation_bands_stop_where_price_passed():
+    """Bandes jaunes (23/12) : interrompues à la bougie qui les traverse, coupées à la hauteur atteinte,
+    prolongées si jamais touchées ; départ au dernier passage avant la carte ; même donnée dans le code."""
+    from screener.interactive import hyblock_model, liq_pieces
+    assert liq_pieces(100, 200, [(1, 90, 80), (2, 150, 90), (3, 180, 140)]) == [
+        (100, 150, 2), (150, 180, 3), (180, 200, None)]
+    assert liq_pieces(100, 200, [(1, 198, 50)]) == [(100, 200, 1)]          # reste < 5 % = consommé
+    assert liq_pieces(100, 200, [(1, 160, 140)]) == [(100, 140, None), (140, 160, 1), (160, 200, None)]
+    idx = pd.date_range("2026-12-20 00:00", periods=6, freq="4h", tz="UTC")
+    df = pd.DataFrame({"high": [125, 105, 105, 105, 125, 105], "low": [100, 100, 100, 100, 100, 100.]}, index=idx)
+    hb = {"at": "20/12 14:00", "liq": [{"text": "haut", "lo": 110, "hi": 120}, {"text": "bas", "lo": 80, "hi": 90}]}
+    q = hyblock_model({"hyblock": hb}, df)["liq"]
+    assert q[0]["i0"] == 0 and q[0]["rows"] == [[110, 120, 1.0, 4]]
+    assert q[1]["i0"] is None and q[1]["rows"] == [[80, 90, 1.0, None]]
+    from screener.tvalerts import alert_code
+    c = alert_code({"alerts": {"levels": []}}, {}, "4h", {"liq": q})
+    assert f"%haut=110-120@{int(idx[0].timestamp())}-{q[0]['tmap']}|j" in c
+
+
+def test_xposts_keeps_own_photo_tweets():
+    from screener.xposts import own_photos
+    t = lambda i, who, media, txt="$BTC": {"id": i, "author": {"screen_name": who}, "text": txt,
+        "created_at": "Tue Dec 22 22:28:13 +0000 2026", "media": {"all": media}}
+    ph = [{"type": "photo", "url": "https://pbs.twimg.com/a.jpg"}]
+    r = own_photos([t(1, "Eliz883", ph), t(2, "eliz883", []), t(3, "autre", ph), t(4, "eliz883", ph, "@x oui")], "eliz883")
+    assert [p["id"] for p in r] == ["1"] and r[0]["url"] == "https://x.com/eliz883/status/1"

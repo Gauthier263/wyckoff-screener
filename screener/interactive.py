@@ -268,7 +268,7 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
         line = raw.strip()
         if not line:
             flush()
-        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast|alerts|suivi|cores|double|maillons|local|bands|tweets|hyblock)\]\]", line):
+        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast|alerts|suivi|cores|double|maillons|local|bands|tweets|eliz|hyblock)\]\]", line):
             flush()
             out.append(f'<div class="slot" data-slot="{line[2:-2]}"></div>')
         elif line == "[[space]]":
@@ -662,6 +662,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
     seq = " → ".join(e["name"] for e in ev_list) or "—"
     text = notes.get("text") or _auto_text(bias, lv_out, ev_list)
     last = float(df["close"].iloc[-1])
+    hb = hyblock_model(notes, df)
     return dict(
         symbol=symbol, timeframe=timeframe, tz=tz_label, bias=bias, seq=seq,
         title=notes.get("title") or f"{symbol} {timeframe} — {bias}",
@@ -677,8 +678,9 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
                    for k, b in enumerate(_key_bands(notes))],
         subtitle=notes.get("subtitle", ""), footer=notes.get("footer", ""),
         page_title=notes.get("page_title", ""),
-        hyblock=hyblock_model(notes),          # amas de liquidations et murs d'OI (22/12)
-        cn_path=crypnuevo_path_model(notes, df.index),   # dernier tracé de CrypNuevo (23/12)
+        hyblock=hb,                            # amas de liquidations et murs d'OI (22/12)
+        # derniers tracés de CrypNuevo et d'Eliz (23/12)
+        ext_paths=[p for p in (ext_path_model(notes, df.index, k[0]) for k in EXT_PATHS) if p],
         proj=_projections(notes, df_plan, T(df_plan.index[-1]), step, {lv["id"]: lv for lv in lv_out}),
         show_oi=bool(notes.get("oi_pane", False)),          # panneau OI retiré par défaut (12/12)
         text_html=render_text(text, refs, thumbs_on=bool(notes.get("thumbs", False))).replace(
@@ -695,13 +697,14 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
                                                                      tz_hours)).replace(
             '<div class="slot" data-slot="cores"></div>', cores_html(cores)).replace(
             '<div class="slot" data-slot="bands"></div>', bands_html(_key_bands(notes))).replace(
-            '<div class="slot" data-slot="tweets"></div>', tweets_html(notes.get("tweets"))).replace(
+            '<div class="slot" data-slot="tweets"></div>', tweets_html(notes.get("tweets"), "CN")).replace(
+            '<div class="slot" data-slot="eliz"></div>', tweets_html(notes.get("eliz"), "EL")).replace(
             '<div class="slot" data-slot="hyblock"></div>', hyblock_html(notes)).replace(
             '<div class="slot" data-slot="alerts"></div>',
             # code d'alertes du plan : mêmes fenêtres, mêmes probabilités → rien à recoller en suivi
             alerts_html(plan_notes(notes), {lv["id"]: lv for lv in lv_out}, timeframe,
                         dict(t_last=int(df_plan.index[-1].timestamp()), step=step,
-                             last=float(df_plan["close"].iloc[-1])))),
+                             last=float(df_plan["close"].iloc[-1]), liq=hb["liq"]))),
     )
 
 
@@ -903,35 +906,94 @@ def bands_html(bands: list[dict]) -> str:
     return '<div class="bands-k">' + "".join(o) + "</div>"
 
 
-def hyblock_model(notes: dict) -> dict:
+LIQ_TOL = 0.05       # reste d'un amas sous 5 % de sa hauteur (lecture au pixel) = consommé
+
+
+def liq_pieces(lo: float, hi: float, bars, tol: float = LIQ_TOL) -> list[tuple]:
+    """Découpe un amas de liquidations par le passage du cours (23/12) — pur. `bars` = (i, haut, bas)
+    après la date de la carte. Renvoie [(bas, haut, i du passage | None si jamais touché)…]. Même
+    règle que le script Pine."""
+    live, dead, t = [(lo, hi)], [], tol * (hi - lo)
+    for i, h, l in bars:
+        nxt = []
+        for a, b in live:
+            if h < a or l > b:
+                nxt.append((a, b))
+                continue
+            c0, c1 = max(a, l), min(b, h)
+            if c0 - a > t:
+                nxt.append((a, c0))
+            else:
+                c0 = a
+            if b - c1 > t:
+                nxt.append((c1, b))
+            else:
+                c1 = b
+            dead.append((c0, c1, i))
+        live = nxt
+    return sorted(dead + [(a, b, None) for a, b in live])
+
+
+def hyblock_model(notes: dict, df: "pd.DataFrame | None" = None) -> dict:
     """Carte Hyblock relevée sur les images de CrypNuevo (`hyblock` des notes, 22/12) : `liq` = amas
     de liquidations (`lo`, `hi`, `rows` = [[bas, haut, intensité]…] pour garder l'aspect heatmap),
-    `oi` = positions ouvertes par prix (`price`, `usd` en M$ ; `text` = mur nommé, sinon barre seule)."""
+    `oi` = positions ouvertes par prix (`price`, `usd` en M$ ; `text` = mur nommé, sinon barre seule).
+    Avec `at` (heure de Paris de la carte) et `df` (23/12) : chaque amas part du dernier passage du
+    cours avant la carte (`i0`) et s'arrête là où le cours est passé depuis (4e valeur des rangées :
+    indice de la bougie ; None = jamais touché, la bande va au bout)."""
     hb = notes.get("hyblock") or {}
     liq = []
+    im = None
+    if hb.get("at") and df is not None and len(df):
+        last = df.index[-1] if df.index.tz is not None else df.index[-1].tz_localize("UTC")
+        at = clock.parse(hb["at"], last.year)
+        idx = df.index if df.index.tz is not None else df.index.tz_localize("UTC")
+        im = max(int(idx.searchsorted(at, side="right")) - 1, 0)      # bougie qui contient la carte
+        H, L = df["high"].to_numpy(float), df["low"].to_numpy(float)
     for k, a in enumerate(hb.get("liq") or []):
         lo, hi = sorted((float(a["lo"]), float(a["hi"])))
         rows = [[float(x), float(y), float(v)] for x, y, v in (a.get("rows") or [[lo, hi, 1.0]])]
-        liq.append(dict(id=a.get("id") or f"H{k + 1}", text=a.get("text", ""), lo=lo, hi=hi, rows=rows))
+        out = dict(id=a.get("id") or f"H{k + 1}", text=a.get("text", ""), lo=lo, hi=hi, rows=rows)
+        if im is not None:
+            before = [i for i in range(im) if H[i] >= lo and L[i] <= hi]
+            pcs = liq_pieces(lo, hi, [(i, H[i], L[i]) for i in range(im, len(df))])
+            out.update(i0=before[-1] if before else None, rows=[
+                [max(x, p), min(y, q), v, i] for x, y, v in rows for p, q, i in pcs if min(y, q) > max(x, p)],
+                t0=int(idx[before[-1] if before else 0].timestamp()), tmap=int(at.timestamp()))
+        liq.append(out)
     vmax = max((r[2] for a in liq for r in a["rows"]), default=1.0) or 1.0
     for a in liq:
-        a["rows"] = [[x, y, round(v / vmax, 3)] for x, y, v in a["rows"]]
+        a["rows"] = [[r[0], r[1], round(r[2] / vmax, 3), *r[3:]] for r in a["rows"]]
     oi = [dict(id=w.get("id") or "", text=w.get("text", ""), price=float(w["price"]), usd=float(w["usd"]))
           for w in hb.get("oi") or []]
     return dict(liq=liq, oi=oi)
 
 
-def crypnuevo_path_model(notes: dict, index: pd.DatetimeIndex) -> dict | None:
-    """Dernier tracé prospectif de CrypNuevo (`crypnuevo_path` des notes, 23/12) : `points` =
-    [[heure de Paris, prix]…] relevés sur son graphe, `text` = étiquette. Hors des scénarios
+# tracés prospectifs d'analystes tiers : clé des notes, ID, nom, couleur, place de l'étiquette
+EXT_PATHS = (("crypnuevo_path", "CN", "CrypNuevo", "#8a3ffc", "end"),
+             ("eliz_path", "EL", "Eliz", "#d81b78", "top"))
+
+
+def ext_path_model(notes: dict, index: pd.DatetimeIndex, key: str = "crypnuevo_path") -> dict | None:
+    """Dernier tracé prospectif d'un analyste tiers (CrypNuevo 23/12, Eliz 23/12) : `points` =
+    [[heure de Paris, prix]…] relevés sur son graphe, `text` = étiquette datée. Hors des scénarios
     calculés, sans probabilité. Chaque point → [décalage en bougies depuis la dernière, prix]."""
-    cp = notes.get("crypnuevo_path") or {}
+    cp = notes.get(key) or {}
     if len(cp.get("points") or []) < 2 or len(index) < 2:
         return None
+    _, pid, name, color, label = next(p for p in EXT_PATHS if p[0] == key)
     last = index[-1] if index.tz is not None else index[-1].tz_localize("UTC")
     step = pd.Series(index).diff().median()
-    pts = [[round((clock.parse(t, last.year) - last) / step, 3), float(p)] for t, p in cp["points"]]
-    return dict(id=cp.get("id", "CN"), text=cp.get("text", "CrypNuevo"), pts=pts)
+
+    def at(t):
+        x = clock.parse(t, last.year)
+        if last - x > pd.Timedelta("183D"):        # « 01/01 » relevé en décembre = année suivante
+            x = clock.parse(t, last.year + 1)
+        elif x - last > pd.Timedelta("183D"):
+            x = clock.parse(t, last.year - 1)
+        return round((x - last) / step, 3)
+    return dict(id=cp.get("id", pid), text=cp.get("text", name), color=color, label=label,
+                pts=[[at(t), float(p)] for t, p in cp["points"]])
 
 
 def hyblock_html(notes: dict) -> str:
@@ -981,9 +1043,10 @@ def _image_uri(src: str, max_w: int = 1400) -> str:
         return ""
 
 
-def tweets_html(posts: list[dict] | None) -> str:
+def tweets_html(posts: list[dict] | None, anchor: str = "") -> str:
     """Chapitre des posts externes (`[[tweets]]`, Gauthier 22/12) : par post, sa date (Paris), sa
-    source, le texte d'origine, ses images (embarquées, un clic agrandit) et « En bref ». `parts` =
+    source, le texte d'origine et ses images (embarquées, un clic agrandit), sans commentaire (23/12 ;
+    `brief`, facultatif, n'est plus utilisé). `anchor` = ancre du tracé cliqué sur le graphe. `parts` =
     messages d'un fil, dans l'ordre : [{"text", "images": [{"src", "caption"}]}]."""
     if not posts:
         return ""
@@ -998,7 +1061,7 @@ def tweets_html(posts: list[dict] | None) -> str:
                 uri = _image_uri(im["src"])
                 cap = html.escape(im.get("caption", ""))
                 body.append(f'<figure class="twimg"><img src="{uri}" alt="{cap}" loading="lazy">'
-                            f'<figcaption>{cap}</figcaption></figure>' if uri else
+                            + (f'<figcaption>{cap}</figcaption>' if cap else '') + '</figure>' if uri else
                             f'<p class="twmiss">Image non chargée : {cap}</p>')
         url = p.get("url", "")
         link = (f' · <a href="{html.escape(url, quote=True)}" target="_blank" rel="noopener">voir le post</a>'
@@ -1007,7 +1070,8 @@ def tweets_html(posts: list[dict] | None) -> str:
         o.append(f'<div class="tw"><div class="twh"><b>{html.escape(p.get("when", ""))}</b> · '
                  f'{html.escape(p.get("source", ""))}{link}</div>{brief}'
                  f'<blockquote lang="{html.escape(p.get("lang", "en"))}">{"".join(body)}</blockquote></div>')
-    return '<div class="tweets">' + "".join(o) + "</div>"
+    anc = f'<span class="anc" id="anc-{html.escape(anchor)}"></span>' if anchor else ""
+    return f'<div class="tweets">{anc}' + "".join(o) + "</div>"
 
 
 def cores_html(cores: list[dict]) -> str:
@@ -1382,7 +1446,10 @@ def alerts_html(notes: dict, levels: dict[str, dict], timeframe: str, ctx: dict 
         pine = ""
     out = ['<div class="tvalerts">',
            '<div class="tvrow"><button class="tvcopy" data-copy="tv-code">Copier le code d\'alertes</button>'
-           '<span class="tvok" aria-live="polite"></span></div>',
+           '<span class="tvok" aria-live="polite"></span>'
+           + ('<button class="tvcopy" data-copy="tv-pine">Copier le script Pine</button>'
+              '<span class="tvok" aria-live="polite"></span>' if pine else '') + '</div>',
+           '<details><summary>Code, signaux surveillés et mode d\'emploi</summary>',
            f'<code class="tvcode">{html.escape(code)}</code>',
            # signaux à surveiller (16/12) : ce que l'alerte vérifiera, en clair
            *([('<p class="tvsig"><b>Signaux surveillés</b> (l\'alerte écrit les valeurs mesurées et le compte des '
@@ -1399,17 +1466,15 @@ def alerts_html(notes: dict, levels: dict[str, dict], timeframe: str, ctx: dict 
     if pine:
         ver = re.search(r'scriptVer = "([^"]+)"', pine)
         out += [f'<p class="tvhow">Script attendu : <b>{html.escape(ver.group(1)) if ver else "?"}</b> (écrit dans la notification '
-                '« Alertes actives »). S\'il diffère ou manque, recopier le script ci-dessous : un ancien script ne lit pas '
+                '« Alertes actives »). S\'il diffère ou manque, recopier le script (bouton « Copier le script Pine ») : un ancien script ne lit pas '
                 'les cadres datés et n\'affiche aucun rectangle.</p>',
                 '<details><summary>Installation unique du script (ordinateur ou application mobile)</summary>',
                 '<ol><li>Copier le script, ouvrir l\'éditeur Pine de TradingView, coller, enregistrer.</li>'
                 '<li>« Ajouter au graphe » sur BTCUSDT, dans l\'unité de temps de l\'analyse.</li>'
                 '<li>Ensuite, à chaque analyse : seulement le code ci-dessus.</li></ol>',
-                '<button class="tvcopy" data-copy="tv-pine">Copier le script Pine</button>'
-                '<span class="tvok" aria-live="polite"></span>',
-                f'<textarea id="tv-pine" class="tvsrc" readonly hidden>{html.escape(pine)}</textarea>',
-                '</details>']
-    out.append('</div>')
+                '</details>',
+                f'<textarea id="tv-pine" class="tvsrc" readonly hidden>{html.escape(pine)}</textarea>']
+    out.append('</details></div>')
     return "".join(out)
 
 
@@ -2063,7 +2128,7 @@ svg.forecast .flab{fill:var(--text);font-size:9px}
 svg.forecast .fid{fill:var(--text);font-size:11px}
 svg.forecast .fmark{stroke:var(--muted);stroke-dasharray:1 3}
 .tvalerts{margin:8px 0 12px;padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg)}
-.tvrow{display:flex;gap:8px;align-items:center}
+.tvrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
 .tvcopy{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12.5px;cursor:pointer}
 .tvok{color:var(--up);font-size:12px}
 .tvcode{display:block;margin:6px 0;padding:6px 8px;background:var(--panel);border-radius:4px;font-size:11.5px;word-break:break-all;user-select:all}
@@ -2087,7 +2152,7 @@ details.fold.plain{border:none;background:transparent;padding:0;margin:2px 0 4px
 /* posts externes (22/12) : texte d'origine et images, un clic agrandit */
 .tw{border-top:1px solid var(--border);padding:8px 0 4px}.twh{color:var(--muted);font-size:12px}.twh b{color:var(--text)}
 .twh a{color:inherit}.tw blockquote{margin:6px 0;padding-left:10px;border-left:2px solid var(--border)}
-.twimg{margin:8px 0}.twimg img{display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:6px;cursor:zoom-in}
+.twimg{margin:8px 0}.twimg img{display:block;border:1px solid var(--border);border-radius:6px;cursor:zoom-in;max-width:100%;max-height:480px;width:auto;height:auto}
 .twimg figcaption,.twmiss{color:var(--muted);font-size:11.5px;margin-top:2px}
 #lightbox{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.88);overflow:auto;cursor:zoom-out}
 #lightbox img{display:block;margin:auto;width:max(100%,1100px);height:auto}
@@ -2175,6 +2240,7 @@ td.why details.evd>summary{color:var(--muted)}
         <button id="liqbtn" hidden title="Amas de liquidations Hyblock" aria-pressed="false">Liquidations</button>
         <button id="wallbtn" hidden title="Murs d'OI Hyblock (positions ouvertes par prix)" aria-pressed="false">Murs OI</button>
         <button id="cnbtn" hidden title="Dernier tracé publié par CrypNuevo, hors de nos scénarios" aria-pressed="false">Tracé CrypNuevo</button>
+        <button id="elbtn" hidden title="Dernier tracé publié par Eliz, hors de nos scénarios" aria-pressed="false">Tracé Eliz</button>
         <button id="zonesbtn" title="Afficher / masquer les rectangles des mouvements M1, M2…" aria-pressed="false">Zones M</button>
         <button id="confhide" hidden title="Effacer le tracé de la confluence">Masquer le tracé</button>
         <button id="lvbtn" hidden title="Afficher aussi les niveaux caducs ou internes" aria-pressed="false">Niveaux</button>
@@ -2313,15 +2379,18 @@ let showLiq = true, showWall = true, hbHits = [];
 try { showLiq = localStorage.getItem('wy-liq') !== '0'; showWall = localStorage.getItem('wy-wall') !== '0'; } catch (e) {}
 function drawHyblock(plotW) {
   hbHits = []; if (confSel) return;
-  const Y = v => candles.priceToCoordinate(v);
+  const Y = v => candles.priceToCoordinate(v), X = i => chart.timeScale().logicalToCoordinate(i) ?? 0;
   ctx.font = '9px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   const name = (id, t, x, y, col) => { ctx.fillStyle = col; ctx.fillText(t, x, y);
     hbHits.push({id, x0: x - 4, x1: x + ctx.measureText(t).width + 6, y0: y - 8, y1: y + 8}); };
   if (showLiq) for (const a of HB.liq) {
     const ya = Y(a.hi), yb = Y(a.lo); if (ya == null || yb == null) continue;
-    for (const [lo, hi, v] of a.rows) { const y0 = Y(hi), y1 = Y(lo); if (y0 == null || y1 == null) continue;
-      ctx.fillStyle = `rgba(214,158,0,${(0.04 + 0.26 * v * v).toFixed(3)})`; ctx.fillRect(0, y0, plotW, Math.max(y1 - y0, 1)); }
-    name(a.id, a.text, 6, ya - 6, 'rgba(150,105,0,.95)'); }
+    const x0 = a.i0 == null ? 0 : Math.max(X(a.i0), 0); let far = 0;
+    for (const [lo, hi, v, end] of a.rows) { const y0 = Y(hi), y1 = Y(lo); if (y0 == null || y1 == null) continue;
+      // (23/12) la bande s'arrête là où le cours est passé ; jamais touchée, elle va au bout
+      const x1 = end == null ? plotW : X(end); if (x1 <= x0) continue; far = Math.max(far, x1);
+      ctx.fillStyle = `rgba(214,158,0,${(0.04 + 0.26 * v * v).toFixed(3)})`; ctx.fillRect(x0, y0, x1 - x0, Math.max(y1 - y0, 1)); }
+    if (far > 6) name(a.id, a.text, Math.max(6, x0 + 2), ya - 6, 'rgba(150,105,0,.95)'); }
   if (showWall && HB.oi.length) {
     const top = Math.max(...HB.oi.map(w => w.usd)), len = Math.min(plotW * 0.22, 190);
     for (const w of HB.oi) { const y = Y(w.price); if (y == null) continue;
@@ -2330,23 +2399,27 @@ function drawHyblock(plotW) {
       if (w.text) name(w.id, w.text, L + 5, y, 'rgba(14,110,52,.95)'); } }
   ctx.textBaseline = 'alphabetic';
 }
-// dernier tracé de CrypNuevo (23/12) : hors de nos scénarios, sans probabilité ; un bouton l'affiche ou le masque
-let showCn = true;
-try { showCn = localStorage.getItem('wy-cn') !== '0'; } catch (e) {}
-function drawCnPath() {
-  if (!D.cn_path || !showCn || confSel) return;
-  const ts = chart.timeScale(), n = D.candles.length - 1, col = '#8a3ffc';
-  const P = D.cn_path.pts.map(([k, v]) => [ts.logicalToCoordinate(n + k), candles.priceToCoordinate(v)]);
-  if (P.some(q => q[0] == null || q[1] == null)) return;
-  ctx.save(); ctx.strokeStyle = ctx.fillStyle = col; ctx.lineWidth = 1.6; ctx.lineJoin = 'round';
+// derniers tracés de CrypNuevo et d'Eliz (23/12) : hors de nos scénarios, sans probabilité ; un bouton chacun
+const EXT = D.ext_paths || [], showExt = {};
+for (const p of EXT) { showExt[p.id] = true;
+  try { showExt[p.id] = localStorage.getItem('wy-' + p.id.toLowerCase()) !== '0'; } catch (e) {} }
+function drawExtPath(E) {
+  if (!showExt[E.id] || confSel) return;
+  const ts = chart.timeScale(), n = D.candles.length - 1;
+  // logicalToCoordinate ne lit que des indices entiers : décalages fractionnaires posés à la largeur d'une bougie
+  const xn = ts.logicalToCoordinate(n); if (xn == null) return;
+  const P = E.pts.map(([k, v]) => [xn + k * ts.options().barSpacing, candles.priceToCoordinate(v)]);
+  if (P.some(q => q[1] == null)) return;
+  ctx.save(); ctx.strokeStyle = ctx.fillStyle = E.color; ctx.lineWidth = 1.6; ctx.lineJoin = 'round';
   ctx.beginPath(); P.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.stroke();
   const [x, y] = P[P.length - 1], [xp, yp] = P[P.length - 2], a = Math.atan2(y - yp, x - xp);
   ctx.beginPath(); for (const s of [-1, 1]) { ctx.moveTo(x, y); ctx.lineTo(x - 9 * Math.cos(a + s * .45), y - 9 * Math.sin(a + s * .45)); } ctx.stroke();
-  ctx.font = '9px sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
-  // à gauche du tracé, à mi-hauteur du dernier segment : loin des noms de bandes calés à droite
-  const xt = (x + xp) / 2 - 8, yt = (y + yp) / 2, w = ctx.measureText(D.cn_path.text).width;
-  ctx.fillText(D.cn_path.text, xt, yt);
-  hbHits.push({id: D.cn_path.id, x0: xt - w - 4, x1: xt + 4, y0: yt - 8, y1: yt + 8});
+  ctx.font = '9px sans-serif'; ctx.textBaseline = 'middle';
+  // étiquette : à gauche du dernier segment (CrypNuevo), ou au-dessus du sommet du tracé (Eliz)
+  const w = ctx.measureText(E.text).width, top = P.reduce((m, q) => q[1] < m[1] ? q : m);
+  const xr = E.label === 'top' ? top[0] + w / 2 : (x + xp) / 2 - 8, yt = E.label === 'top' ? top[1] - 9 : (y + yp) / 2;
+  ctx.textAlign = 'right'; ctx.fillText(E.text, xr, yt);
+  hbHits.push({id: E.id, x0: xr - w - 4, x1: xr + 4, y0: yt - 8, y1: yt + 8});
   ctx.restore();
 }
 let mode = null;                             // 'forecast' | 'entries' : trajets affichés en grand
@@ -2462,7 +2535,7 @@ function drawOverlay() {
   const lv = D.levels.find(l => l.id === focusId);
   if (lv) { const y = candles.priceToCoordinate(lv.price);
     if (y != null) { ctx.fillStyle = lv.color + '2a'; ctx.fillRect(0, y - 5, plotW, 10); } }
-  drawCnPath();
+  EXT.forEach(drawExtPath);
   ctx.restore();
 }
 chart.timeScale().subscribeVisibleLogicalRangeChange(() => requestAnimationFrame(drawOverlay));
@@ -2470,8 +2543,8 @@ new ResizeObserver(() => requestAnimationFrame(drawOverlay)).observe(el);
 
 // ---------------- Navigation ----------------
 const N = D.candles.length;
-// place à droite pour le bout du tracé de CrypNuevo quand il est affiché
-const cnEnd = () => D.cn_path && showCn ? Math.ceil(D.cn_path.pts[D.cn_path.pts.length - 1][0]) + 3 : 0;
+// place à droite pour le bout des tracés de CrypNuevo et d'Eliz quand ils sont affichés
+const cnEnd = () => Math.max(0, ...EXT.filter(p => showExt[p.id]).map(p => Math.ceil(Math.max(...p.pts.map(q => q[0]))) + 3));
 function initialView() { chart.timeScale().setVisibleLogicalRange({from: D.first, to: (D.last_i ?? N - 1) + Math.max(6, cnEnd())}); }
 function idxOf(t) { let lo = 0, hi = N - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (D.candles[m].time <= t) lo = m; else hi = m - 1; } return lo; }
 function showPrice(p) {
@@ -2723,8 +2796,9 @@ function hbBtn(sel, n, get, flip, key) { const b = $(sel); if (!n) return; b.hid
     requestAnimationFrame(drawOverlay); }; }
 hbBtn('#liqbtn', HB.liq.length, () => showLiq, () => { showLiq = !showLiq; }, 'wy-liq');
 hbBtn('#wallbtn', HB.oi.length, () => showWall, () => { showWall = !showWall; }, 'wy-wall');
-hbBtn('#cnbtn', D.cn_path ? 1 : 0, () => showCn, () => { showCn = !showCn; const r = chart.timeScale().getVisibleLogicalRange();
-  if (showCn && r && r.to < N - 1 + cnEnd()) chart.timeScale().setVisibleLogicalRange({from: r.from, to: N - 1 + cnEnd()}); }, 'wy-cn');
+for (const [id, sel] of [['CN', '#cnbtn'], ['EL', '#elbtn']]) hbBtn(sel, EXT.some(p => p.id === id) ? 1 : 0, () => showExt[id], () => {
+  showExt[id] = !showExt[id]; const r = chart.timeScale().getVisibleLogicalRange();
+  if (showExt[id] && r && r.to < N - 1 + cnEnd()) chart.timeScale().setVisibleLogicalRange({from: r.from, to: N - 1 + cnEnd()}); }, 'wy-' + id.toLowerCase());
 document.addEventListener('click', ev => { const old = document.getElementById('lightbox');
   if (old) { old.remove(); return; }
   const im = ev.target.closest('.twimg img'); if (!im) return;
