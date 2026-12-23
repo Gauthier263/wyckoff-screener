@@ -2482,19 +2482,19 @@ function drawHyblock(plotW) {
 const EXT = D.ext_paths || [], showExt = {};
 for (const p of EXT) showExt[p.id] = false;
 const inkCol = c => c === 'ink' ? getComputedStyle(document.documentElement).getPropertyValue('--text').trim() || '#111' : c;
-// bandes, niveaux, moyenne et repères de l'image d'origine (23/12) : même couleur que le tracé, plus légers
+// bandes, niveaux, moyenne et repères de l'image d'origine, à ses couleurs (23/12) ; sans couleur donnée : celle du tracé, plus légère
 function drawExtCtx(E, X, plotW) {
   const Y = v => candles.priceToCoordinate(v);
   ctx.save(); ctx.lineJoin = 'round'; ctx.font = '9px sans-serif'; ctx.textBaseline = 'middle';
   for (const c of E.ctx || []) {
-    let P; const own = c.color || c.fill;            // couleurs reprises de l'image (RLinda, 23/12)
+    let P; const own = c.color || c.fill;            // couleurs reprises de l'image
     ctx.strokeStyle = ctx.fillStyle = inkCol(c.color && c.color !== 'none' ? c.color : E.color); ctx.setLineDash(c.dash || []);
     if (c.lo != null) {
       const x0 = X(c.k0), x1 = X(c.k1), ya = Y(c.hi), yb = Y(c.lo); if (ya == null || yb == null) continue;
       if (c.fill) { if (Array.isArray(c.fill)) { const g = ctx.createLinearGradient(0, ya, 0, yb); c.fill.forEach((f, i) => g.addColorStop(i, f)); ctx.fillStyle = g; }
         else ctx.fillStyle = c.fill; }
       ctx.globalAlpha = c.fill ? 1 : .13; ctx.fillRect(x0, ya, x1 - x0, yb - ya);
-      if (c.color !== 'none') { ctx.globalAlpha = own ? .9 : .45; ctx.lineWidth = own ? 1 : .8; ctx.strokeRect(x0, ya, x1 - x0, yb - ya); }
+      if (c.color !== 'none') { ctx.globalAlpha = own ? .9 : .45; ctx.lineWidth = own ? c.w : .8; ctx.strokeRect(x0, ya, x1 - x0, yb - ya); }
       P = [[x0, ya], [x1, ya]];
     } else {
       P = c.pts.map(([k, v]) => [X(k), Y(v)]); if (P.some(q => q[1] == null)) continue;

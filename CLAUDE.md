@@ -436,11 +436,13 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   depuis ; prix relevés au pixel (± 40 points). `[[tweets]]` : adresses pbs.twimg.com dans les notes, jamais les images
   dans le dépôt ;
   (4 ter) **dernier tracé de CrypNuevo** (Gauthier, 23/12) : clé `crypnuevo_path` des notes ({`id`: "CN", `text`:
-  « CrypNuevo, JJ/MM HHhMM », `points`: [[heure de Paris, prix]…] relevés au pixel}), tracé violet sur le graphe, bouton
+  « CrypNuevo, JJ/MM HHhMM », `points`: [[heure de Paris, prix]…] relevés au pixel}), tracé **aux couleurs de son image**, bouton
   « CrypNuevo ». **Hors de nos scénarios, sans probabilité**, absent du code d'alertes ;
   toujours le **dernier** publié, remplacé à chaque mise à jour ; clic sur son nom → le chapitre 0.a ;
   (4 ter bis) **contexte des tracés tiers** (Gauthier, 23/12) : le tracé de CrypNuevo et celui d'Eliz s'affichent avec les
-  **bandes, niveaux, moyennes et repères de leur image**, dans la même couleur, plus légers, avec le même bouton : clé
+  **bandes, niveaux, moyennes et repères de leur image**, **aux couleurs de l'image** (Gauthier, 23/12 ; champs `color`, `fill`, `dash`,
+  `tcolor`, relevés au pixel : CrypNuevo flèche blanche, bornes orange, EMA violette, arcs cyan ; Eliz tracé noir, bandes vert pâle à bord
+  gris, 44 830 en gris ; blanc sur fond sombre → « ink », teinte trop pâle sur fond blanc foncée d'un cran), avec le même bouton : clé
   `context` de `crypnuevo_path` / `eliz_path` (bande `lo` / `hi` / `from` / `to` ; ligne ou flèche `points`, `arrow` ;
   `ema` recalculée sur nos clôtures jusqu'à la date du post ; `text`, `pos`, `at`). Prix écrits sur l'image repris tels
   quels, les autres relevés au pixel (échelle log d'Eliz) ; rien d'ajouté qui ne soit pas sur l'image ;
@@ -460,7 +462,7 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   **8 derniers tweets avec graphe et sur BTC seulement**, texte et image, **sans commentaire** ; `"plan": true` sur celui qui
   **dévoile pour la première fois un tracé prospectif** (pas les reprises du même tracé ni de simples niveaux) : étoile
   « ★ Nouveau plan » et fond rouge ; dernier tracé prospectif
-  dans `eliz_path` (id « EL », `text` « Eliz, JJ/MM HHhMM » = date du premier post de ce tracé), en rose, bouton « Eliz ». Lecture rapportée seulement : aucun poids dans les probabilités, absent du code d'alertes ;
+  dans `eliz_path` (id « EL », `text` « Eliz, JJ/MM HHhMM » = date du premier post de ce tracé), aux couleurs de son image, bouton « Eliz ». Lecture rapportée seulement : aucun poids dans les probabilités, absent du code d'alertes ;
   (4 septies) **RLinda** (Gauthier, 23/12) : chapitre `###+ 0.c RLinda : posts BTC` (`[[rlinda]]`, clé `rlinda`), mêmes règles
   qu'Eliz (8 derniers posts BTC avec graphe, étoile, aucun poids, absent du code d'alertes) ; tracé `rlinda_path` (id « RL »),
   **aux couleurs de son image** (Gauthier, 23/12 : tracé noir, range vert → jaune bordé d'orange en pointillés, triggers rouges et poi / D1lvl bleus en tirets ;
