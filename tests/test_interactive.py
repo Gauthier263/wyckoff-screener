@@ -694,3 +694,16 @@ def test_tweets_chapter_embeds_images(tmp_path):
     assert "Image non chargée : z" in h and 'href="https://x.com/a"' in h
     assert _image_uri("https://example.com/a.png") == ""
     assert tweets_html(None) == ""
+
+
+def test_crypnuevo_path_offsets_and_absence():
+    """Tracé de CrypNuevo (23/12) : décalages en bougies depuis la dernière, passés et futurs ;
+    ni scénario ni probabilité ; bouton dédié ; absent des notes → rien."""
+    from screener.interactive import crypnuevo_path_model
+    idx = pd.date_range("2026-12-21 00:00", "2026-12-22 16:00", freq="4h", tz="UTC")
+    m = crypnuevo_path_model({"crypnuevo_path": {"text": "CN 21/12", "points": [
+        ["22/12 09:00", 44625], ["25/12 17:00", 50800]]}}, idx)      # 9h CET = 8h UTC
+    assert m["pts"] == [[-2.0, 44625.0], [18.0, 50800.0]] and m["id"] == "CN"
+    assert "prob" not in m
+    assert crypnuevo_path_model({}, idx) is None
+    assert 'id="cnbtn"' in _TEMPLATE and "drawCnPath();" in _TEMPLATE

@@ -678,6 +678,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
         subtitle=notes.get("subtitle", ""), footer=notes.get("footer", ""),
         page_title=notes.get("page_title", ""),
         hyblock=hyblock_model(notes),          # amas de liquidations et murs d'OI (22/12)
+        cn_path=crypnuevo_path_model(notes, df.index),   # dernier tracé de CrypNuevo (23/12)
         proj=_projections(notes, df_plan, T(df_plan.index[-1]), step, {lv["id"]: lv for lv in lv_out}),
         show_oi=bool(notes.get("oi_pane", False)),          # panneau OI retiré par défaut (12/12)
         text_html=render_text(text, refs, thumbs_on=bool(notes.get("thumbs", False))).replace(
@@ -918,6 +919,19 @@ def hyblock_model(notes: dict) -> dict:
     oi = [dict(id=w.get("id") or "", text=w.get("text", ""), price=float(w["price"]), usd=float(w["usd"]))
           for w in hb.get("oi") or []]
     return dict(liq=liq, oi=oi)
+
+
+def crypnuevo_path_model(notes: dict, index: pd.DatetimeIndex) -> dict | None:
+    """Dernier tracé prospectif de CrypNuevo (`crypnuevo_path` des notes, 23/12) : `points` =
+    [[heure de Paris, prix]…] relevés sur son graphe, `text` = étiquette. Hors des scénarios
+    calculés, sans probabilité. Chaque point → [décalage en bougies depuis la dernière, prix]."""
+    cp = notes.get("crypnuevo_path") or {}
+    if len(cp.get("points") or []) < 2 or len(index) < 2:
+        return None
+    last = index[-1] if index.tz is not None else index[-1].tz_localize("UTC")
+    step = pd.Series(index).diff().median()
+    pts = [[round((clock.parse(t, last.year) - last) / step, 3), float(p)] for t, p in cp["points"]]
+    return dict(id=cp.get("id", "CN"), text=cp.get("text", "CrypNuevo"), pts=pts)
 
 
 def hyblock_html(notes: dict) -> str:
@@ -2160,6 +2174,7 @@ td.why details.evd>summary{color:var(--muted)}
         <button id="corebtn" hidden title="Afficher / masquer les cœurs de confluence" aria-pressed="false">Cœurs</button>
         <button id="liqbtn" hidden title="Amas de liquidations Hyblock" aria-pressed="false">Liquidations</button>
         <button id="wallbtn" hidden title="Murs d'OI Hyblock (positions ouvertes par prix)" aria-pressed="false">Murs OI</button>
+        <button id="cnbtn" hidden title="Dernier tracé publié par CrypNuevo, hors de nos scénarios" aria-pressed="false">Tracé CrypNuevo</button>
         <button id="zonesbtn" title="Afficher / masquer les rectangles des mouvements M1, M2…" aria-pressed="false">Zones M</button>
         <button id="confhide" hidden title="Effacer le tracé de la confluence">Masquer le tracé</button>
         <button id="lvbtn" hidden title="Afficher aussi les niveaux caducs ou internes" aria-pressed="false">Niveaux</button>
@@ -2315,6 +2330,25 @@ function drawHyblock(plotW) {
       if (w.text) name(w.id, w.text, L + 5, y, 'rgba(14,110,52,.95)'); } }
   ctx.textBaseline = 'alphabetic';
 }
+// dernier tracé de CrypNuevo (23/12) : hors de nos scénarios, sans probabilité ; un bouton l'affiche ou le masque
+let showCn = true;
+try { showCn = localStorage.getItem('wy-cn') !== '0'; } catch (e) {}
+function drawCnPath() {
+  if (!D.cn_path || !showCn || confSel) return;
+  const ts = chart.timeScale(), n = D.candles.length - 1, col = '#8a3ffc';
+  const P = D.cn_path.pts.map(([k, v]) => [ts.logicalToCoordinate(n + k), candles.priceToCoordinate(v)]);
+  if (P.some(q => q[0] == null || q[1] == null)) return;
+  ctx.save(); ctx.strokeStyle = ctx.fillStyle = col; ctx.lineWidth = 1.6; ctx.lineJoin = 'round';
+  ctx.beginPath(); P.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.stroke();
+  const [x, y] = P[P.length - 1], [xp, yp] = P[P.length - 2], a = Math.atan2(y - yp, x - xp);
+  ctx.beginPath(); for (const s of [-1, 1]) { ctx.moveTo(x, y); ctx.lineTo(x - 9 * Math.cos(a + s * .45), y - 9 * Math.sin(a + s * .45)); } ctx.stroke();
+  ctx.font = '9px sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
+  // à gauche du tracé, à mi-hauteur du dernier segment : loin des noms de bandes calés à droite
+  const xt = (x + xp) / 2 - 8, yt = (y + yp) / 2, w = ctx.measureText(D.cn_path.text).width;
+  ctx.fillText(D.cn_path.text, xt, yt);
+  hbHits.push({id: D.cn_path.id, x0: xt - w - 4, x1: xt + 4, y0: yt - 8, y1: yt + 8});
+  ctx.restore();
+}
 let mode = null;                             // 'forecast' | 'entries' : trajets affichés en grand
 function drawOverlay() {
   const dpr = window.devicePixelRatio || 1, w = el.clientWidth, h = el.clientHeight;
@@ -2428,6 +2462,7 @@ function drawOverlay() {
   const lv = D.levels.find(l => l.id === focusId);
   if (lv) { const y = candles.priceToCoordinate(lv.price);
     if (y != null) { ctx.fillStyle = lv.color + '2a'; ctx.fillRect(0, y - 5, plotW, 10); } }
+  drawCnPath();
   ctx.restore();
 }
 chart.timeScale().subscribeVisibleLogicalRangeChange(() => requestAnimationFrame(drawOverlay));
@@ -2435,7 +2470,9 @@ new ResizeObserver(() => requestAnimationFrame(drawOverlay)).observe(el);
 
 // ---------------- Navigation ----------------
 const N = D.candles.length;
-function initialView() { chart.timeScale().setVisibleLogicalRange({from: D.first, to: (D.last_i ?? N - 1) + 6}); }
+// place à droite pour le bout du tracé de CrypNuevo quand il est affiché
+const cnEnd = () => D.cn_path && showCn ? Math.ceil(D.cn_path.pts[D.cn_path.pts.length - 1][0]) + 3 : 0;
+function initialView() { chart.timeScale().setVisibleLogicalRange({from: D.first, to: (D.last_i ?? N - 1) + Math.max(6, cnEnd())}); }
 function idxOf(t) { let lo = 0, hi = N - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (D.candles[m].time <= t) lo = m; else hi = m - 1; } return lo; }
 function showPrice(p) {
   // s'assurer que le niveau est dans l'échelle : élargit l'autoscale si besoin
@@ -2686,6 +2723,8 @@ function hbBtn(sel, n, get, flip, key) { const b = $(sel); if (!n) return; b.hid
     requestAnimationFrame(drawOverlay); }; }
 hbBtn('#liqbtn', HB.liq.length, () => showLiq, () => { showLiq = !showLiq; }, 'wy-liq');
 hbBtn('#wallbtn', HB.oi.length, () => showWall, () => { showWall = !showWall; }, 'wy-wall');
+hbBtn('#cnbtn', D.cn_path ? 1 : 0, () => showCn, () => { showCn = !showCn; const r = chart.timeScale().getVisibleLogicalRange();
+  if (showCn && r && r.to < N - 1 + cnEnd()) chart.timeScale().setVisibleLogicalRange({from: r.from, to: N - 1 + cnEnd()}); }, 'wy-cn');
 document.addEventListener('click', ev => { const old = document.getElementById('lightbox');
   if (old) { old.remove(); return; }
   const im = ev.target.closest('.twimg img'); if (!im) return;
