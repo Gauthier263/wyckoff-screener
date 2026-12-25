@@ -59,6 +59,11 @@ preuve.
 
 ## 3. Acceptance — confirmée, et c'est le résultat le plus stable
 
+> **Corrigé le 25/12/2026** (`research/mss_closes.md`) : il manquait un témoin de distance. Un trait
+> quelconque situé à la même distance du prix tient presque aussi souvent (BTC 83 % contre 80 %, 4 actifs
+> 82 % contre 81 %). Les taux ci-dessous sont exacts, mais ils mesurent surtout l'éloignement du prix,
+> pas la valeur des deux clôtures.
+
 Où se trouve le prix à la fin de l'horizon, selon qu'il y a eu acceptance ou simple mèche :
 
 | Jeu | Acceptance (au-dessus) | Mèche seule (au-dessus) | Acceptance (en dessous) | Mèche seule (en dessous) |
