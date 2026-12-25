@@ -562,6 +562,28 @@ def test_suivi_plan_fige():
     assert [sc["prob"] for sc in pn["forecast"]["scenarios"]] == ["50 %", "50 %"]
 
 
+def test_suivi_garde_le_code_du_plan_quand_une_entree_disparait():
+    """Suivi (25/12) : une entrée dépassée sort de la page, mais reste dans le code d'alertes du plan
+    grâce à `plan.matrices`."""
+    import re
+    from screener import clock
+    df = _df()
+    def notes(mat, probs, plan):
+        fc = {"scenarios": [{"id": "D1", "prob": f"{probs[0]} %", "label": "Rejet", "points": [[1, 99, ""], [5, 95, ""]]},
+                            {"id": "B", "prob": f"{probs[1]} %", "label": "Phase B", "points": [[1, 101, ""], [5, 105, ""]]}]}
+        setups = [{"id": i, "side": "short", "entry": e, "stop": e + 2, "target": e - 5, "zone": [e, e + 1],
+                   "name": i, "scenarios": m} for i, e, m in (("S1", 110, {"B": "ok"}), ("S2", 120, mat))]
+        return {"plan": plan, "forecast": fc, "entries": {"atr": 2.0, "setups": setups}, "alerts": {"levels": []},
+                "text": "### 6. Entrées\n[[entries]]\n[[alerts]]"}
+    base = {"at": clock.fmt(df.index[-4]), "price": 100.0, "made": "p", "probs": {"D1": 50, "B": 50}}
+    code = lambda n: re.search(r"WY1;[^<]*", build_model("X/USDT", "1h", df, notes=n)["text_html"]).group(0)
+    ref = code(notes({"D1": "ok"}, (50, 50), base))
+    n = notes({"D1": "na"}, (0, 100), {**base, "matrices": {"S2": {"D1": "ok"}}})
+    assert "S2 short" in ref and code(n) == ref
+    kept = [s["id"] for s in build_model("X/USDT", "1h", df, notes=n)["proj"]["entries"]["boxes"]]
+    assert kept == ["S1"]
+
+
 def test_level_rank_defaults_to_minor():
     """Hiérarchie des niveaux (18/12) : rang lu dans les notes, « minor » par défaut ou si inconnu."""
     df = _df()

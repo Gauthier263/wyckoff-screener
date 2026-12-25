@@ -588,6 +588,7 @@ H8 depuis 02/06 »). Les 3 paramètres utiles :
   dernier plan **ne bougent pas** ; seules les **probabilités** sont réévaluées. Même page, **même lien** (republier
   l'Artifact du plan) : notes du plan + `plan` = {`at` (bougie du plan, heure de Paris), `price` (cours au moment du
   plan), `made` (« 17/12 18h20 »), `probs` (probabilités du plan, pour garder le code d'alertes identique),
+  `matrices` ({ID d'entrée: `scenarios` au plan} : une entrée dépassée, mise à « na », sort de la page mais reste dans le code d'alertes),
   `history` (une entrée {at, probs} par suivi), `status` facultatif ({ID: [« invalidé », raison]})} ; les trajets
   restent ancrés sur la bougie du plan (`plan_frame`) et les nouvelles bougies se dessinent par-dessus ; section
   **« Suivi du plan »** en tête du texte (`[[suivi]]`, `suivi_html`) : par scénario, probabilités depuis le plan

@@ -402,8 +402,15 @@ def plan_frame(df: pd.DataFrame, plan: dict | None) -> pd.DataFrame:
 
 
 def plan_notes(notes: dict) -> dict:
-    """Notes avec les probabilités du plan (`plan.probs`) : le code d'alertes reste celui du plan."""
+    """Notes avec les probabilités du plan (`plan.probs`) et, si elles sont données, les matrices
+    des entrées au moment du plan (`plan.matrices` : {ID: scenarios}) : le code d'alertes reste
+    celui du plan, même quand une entrée dépassée disparaît de la page."""
     probs = (notes.get("plan") or {}).get("probs")
+    mats = (notes.get("plan") or {}).get("matrices")
+    if mats and notes.get("entries"):
+        notes = {**notes, "entries": {**notes["entries"], "setups": [
+            {**st, "scenarios": mats.get(str(st.get("id")), st.get("scenarios"))}
+            for st in notes["entries"].get("setups", [])]}}
     fc = notes.get("forecast")
     if not probs or not fc:
         return notes
@@ -503,8 +510,13 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
     # matrices « auto » : issue de chaque entrée lue sur le trajet de chaque scénario (16/12)
     t_wall = _sec(df_plan.index[-1], tz_hours)
     step0 = int(pd.Series(df.index).diff().median().total_seconds()) if len(df) > 1 else 60
-    notes = resolve_auto(notes, float(df_plan["close"].iloc[-1]),
-                         lambda k: clock_fmt_wall(t_wall + int(k) * step0))
+    _auto = lambda n: resolve_auto(n, float(df_plan["close"].iloc[-1]),
+                                   lambda k: clock_fmt_wall(t_wall + int(k) * step0))
+    alert_notes = None
+    if (notes.get("plan") or {}).get("matrices"):        # suivi : le code d'alertes garde les entrées du plan
+        alert_notes = _auto(plan_notes(notes))
+        alert_notes = {**alert_notes, "entries": {**alert_notes["entries"], "setups": split_setups(alert_notes)[0]}}
+    notes = _auto(notes)
     kept, removed = split_setups(notes)                 # entrées sous 5 % de déclenchement : retirées (15/12)
     if removed:
         notes = {**notes, "entries": {**notes["entries"], "setups": kept,
@@ -710,7 +722,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
             '<div class="slot" data-slot="hyblock"></div>', hyblock_html(notes)).replace(
             '<div class="slot" data-slot="alerts"></div>',
             # code d'alertes du plan : mêmes fenêtres, mêmes probabilités → rien à recoller en suivi
-            alerts_html(plan_notes(notes), {lv["id"]: lv for lv in lv_out}, timeframe,
+            alerts_html(alert_notes or plan_notes(notes), {lv["id"]: lv for lv in lv_out}, timeframe,
                         dict(t_last=int(df_plan.index[-1].timestamp()), step=step,
                              last=float(df_plan["close"].iloc[-1]), liq=hb["liq"]))),
     )
