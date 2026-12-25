@@ -90,9 +90,14 @@ def _draw(lv: C.Level, U) -> dict:
     if lv.family == "ob":
         return {"kind": "box", "t": U(m["t"]), "tf": m.get("tf", "")}
     if lv.family == "fvg":
-        b = m.get("band", (lv.lo, lv.hi))
-        return {"kind": "box", "t": U(m["t0"]), "t1": U(m["t1"]), "lo": round(b[0]), "hi": round(b[1]),
-                "tf": m.get("tf", ""), "line": round(lv.lo) if "band" in m else None}
+        b = m.get("gap", (lv.lo, lv.hi))
+        d = {"kind": "box", "t": U(m["t0"]), "t1": U(m["t1"]), "lo": round(b[0]), "hi": round(b[1]),
+             "tf": m.get("tf", ""), "line": None}
+        if m.get("cut") is not None:                # partie retracée : le tracé s'arrête à cette bougie
+            d.update(cut=round(m["cut"]), t_cut=U(m["t_cut"]))
+        elif lv.lo < sum(b) / 2 < lv.hi:
+            d["line"] = round(sum(b) / 2)
+        return d
     if lv.family == "fib":
         ts, ps, te, pe = m["leg"]
         return {"kind": "fib", "leg": [U(ts) if ts is not None else None, ps, U(te) if te is not None else None, pe],
@@ -112,6 +117,9 @@ def _label(lv: C.Level) -> str:
         lab = re.sub(r"\d\d/\d\d \d\dh", f"{w:%d/%m %H}h", lab)
         if lv.meta.get("why"):
             lab += f" ({lv.meta['why']})"
+        if lv.meta.get("cut") is not None:
+            cut = f"{round(lv.meta['cut']):,}".replace(",", " ")
+            lab += f", retracé jusqu'à {cut}"
     return lab
 
 
@@ -146,7 +154,7 @@ def build_cores(notes: dict, levels: list[C.Level], atr: float, start: float,
             id=f"C{len(out) + 1}", scenario=z.scenario,
             zone=dict(lo=round(z.lo), hi=round(z.hi), kind=z.kind, why=z.why, t0=z.t0, t1=z.t1),
             lo=round(core.lo), hi=round(core.hi), score=core.score, order=round(core.order),
-            ignored=[_label(lv) for lv in core.ignored], items=items))
+            ignored=[_label(lv) for lv in C.one_per_source(core.ignored)], items=items))
     return out
 
 

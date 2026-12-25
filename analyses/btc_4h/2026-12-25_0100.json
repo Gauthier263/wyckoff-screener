@@ -1752,7 +1752,7 @@
    "naming": "T17 (17e test) : retour au-dessus de l'AR, à confirmer par une seconde clôture."
   }
  ],
- "text": "### Suivi du plan\n[[suivi]]\n- **Ce qui a changé depuis le 23/12 à 21h** ({M43}, {M44}) :\n  - **Nuit du 23 au 24** ({T16}) : creux à 46 834 puis 46 890, à ×0,71 et ×0,53. L'offre se retire, sans descendre dans la zone de test de A1 (46 133–46 698).\n  - **24/12, 5h–13h** : clôture 4h à 47 821, au-dessus de {N28}, mais à ×0,77 et OI −0,13 % : le signal de A1 n'est rempli qu'à 1 sur 3. À 6h, perp +3 608 pour 95 BTC de shorts liquidés et un OI plat.\n  - **13h–17h** ({SOS6}) : première clôture 4h au-dessus de {N3} (49 370), à ×1,96. 410 BTC de shorts liquidés, OI +0,13 %, spot +368.\n  - **17h–21h** ({UT2}) : mèche jusqu'à {N44}, puis clôture à 48 363 (CLV 0,05). Des shorts d'initiative : perp −4 571, OI +0,37 %. Le comptant ne vend pas (−42).\n  - **21h–1h** ({T17}) : rebond depuis {N45}, clôture à 49 213. Ces shorts sortent (perp +3 372, OI −1,51 %) et le comptant achète (+671).\n- **Lecture** : sur sept bougies, le prix gagne 4,5 % et l'OI perd 1,9 %. La hausse vient d'abord de shorts qui sortent ou sont liquidés (830 BTC). Mais le comptant, vendeur le 23/12, a racheté 1 822 BTC sur les 2 139 vendus ce jour-là. C'est le vrai changement en faveur de A. Ce qui manque encore : des longs neufs, donc un OI en hausse, au-dessus de 48 767.\n- **Tierces** : la foule passe de 71,8 à 62,0 % de comptes longs pendant la hausse, le funding reste à 0,01. Moins de longs à purger, davantage de shorts pris à contre-pied : le positionnement ne freine plus A.\n- **Ce qui contredit A** : trois mèches au-dessus de 48 767 en trois jours (49 588, 49 908, 49 965) et deux clôtures seulement, la première perdue à la bougie suivante. Le prix est à 82 % de la plage 8h, là où une redistribution fait son UTAD. Le balayage automatique lit la distribution sur quatre fenêtres sur cinq (BC le 22/12, UTAD le 24/12), la cinquième est neutre.\n- **Probabilités** : A 36 → 44 %, D 36 → 31 %, B 28 → 25 %. {A1} reçoit tout A : le LPS a tenu et le test a été sec. {D3} reçoit ce qui reste de D : le LPSY sous 47 497 ({D1}) et le LPSY vers l'AR ({D2}) sont dépassés. Ses 31 % comprennent aussi un échec avant 50 642, comme celui de ce soir, que le plan ne trace pas. {B} perd peu : sa plage 46 000–48 300 est dépassée, mais la grande plage tient. Appréciations, non mesurées.\n- **Lecture externe** : CrypNuevo écrit « there it is » le 24/12 à 16h26, son haut de range (50k) est presque touché : 0 point.\n- **Biais** : **neutre à haussier, conviction faible**.\n- **Ce qui tranchera** : la clôture 4h de 5h CET. Au-dessus de 48 767, c'est la deuxième de suite : le plan invalide D. Sous 48 201, la reprise de ce soir échoue et l'UTAD du 24/12 reprend du poids. Du 25 au 27/12, une cassure sur un carnet de fêtes demande un second test le 28/12.\n- **Plan à refaire** : un nouvel événement 4h est là (clôture au-dessus de l'AR), trois trajets sur six sont écartés et B est sorti du sien. Une mise à niveau est proposée.\n\n###+ 0.a CrypNuevo : posts et carte Hyblock\n[[tweets]]\n**Carte Hyblock relevée** (couches « Liquidations » et « Murs OI » du graphe)\n[[hyblock]]\n\n###+ 0.b Eliz : posts BTC\n[[eliz]]\n\n###+ 0.c RLinda : posts BTC\n[[rlinda]]\n\n### 1. Contexte macro (top-down)\n[[fold: Tendance primaire, range 1D, position et ce qui a changé]]\n[[macro]]\n- **Tendance primaire (3D / 1D)** : baissière depuis l'ATH de 126 200 (10/2025), sommets décroissants (97 924 puis 87 396). EMA 50 1D à 56 260, loin au-dessus du prix.\n- **Range 1D** : le plancher 60 000 a cédé le 03/12 avec acceptance ({SOW}). Le moteur de biais HTF reste **neutre** (score +1, aucune conviction).\n- **Position** : plage 8h {N7}–{N1} après un markdown de −53 %. Par défaut, une plage dans une tendance baissière est une **redistribution**, jusqu'à preuve du contraire. Le prix est à 59 % de cette plage.\n- **Depuis le plan du 23/12 à 12h** ({M42}) :\n  - **13h–14h** : troisième rebond sous {N28}, à {N43}, plus bas que les deux premiers.\n  - **14h–16h15** ({LPS6}) : le comptant et le perp vendent ensemble (−973 et −1 509 BTC, OI stable). Le prix casse {N39}, prend les stops sous 46 148 et s'arrête à {N42}.\n  - **16h15–17h** : des longs neufs achètent le creux sur le perp (+1 707, OI +0,28 %), clôture 4h à 46 678.\n  - **17h–21h** ({T15}) : remontée à 47 160 à volume sec (×0,72), OI en baisse. Des shorts sortent, le comptant vend encore (−453).\n- **Ce qui a changé** : A2 a joué, avec une demi-journée d'avance, mais sans le volume sec attendu. Et le comptant, qui portait le SOS, a rendu 80 % de son achat.\n[[/fold]]\n[[phase]]\n\n### 2. Lecture événement par événement\n[[events]]\n[[fold: Lecture des mouvements (M40 à M42)]]\n- {M40} : trois heures très différentes. À 21h, OI +2,15 %, spot +1 430 : des longs neufs et le comptant lancent la hausse. À 22h, OI +0,13 % pour 549 BTC de shorts liquidés : les ouvertures compensent les liquidations. À 23h, OI −0,77 %, 593 BTC de shorts liquidés, clôture au milieu : la demande neuve s'arrête.\n- {M41} : le repli liquide des longs (249 BTC à 3h), puis le volume sèche. L'OI remonte à prix plat : des longs s'ouvrent sur le perp (+854 à 9h), le comptant leur vend (−215).\n- {M42} : l'OI finit où il a commencé, mais les mains ont changé. 125 BTC de longs liquidés, puis des longs neufs au creux ; la foule longue passe de 67,2 à 71,8 %. Le prix revient à 146 points de son départ avec 1 484 BTC vendus au comptant : la vente a été absorbée, par des acheteurs à levier surtout.\n- Les mouvements M1 à M39 sont décrits dans le tableau de la section 9.\n[[/fold]]\n####+ Tierces : CVD / absorption\n- {SOS5} : attendu, CVD en hausse franche. Observé : spot +2 678 (3,7 σ), perp +7 693, clôture à 0,63 (absorption −0,95). Demande agressive honnête : **confirme A**.\n- {LPS6} : attendu en D, vente franche au comptant et au perp. Observé : spot −1 031 (−1,4 σ), clôture à 0,43, absorption −0,21 (−0,24 sur trois barres). La vente a fait baisser le prix, sans être rejetée sur la bougie : **affaiblit A**, un peu.\n- {T15} : spot −453, clôture à 0,86, absorption +0,44 (+0,64 sur trois barres). La vente au comptant est absorbée pendant la remontée : **affaiblit D**.\n- Sur la journée : le comptant vend à chacune des cinq bougies 4h (−2 139 BTC), le perp achète un peu (+832). Le prix tient à 47 087. Vente réelle, prix qui résiste : **pas de verdict**, tant que l'on ne sait pas qui cède le premier.\n####+ Tierces : positionnement\nFunding à 0,01, foule remontée de 67,0 à 71,8 % de comptes longs, liquidations faibles des deux côtés : les longs à levier ont acheté le repli. L'OI (116 665 BTC) est à 3 000 BTC au-dessus de son niveau d'avant la hausse, alors que le prix a rendu plus de la moitié de cette hausse. C'est un point contre A : une clôture sous 46 133 ferait sortir à la fois les longs du 22/12 et ceux d'aujourd'hui.\n####+ Note fractale\nLa structure locale 4h (42 507–49 588) tient dans la Phase B de la grande plage 8h ({N7}–{N1}). Un SOS local n'y est qu'un test de la moitié haute : il a échoué une première fois à l'AR ({N3}). Pour la grande plage, seul un franchissement tenu de 48 767, puis de 51 100, changerait le cadre.\n\n### 3. Synthèse\n**Écrite au plan du 23/12 à 21h.** Les tableaux « double lecture » et « maillons » vont jusqu'au 25/12 à 1h ; le reste est mis à jour dans « Suivi du plan ».\n[[double]]\n[[local]]\n[[maillons]]\n- **Biais : neutre, conviction faible.** A n'est plus en tête : A et D sont à égalité. Le cadre 8h / 1D reste baissier.\n- **Ce qui porte A** : le SOS du 22/12 (volume, OI et comptant en hausse) ; un creux au bon endroit, sur le CP et l'EMA 50 4h ; une cassure de 46 698 sans suite, reprise en une bougie.\n- **Ce qui l'affaiblit** : un repli de 67,5 %, plus profond qu'un LPS net ; un creux à ×1,43, pas sec ; un comptant vendeur à chaque bougie ; des longs à levier qui s'accumulent sous 47 478.\n- **Ce qui affaiblit D** : pas de clôture basse, pas d'attaque de shorts, et une vente au comptant absorbée depuis 16h15.\n- **Balayage automatique** : aucune structure locale opposée (0 petite fenêtre sur 4). Il ne soutient ni l'accumulation, ni un nouveau SOW.\n- **Maillons** : A en a davantage de validés que D (5 contre 2), mais presque tous datent d'avant le 23/12. Ce jour-là, chaque chaîne gagne un maillon ambigu, sur la même bougie : LPS profond pour A, SOW sous le creek pour D. Le cadre top-down, hors décompte, pèse pour D et ramène les deux familles à égalité. La prochaine clôture hors de 46 133–47 478 tranchera.\n- **Probabilités** : A 40 → 36 %, D 35 → 36 %, B 25 → 28 %. A perd 4 points pour son creux pas sec et le comptant vendeur. D n'en gagne qu'un : sa cassure n'a pas eu de suite. B prend le reste, avec un prix revenu sur le POC de la plage à la veille des fêtes.\n- **Contrôle par la distance** : depuis 47 087, la distance seule donne 47 % de chances de toucher 49 588 avant 44 953. Nos trajets donnent 58 % (42 % contre 30 %, B mis de côté). L'écart de 11 points est notre pari sur le SOS et la tenue de 46 133. Il n'est pas mesuré.\n[[fold: Lecture externe : CrypNuevo]]\n- **Dernière analyse** : vidéo du 22/12 à 20h01 CET, biais haussier à court terme vers le haut du range, autour de 50k. Le 23/12 à 18h51, trois extraits de cette même vidéo ; ni la vidéo ni les extraits ne sont lus ici.\n- **Bilan** : première cible (47,5–49,5k) atteinte le 22/12. La suivante est le haut du range, vers 50–51k ({N10}–{N1}).\n- **Ce que reçoivent les scénarios** : conforte {A1} et {A2}, et le premier temps de {D3}. Contredit {D1}.\n- **Effet : 0 point.** Sa première cible est touchée, rien de neuf depuis, et la hausse est déjà comptée dans nos données.\n[[/fold]]\n[[fold: Poches de liquidations : où en est-on]]\n- **Au-dessus** : l'amas 47 520–49 620 a été traversé jusqu'à 49 588. Il est consommé pour l'essentiel et ne sert plus de cible.\n- **Au-dessous** : restent intacts l'amas fin 43 535–43 727 et la bande dense 42 190–42 460, à −7 % et −10 %. Le mur d'OI vers 46 100 a été retesté le 23/12 : il a tenu.\n- **Limite** : la carte date du 20/12. Les longs ouverts le 22 et le 23/12, donc les nouvelles poches, n'y sont pas.\n- **Poids** : aucun point de probabilité. Mesuré sur 2026, une poche est touchée aussi souvent qu'un niveau quelconque à la même distance.\n[[/fold]]\n- **Verdict** : trop tôt. Une clôture 4h au-dessus de 47 478 à ≥ ×1,3 avec un OI et un comptant en hausse confirme A ; une clôture 4h sous 46 133 à volume, OI en hausse, confirme D1.\n\n### 4. Scénarios Wyckoff\n[[fold: Graphe des scénarios]]\n[[forecast]]\n[[/fold]]\n**Timing** : la grande plage a 114 bougies, un peu plus de six fois sa Phase A (18 bougies) ; la structure locale en a une cinquantaine depuis le SC local du 15/12. Les deux sont mûres pour une sortie (heuristique, non mesurée).\n**Séance** : veille de réveillon, volume du soir sous la normale. Du 24 au 27/12, une cassure sur un carnet mince demande un second test à la reprise du 28/12.\n- {#A}**A — Accumulation locale, 36 %** : spring le 16/12, LPS à 44 468, SOS le 22/12, LPS profond le 23/12. Étapes : test sec, clôture au-dessus de {N28}, puis de {N3}, zone de l'UT. Confirmation : clôture 4h au-dessus de 47 478 à ≥ ×1,3, OI en hausse, spot acheteur. Invalidation : deux clôtures 4h sous 44 468.\n[[fold.plain: A — schéma Wyckoff]]\n**Pour**\n- Chaîne presque complète : SC, AR, spring, test, LPS, SOS. Il manque un creux sec et la tenue de la borne.\n- Les creux montent : 42 507, 43 818, 44 468, 44 953, 46 133.\n\n**Contre**\n- Cadre 8h / 1D baissier : par défaut, cette plage est une redistribution.\n- Un SOS qui rend 67,5 % de sa jambe n'est pas un départ de Phase D net.\n[[/fold]]\n[[fold.plain: A — comportement récent du cours]]\n**Pour**\n- 22/12 21h : ×3,69, OI +1,80 %, spot +2 678, perp +7 693. Quatre signes sur quatre d'une demande neuve.\n- 23/12, depuis 16h15 : le prix remonte de 950 points alors que le comptant vend 698 BTC.\n\n**Contre**\n- Le comptant a rendu 80 % de son achat du 22/12.\n- La remontée se fait à ×0,72, OI en baisse : des shorts sortent, personne ne pousse.\n- 71,8 % de comptes longs : le carburant est du côté des vendeurs.\n[[/fold]]\n  - {#A1}**A1, 21 % (58 % de A) — LPS fait, test sec puis reprise** : 47 200 le 23/12 à 21h, 46 700 le 24/12 à 5h, test vers 46 350 à 9h, 47 100 à 17h, clôture au-dessus de 47 478 le 25/12 vers 1h, AR le 25/12 au soir, zone de l'UT vers le 30/12. Signe attendu : un creux sec (≤ ×0,85) au-dessus de 46 133, OI en baisse, comptant qui cesse de vendre.\n[[fold.plain: A1 — schéma Wyckoff]]\n**Pour** : le creux s'est fait sur le CP, l'EMA 50 4h et le milieu du vide laissé par la hausse, là où un LPS profond doit tenir.\n\n**Contre** : un LPS pas sec demande presque toujours un second test ; il peut aller plus bas que le premier.\n[[/fold]]\n[[fold.plain: A1 — comportement récent du cours]]\n**Pour** : cassure de 46 698 reprise en une bougie, clôtures hautes depuis (CLV 0,86).\n\n**Contre** : pas de MSS haussier en 15 min au-dessus du dernier sommet franc (47 414), et une demande qui vient du perp seul.\n[[/fold]]\n  - {#A2}**A2, 15 % (42 % de A) — second balayage, LPS entre le CP et le départ de la hausse** : 46 700 le 24/12 à 1h, 46 100 à 9h, creux vers 45 580 à 17h, 46 350 le 25/12 à 1h, clôture au-dessus de 47 478 le 26/12, SOS au-dessus de 49 588 vers le 28/12. Signe attendu : une cassure de 46 133 à volume sec avec un OI en baisse, reprise dans la zone 45 425–46 067.\n[[fold.plain: A2 — schéma Wyckoff]]\n**Pour** : la zone va du CP au départ de la bougie du SOS ({C2}), avec le bullish order block 4h à sa base ; c'est le dernier endroit où le repli reste un LPS.\n\n**Contre** : casser 46 133 commence comme D1 ; seuls le volume et l'OI les séparent.\n[[/fold]]\n[[fold.plain: A2 — comportement récent du cours]]\n**Pour** : des longs neufs sont entrés au creux et la foule est à 71,8 % : il reste des longs à purger.\n\n**Contre** : la purge de 16h a été achetée tout de suite.\n[[/fold]]\n- {#D}**D — Redistribution, 36 %** : le sommet du 22/12 est un UTAD, ou un UTAD est encore à venir plus haut. Étapes : LPSY, clôture sous 46 133, base de la hausse {N40}, {N23}, retour vers {N6}. Confirmation : deux clôtures 4h sous 43 818. Invalidation : deux clôtures 4h au-dessus de {N3}.\n[[fold.plain: D — schéma Wyckoff]]\n**Pour**\n- Cadre 8h / 1D baissier : la continuation prime sur le retournement.\n- Mèche au-dessus de l'AR sans aucune clôture dessus, retour sous 47 478, puis trois sommets de plus en plus bas.\n\n**Contre**\n- Un UTAD se fait sans demande neuve ; le 22/12, l'OI et le comptant ont monté.\n- La cassure de 46 698 n'est pas un SOW : clôture au milieu, spread moyen, reprise immédiate.\n[[/fold]]\n[[fold.plain: D — comportement récent du cours]]\n**Pour**\n- Comptant vendeur à chaque bougie depuis le sommet, y compris dans les rebonds.\n- Longs neufs en haut puis au creux, sous une borne perdue : la « demande piégée » d'une redistribution.\n\n**Contre**\n- Pas de shorts d'initiative : le perp achète un peu (+832 sur la journée), et l'OI baisse dans la remontée.\n- La vente au comptant ne fait plus baisser le prix depuis 16h15.\n[[/fold]]\n  - {#D1}**D1, 19 % (53 % de D) — UTAD fait, LPSY sous 47 497** : 47 300 le 23/12 à 21h, sommet vers 47 480 le 24/12 à 1h, 46 750 à 9h, clôture sous 46 133 à 17h, 45 700 à 21h, SOW sous 45 000 le 25/12 vers 17h. Signe attendu : un sommet sec sous 47 497, puis une clôture sous 46 133 à ≥ ×1,3 avec un OI en hausse.\n[[fold.plain: D1 — schéma Wyckoff]]\n**Pour** : le prix revient sous sa borne perdue ({C3}), où trois sommets de plus en plus bas ont déjà calé.\n\n**Contre** : il manque encore l'essentiel, une vraie barre de SOW.\n[[/fold]]\n[[fold.plain: D1 — comportement récent du cours]]\n**Pour** : trois rejets secs, puis une baisse vendue ensemble par le comptant et le perp (14h–16h).\n\n**Contre** : le creux de cette baisse a été acheté dans l'heure.\n[[/fold]]\n  - {#D2}**D2, 11 % (31 % de D) — LPSY plus haut, vers l'AR** : 47 200 le 24/12 à 1h, 48 000 à 9h, 48 600 à 17h, sommet vers 48 780 à 21h, retour sous 47 478 le 25/12 vers 13h, clôture sous 45 649 vers le 26/12 au soir. Signe attendu : un sommet sec dans 48 268–48 849, avec un spot plat.\n[[fold.plain: D2 — schéma Wyckoff]]\n**Pour** : le retracement profond du repli ({C4}) contient l'AR ; un LPSY y serait un sommet plus bas propre.\n\n**Contre** : il faut d'abord reprendre 47 478, ce qui est le signe de A1.\n[[/fold]]\n[[fold.plain: D2 — comportement récent du cours]]\n**Pour** : l'offre s'est montrée au-dessus de 48 700 le 22/12 (clôture au milieu à 23h) ; un comptant toujours vendeur la rendrait durable.\n\n**Contre** : rien ne pousse le prix jusque-là pour l'instant.\n[[/fold]]\n  - {#D3}**D3, 6 % (17 % de D) — UTAD de la grande plage** : 48 100 le 24/12 à 9h, 48 800 à 21h, 49 500 le 25/12 à 9h, mèche vers 50 900 le 26/12 à 13h, retour sous 49 200 le 27/12, puis 47 000 le 28/12. Signe attendu : un passage au-dessus de 50 642 pendant les fêtes, OI en baisse et spot plat, repris en une ou deux bougies.\n[[fold.plain: D3 — schéma Wyckoff]]\n**Pour** : l'UTAD classique d'une plage de 114 bougies se fait sur sa vraie borne haute (51 100), pas sur l'AR.\n\n**Contre** : il suppose d'abord un SOS tenu ; c'est le chemin de A jusqu'au dernier moment.\n[[/fold]]\n[[fold.plain: D3 — comportement récent du cours]]\n**Pour** : fêtes et carnet mince, propices à une mèche sans suite.\n\n**Contre** : le repli de l'après-midi l'éloigne ; il faut 3 800 points de hausse sans comptant acheteur.\n[[/fold]]\n- {#B}**B — Phase B prolongée, 28 %** : plage 46 000–48 300 pendant les fêtes. 46 600 le 24/12 à 17h, 47 900 le 26/12, 46 250 vers le 28/12, 48 300 vers le 31/12. Signe attendu : volumes 4h sous ×0,85 des deux côtés et OI stable.\n[[fold.plain: B — schéma Wyckoff]]\n**Pour** : ni le SOS ni l'UTAD ne sont confirmés, et le prix est revenu sur le POC de la grande plage (46 993–47 164).\n\n**Contre** : une bougie à ×3,69 ouvre d'habitude une suite, pas une pause longue.\n[[/fold]]\n[[fold.plain: B — comportement récent du cours]]\n**Pour** : les deux bords ont été testés le même jour (47 414, puis 46 133) et ont tenu ; quatre bougies sur cinq à volume moyen ou sec.\n\n**Contre** : l'OI reste haut (116 665 BTC) : ces positions devront sortir.\n[[/fold]]\n**Ce qui départagera**\n- Clôture 4h au-dessus de 47 478 : à ≥ ×1,3, OI en hausse et spot acheteur, {A1} ; à volume sec, {D2} reste possible.\n- Retour dans 46 133–46 698 : sec et repris, {A1} ; vendu à volume, {D1}.\n- Clôture 4h sous 46 133 : à volume sec et OI en baisse, {A2} ; à ≥ ×1,3 et OI en hausse, {D1}.\n- Zone 48 268–48 849 : sommet sec, {D2} ; clôture au-dessus de 48 849, A l'emporte.\n\n### 5. Cœurs de confluence\nUn cœur par scénario, en deux temps. **Le schéma trace la zone** : chaque sous-scénario dit où son test ou son rebond doit s'arrêter, et son trajet donne la fenêtre de temps. **La confluence resserre la zone de l'intérieur** : order blocks, FVG, Fibonacci, liquidité et POC en 1h et 4h ; hors zone, elle est ignorée. L'ordre se place au milieu du cœur. B n'a pas de zone. Le score compte les familles présentes dans le cœur, pas toutes au même prix ; il n'a pas d'avantage mesuré.\n[[cores]]\n\n### 6. Entrées possibles\n**État au 25/12 à 1h (cours 49 213)** : aucune entrée du plan n'a été prise.\n- **S2** (47 173) : zone touchée le 23/12 à 21h, volume sec et MSS baissier en 15 min, mais OI en baisse (−1,13 % à 22h) : condition non remplie. Son stop (48 200) aurait sauté le 24/12 à 9h.\n- **S1b** (48 614) : zone touchée le 24/12 à 12h, à ×1,13 puis ×1,96 : pas de volume sec. La clôture à 49 370 l'annule.\n- **L2, L2c** : creux à 46 834, au-dessus des deux zones. **L2b** : clôture au-dessus de 47 478 à volume sec, puis pas de retour sous 47 802.\n- **S1** (50 871) est la seule à portée, 1 430 points au-dessus. L'ATR 8h est monté à 1 536 : 0,5 ATR au-delà de l'UT donne maintenant 51 870, pas 51 800 (2,1 R).\n\n**Au plan** : au cours de 47 087, à 59 % de la plage 8h, entre 46 133 et 47 478 et sur le POC, il n'y a pas d'avantage. Probabilités dérivées des scénarios, non mesurées.\n**À lire à froid (au plan)** : la seule entrée verte (S1) avait une espérance négative. Les longs L2c et L2 avaient les meilleures espérances, mais restaient rouges : contre le cadre baissier et au milieu de la plage. Le garde-fou juge le placement, les scénarios jugent les chances. Quand les deux se contredisent, attendre est un choix valable.\n**Cœurs par scénario** : la première version de ce plan plaçait les ordres sur un score global. Les probabilités ne changent pas, les ordres oui. S2 descend de 47 510 à 47 173 et S1b de 48 750 à 48 614 : leur gain / risque passe sous 2, ils deviennent rouges. L2 et L2c montent un peu (46 413 et 45 758) et gardent plus de 2.\n**Entrées du plan du 23/12 à 12h** : aucune prise. L2 (46 084–46 327) a été touchée à 15h30, mais à ×1,43 et OI en hausse, sans MSS 15 min : conditions non remplies. S2 (47 486–47 540) a manqué de 72 points (47 414). S1, S1b et L2b n'ont pas été approchées.\n[[space]]\n[[entries]]\n[[space]]\n**Alertes TradingView** : code inchangé depuis le plan du 23/12 21h, rien à recoller.\n[[alerts]]\n[[space]]\n\n###+ 7. Bandes\n[[bands]]\n\n###+ 8. Niveaux (justifiés)\n[[levels]]\n\n###+ 9. Mouvements\n[[zones]]\n",
+ "text": "### Suivi du plan\n[[suivi]]\n- **Ce qui a changé depuis le 23/12 à 21h** ({M43}, {M44}) :\n  - **Nuit du 23 au 24** ({T16}) : creux à 46 834 puis 46 890, à ×0,71 et ×0,53. L'offre se retire, sans descendre dans la zone de test de A1 (46 133–46 698).\n  - **24/12, 5h–13h** : clôture 4h à 47 821, au-dessus de {N28}, mais à ×0,77 et OI −0,13 % : le signal de A1 n'est rempli qu'à 1 sur 3. À 6h, perp +3 608 pour 95 BTC de shorts liquidés et un OI plat.\n  - **13h–17h** ({SOS6}) : première clôture 4h au-dessus de {N3} (49 370), à ×1,96. 410 BTC de shorts liquidés, OI +0,13 %, spot +368.\n  - **17h–21h** ({UT2}) : mèche jusqu'à {N44}, puis clôture à 48 363 (CLV 0,05). Des shorts d'initiative : perp −4 571, OI +0,37 %. Le comptant ne vend pas (−42).\n  - **21h–1h** ({T17}) : rebond depuis {N45}, clôture à 49 213. Ces shorts sortent (perp +3 372, OI −1,51 %) et le comptant achète (+671).\n- **Lecture** : sur sept bougies, le prix gagne 4,5 % et l'OI perd 1,9 %. La hausse vient d'abord de shorts qui sortent ou sont liquidés (830 BTC). Mais le comptant, vendeur le 23/12, a racheté 1 822 BTC sur les 2 139 vendus ce jour-là. C'est le vrai changement en faveur de A. Ce qui manque encore : des longs neufs, donc un OI en hausse, au-dessus de 48 767.\n- **Tierces** : la foule passe de 71,8 à 62,0 % de comptes longs pendant la hausse, le funding reste à 0,01. Moins de longs à purger, davantage de shorts pris à contre-pied : le positionnement ne freine plus A.\n- **Ce qui contredit A** : trois mèches au-dessus de 48 767 en trois jours (49 588, 49 908, 49 965) et deux clôtures seulement, la première perdue à la bougie suivante. Le prix est à 82 % de la plage 8h, là où une redistribution fait son UTAD. Le balayage automatique lit la distribution sur quatre fenêtres sur cinq (BC le 22/12, UTAD le 24/12), la cinquième est neutre.\n- **Probabilités** : A 36 → 44 %, D 36 → 31 %, B 28 → 25 %. {A1} reçoit tout A : le LPS a tenu et le test a été sec. {D3} reçoit ce qui reste de D : le LPSY sous 47 497 ({D1}) et le LPSY vers l'AR ({D2}) sont dépassés. Ses 31 % comprennent aussi un échec avant 50 642, comme celui de ce soir, que le plan ne trace pas. {B} perd peu : sa plage 46 000–48 300 est dépassée, mais la grande plage tient. Appréciations, non mesurées.\n- **Lecture externe** : CrypNuevo écrit « there it is » le 24/12 à 16h26, son haut de range (50k) est presque touché : 0 point.\n- **Biais** : **neutre à haussier, conviction faible**.\n- **Ce qui tranchera** : la clôture 4h de 5h CET. Au-dessus de 48 767, c'est la deuxième de suite : le plan invalide D. Sous 48 201, la reprise de ce soir échoue et l'UTAD du 24/12 reprend du poids. Du 25 au 27/12, une cassure sur un carnet de fêtes demande un second test le 28/12.\n- **Plan à refaire** : un nouvel événement 4h est là (clôture au-dessus de l'AR), trois trajets sur six sont écartés et B est sorti du sien. Une mise à niveau est proposée.\n\n###+ 0.a CrypNuevo : posts et carte Hyblock\n[[tweets]]\n**Carte Hyblock relevée** (couches « Liquidations » et « Murs OI » du graphe)\n[[hyblock]]\n\n###+ 0.b Eliz : posts BTC\n[[eliz]]\n\n###+ 0.c RLinda : posts BTC\n[[rlinda]]\n\n### 1. Contexte macro (top-down)\n[[fold: Tendance primaire, range 1D, position et ce qui a changé]]\n[[macro]]\n- **Tendance primaire (3D / 1D)** : baissière depuis l'ATH de 126 200 (10/2025), sommets décroissants (97 924 puis 87 396). EMA 50 1D à 56 260, loin au-dessus du prix.\n- **Range 1D** : le plancher 60 000 a cédé le 03/12 avec acceptance ({SOW}). Le moteur de biais HTF reste **neutre** (score +1, aucune conviction).\n- **Position** : plage 8h {N7}–{N1} après un markdown de −53 %. Par défaut, une plage dans une tendance baissière est une **redistribution**, jusqu'à preuve du contraire. Le prix est à 59 % de cette plage.\n- **Depuis le plan du 23/12 à 12h** ({M42}) :\n  - **13h–14h** : troisième rebond sous {N28}, à {N43}, plus bas que les deux premiers.\n  - **14h–16h15** ({LPS6}) : le comptant et le perp vendent ensemble (−973 et −1 509 BTC, OI stable). Le prix casse {N39}, prend les stops sous 46 148 et s'arrête à {N42}.\n  - **16h15–17h** : des longs neufs achètent le creux sur le perp (+1 707, OI +0,28 %), clôture 4h à 46 678.\n  - **17h–21h** ({T15}) : remontée à 47 160 à volume sec (×0,72), OI en baisse. Des shorts sortent, le comptant vend encore (−453).\n- **Ce qui a changé** : A2 a joué, avec une demi-journée d'avance, mais sans le volume sec attendu. Et le comptant, qui portait le SOS, a rendu 80 % de son achat.\n[[/fold]]\n[[phase]]\n\n### 2. Lecture événement par événement\n[[events]]\n[[fold: Lecture des mouvements (M40 à M42)]]\n- {M40} : trois heures très différentes. À 21h, OI +2,15 %, spot +1 430 : des longs neufs et le comptant lancent la hausse. À 22h, OI +0,13 % pour 549 BTC de shorts liquidés : les ouvertures compensent les liquidations. À 23h, OI −0,77 %, 593 BTC de shorts liquidés, clôture au milieu : la demande neuve s'arrête.\n- {M41} : le repli liquide des longs (249 BTC à 3h), puis le volume sèche. L'OI remonte à prix plat : des longs s'ouvrent sur le perp (+854 à 9h), le comptant leur vend (−215).\n- {M42} : l'OI finit où il a commencé, mais les mains ont changé. 125 BTC de longs liquidés, puis des longs neufs au creux ; la foule longue passe de 67,2 à 71,8 %. Le prix revient à 146 points de son départ avec 1 484 BTC vendus au comptant : la vente a été absorbée, par des acheteurs à levier surtout.\n- Les mouvements M1 à M39 sont décrits dans le tableau de la section 9.\n[[/fold]]\n####+ Tierces : CVD / absorption\n- {SOS5} : attendu, CVD en hausse franche. Observé : spot +2 678 (3,7 σ), perp +7 693, clôture à 0,63 (absorption −0,95). Demande agressive honnête : **confirme A**.\n- {LPS6} : attendu en D, vente franche au comptant et au perp. Observé : spot −1 031 (−1,4 σ), clôture à 0,43, absorption −0,21 (−0,24 sur trois barres). La vente a fait baisser le prix, sans être rejetée sur la bougie : **affaiblit A**, un peu.\n- {T15} : spot −453, clôture à 0,86, absorption +0,44 (+0,64 sur trois barres). La vente au comptant est absorbée pendant la remontée : **affaiblit D**.\n- Sur la journée : le comptant vend à chacune des cinq bougies 4h (−2 139 BTC), le perp achète un peu (+832). Le prix tient à 47 087. Vente réelle, prix qui résiste : **pas de verdict**, tant que l'on ne sait pas qui cède le premier.\n####+ Tierces : positionnement\nFunding à 0,01, foule remontée de 67,0 à 71,8 % de comptes longs, liquidations faibles des deux côtés : les longs à levier ont acheté le repli. L'OI (116 665 BTC) est à 3 000 BTC au-dessus de son niveau d'avant la hausse, alors que le prix a rendu plus de la moitié de cette hausse. C'est un point contre A : une clôture sous 46 133 ferait sortir à la fois les longs du 22/12 et ceux d'aujourd'hui.\n####+ Note fractale\nLa structure locale 4h (42 507–49 588) tient dans la Phase B de la grande plage 8h ({N7}–{N1}). Un SOS local n'y est qu'un test de la moitié haute : il a échoué une première fois à l'AR ({N3}). Pour la grande plage, seul un franchissement tenu de 48 767, puis de 51 100, changerait le cadre.\n\n### 3. Synthèse\n**Écrite au plan du 23/12 à 21h.** Les tableaux « double lecture » et « maillons » vont jusqu'au 25/12 à 1h ; le reste est mis à jour dans « Suivi du plan ».\n[[double]]\n[[local]]\n[[maillons]]\n- **Biais : neutre, conviction faible.** A n'est plus en tête : A et D sont à égalité. Le cadre 8h / 1D reste baissier.\n- **Ce qui porte A** : le SOS du 22/12 (volume, OI et comptant en hausse) ; un creux au bon endroit, sur le CP et l'EMA 50 4h ; une cassure de 46 698 sans suite, reprise en une bougie.\n- **Ce qui l'affaiblit** : un repli de 67,5 %, plus profond qu'un LPS net ; un creux à ×1,43, pas sec ; un comptant vendeur à chaque bougie ; des longs à levier qui s'accumulent sous 47 478.\n- **Ce qui affaiblit D** : pas de clôture basse, pas d'attaque de shorts, et une vente au comptant absorbée depuis 16h15.\n- **Balayage automatique** : aucune structure locale opposée (0 petite fenêtre sur 4). Il ne soutient ni l'accumulation, ni un nouveau SOW.\n- **Maillons** : A en a davantage de validés que D (5 contre 2), mais presque tous datent d'avant le 23/12. Ce jour-là, chaque chaîne gagne un maillon ambigu, sur la même bougie : LPS profond pour A, SOW sous le creek pour D. Le cadre top-down, hors décompte, pèse pour D et ramène les deux familles à égalité. La prochaine clôture hors de 46 133–47 478 tranchera.\n- **Probabilités** : A 40 → 36 %, D 35 → 36 %, B 25 → 28 %. A perd 4 points pour son creux pas sec et le comptant vendeur. D n'en gagne qu'un : sa cassure n'a pas eu de suite. B prend le reste, avec un prix revenu sur le POC de la plage à la veille des fêtes.\n- **Contrôle par la distance** : depuis 47 087, la distance seule donne 47 % de chances de toucher 49 588 avant 44 953. Nos trajets donnent 58 % (42 % contre 30 %, B mis de côté). L'écart de 11 points est notre pari sur le SOS et la tenue de 46 133. Il n'est pas mesuré.\n[[fold: Lecture externe : CrypNuevo]]\n- **Dernière analyse** : vidéo du 22/12 à 20h01 CET, biais haussier à court terme vers le haut du range, autour de 50k. Le 23/12 à 18h51, trois extraits de cette même vidéo ; ni la vidéo ni les extraits ne sont lus ici.\n- **Bilan** : première cible (47,5–49,5k) atteinte le 22/12. La suivante est le haut du range, vers 50–51k ({N10}–{N1}).\n- **Ce que reçoivent les scénarios** : conforte {A1} et {A2}, et le premier temps de {D3}. Contredit {D1}.\n- **Effet : 0 point.** Sa première cible est touchée, rien de neuf depuis, et la hausse est déjà comptée dans nos données.\n[[/fold]]\n[[fold: Poches de liquidations : où en est-on]]\n- **Au-dessus** : l'amas 47 520–49 620 a été traversé jusqu'à 49 588. Il est consommé pour l'essentiel et ne sert plus de cible.\n- **Au-dessous** : restent intacts l'amas fin 43 535–43 727 et la bande dense 42 190–42 460, à −7 % et −10 %. Le mur d'OI vers 46 100 a été retesté le 23/12 : il a tenu.\n- **Limite** : la carte date du 20/12. Les longs ouverts le 22 et le 23/12, donc les nouvelles poches, n'y sont pas.\n- **Poids** : aucun point de probabilité. Mesuré sur 2026, une poche est touchée aussi souvent qu'un niveau quelconque à la même distance.\n[[/fold]]\n- **Verdict** : trop tôt. Une clôture 4h au-dessus de 47 478 à ≥ ×1,3 avec un OI et un comptant en hausse confirme A ; une clôture 4h sous 46 133 à volume, OI en hausse, confirme D1.\n\n### 4. Scénarios Wyckoff\n[[fold: Graphe des scénarios]]\n[[forecast]]\n[[/fold]]\n**Timing** : la grande plage a 114 bougies, un peu plus de six fois sa Phase A (18 bougies) ; la structure locale en a une cinquantaine depuis le SC local du 15/12. Les deux sont mûres pour une sortie (heuristique, non mesurée).\n**Séance** : veille de réveillon, volume du soir sous la normale. Du 24 au 27/12, une cassure sur un carnet mince demande un second test à la reprise du 28/12.\n- {#A}**A — Accumulation locale, 36 %** : spring le 16/12, LPS à 44 468, SOS le 22/12, LPS profond le 23/12. Étapes : test sec, clôture au-dessus de {N28}, puis de {N3}, zone de l'UT. Confirmation : clôture 4h au-dessus de 47 478 à ≥ ×1,3, OI en hausse, spot acheteur. Invalidation : deux clôtures 4h sous 44 468.\n[[fold.plain: A — schéma Wyckoff]]\n**Pour**\n- Chaîne presque complète : SC, AR, spring, test, LPS, SOS. Il manque un creux sec et la tenue de la borne.\n- Les creux montent : 42 507, 43 818, 44 468, 44 953, 46 133.\n\n**Contre**\n- Cadre 8h / 1D baissier : par défaut, cette plage est une redistribution.\n- Un SOS qui rend 67,5 % de sa jambe n'est pas un départ de Phase D net.\n[[/fold]]\n[[fold.plain: A — comportement récent du cours]]\n**Pour**\n- 22/12 21h : ×3,69, OI +1,80 %, spot +2 678, perp +7 693. Quatre signes sur quatre d'une demande neuve.\n- 23/12, depuis 16h15 : le prix remonte de 950 points alors que le comptant vend 698 BTC.\n\n**Contre**\n- Le comptant a rendu 80 % de son achat du 22/12.\n- La remontée se fait à ×0,72, OI en baisse : des shorts sortent, personne ne pousse.\n- 71,8 % de comptes longs : le carburant est du côté des vendeurs.\n[[/fold]]\n  - {#A1}**A1, 21 % (58 % de A) — LPS fait, test sec puis reprise** : 47 200 le 23/12 à 21h, 46 700 le 24/12 à 5h, test vers 46 350 à 9h, 47 100 à 17h, clôture au-dessus de 47 478 le 25/12 vers 1h, AR le 25/12 au soir, zone de l'UT vers le 30/12. Signe attendu : un creux sec (≤ ×0,85) au-dessus de 46 133, OI en baisse, comptant qui cesse de vendre.\n[[fold.plain: A1 — schéma Wyckoff]]\n**Pour** : le creux s'est fait sur le CP, l'EMA 50 4h et le milieu du vide laissé par la hausse, là où un LPS profond doit tenir.\n\n**Contre** : un LPS pas sec demande presque toujours un second test ; il peut aller plus bas que le premier.\n[[/fold]]\n[[fold.plain: A1 — comportement récent du cours]]\n**Pour** : cassure de 46 698 reprise en une bougie, clôtures hautes depuis (CLV 0,86).\n\n**Contre** : pas de MSS haussier en 15 min au-dessus du dernier sommet franc (47 414), et une demande qui vient du perp seul.\n[[/fold]]\n  - {#A2}**A2, 15 % (42 % de A) — second balayage, LPS entre le CP et le départ de la hausse** : 46 700 le 24/12 à 1h, 46 100 à 9h, creux vers 45 580 à 17h, 46 350 le 25/12 à 1h, clôture au-dessus de 47 478 le 26/12, SOS au-dessus de 49 588 vers le 28/12. Signe attendu : une cassure de 46 133 à volume sec avec un OI en baisse, reprise dans la zone 45 425–46 067.\n[[fold.plain: A2 — schéma Wyckoff]]\n**Pour** : la zone va du CP au départ de la bougie du SOS ({C2}), avec le bullish order block 4h à sa base ; c'est le dernier endroit où le repli reste un LPS.\n\n**Contre** : casser 46 133 commence comme D1 ; seuls le volume et l'OI les séparent.\n[[/fold]]\n[[fold.plain: A2 — comportement récent du cours]]\n**Pour** : des longs neufs sont entrés au creux et la foule est à 71,8 % : il reste des longs à purger.\n\n**Contre** : la purge de 16h a été achetée tout de suite.\n[[/fold]]\n- {#D}**D — Redistribution, 36 %** : le sommet du 22/12 est un UTAD, ou un UTAD est encore à venir plus haut. Étapes : LPSY, clôture sous 46 133, base de la hausse {N40}, {N23}, retour vers {N6}. Confirmation : deux clôtures 4h sous 43 818. Invalidation : deux clôtures 4h au-dessus de {N3}.\n[[fold.plain: D — schéma Wyckoff]]\n**Pour**\n- Cadre 8h / 1D baissier : la continuation prime sur le retournement.\n- Mèche au-dessus de l'AR sans aucune clôture dessus, retour sous 47 478, puis trois sommets de plus en plus bas.\n\n**Contre**\n- Un UTAD se fait sans demande neuve ; le 22/12, l'OI et le comptant ont monté.\n- La cassure de 46 698 n'est pas un SOW : clôture au milieu, spread moyen, reprise immédiate.\n[[/fold]]\n[[fold.plain: D — comportement récent du cours]]\n**Pour**\n- Comptant vendeur à chaque bougie depuis le sommet, y compris dans les rebonds.\n- Longs neufs en haut puis au creux, sous une borne perdue : la « demande piégée » d'une redistribution.\n\n**Contre**\n- Pas de shorts d'initiative : le perp achète un peu (+832 sur la journée), et l'OI baisse dans la remontée.\n- La vente au comptant ne fait plus baisser le prix depuis 16h15.\n[[/fold]]\n  - {#D1}**D1, 19 % (53 % de D) — UTAD fait, LPSY sous 47 497** : 47 300 le 23/12 à 21h, sommet vers 47 480 le 24/12 à 1h, 46 750 à 9h, clôture sous 46 133 à 17h, 45 700 à 21h, SOW sous 45 000 le 25/12 vers 17h. Signe attendu : un sommet sec sous 47 497, puis une clôture sous 46 133 à ≥ ×1,3 avec un OI en hausse.\n[[fold.plain: D1 — schéma Wyckoff]]\n**Pour** : le prix revient sous sa borne perdue ({C3}), où trois sommets de plus en plus bas ont déjà calé.\n\n**Contre** : il manque encore l'essentiel, une vraie barre de SOW.\n[[/fold]]\n[[fold.plain: D1 — comportement récent du cours]]\n**Pour** : trois rejets secs, puis une baisse vendue ensemble par le comptant et le perp (14h–16h).\n\n**Contre** : le creux de cette baisse a été acheté dans l'heure.\n[[/fold]]\n  - {#D2}**D2, 11 % (31 % de D) — LPSY plus haut, vers l'AR** : 47 200 le 24/12 à 1h, 48 000 à 9h, 48 600 à 17h, sommet vers 48 780 à 21h, retour sous 47 478 le 25/12 vers 13h, clôture sous 45 649 vers le 26/12 au soir. Signe attendu : un sommet sec dans 48 268–48 849, avec un spot plat.\n[[fold.plain: D2 — schéma Wyckoff]]\n**Pour** : le retracement profond du repli ({C4}) contient l'AR ; un LPSY y serait un sommet plus bas propre.\n\n**Contre** : il faut d'abord reprendre 47 478, ce qui est le signe de A1.\n[[/fold]]\n[[fold.plain: D2 — comportement récent du cours]]\n**Pour** : l'offre s'est montrée au-dessus de 48 700 le 22/12 (clôture au milieu à 23h) ; un comptant toujours vendeur la rendrait durable.\n\n**Contre** : rien ne pousse le prix jusque-là pour l'instant.\n[[/fold]]\n  - {#D3}**D3, 6 % (17 % de D) — UTAD de la grande plage** : 48 100 le 24/12 à 9h, 48 800 à 21h, 49 500 le 25/12 à 9h, mèche vers 50 900 le 26/12 à 13h, retour sous 49 200 le 27/12, puis 47 000 le 28/12. Signe attendu : un passage au-dessus de 50 642 pendant les fêtes, OI en baisse et spot plat, repris en une ou deux bougies.\n[[fold.plain: D3 — schéma Wyckoff]]\n**Pour** : l'UTAD classique d'une plage de 114 bougies se fait sur sa vraie borne haute (51 100), pas sur l'AR.\n\n**Contre** : il suppose d'abord un SOS tenu ; c'est le chemin de A jusqu'au dernier moment.\n[[/fold]]\n[[fold.plain: D3 — comportement récent du cours]]\n**Pour** : fêtes et carnet mince, propices à une mèche sans suite.\n\n**Contre** : le repli de l'après-midi l'éloigne ; il faut 3 800 points de hausse sans comptant acheteur.\n[[/fold]]\n- {#B}**B — Phase B prolongée, 28 %** : plage 46 000–48 300 pendant les fêtes. 46 600 le 24/12 à 17h, 47 900 le 26/12, 46 250 vers le 28/12, 48 300 vers le 31/12. Signe attendu : volumes 4h sous ×0,85 des deux côtés et OI stable.\n[[fold.plain: B — schéma Wyckoff]]\n**Pour** : ni le SOS ni l'UTAD ne sont confirmés, et le prix est revenu sur le POC de la grande plage (46 993–47 164).\n\n**Contre** : une bougie à ×3,69 ouvre d'habitude une suite, pas une pause longue.\n[[/fold]]\n[[fold.plain: B — comportement récent du cours]]\n**Pour** : les deux bords ont été testés le même jour (47 414, puis 46 133) et ont tenu ; quatre bougies sur cinq à volume moyen ou sec.\n\n**Contre** : l'OI reste haut (116 665 BTC) : ces positions devront sortir.\n[[/fold]]\n**Ce qui départagera**\n- Clôture 4h au-dessus de 47 478 : à ≥ ×1,3, OI en hausse et spot acheteur, {A1} ; à volume sec, {D2} reste possible.\n- Retour dans 46 133–46 698 : sec et repris, {A1} ; vendu à volume, {D1}.\n- Clôture 4h sous 46 133 : à volume sec et OI en baisse, {A2} ; à ≥ ×1,3 et OI en hausse, {D1}.\n- Zone 48 268–48 849 : sommet sec, {D2} ; clôture au-dessus de 48 849, A l'emporte.\n\n### 5. Cœurs de confluence\nUn cœur par scénario, en deux temps. **Le schéma trace la zone** : chaque sous-scénario dit où son test ou son rebond doit s'arrêter, et son trajet donne la fenêtre de temps. **La confluence resserre la zone de l'intérieur** : order blocks, FVG, Fibonacci, liquidité et POC en 1h et 4h ; hors zone, elle est ignorée. L'ordre se place au milieu du cœur. B n'a pas de zone. Le score compte les familles distinctes superposées au même prix, chacune une fois ; un FVG retracé en partie ne compte que pour sa partie intacte. Il n'a pas d'avantage mesuré.\n[[cores]]\n\n### 6. Entrées possibles\n**État au 25/12 à 1h (cours 49 213)** : aucune entrée du plan n'a été prise.\n- **S2** (47 173) : zone touchée le 23/12 à 21h, volume sec et MSS baissier en 15 min, mais OI en baisse (−1,13 % à 22h) : condition non remplie. Son stop (48 200) aurait sauté le 24/12 à 9h.\n- **S1b** (48 614) : zone touchée le 24/12 à 12h, à ×1,13 puis ×1,96 : pas de volume sec. La clôture à 49 370 l'annule.\n- **L2, L2c** : creux à 46 834, au-dessus des deux zones. **L2b** : clôture au-dessus de 47 478 à volume sec, puis pas de retour sous 47 802.\n- **S1** (50 871) est la seule à portée, 1 430 points au-dessus. L'ATR 8h est monté à 1 536 : 0,5 ATR au-delà de l'UT donne maintenant 51 870, pas 51 800 (2,1 R).\n\n**Au plan** : au cours de 47 087, à 59 % de la plage 8h, entre 46 133 et 47 478 et sur le POC, il n'y a pas d'avantage. Probabilités dérivées des scénarios, non mesurées.\n**À lire à froid (au plan)** : la seule entrée verte (S1) avait une espérance négative. Les longs L2c et L2 avaient les meilleures espérances, mais restaient rouges : contre le cadre baissier et au milieu de la plage. Le garde-fou juge le placement, les scénarios jugent les chances. Quand les deux se contredisent, attendre est un choix valable.\n**Cœurs par scénario** : la première version de ce plan plaçait les ordres sur un score global. Les probabilités ne changent pas, les ordres oui. S2 descend de 47 510 à 47 173 et S1b de 48 750 à 48 614 : leur gain / risque passe sous 2, ils deviennent rouges. L2 et L2c montent un peu (46 413 et 45 758) et gardent plus de 2.\n**Entrées du plan du 23/12 à 12h** : aucune prise. L2 (46 084–46 327) a été touchée à 15h30, mais à ×1,43 et OI en hausse, sans MSS 15 min : conditions non remplies. S2 (47 486–47 540) a manqué de 72 points (47 414). S1, S1b et L2b n'ont pas été approchées.\n[[space]]\n[[entries]]\n[[space]]\n**Alertes TradingView** : code inchangé depuis le plan du 23/12 21h, rien à recoller.\n[[alerts]]\n[[space]]\n\n###+ 7. Bandes\n[[bands]]\n\n###+ 8. Niveaux (justifiés)\n[[levels]]\n\n###+ 9. Mouvements\n[[zones]]\n",
  "footer": "Le mémo théorie permet ici de vérifier ce qui manque au SOS du 24/12 (OI en hausse et clôture tenue) et à l'UTAD du soir (une suite baissière).",
  "entries": {
   "bars": 60,
@@ -1773,26 +1773,26 @@
   ],
   "bands": [
    {
-    "lo": 46133,
-    "hi": 46692,
-    "label": "Cœur 46,4k, score 3",
+    "lo": 46291,
+    "hi": 46698,
+    "label": "Cœur 46,5k, score 1",
     "core": "C1"
    },
    {
-    "lo": 45452,
-    "hi": 46064,
-    "label": "Cœur 45,8k, score 2",
+    "lo": 45570,
+    "hi": 46067,
+    "label": "Cœur 45,8k, score 1",
     "core": "C2"
    },
    {
     "lo": 47160,
-    "hi": 47187,
+    "hi": 47188,
     "label": "Cœur 47,2k, score 3",
     "core": "C3"
    },
    {
-    "lo": 48401,
-    "hi": 48827,
+    "lo": 48400,
+    "hi": 48849,
     "label": "Cœur 48,6k, score 1",
     "core": "C4"
    },
@@ -1904,7 +1904,7 @@
     ],
     "cond": "si volume sec + MSS",
     "cut": "clôture 4h au-dessus de 47 497",
-    "entry_why": "Zone du schéma de D1 : 47 160–47 497 (retour sous la borne perdue, du sommet du soir au premier sommet plus bas). Cœur resserré à 47 160–47 187 (score 3, sans avantage mesuré) : bearish order block 1h, FVG baissier 1h et retracement 0,75 de AR → spring (47 202). Ordre au milieu, 47 173, après un MSS baissier.",
+    "entry_why": "Zone du schéma de D1 : 47 160–47 497 (retour sous la borne perdue, du sommet du soir au premier sommet plus bas). Cœur 47 160–47 188 (score 3, sans avantage mesuré) : bearish order block 1h, partie intacte du FVG baissier 1h et retracement 0,75 de AR → spring (47 202), à 0,1 ATR près. Ordre au milieu, 47 173, après un MSS baissier.",
     "stop_why": "0,5 ATR 8h au-dessus du premier sommet plus bas (47 497) : 48 163, arrondi à 48 200. Il passe aussi au-dessus de la clôture du 22/12 21h (48 034).",
     "target_why": "T3 (45 649), bas de la zone CP – T3. Premier frein : le creux du 23/12 (46 133), à 1,0 R.",
     "why_red": "position : entrée à 60% de la plage 8h (quart haut attendu) ; gain/risque : 1.48 R à la 1re cible (≥ 2)",
@@ -1945,7 +1945,7 @@
     ],
     "cond": "si volume sec + MSS",
     "cut": "clôture 4h sous 46 133",
-    "entry_why": "Zone du schéma de A1 : 46 133–46 698 (test entre le creux du 23/12 et le premier creux du repli). Cœur 46 133–46 692 (score 3, sans avantage mesuré) : FVG haussiers 1h et 4h, retracement 0,618 (46 424), creux égaux 1h. Ordre au milieu, 46 413, après un MSS haussier 15m / 1h.",
+    "entry_why": "Zone du schéma de A1 : 46 133–46 698 (test entre le creux du 23/12 et le premier creux du repli). Cœur corrigé le 25/12 : 46 291–46 698 (score 1, sans avantage mesuré), le retracement 0,5–0,618 seul ; le FVG de la hausse, déjà retracé jusqu'à 46 133, ne compte plus. L'ordre du plan, 46 413, y reste, après un MSS haussier 15m / 1h.",
     "stop_why": "0,5 ATR 8h sous le creux du 23/12 (46 133) : 45 468, arrondi à 45 450. Il passe aussi sous T3 (45 649).",
     "target_why": "AR (48 767) : première borne de structure haute sur le chemin. Premier frein : 47 478, à 1,1 R.",
     "why_red": "cadre : cadre 8h bear contre un long hors borne : pas de continuation ; position : entrée à 53% de la plage 8h (quart bas attendu)",
@@ -2036,7 +2036,7 @@
     ],
     "cond": "si volume sec + MSS",
     "cut": "clôture 4h sous 45 391",
-    "entry_why": "Zone du schéma de A2 : 45 425–46 067 (du départ de la bougie du SOS au CP). Cœur 45 452–46 064 (score 2, sans avantage mesuré) : FVG haussiers 1h et 4h en haut, bullish order block 4h (45 443–45 562) en bas, sans se toucher. Ordre au milieu, 45 758, après un MSS haussier 15m / 1h.",
+    "entry_why": "Zone du schéma de A2 : 45 425–46 067 (du départ de la bougie du SOS au CP). Cœur corrigé le 25/12 : 45 570–46 067 (score 1, sans avantage mesuré), la partie intacte du FVG de la hausse (1h et 4h). L'ordre du plan, 45 758, y reste, après un MSS haussier 15m / 1h.",
     "stop_why": "0,5 ATR 8h sous la base de la hausse (44 953) : 44 288, arrondi à 44 280. Il passe sous le LPS du 21/12 (44 468).",
     "target_why": "AR (48 767) : première borne de structure haute sur le chemin. Premiers freins : 46 133 perdu, à 0,3 R, puis 47 478 à 1,2 R.",
     "why_red": "cadre : cadre 8h bear contre un long hors borne : pas de continuation ; position : entrée à 46% de la plage 8h (quart bas attendu)",
@@ -2094,9 +2094,9 @@
     "t1": 5
    },
    {
-    "lo": 46133,
-    "hi": 46692,
-    "label": "Cœur 46,4k, score 3",
+    "lo": 46291,
+    "hi": 46698,
+    "label": "Cœur 46,5k, score 1",
     "core": "C1",
     "scen": "A1",
     "t0": 3,
@@ -2112,9 +2112,9 @@
     "t1": 8
    },
    {
-    "lo": 45452,
-    "hi": 46064,
-    "label": "Cœur 45,8k, score 2",
+    "lo": 45570,
+    "hi": 46067,
+    "label": "Cœur 45,8k, score 1",
     "core": "C2",
     "scen": "A2",
     "t0": 4,
@@ -2131,7 +2131,7 @@
    },
    {
     "lo": 47160,
-    "hi": 47187,
+    "hi": 47188,
     "label": "Cœur 47,2k, score 3",
     "core": "C3",
     "scen": "D1",
@@ -2148,8 +2148,8 @@
     "t1": 9
    },
    {
-    "lo": 48401,
-    "hi": 48827,
+    "lo": 48400,
+    "hi": 48849,
     "label": "Cœur 48,6k, score 1",
     "core": "C4",
     "scen": "D2",
@@ -2998,12 +2998,13 @@
     "t0": 3,
     "t1": 5
    },
-   "lo": 46133,
-   "hi": 46692,
-   "score": 3,
-   "order": 46413,
+   "lo": 46291,
+   "hi": 46698,
+   "score": 1,
+   "order": 46494,
    "ignored": [
-    "Fib 0,5 de creux 21/12 → sommet 22/12",
+    "FVG haussier 1h 22/12 21h, retracé jusqu'à 46 133",
+    "FVG haussier 4h 22/12 21h, retracé jusqu'à 46 133",
     "POC de la plage"
    ],
    "items": [
@@ -3030,106 +3031,9 @@
        0.618
       ]
      }
-    },
-    {
-     "family": "fib",
-     "label": "Fib 0,618 de creux 21/12 → sommet 22/12",
-     "lo": 46424,
-     "hi": 46424,
-     "draw": {
-      "kind": "fib",
-      "leg": [
-       1797883200,
-       44468.0,
-       1797969600,
-       49588.0
-      ],
-      "ratio": 0.618,
-      "ratios": [
-       0.5,
-       0.618
-      ],
-      "band": [
-       0.5,
-       0.618
-      ]
-     }
-    },
-    {
-     "family": "fvg",
-     "label": "FVG haussier 1h 22/12 21h",
-     "lo": 45570,
-     "hi": 46865,
-     "draw": {
-      "kind": "box",
-      "t": 1797955200,
-      "t1": 1797969600,
-      "lo": 45570,
-      "hi": 46865,
-      "tf": "1h",
-      "line": null
-     }
-    },
-    {
-     "family": "fvg",
-     "label": "FVG haussier 1h 22/12 21h, milieu (CE)",
-     "lo": 46217,
-     "hi": 46217,
-     "draw": {
-      "kind": "box",
-      "t": 1797955200,
-      "t1": 1797969600,
-      "lo": 45570,
-      "hi": 46865,
-      "tf": "1h",
-      "line": 46217
-     }
-    },
-    {
-     "family": "fvg",
-     "label": "FVG haussier 4h 22/12 21h",
-     "lo": 45666,
-     "hi": 46698,
-     "draw": {
-      "kind": "box",
-      "t": 1797955200,
-      "t1": 1797984000,
-      "lo": 45666,
-      "hi": 46698,
-      "tf": "4h",
-      "line": null
-     }
-    },
-    {
-     "family": "fvg",
-     "label": "FVG haussier 4h 22/12 21h, milieu (CE)",
-     "lo": 46182,
-     "hi": 46182,
-     "draw": {
-      "kind": "box",
-      "t": 1797955200,
-      "t1": 1797984000,
-      "lo": 45666,
-      "hi": 46698,
-      "tf": "4h",
-      "line": 46182
-     }
-    },
-    {
-     "family": "liq",
-     "label": "creux égaux 1h (46 148 / 46 133)",
-     "lo": 46133,
-     "hi": 46148,
-     "draw": {
-      "kind": "liq",
-      "ts": [
-       1797724800,
-       1798027200
-      ]
-     }
     }
    ],
-   "note": "La zone est presque entière dans le vide laissé par la hausse (FVG 1h et 4h). Le retracement 0,5–0,618 en couvre le haut, les creux égaux 1h le bas : deux familles au plus au même prix, le cœur resserre donc à peine la zone."
+   "note": "Le FVG haussier du 22/12 (1h et 4h) ne compte pas : la bougie du 23/12 à 13h l'a retracé jusqu'à 46 133, il n'en reste rien dans la zone. Restent deux familles, jamais au même prix : le retracement 0,5–0,618 en haut, les creux égaux 1h (46 133–46 148) en bas. L'ordre du plan, 46 413, reste dans le cœur."
   },
   {
    "id": "C2",
@@ -3142,39 +3046,21 @@
     "t0": 4,
     "t1": 8
    },
-   "lo": 45452,
-   "hi": 46064,
-   "score": 2,
-   "order": 45758,
+   "lo": 45570,
+   "hi": 46067,
+   "score": 1,
+   "order": 45818,
    "ignored": [
     "FVG haussier 1h 22/12 20h",
-    "FVG haussier 1h 22/12 20h, milieu (CE)",
-    "FVG haussier 1h 22/12 21h, milieu (CE)",
     "bullish order block 1h 22/12 18h (déplacement 3,8 ATR)",
-    "creux égaux 1h (46 148 / 46 133)",
-    "FVG haussier 4h 22/12 21h, milieu (CE)"
+    "creux égaux 1h (46 148 / 46 133)"
    ],
    "items": [
     {
      "family": "fvg",
-     "label": "FVG haussier 1h 22/12 21h",
-     "lo": 45570,
-     "hi": 46865,
-     "draw": {
-      "kind": "box",
-      "t": 1797955200,
-      "t1": 1797969600,
-      "lo": 45570,
-      "hi": 46865,
-      "tf": "1h",
-      "line": null
-     }
-    },
-    {
-     "family": "fvg",
-     "label": "FVG haussier 4h 22/12 21h",
+     "label": "FVG haussier 4h 22/12 21h, retracé jusqu'à 46 133",
      "lo": 45666,
-     "hi": 46698,
+     "hi": 46133,
      "draw": {
       "kind": "box",
       "t": 1797955200,
@@ -3182,22 +3068,30 @@
       "lo": 45666,
       "hi": 46698,
       "tf": "4h",
-      "line": null
+      "line": null,
+      "cut": 46133,
+      "t_cut": 1798027200
      }
     },
     {
-     "family": "ob",
-     "label": "bullish order block 4h 22/12 17h (déplacement 2,6 ATR)",
-     "lo": 45443,
-     "hi": 45562,
+     "family": "fvg",
+     "label": "FVG haussier 1h 22/12 21h, retracé jusqu'à 46 133",
+     "lo": 45570,
+     "hi": 46133,
      "draw": {
       "kind": "box",
       "t": 1797955200,
-      "tf": "4h"
+      "t1": 1797969600,
+      "lo": 45570,
+      "hi": 46865,
+      "tf": "1h",
+      "line": null,
+      "cut": 46133,
+      "t_cut": 1798027200
      }
     }
    ],
-   "note": "Le vide de la hausse couvre le haut, le bullish order block 4h le bas : ils ne se touchent pas. La confluence ne resserre pas la zone ; l'ordre est au milieu, faute de mieux."
+   "note": "Partie intacte du FVG de la hausse, sous 46 133. Le bullish order block 4h (45 443–45 562) est juste dessous et ne la touche pas. L'ordre du plan, 45 758, reste dans le cœur."
   },
   {
    "id": "C3",
@@ -3211,15 +3105,11 @@
     "t1": 3
    },
    "lo": 47160,
-   "hi": 47187,
+   "hi": 47188,
    "score": 3,
-   "order": 47173,
+   "order": 47174,
    "ignored": [
-    "FVG haussier 1h 22/12 21h",
     "FVG baissier 1h 23/12 01h",
-    "FVG baissier 1h 23/12 01h, milieu (CE)",
-    "FVG baissier 1h 23/12 14h, milieu (CE)",
-    "Fib 0,5 de creux 21/12 → sommet 22/12",
     "retracement faible 0,5–0,618 de creux 21/12 → sommet 22/12",
     "POC de la plage"
    ],
@@ -3261,8 +3151,8 @@
     },
     {
      "family": "fvg",
-     "label": "FVG baissier 1h 23/12 14h",
-     "lo": 47068,
+     "label": "FVG baissier 1h 23/12 14h, retracé jusqu'à 47 160",
+     "lo": 47160,
      "hi": 47188,
      "draw": {
       "kind": "box",
@@ -3271,11 +3161,13 @@
       "lo": 47068,
       "hi": 47188,
       "tf": "1h",
-      "line": null
+      "line": null,
+      "cut": 47160,
+      "t_cut": 1798041600
      }
     }
    ],
-   "note": "Trois confluences au bas de la zone, 86 points au-dessus du cours. L'ordre est donc bas, loin de l'invalidation (47 497) : le gain / risque du short en souffre."
+   "note": "Trois familles à 0,1 ATR près au bas de la zone, 86 points au-dessus du cours du plan. Le FVG baissier ne compte que pour sa partie intacte, au-dessus de 47 160. L'ordre est loin de l'invalidation (47 497) : le gain / risque du short en souffre."
   },
   {
    "id": "C4",
@@ -3288,13 +3180,11 @@
     "t0": 4,
     "t1": 9
    },
-   "lo": 48401,
-   "hi": 48827,
+   "lo": 48400,
+   "hi": 48849,
    "score": 1,
-   "order": 48614,
-   "ignored": [
-    "Fib 0,786 de UT → ST"
-   ],
+   "order": 48624,
+   "ignored": [],
    "items": [
     {
      "family": "fib",
@@ -3319,33 +3209,9 @@
        0.786
       ]
      }
-    },
-    {
-     "family": "fib",
-     "label": "Fib 0,75 de UT → ST",
-     "lo": 48533,
-     "hi": 48533,
-     "draw": {
-      "kind": "fib",
-      "leg": [
-       1796832000,
-       51100.0,
-       1796472000,
-       40833.0
-      ],
-      "ratio": 0.75,
-      "ratios": [
-       0.75,
-       0.786
-      ],
-      "band": [
-       0.75,
-       0.786
-      ]
-     }
     }
    ],
-   "note": "Une seule famille : le retracement profond de UT → ST. L'AR (48 767) est dans la zone, mais il appartient au schéma et ne compte plus dans le score."
+   "note": "Une seule famille : le retracement profond de UT → ST. L'AR (48 767) est dans la zone, mais il appartient au schéma et ne compte pas dans le score. L'ordre du plan, 48 614, reste dans le cœur."
   },
   {
    "id": "C5",

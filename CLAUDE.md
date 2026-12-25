@@ -160,6 +160,14 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   avec la zone du schéma posée sur sa fenêtre, `entries.bands`). Page : chaque cœur dit son scénario, sa zone du
   schéma (prix, fenêtre, raison), son ordre et les confluences ignorées ; en vue Scénarios, zone en tirets et cœur
   sur la fenêtre de temps, masqués avec leur scénario. `zones()` reste pour l'étude du 17/12.
+  **FVG retracé en partie** (Gauthier, 25/12) : seule sa **partie intacte** compte (haussier : du bas du gap au plus
+  bas atteint depuis ; baissier : miroir), le milieu (CE) est retiré dès qu'il a été touché, et le libellé dit
+  « retracé jusqu'à 46 133 » ; sur le graphe, la bande s'arrête à la bougie qui l'a retracée puis continue avec la
+  partie intacte. **Erreur à ne plus refaire** : cœur de A1 du 23/12 noté 3 avec un FVG déjà retracé jusqu'à 46 133,
+  dont il ne restait rien dans la zone. **Une source = une ligne** (`one_per_source`) : les ratios et la bande d'une
+  même jambe de Fibonacci sont une seule confluence, un FVG et son milieu aussi. **Score = familles distinctes
+  superposées au même prix** (plus la somme des familles présentes dans le cœur) ; à égalité, la plage la plus proche
+  du milieu de la zone. L'étude du 17/12 garde l'ancienne règle des FVG (`partial=False`).
 - `screener/journal.py` — **journal des trades (A7)** : CSV `journal/trades.csv` (heures de
   Paris), `add` / `close` / `attempts_today` (→ point « tentatives » du garde-fou) /
   `weekly_summary`. CLI `python -m screener.journal add|close|list|week`. **Versionné** dans le

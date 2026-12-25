@@ -257,6 +257,7 @@ python -m screener.theory_table $SP/memo_theorie.html
 - **Bandes clés** (20/12) : `alerts.bands` tracées en bleu clair sur toute la largeur du graphe, nom justifié au bord droit ; titres des cœurs sur le graphe « Cœur 46,7k, 4 », en 9 px, en rouge légèrement transparent.
 - Order blocks : toujours **« bearish order block » / « bullish order block »** (19/12), dans les notes comme dans le texte, avec la raison entre parenthèses (« cassure du sommet 46 493 » / « déplacement 2,0 ATR ») ; bullish tracé en vert, bearish en rouge.
 - Clic sur une confluence (chapitre des cœurs, 19/12) : le texte ne bouge pas ; le graphe ne garde que les bougies, la bande du cœur et le tracé de la confluence ; tout le reste revient avec « Masquer le tracé » ou un second clic.
+- **FVG retracé en partie, score** (25/12) : seule la partie intacte d'un FVG compte ; une ligne par source (Fibonacci, FVG) ; le score = familles distinctes au même prix. Pendant le tracé, les étiquettes ne se chevauchent plus (posées une à une, titre du cœur sous sa bande).
 - **Pas de verticales**, même à la sélection (18/12) : l'événement cliqué / survolé n'a que son rond agrandi.
 - **Niveaux hiérarchisés** (18/12, style du 19/12) : majeurs en pointillé discret, secondaires en pointillé espacé plus pâle, masqués derrière « Tous les niveaux » ; étiquettes d'axe toutes gardées, en plus petit (10 px).
 - **Boîtes d'entrée** (18/12) : ni nom ni verdict / R sur le graphe (ils sont dans le texte) ; restent la règle du stop et le niveau visé.

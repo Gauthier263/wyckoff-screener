@@ -28,6 +28,39 @@ def test_fvg_bullish_unfilled_and_filled():
     assert not [g for g in C.fair_value_gaps(filled) if "CE" not in g.label]
 
 
+def test_fvg_partly_retraced_keeps_only_intact_part():
+    """25/12 : un FVG retracé en partie ne garde que sa partie intacte ; milieu touché = retiré."""
+    rows = _flat(20) + [(100, 101, 99, 100.5), (101, 106, 100.8, 105.5), (105.5, 107, 103, 106)]
+    # retracé jusqu'à 101,5 : il reste 101–101,5, le milieu (102) a été touché
+    g = C.fair_value_gaps(_df(rows + [(106, 106, 101.5, 105)]))
+    assert len(g) == 1 and (g[0].lo, g[0].hi) == (101, 101.5)
+    assert g[0].meta["gap"] == (101, 103) and g[0].meta["cut"] == 101.5
+    # retracé jusqu'à 102,5 : il reste 101–102,5, le milieu n'est pas touché
+    g = C.fair_value_gaps(_df(rows + [(106, 106, 102.5, 105)]))
+    assert [(x.lo, x.hi) for x in g] == [(101, 102.5), (102, 102)]
+    # règle de l'étude du 17/12 : bornes d'origine
+    g = C.fair_value_gaps(_df(rows + [(106, 106, 101.5, 105)]), partial=False)
+    assert (g[0].lo, g[0].hi) == (101, 103)
+    # miroir baissier (prix → 200 − prix) : il reste le haut du gap
+    mir = [(200 - o, 200 - l, 200 - h, 200 - c) for o, h, l, c in rows + [(106, 106, 101.5, 105)]]
+    g = C.fair_value_gaps(_df(mir))
+    assert len(g) == 1 and (g[0].lo, g[0].hi) == (98.5, 99)
+
+
+def test_schema_core_counts_each_source_once_and_at_one_price():
+    """25/12 : ratios et bande d'une même jambe = une ligne ; le score = familles au même prix."""
+    leg = {"leg": (None, 44468.0, None, 49588.0), "band": (0.5, 0.618), "ratios": (0.5, 0.618)}
+    fib = [C.Level("fib", 46424, 47028, "retracement", dict(leg, ratio=None)),
+           C.Level("fib", 46424, 46424, "Fib 0,618", dict(leg, ratio=0.618))]
+    liq = C.Level("liq", 46133, 46148, "creux égaux 1h")
+    c = C.schema_core(C.SchemaZone("A1", 46133, 46698), fib + [liq], 1331.0)
+    assert c.score == 1 and len(c.levels) == 1          # deux familles dans la zone, jamais au même prix
+    ob = C.Level("ob", 46500, 46600, "bullish order block 4h")
+    c = C.schema_core(C.SchemaZone("A1", 46133, 46698), fib + [liq, ob], 1331.0)
+    assert c.score == 2 and sorted(l.family for l in c.levels) == ["fib", "ob"]
+    assert 46490 <= c.lo <= c.hi <= 46610
+
+
 def test_order_block_bearish_then_invalidated():
     rows = _flat(20) + [(100, 103, 99.5, 102.5)] + [(102, 102, 96, 96.5), (96.5, 97, 94, 94.5)]
     obs = C.order_blocks(_df(rows))
