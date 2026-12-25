@@ -500,6 +500,10 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   champs `color`, `fill`, `dash`, `tcolor`), bouton « RLinda ». Compte X surtout sur l'or : compléter avec son canal Telegram public, où sont ses graphes BTC récents
   (`python -m screener.xposts --user RLindaTrade --telegram RLindaTrade --match BTC`) ; bandeau publicitaire du
   canal retiré du texte ; écarter les posts sur d'autres actifs qui citent #btc et les graphes de résultat de trade ;
+  (4 septies bis) **bouton rouge = nouveau tracé** (Gauthier, 25/12) : le nom du bouton « CrypNuevo », « Eliz » ou « RLinda »
+  passe en rouge quand son tracé vient d'un post plus récent que celui de l'analyse archivée précédente ; posé tout seul par
+  la page (`mark_new_paths`, comparaison des étiquettes datées `text`), il redevient normal à l'analyse suivante. Un relevé
+  corrigé du même post, ou un post sans nouveau tracé, ne le déclenche pas ; le dire aussi dans le fil ;
   (4 octies) **ancienneté** : chaque post affiche « il y a 2 j 3 h », calculé à l'ouverture depuis son heure `when` ;
   (5) il ne crée ni n'invalide un scénario, une entrée ou un verdict du garde-fou ; un désaccord se dit ;
   (6) source HS ou vidéo non lue : le dire, ne rien supposer. Prévision datée avec cible → l'ajouter à

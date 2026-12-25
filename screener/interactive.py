@@ -39,6 +39,7 @@ import argparse
 import html
 import json
 import math
+import os
 import re
 import sys
 from datetime import datetime
@@ -998,6 +999,34 @@ EXT_PATHS = (("crypnuevo_path", "CN", "CrypNuevo", "#8a3ffc", "end"),
              ("rlinda_path", "RL", "RLinda", "#00838f", "top"))
 
 
+def mark_new_paths(notes: dict, prev: dict | None) -> dict:
+    """Bouton rouge d'un analyste tiers (Gauthier, 25/12) : `new` = son tracé vient d'un post plus récent que
+    celui de l'analyse précédente (``prev``). Seule l'étiquette datée compte (« Eliz, 21/12 10h44 ») : un relevé
+    corrigé du même post n'est pas un nouveau tracé. Sans analyse précédente, rien n'est marqué."""
+    if prev is None:
+        return notes
+    out = dict(notes)
+    for key, *_ in EXT_PATHS:
+        cp = notes.get(key)
+        if cp:
+            out[key] = dict(cp, new=cp.get("text") != (prev.get(key) or {}).get("text"))
+    return out
+
+
+def previous_notes(notes: dict, folder: str) -> dict | None:
+    """Analyse archivée la plus récente du dossier, hors celle-ci (même titre et même fin de vue : la page
+    republiée après une correction se compare toujours à l'analyse d'avant, pas à elle-même)."""
+    sig = lambda n: (n.get("title"), (n.get("view") or {}).get("to"))
+    names = sorted(f for f in (os.listdir(folder) if os.path.isdir(folder) else [])
+                   if re.match(r"\d{4}-\d\d-\d\d_\d{4}\.json$", f))
+    for f in reversed(names):
+        with open(os.path.join(folder, f), encoding="utf-8") as h:
+            n = json.load(h)
+        if sig(n) != sig(notes):
+            return n
+    return None
+
+
 def ext_path_model(notes: dict, index: pd.DatetimeIndex, key: str = "crypnuevo_path",
                    close: pd.Series | None = None) -> dict | None:
     """Dernier tracé prospectif d'un analyste tiers (CrypNuevo 23/12, Eliz 23/12) : `points` =
@@ -1040,6 +1069,7 @@ def ext_path_model(notes: dict, index: pd.DatetimeIndex, key: str = "crypnuevo_p
         else:
             ctx.append(dict(base, pts=[[at(t), float(p)] for t, p in c["points"]]))
     return dict(id=cp.get("id", pid), text=cp.get("text", name), color=cp.get("color") or color, label=label, ctx=ctx,
+                new=bool(cp.get("new")),
                 pts=[[at(t), float(p)] for t, p in cp["points"]])
 
 
@@ -2118,6 +2148,7 @@ header .meta{color:var(--muted);font-size:12px}
 header .tools{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 header button{background:var(--panel);color:var(--text);border:1px solid var(--border);
   border-radius:6px;padding:3px 9px;font-size:12px;cursor:pointer}
+header button.fresh{color:#d32f2f;border-color:#d32f2f;font-weight:600}
 header button:focus-visible,#nav button:focus-visible,.ref:focus-visible{outline:2px solid var(--muted);outline-offset:1px}
 #chartwrap{position:relative;flex:1;min-height:420px}
 #chart{position:absolute;inset:0}
@@ -2992,6 +3023,9 @@ hbBtn('#evbtn', D.events.length, () => showEv, () => { showEv = !showEv; syncLev
 hbBtn('#bandbtn', (D.key_bands || []).length, () => showBands, () => { showBands = !showBands; });
 hbBtn('#liqbtn', HB.liq.length, () => showLiq, () => { showLiq = !showLiq; });
 hbBtn('#wallbtn', HB.oi.length, () => showWall, () => { showWall = !showWall; });
+// (25/12) nouveau tracé depuis l'analyse précédente : nom du bouton en rouge
+for (const [id, sel] of [['CN', '#cnbtn'], ['EL', '#elbtn'], ['RL', '#rlbtn']]) { const p = EXT.find(q => q.id === id && q.new);
+  if (p) { $(sel).classList.add('fresh'); $(sel).title = 'Nouveau tracé depuis la dernière analyse : ' + p.text; } }
 for (const [id, sel] of [['CN', '#cnbtn'], ['EL', '#elbtn'], ['RL', '#rlbtn']]) hbBtn(sel, EXT.some(p => p.id === id) ? 1 : 0, () => showExt[id], () => {
   showExt[id] = !showExt[id]; const r = chart.timeScale().getVisibleLogicalRange();
   if (showExt[id] && r && r.to < N - 1 + cnEnd()) chart.timeScale().setVisibleLogicalRange({from: r.from, to: N - 1 + cnEnd()}); });
@@ -3364,6 +3398,9 @@ def main(argv: list[str] | None = None) -> None:
     oi_ohlc = saved_oi if saved_oi is not None else data_mod.fetch_open_interest_ohlc(
         a.symbol, a.timeframe, a.limit, source=a.oi_source, start=df.index[0], end=df.index[-1])
     notes = json.loads(Path(a.notes).read_text(encoding="utf-8")) if a.notes else None
+    if notes:
+        folder = Path(__file__).parent.parent / "analyses" / f"{a.symbol.split('/')[0].lower()}_{a.timeframe}"
+        notes = mark_new_paths(notes, previous_notes(notes, str(folder)))
     out = a.out or f"chart_{a.symbol.replace('/', '').lower()}_{a.timeframe}.html"
     emas = {}
     for tf, text, _ in EMA_SHOWN:               # historique long : la moyenne doit être établie
