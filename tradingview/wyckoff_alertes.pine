@@ -1,4 +1,4 @@
-// Script Wyckoff – alertes de l'analyse · version v23/12-a (la même que dans « Alertes actives »)
+// Script Wyckoff – alertes de l'analyse · version v26/12-a (la même que dans « Alertes actives »)
 //@version=5
 // Wyckoff – alertes de l'analyse (script FIXE du dépôt wyckoff-screener).
 //
@@ -41,6 +41,9 @@
 //   clé déjà vue est ignorée (les entrées étaient écrites deux fois, en haut et en bas du cadre). Signaux et rectangles
 //   sans bordure. (17/12) Cadres qui se chevauchent (prix et temps) : textes empilés en haut / en
 //   bas / au milieu du cadre ; texte des rectangles annotés écrit au-dessus de leur bord haut.
+//   (26/12-a) MSS 15m et 1h dans les zones d'entrée : aucun ajout au code. Après le contact d'une zone
+//   d'entrée, alerte à la clôture 15m (« prépare-toi ») puis 1h (« confirmation ») qui casse le dernier
+//   pivot opposé, sans attendre la clôture de la bougie du graphe. Mêmes règles que screener/mss.py.
 indicator("Wyckoff – alertes de l'analyse", overlay = true, max_lines_count = 300, max_labels_count = 300, max_boxes_count = 100)
 
 code = input.text_area("", "Code d'alertes (copié depuis la page d'analyse)")
@@ -62,9 +65,11 @@ showD   = input.bool(true, "Trajets D (redistribution)", group = "Trajets des sc
 // (20/12-h) sous-scénarios : tous ceux du code (A1, A2…), ou un seul par famille
 subA    = input.string("tous", "A : sous-scénario affiché", options = ["tous", "1", "2", "3", "4"], group = "Trajets des scénarios")
 subD    = input.string("tous", "D : sous-scénario affiché", options = ["tous", "1", "2", "3", "4"], group = "Trajets des scénarios")
+// (26/12-a) placé en dernier : les réglages déjà saisis gardent leur place quand on recopie le script
+mssSel  = input.string("15m + 1h", "MSS surveillé", options = ["15m + 1h", "1h seul", "15m seul", "aucun"], group = "MSS dans les zones d'entrée")
 // version du script, rappelée dans la notification « Alertes actives » : si elle manque ou
 // diffère de celle de la page, recopier le script
-scriptVer = "v23/12-a"
+scriptVer = "v26/12-a"
 
 var string[] lvName = array.new_string()
 var float[]  lvPx   = array.new_float()
@@ -335,6 +340,153 @@ if barstate.islast and showLq and array.size(lqLo) > 0
         if i < lqN
             array.push(lqLab, label.new(int(array.get(lqT0, i)), array.get(lqTop, i), array.get(lqName, i) + "\n ", xloc = xloc.bar_time, style = label.style_label_left, color = color(na), textcolor = color.new(#966900, 5), size = size.tiny))
 
+// ---- MSS 15m et 1h dans les zones d'entrée (26/12-a) ----
+// Le graphe reste en 4h : le script lit les bougies 15m contenues dans chaque bougie du graphe et en
+// refait les bougies 1h et 4h (l'ATR 4h). Suivi par zone, sens et unité : 0 = attente du contact, 1 = cherche le MSS,
+// 2 = MSS fait, 3 = zone perdue (clôture à plus de 0,5 ATR 4h au-delà). Tableaux « var » : Pine les
+// ramène à la dernière bougie close à chaque mise à jour, le suivi est donc refait sans doublon.
+mssOn  = mssSel != "aucun" and timeframe.in_seconds() >= 900
+[mT, mH, mL, mC, mV] = request.security_lower_tf(syminfo.tickerid, "15", [time, high, low, close, volume], ignore_invalid_timeframe = true)
+var string[] msName = array.new_string()
+var bool[]   msShort = array.new_bool()
+var float[]  msLo   = array.new_float()
+var float[]  msHi   = array.new_float()
+var int[]    msSt   = array.new_int()       // état, 2 cases par suivi : 15m puis 1h
+var float[]  msExt  = array.new_float()     // extrême du balayage
+var float[]  msRef  = array.new_float()     // niveau du MSS : dernier pivot opposé connu avant l'extrême
+var float[]  pvH    = array.new_float(10, na)   // 5 derniers hauts / bas closes : 15m (0–4), 1h (5–9)
+var float[]  pvL    = array.new_float(10, na)
+var float[]  pvPh   = array.new_float(2, na)    // dernier pivot haut / bas : 15m, 1h
+var float[]  pvPl   = array.new_float(2, na)
+var float[]  vo15   = array.new_float()     // 20 derniers volumes
+var float[]  vo60   = array.new_float()
+var float[]  hAgg   = array.new_float(3, na)    // bougie 1h en construction : haut, bas, volume
+var float[]  fAgg   = array.new_float(3, na)    // bougie 4h en construction : haut, bas, clôture 4h précédente
+var float[]  tr4h   = array.new_float()     // 14 derniers « true range » 4h closes
+var float    msT0   = na                    // début du suivi : bougie du plan (origine des trajets)
+varip string[] msSent = array.new_string()  // MSS déjà notifiés
+varip float  msArm  = na                    // mise en route de l'alerte : rien d'antérieur n'est notifié
+if barstate.isfirst
+    msT0 := array.size(ptT) > 0 ? array.min(ptT) : last_bar_time - 30 * timeframe.in_seconds() * 1000
+    if array.size(zLo) > 0
+        for i = 0 to array.size(zLo) - 1
+            for k = 0 to 1
+                // cadre commun « S2 short / L2 long » : un suivi par sens, chacun sous son nom
+                for part in str.split(array.get(zName, i), " / ")
+                    if str.contains(part, k == 0 ? " short" : " long")
+                        array.push(msName, array.get(str.split(part, " si "), 0))
+                        array.push(msShort, k == 0)
+                        array.push(msLo, array.get(zLo, i))
+                        array.push(msHi, array.get(zHi, i))
+                        for q = 0 to 1
+                            array.push(msSt, 0)
+                            array.push(msExt, na)
+                            array.push(msRef, na)
+if barstate.isrealtime and na(msArm)
+    msArm := timenow
+msMsg = array.new_string()
+
+// une bougie close (f = 0 : 15m, f = 1 : 1h) : suivi de chaque zone, puis mise à jour des pivots
+mssFeed(int f, float h, float l, float c, float v, float tEnd, float a, string[] msg) =>
+    vb = f == 0 ? vo15 : vo60
+    float ph = array.get(pvPh, f)
+    float pl = array.get(pvPl, f)
+    nMs = array.size(msName)
+    if nMs > 0 and tEnd > msT0
+        for i = 0 to nMs - 1
+            x = 2 * i + f
+            sh = array.get(msShort, i)
+            lo = array.get(msLo, i)
+            hi = array.get(msHi, i)
+            int st = array.get(msSt, x)
+            bool skip = false
+            if st == 3 and (sh ? c < lo : c > hi)
+                st := 0
+                skip := true
+            else if st == 2 and (sh ? h < lo - a : l > hi + a)
+                st := 0
+                skip := true
+            if not skip
+                if st == 0 and h >= lo and l <= hi
+                    st := 1
+                    array.set(msExt, x, na)
+                if st == 1 or st == 2
+                    ext = array.get(msExt, x)
+                    ref = array.get(msRef, x)
+                    if sh ? c > hi + 0.5 * a : c < lo - 0.5 * a
+                        st := 3
+                    else if na(ext) or (sh ? h > ext : l < ext)
+                        st := 1
+                        array.set(msExt, x, sh ? h : l)
+                        array.set(msRef, x, sh ? pl : ph)
+                    else if st == 1 and (sh ? c < ref : c > ref)
+                        st := 2
+                        want = f == 0 ? mssSel != "1h seul" : mssSel != "15m seul"
+                        key = array.get(msName, i) + (f == 0 ? "|15|" : "|60|") + str.tostring(tEnd, "#")
+                        if want and barstate.isrealtime and tEnd >= msArm and not array.includes(msSent, key)
+                            array.push(msSent, key)
+                            vr0 = array.size(vb) == 20 and array.avg(vb) > 0 ? v / array.avg(vb) : na
+                            array.push(msg, array.get(msName, i) + " : MSS " + (sh ? "baissier " : "haussier ") + (f == 0 ? "15m (prépare-toi)" : "1h (confirmation)") + ", clôture " + str.tostring(c, "#") + (sh ? " sous " : " au-dessus de ") + str.tostring(ref, "#") + ", extrême " + str.tostring(ext, "#") + (na(vr0) ? "" : ", volume ×" + str.tostring(vr0, "#.##")))
+            array.set(msSt, x, st)
+    // pivots (2 bougies de part et d'autre) et volumes, après le suivi : jamais de donnée future
+    b = 5 * f
+    for j = 0 to 3
+        array.set(pvH, b + j, array.get(pvH, b + j + 1))
+        array.set(pvL, b + j, array.get(pvL, b + j + 1))
+    array.set(pvH, b + 4, h)
+    array.set(pvL, b + 4, l)
+    if not na(array.get(pvH, b))
+        mh = array.get(pvH, b + 2)
+        ml = array.get(pvL, b + 2)
+        if mh >= array.max(array.slice(pvH, b, b + 5))
+            array.set(pvPh, f, mh)
+        if ml <= array.min(array.slice(pvL, b, b + 5))
+            array.set(pvPl, f, ml)
+    array.push(vb, v)
+    if array.size(vb) > 20
+        array.shift(vb)
+    nMs
+
+// 5 jours d'avance sur le plan pour les pivots et la moyenne de volume
+if mssOn and time_close > msT0 - 432000000
+    n15 = array.size(mT)
+    if n15 > 0
+        for i = 0 to n15 - 1
+            t15 = array.get(mT, i)
+            tEnd = t15 + 900000
+            // la dernière bougie 15m peut être en cours : on attend sa clôture
+            if barstate.isconfirmed or timenow >= tEnd
+                h15 = array.get(mH, i)
+                l15 = array.get(mL, i)
+                c15 = array.get(mC, i)
+                v15 = array.get(mV, i)
+                atr4h = array.size(tr4h) == 14 ? array.avg(tr4h) : na
+                mssFeed(0, h15, l15, c15, v15, tEnd, atr4h, msMsg)
+                qh = t15 % 3600000
+                if qh == 0
+                    array.set(hAgg, 0, h15)
+                    array.set(hAgg, 1, l15)
+                    array.set(hAgg, 2, v15)
+                else
+                    array.set(hAgg, 0, math.max(array.get(hAgg, 0), h15))
+                    array.set(hAgg, 1, math.min(array.get(hAgg, 1), l15))
+                    array.set(hAgg, 2, array.get(hAgg, 2) + v15)
+                if qh == 2700000 and not na(array.get(hAgg, 0))
+                    mssFeed(1, array.get(hAgg, 0), array.get(hAgg, 1), c15, array.get(hAgg, 2), tEnd, atr4h, msMsg)
+                // ATR 4h (moyenne de 14 bougies closes) : la bougie 4h en cours n'y entre qu'à sa clôture
+                q4 = t15 % 14400000
+                array.set(fAgg, 0, q4 == 0 ? h15 : math.max(array.get(fAgg, 0), h15))
+                array.set(fAgg, 1, q4 == 0 ? l15 : math.min(array.get(fAgg, 1), l15))
+                if q4 == 13500000 and not na(array.get(fAgg, 0))
+                    pc4 = array.get(fAgg, 2)
+                    if not na(pc4)
+                        array.push(tr4h, math.max(array.get(fAgg, 0), pc4) - math.min(array.get(fAgg, 1), pc4))
+                        if array.size(tr4h) > 14
+                            array.shift(tr4h)
+                    array.set(fAgg, 2, c15)
+if array.size(msMsg) > 0
+    alert(syminfo.ticker + " – " + array.join(msMsg, " ; ") + ". À valider : volume sec au contact, OI, CVD spot et perp, garde-fou. Stop sur la structure 4h.", alert.freq_all)
+
 // ---- Empilage des textes (17/12) ----
 // chaque cadre dessiné est enregistré (prix et temps, en ms) ; un cadre qui chevauche n cadres déjà
 // posés écrit son texte en haut (n = 0), en bas (n = 1) ou au milieu (n = 2) : plus de textes superposés
@@ -529,6 +681,8 @@ if barstate.isrealtime and not armed
             if na(array.get(lqEnd, i))
                 lqs += (lqs == "" ? "" : ", ") + array.get(lqName, i)
         msg += lqs == "" ? " · liquidations : toutes consommées" : " · liquidations (alerte au contact) : " + lqs
+    if mssSel != "aucun" and array.size(msName) > 0
+        msg += mssOn ? " · MSS " + mssSel + " : " + array.join(msName, ", ") : " · MSS non surveillé (graphe sous 15m)"
     if array.size(sgName) > 0 and na(oiC)
         msg += " · OI indisponible sur ce graphe (prendre BTCUSDT.P) : contrôle OI à faire à la main"
     if tfCode != "" and timeframe.period != tfCode
