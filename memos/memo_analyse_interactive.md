@@ -108,6 +108,10 @@ comportements de rendu que la page d'analyse ; seul le contenu est allégé.
 
 ## 3. Données à charger pour la page (même TF que l'analyse, heure de Paris)
 
+**Ordre de travail obligatoire** (25/12, détail dans `CLAUDE.md`, Conventions) : cadre → mouvements → événements
+(verdicts dans les deux grammaires) → tierces → balayage et maillons → scénarios et probabilités → posts CrypNuevo /
+Eliz / RLinda → cœurs, entrées, alertes. Les posts ne se chargent **pas** avec les autres données.
+
 | Donnée | Fonction | Remarques |
 |---|---|---|
 | Bougies prix | `get_exchange('binance').fetch_ohlcv('BTC/USDT', tf, limit=300)` | Spot Binance (miroir vision). `add_features` → vol_ratio, spread_atr, clv, atr, vol_ma |
@@ -118,7 +122,7 @@ comportements de rendu que la page d'analyse ; seul le contenu est allégé.
 | Ratio L/S comptes | `fetch_long_short_ratio(sym, tf, limit)` → ratio, pct_long | Compte des **comptes**, pas des montants |
 | Liquidations | `fetch_liquidations(sym, tf, limit)` → long_liq, short_liq | En BTC |
 | Contexte (macro, phase) | `fetch_ohlcv` en 3D / 1D / 4h | Pour les deux schémas de la section 1 |
-| CrypNuevo (BTC 4h) | `python -m screener.crypnuevo --images …` (posts depuis le dernier répertorié) | Lu après les probabilités, 5 points au plus (`CLAUDE.md`, « CrypNuevo ») ; posts et images en premier chapitre replié (`[[tweets]]`), amas et murs d'OI Hyblock dans `hyblock` (boutons « Liquidations » / « Murs OI »), fiches `[[hyblock]]` ; dernier tracé de CrypNuevo dans `crypnuevo_path` (bouton « CrypNuevo », sans probabilité) ; bouton CrypNuevo / Eliz / RLinda **en rouge** quand son tracé est nouveau depuis l'analyse archivée précédente (automatique, comparaison de `text` : garder l'étiquette datée du post) ; modèle `analyses/btc_4h/2026-12-22_1800.json` |
+| CrypNuevo (BTC 4h) | `python -m screener.crypnuevo --images …` (posts depuis le dernier répertorié), **à lancer une fois les probabilités écrites** | Lu après les probabilités, 5 points au plus (`CLAUDE.md`, « CrypNuevo ») ; posts et images en premier chapitre replié (`[[tweets]]`), amas et murs d'OI Hyblock dans `hyblock` (boutons « Liquidations » / « Murs OI »), fiches `[[hyblock]]` ; dernier tracé de CrypNuevo dans `crypnuevo_path` (bouton « CrypNuevo », sans probabilité) ; bouton CrypNuevo / Eliz / RLinda **en rouge** quand son tracé est nouveau depuis l'analyse archivée précédente (automatique, comparaison de `text` : garder l'étiquette datée du post) ; modèle `analyses/btc_4h/2026-12-22_1800.json` |
 
 - **Fuseau** : heure de Paris (CET l'hiver, CEST l'été) via `screener/clock.py` ; le générateur
   convertit tout seul, les heures des notes s'écrivent en heure de Paris. L'ancien « +2h CEST toute
@@ -184,6 +188,8 @@ comportements de rendu que la page d'analyse ; seul le contenu est allégé.
 ---
 
 ## 5. Plan du texte (sections `###`, dans cet ordre)
+
+C'est l'ordre d'**affichage**, pas l'ordre de travail (§3).
 
 Le contenu de chaque section suit le format canonique de `CLAUDE.md` ; ce plan fixe la mise en
 page (titres, emplacement des schémas et des tableaux, navigation).

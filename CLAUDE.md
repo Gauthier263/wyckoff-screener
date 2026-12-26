@@ -312,6 +312,26 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
     phases — Phase 1 covering (prix +4,1 % / OI −3,4 %, ambigu) puis Phase 2 new longs (prix
     +5,8 % / OI +6,8 %, piégés au test) → redistribution gagnée à la cassure du 24/06. Toujours
     annoter ces phases sur le panneau OI quand un rebond porte la décision accu-vs-distrib.
+- **Ordre de travail OBLIGATOIRE : les faits avant la thèse** (Gauthier, 25/12 ; toute analyse, mise à niveau et
+  suivi). Chaque étape est **écrite dans les notes** avant de passer à la suivante ; l'ordre de travail n'est pas l'ordre
+  des chapitres de la page :
+  (1) **cadre** (ch. 1) : tendance, plage, position, unité de structure (A8) — une hypothèse, que les événements peuvent
+  contredire ;
+  (2) **mouvements** (`zones` M…) : ce que font prix, volume, OI coin, deltas spot et perp, liquidations, et qui agit,
+  sans étiquette Wyckoff ;
+  (3) **événements** (`events`) : nom, critères face aux seuils et verdict, **dans les deux grammaires** (`alt`,
+  `alt_verdict`, `alt_theory`), jusqu'à la dernière bougie close ; bougie en cours = « provisoire » ;
+  (4) **tierces** : CVD / absorption, puis positionnement ;
+  (5) **synthèse** : balayage `scan_local`, maillons (`chains`) comptés, puis biais ;
+  (6) **scénarios et probabilités** : trajets, puis `prob`, justifiés par les maillons ;
+  (7) **lectures externes** : CrypNuevo, Eliz, RLinda **récupérés et ouverts seulement ici**, jamais au chargement des
+  données ; déplacement CrypNuevo de 5 points au plus, écrit ;
+  (8) **cœurs, entrées et garde-fou, alertes**, puis texte final et page.
+  **Aucune probabilité ni aucun trajet tant que les verdicts des événements et les maillons ne sont pas terminés.** Un
+  verdict changé après coup se justifie par une donnée, jamais par un scénario, et oblige à revoir les probabilités.
+  Suivi du plan figé : mêmes étapes, sans toucher aux trajets ni aux entrées ; question d'état rapide : (1) à (4) en bref.
+  **Erreur à ne plus refaire** : mise à niveau du 25/12 7h, trajets et probabilités fixés avant les verdicts de T18, T19
+  et les maillons, et posts récupérés avant les probabilités.
 - **Ordre d'analyse imposé (hiérarchie VSA) : volume → OI → métriques tierces.** Toute lecture
   de suivi se fait *dans cet ordre* : (1) le **volume/spread** d'abord (la force primaire :
   effort vs résultat, vol×, clôture/CLV) ; (2) puis l'**OI** (le volume ouvre-t-il ou ferme-t-il
@@ -634,7 +654,7 @@ le livrable **par défaut** dès qu'une analyse de séquence est demandée (« a
 « fais analyse BTC 2h … »), même sans le mot « interactif ». Format statique (PNG + markdown dans
 le fil) **uniquement** si Gauthier le demande. Suivi rapide (question d'état) : réponse courte + **page de suivi** (§1 bis du mémo),
 sans mémo théorie. Procédure :
-1. Faire l'analyse normalement (données, lecture volume → OI → tierces), puis écrire un
+1. Faire l'analyse dans l'**ordre de travail obligatoire** (Conventions : cadre → mouvements → événements → tierces → synthèse → scénarios → lectures externes → entrées), en remplissant au fur et à mesure un
    `notes.json` sur le modèle **`examples/notes_btc_15m_reference.json`** (référence actuelle) :
    - `title` (en-tête canonique `ACTIF TF — séquence et dates`), `page_title` (nom court de
      l'onglet, 2-4 mots), `subtitle` **vide** (Gauthier, 23/12 : plus de paragraphe unité de structure / sources en tête de page ; la ligne A8, l'heure des données et la bougie provisoire se disent dans le fil), `bias` (cadre pour la théorie auto),
