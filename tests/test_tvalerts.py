@@ -151,3 +151,66 @@ def test_alert_code_bands():
     assert code2 == "WY1;TF=240;%SC loc.=43675-43913|m"
     pine = PINE_PATH.read_text(encoding="utf-8")
     assert 'str.startswith(k, "%")' in pine and "extend = extend.both" in pine and "showBd" in pine
+
+
+def _setups():
+    c = lambda p, d, n=1, **k: dict(price=p, dir=d, closes=n, **k)
+    return [
+        {"id": "S1", "side": "short", "cond": "si réintégration + MSS", "zone": [51359, 51867], "entry": 51613, "stop": 52650,
+         "target": 48767, "verdict": "VERT", "score": "9/9", "trigger": {"mss": True, "back": c(51100, "below"), "cut": c(51867, "above", 2)}},
+        {"id": "S1b", "side": "short", "cond": "si clôture < 48 201", "zone": [48623, 48767], "entry": 48655, "stop": 49860,
+         "target": 46133, "verdict": "ORANGE", "score": "8/9", "trigger": {"before": c(48201, "below", vol_min=1.3), "cut": c(48767, "above")}},
+        {"id": "S2", "side": "short", "cond": "si volume sec + MSS", "zone": [49935, 50013], "entry": 49974, "stop": 51080,
+         "target": 48767, "verdict": "ROUGE", "score": "7/9", "trigger": {"mss": True, "vol_max": .85, "cut": c(50299, "above")}},
+        {"id": "L9", "side": "long", "zone": [1, 2]}]
+
+
+def test_alert_code_complete_entry():
+    """26/12 : une entrée qui porte un `trigger` est écrite en entier ; sans `trigger`, ancien format."""
+    code = alert_code({"entries": {"setups": _setups()}}, {}, "4h", {"t_last": 1000, "t_plan": 1100, "step": 100})
+    assert code.startswith("WY1;TF=240@1100;")
+    assert ("S1 short si réintégration + MSS=51359-51867|e51613|x52650|t48767|m|b51100<1|k51867>2|gVERT 9/9|Azqhc") in code
+    assert "S1b short si clôture < 48 201=48623-48767|e48655|x49860|t46133|p48201<1,1.3|k48767>1|gORANGE 8/9|Asc" in code
+    assert "S2 short si volume sec + MSS=49935-50013|e49974|x51080|t48767|m|d0.85|k50299>1|gROUGE 7/9|Azqhc" in code
+    assert ";L9 long=1-2" in code
+
+
+def test_alert_parts_keep_ticked_entries_only():
+    """Le code sans les morceaux d'une entrée garde tout le reste (niveaux, règles, bandes, trajets)."""
+    from screener.tvalerts import CODE_MAX, alert_entries, alert_parts
+    notes = {"entries": {"setups": _setups()}, "alerts": {"rules": [{"name": "Inv", "price": 51100, "dir": "above"}],
+             "bands": [{"text": "UT", "lo": 50642, "hi": 51100}]}}
+    parts = alert_parts(notes, {}, "4h")
+    assert [p["e"] for p in parts if "e" in p] == ["S1", "S1b", "S2"]
+    rest = ";".join(p["t"] for p in parts if "e" not in p)
+    assert rest == "WY1;TF=240;L9 long=1-2;Inv=51100>;%UT=50642-51100" and len(alert_code(notes, {}, "4h")) <= CODE_MAX
+    ent = {e["id"]: e for e in alert_entries(notes, "4h")}
+    assert [k for k, _ in ent["S2"]["steps"]] == ["z", "m", "c"] and ent["S2"]["r"] == 1.1
+    assert [k for k, _ in ent["S1b"]["steps"]] == ["p", "s", "c"] and ent["S1b"]["flags"] == "sc"
+    assert "puis clôture 4h sous 51 100" in dict(ent["S1"]["steps"])["m"]
+    # zones écrites à la main : pas de suivi d'entrée
+    assert alert_entries({**notes, "alerts": {"zones": []}}, "4h") == []
+
+
+def test_pine_follows_entries():
+    """Le script lit chaque champ de l'entrée complète, a une case par entrée et suit le MSS en 15m / 1h."""
+    pine = PINE_PATH.read_text(encoding="utf-8")
+    for f in "extdmgA":
+        assert f'if f == "{f}"' in pine
+    assert 'f == "p" or f == "b" or f == "k"' in pine
+    for i in ("S1", "S1b", "S1c", "S2", "S2b", "S2c", "L1", "L1b", "L1c", "L2", "L2b", "L2c", "Autres entrées"):
+        assert f'input.bool(true, "{i}"' in pine
+    assert pine.count("request.security_lower_tf(syminfo.tickerid") == 2 and "ENTRÉE POSSIBLE" in pine
+    # chaque bougie traitée une seule fois : état gardé entre deux variations du cours
+    assert "varip float[] seenT" in pine and "varip bool[]   xMss" in pine
+    # une règle ne doit pas avaler une entrée dont le texte finit par < ou >
+    assert 'not str.contains(v, "|") and (str.endswith(v, ">")' in pine
+
+
+def test_page_alert_panel():
+    """Panneau de la page : une case par entrée, une par alerte, prix insécables."""
+    from screener.interactive import tv_panel
+    from screener.tvalerts import alert_entries
+    h = tv_panel(alert_entries({"entries": {"setups": _setups()}}, "4h"))
+    assert h.count("data-tve=") == 3 and h.count('data-tvf="S2:') == 4 and h.count('data-tvf="S1b:') == 2
+    assert "49\u00a0974" in h and 'data-tve="S2" checked' not in h and tv_panel([]) == ""

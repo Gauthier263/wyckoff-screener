@@ -10,7 +10,8 @@ Contenu, depuis les notes :
 - ``alerts.levels`` (IDs de niveaux ; défaut : ``entries.levels``) → niveaux franchis en clôture ;
 - ``alerts.zones`` ``[{"id", "lo", "hi"}]`` (défaut : ``zone`` de chaque entrée, toutes au même
   format, « S1 short », « L1b long si MSS 1h », depuis le 20/12 ; le verdict est dans l'info-bulle) →
-  zones d'entrée ;
+  zones d'entrée ; une entrée qui porte un `trigger` (26/12) est écrite en entier (ordre, stop, cible, MSS,
+  conditions, annulation, garde-fou ; cf. `entry_token`) et suivie par le script jusqu'à « entrée possible » ;
 - ``alerts.rules`` ``[{"name", "price", "dir": "above"|"below"}]`` → 2 clôtures au-delà ;
 - ``alerts.signals`` (16/12) ``[{"name", "price", "dir"} | {"name", "lo", "hi"}, "checks": {…}]`` →
   **signaux à surveiller** : à la clôture qui franchit le prix (ou qui touche la zone), l'alerte
@@ -191,8 +192,51 @@ def merge_zones(zones: list[dict]) -> list[dict]:
     return [{k: v for k, v in z.items() if k != "_red"} for z in out]
 
 
+def entry_flags(st: dict) -> str:
+    """Alertes possibles d'une entrée complète : z zone, q MSS 15m, h MSS 1h, c annulation ; sans MSS,
+    s « entrée possible » au contact de la zone."""
+    return "zqhc" if (st.get("trigger") or {}).get("mss") else "sc"
+
+
+def _close_cond(c: dict) -> str:
+    """{"price", "dir", "closes", "vol_min"} → « 48201<1,1.3 »."""
+    return (f'{_px(c["price"])}{">" if c.get("dir") == "above" else "<"}{int(c.get("closes", 1))}'
+            + (f',{c["vol_min"]:g}' if c.get("vol_min") is not None else ""))
+
+
+def entry_token(st: dict, window, ctx: dict | None) -> str:
+    """Entrée complète (26/12, champ `trigger` des notes) : « S2 short si volume sec + MSS=49935-50013@t0-t1|
+    e49974|x51080|t48767|m|d0.85|k50299>1|gROUGE 7/9|Azqhc ». Le script suit alors ses conditions et
+    alerte « entrée possible » quand elles sont réunies. `trigger` : `mss` (cassure de structure 15m ou 1h après
+    le contact de la zone), `vol_max` (volume sec), `before` (condition préalable en clôture), `back`
+    (réintégration en clôture), `cut` (annulation en clôture)."""
+    tr = st["trigger"]
+    name = " ".join(x for x in (st.get("id", ""), st.get("side", ""), st.get("cond", "")) if x)
+    out = [f'{_name(name).replace("|", " ")}={_px(min(st["zone"]))}-{_px(max(st["zone"]))}{_when(window, ctx)}',
+           f'e{_px(st["entry"])}', f'x{_px(st["stop"])}', f't{_px(st["target"])}']
+    if tr.get("mss"):
+        out.append("m")
+    if tr.get("vol_max") is not None:
+        out.append(f'd{tr["vol_max"]:g}')
+    out += [k + _close_cond(tr[f]) for k, f in (("p", "before"), ("b", "back"), ("k", "cut")) if tr.get(f)]
+    v = " ".join(x for x in (str(st.get("verdict", "")), str(st.get("score", ""))) if x)
+    if v:
+        out.append("g" + _name(v).replace("|", " "))
+    return "|".join(out + ["A" + entry_flags(st)])
+
+
+def _complete(st: dict) -> bool:
+    return bool(st.get("trigger") and st.get("zone") and all(k in st for k in ("entry", "stop", "target")))
+
+
 def alert_code(notes: dict, levels: dict[str, dict], timeframe: str, ctx: dict | None = None) -> str:
-    """Code d'alertes d'une ligne (vide si les notes n'ont rien à surveiller).
+    """Code d'alertes d'une ligne, toutes entrées comprises (cf. `alert_parts`)."""
+    return ";".join(p["t"] for p in alert_parts(notes, levels, timeframe, ctx))
+
+
+def alert_parts(notes: dict, levels: dict[str, dict], timeframe: str, ctx: dict | None = None) -> list[dict]:
+    """Morceaux du code d'alertes, dans l'ordre : [{"t": texte, "e": ID d'entrée ou absent}]. La page
+    garde les morceaux des entrées cochées et recompose le code (26/12). Vide si rien à surveiller.
     `levels` = niveaux du modèle par ID (avec `tag` et `price`). `ctx` (16/12) = {"t_last" :
     ouverture de la dernière bougie en secondes UTC, "step" : durée d'une bougie, "last" : dernier
     cours} : les cadres reçoivent alors leur fenêtre de temps (« @t0-t1 ») — entrées sur leur
@@ -200,9 +244,12 @@ def alert_code(notes: dict, levels: dict[str, dict], timeframe: str, ctx: dict |
     spec = notes.get("alerts") or {}
     entries = notes.get("entries") or {}
     parts = ["WY1"]
+    own: dict[int, str] = {}               # rang du morceau → entrée
     tf = tv_period(timeframe)
+    full = [st for st in entries.get("setups", []) if _complete(st)] if spec.get("zones") is None else []
     if tf:
-        parts.append(f"TF={tf}")
+        # heure du plan (`alerts.from`, sinon la dernière bougie) : ce qui s'est passé avant ne compte pas pour les entrées suivies (26/12)
+        parts.append(f"TF={tf}" + (f"@{int(ctx.get('t_plan') or ctx['t_last'])}" if full and ctx and "t_last" in ctx else ""))
     # (20/12) code allégé : un niveau déjà tracé par un signal (même prix) n'est pas repris
     sig_px = {round(float(sg["price"])) for sg in spec.get("signals", []) if "price" in sg}
     for i in spec.get("levels") or entries.get("levels", []):
@@ -214,13 +261,17 @@ def alert_code(notes: dict, levels: dict[str, dict], timeframe: str, ctx: dict |
         # plus de marque « rouge », primaires et secondaires comme S1 / L1 ; le verdict reste dans
         # l'info-bulle) ; « cond » (entrée conditionnelle) s'ajoute au nom : « S1b short si SOW »
         from .interactive import entry_window
+        win = lambda st: (entry_window(st, notes.get("forecast"), float(ctx["last"]))
+                          if ctx and "last" in ctx and all(k in st for k in ("entry", "stop", "target")) else None)
+        for st in full:
+            own[len(parts)] = str(st["id"])
+            parts.append(entry_token(st, win(st), ctx))
         zones = [dict(id=" ".join(x for x in (st.get("id", ""), st.get("side", ""),
                                                st.get("cond", "")) if x),
                       lo=min(st["zone"]), hi=max(st["zone"]),
-                      window=(entry_window(st, notes.get("forecast"), float(ctx["last"]))
-                              if ctx and "last" in ctx and all(k in st for k in ("entry", "stop", "target")) else None),
+                      window=win(st),
                       info="")                       # plus d'infos-bulles (20/12 : illisibles sur téléphone)
-                 for st in entries.get("setups", []) if st.get("zone")]
+                 for st in entries.get("setups", []) if st.get("zone") and not _complete(st)]
     for z in merge_zones(zones):
         parts.append(f"{_name(z['id'])}={_px(z['lo'])}-{_px(z['hi'])}{_when(z.get('window'), ctx)}"
                      + (f"^{z['info']}" if z.get("info") else ""))
@@ -251,19 +302,56 @@ def alert_code(notes: dict, levels: dict[str, dict], timeframe: str, ctx: dict |
         parts.append(f'#{_name(b["text"]).replace("|", " ")}={_px(b["lo"])}-{_px(b["hi"])}{_when(b.get("window"), ctx)}'
                      + (f'|{b["color"]}' if b.get("color") else "") + (f'^{_info(b["info"])}' if b.get("info") else ""))
     if len(parts) <= (2 if tf else 1):
-        return ""
+        return []
     # trajets des scénarios, du plus probable au moins probable, tant que le code reste sous la
     # limite d'une chaîne Pine ; au-delà, on retire d'abord les infos-bulles des entrées
-    code = ";".join(parts)
-    if len(code) > CODE_MAX:
-        code = ";".join(re.sub(r"\^[^;]*$", "", p) if not p.startswith("~") else p for p in parts)
+    if len(";".join(parts)) > CODE_MAX:
+        parts = [re.sub(r"\^[^;]*$", "", p) if not p.startswith("~") else p for p in parts]
     toks = scenario_tokens(notes.get("forecast"), ctx)
     if spec.get("paths") is not None:      # (20/12) trajets retenus pour le code (un par famille, p. ex.)
         want = [str(x) for x in spec["paths"]]
         toks = [t for t in toks if t[1][1:].split(" ", 1)[0] in want]
-    for tok in _pick_scenarios(toks, CODE_MAX - len(code)):
-        code += ";" + tok
-    return code
+    parts += _pick_scenarios(toks, CODE_MAX - len(";".join(parts)))
+    return [dict(t=p, **({"e": own[i]} if i in own else {})) for i, p in enumerate(parts)]
+
+
+def _cond_text(c: dict, tf: str) -> str:
+    n = int(c.get("closes", 1))
+    v = f' à volume ≥ ×{c["vol_min"]:g}'.replace(".", ",") if c.get("vol_min") is not None else ""
+    return (f'{n} clôtures {tf}' if n > 1 else f'clôture {tf}') + \
+        f' {"au-dessus de" if c.get("dir") == "above" else "sous"} {_sp(c["price"])}{v}'
+
+
+def alert_entries(notes: dict, timeframe: str) -> list[dict]:
+    """Entrées à cocher sur la page (26/12) : une par entrée complète, avec ses alertes numérotées dans
+    l'ordre où elles arrivent (`steps` : p condition préalable, z zone, m MSS, s entrée possible sans MSS,
+    c annulation) et les prix du dessin."""
+    if (notes.get("alerts") or {}).get("zones") is not None:
+        return []
+    out = []
+    for st in (notes.get("entries") or {}).get("setups", []):
+        if not _complete(st):
+            continue
+        tr, lo, hi = st["trigger"], min(st["zone"]), max(st["zone"])
+        e, x, t = (float(st[k]) for k in ("entry", "stop", "target"))
+        order = f'ordre {_sp(e)}, stop {_sp(x)}, cible {_sp(t)}'
+        dry = f', volume ≤ ×{tr["vol_max"]:g}'.replace(".", ",") if tr.get("vol_max") is not None else ""
+        back = f', puis {_cond_text(tr["back"], timeframe)}' if tr.get("back") else ""
+        steps = []
+        if tr.get("before"):
+            steps.append(["p", _cond_text(tr["before"], timeframe)])
+        if tr.get("mss"):
+            steps += [["z", f"prix dans {_sp(lo)}–{_sp(hi)}"],
+                      ["m", f'MSS {"baissier" if st.get("side") == "short" else "haussier"}{dry}{back} : {order}']]
+        else:
+            steps.append(["s", f"retour dans {_sp(lo)}–{_sp(hi)}{dry}{back} : {order}"])
+        if tr.get("cut"):
+            steps.append(["c", _cond_text(tr["cut"], timeframe) + f", ou stop {_sp(x)} dépassé"])
+        out.append(dict(id=str(st["id"]), side=st.get("side", "short"), verdict=st.get("verdict", ""),
+                        score=st.get("score", ""), name=st.get("name", ""), lo=lo, hi=hi, entry=e, stop=x, target=t,
+                        r=round(abs(t - e) / abs(x - e), 1), mss=bool(tr.get("mss")), flags=entry_flags(st), steps=steps,
+                        **{k: tr[k] for k in ("before", "back", "cut") if tr.get(k)}))
+    return out
 
 
 def pine_script() -> str:

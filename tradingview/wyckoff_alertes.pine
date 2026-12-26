@@ -1,4 +1,4 @@
-// Script Wyckoff – alertes de l'analyse · version v23/12-a (la même que dans « Alertes actives »)
+// Script Wyckoff – alertes de l'analyse · version v26/12-a (la même que dans « Alertes actives »)
 //@version=5
 // Wyckoff – alertes de l'analyse (script FIXE du dépôt wyckoff-screener).
 //
@@ -16,6 +16,13 @@
 //   TF=…            unité de temps de l'analyse (période TradingView : 60, 240, D…)
 //   NOM=prix        niveau : ligne tracée + alerte à chaque clôture qui le franchit
 //   NOM=bas-haut    zone d'entrée : alerte quand le prix y entre
+//   ID short cond=bas-haut@t0-t1|e49974|x51080|t48767|m|d0.85|p48201<1,1.3|b51100<|k50299>1|gROUGE 7/9|Azqhsc
+//                   (26/12-a) entrée complète : e ordre, x stop, t cible, m = MSS exigé (15m ou 1h), d = volume sec
+//                   ≤ ×d, p = condition préalable (n clôtures au-delà du prix, volume ≥ ×v), b = réintégration en
+//                   clôture après le passage dans la zone, k = annulation (n clôtures), g = garde-fou,
+//                   A… = alertes voulues : z zone, q MSS 15m, h MSS 1h, s entrée sans MSS, c annulation (cochées sur la page).
+//                   Alerte « entrée possible » quand toutes les conditions sont réunies, avec ordre, stop, cible, R.
+//   TF=240@sec      heure du plan : ce qui s'est passé avant ne compte pas pour les entrées
 //   NOM=prix>       règle : alerte à la 2e clôture consécutive au-dessus (< : en dessous)
 //   !NOM=prix<|v1.3|s1.3|c0.3|oi+   signal (16/12) : à la clôture qui franchit le prix (< sous,
 //                   > au-dessus), l'alerte écrit ce qu'il faut valider et la valeur mesurée :
@@ -62,9 +69,30 @@ showD   = input.bool(true, "Trajets D (redistribution)", group = "Trajets des sc
 // (20/12-h) sous-scénarios : tous ceux du code (A1, A2…), ou un seul par famille
 subA    = input.string("tous", "A : sous-scénario affiché", options = ["tous", "1", "2", "3", "4"], group = "Trajets des scénarios")
 subD    = input.string("tous", "D : sous-scénario affiché", options = ["tous", "1", "2", "3", "4"], group = "Trajets des scénarios")
+// (26/12-a) une case par entrée : décochée, elle n'est ni tracée ni surveillée. Une alerte garde les réglages de
+// sa création : après un changement ici, la recréer (ou l'ouvrir et l'enregistrer de nouveau)
+grpE = "Entrées affichées et surveillées (puis recréer l'alerte)"
+oS1  = input.bool(true, "S1",  inline = "s1", group = grpE)
+oS1b = input.bool(true, "S1b", inline = "s1", group = grpE)
+oS1c = input.bool(true, "S1c", inline = "s1", group = grpE)
+oS2  = input.bool(true, "S2",  inline = "s2", group = grpE)
+oS2b = input.bool(true, "S2b", inline = "s2", group = grpE)
+oS2c = input.bool(true, "S2c", inline = "s2", group = grpE)
+oL1  = input.bool(true, "L1",  inline = "l1", group = grpE)
+oL1b = input.bool(true, "L1b", inline = "l1", group = grpE)
+oL1c = input.bool(true, "L1c", inline = "l1", group = grpE)
+oL2  = input.bool(true, "L2",  inline = "l2", group = grpE)
+oL2b = input.bool(true, "L2b", inline = "l2", group = grpE)
+oL2c = input.bool(true, "L2c", inline = "l2", group = grpE)
+oXx  = input.bool(true, "Autres entrées", group = grpE)
+grpA = "Alertes des entrées cochées"
+aZn  = input.bool(true, "Prix dans la zone", group = grpA)
+aSt  = input.bool(true, "Entrée possible (MSS et conditions réunies)", group = grpA)
+aKo  = input.bool(true, "Entrée annulée", group = grpA)
+mTf  = input.string("15m et 1h", "MSS surveillé en", options = ["15m et 1h", "15m", "1h"], group = grpA)
 // version du script, rappelée dans la notification « Alertes actives » : si elle manque ou
 // diffère de celle de la page, recopier le script
-scriptVer = "v23/12-a"
+scriptVer = "v26/12-a"
 
 var string[] lvName = array.new_string()
 var float[]  lvPx   = array.new_float()
@@ -125,6 +153,49 @@ var int[]    scEnd   = array.new_int()
 var float[]  ptT     = array.new_float()
 var float[]  ptP     = array.new_float()
 var string[] ptL     = array.new_string()
+
+// ---- Entrées complètes (26/12-a) : paramètres lus dans le code, même rang que zName / zLo / zHi ----
+var float    planMs = 0.0
+var string[] eId  = array.new_string()
+var bool[]   eSh  = array.new_bool()
+var float[]  eE   = array.new_float()       // na = zone simple (ancien format)
+var float[]  eX   = array.new_float()
+var float[]  eT   = array.new_float()
+var bool[]   eM   = array.new_bool()
+var float[]  eD   = array.new_float()
+var string[] eG   = array.new_string()
+var string[] eA   = array.new_string()
+var float[]  ePp  = array.new_float()       // condition préalable : prix, sens, clôtures, volume
+var bool[]   ePu  = array.new_bool()
+var int[]    ePn  = array.new_int()
+var float[]  ePv  = array.new_float()
+var float[]  eBp  = array.new_float()       // réintégration
+var bool[]   eBu  = array.new_bool()
+var float[]  eKp  = array.new_float()       // annulation
+var bool[]   eKu  = array.new_bool()
+var int[]    eKn  = array.new_int()
+// état d'une entrée (varip : gardé entre deux variations du cours, chaque bougie n'est traitée qu'une fois) ; « x… » = par unité de temps (2 × rang + 0 pour 15m, + 1 pour 1h), prix en miroir pour un long
+varip bool[]   sPre = array.new_bool()
+varip int[]    sPn  = array.new_int()
+varip bool[]   sTch = array.new_bool()
+varip bool[]   sBck = array.new_bool()
+varip int[]    sKn  = array.new_int()
+varip int[]    sOff = array.new_int()         // 0 active, 1 stop dépassé, 2 cible atteinte, 3 annulée en clôture
+varip float[]  xExt = array.new_float()
+varip float[]  xRef = array.new_float()
+varip bool[]   xMss = array.new_bool()
+varip float[]  xTim = array.new_float()
+varip bool[]   xDon = array.new_bool()
+
+// « 48201<1,1.3 » → [prix, au-dessus ?, nombre de clôtures, volume mini]
+parseClose(string z) =>
+    up = str.contains(z, ">")
+    q = str.split(str.replace_all(z, ">", "<"), "<")
+    float px = str.tonumber(array.get(q, 0))
+    r = str.split(array.size(q) > 1 ? array.get(q, 1) : "1", ",")
+    float nn = str.tonumber(array.get(r, 0))
+    float vv = array.size(r) > 1 ? str.tonumber(array.get(r, 1)) : na
+    [px, up, na(nn) ? 1 : int(nn), vv]
 
 // « bas-haut@t0-t1 » → [bas, haut, t0 ms, t1 ms] (t0 / t1 = na sans fenêtre)
 parseZone(string z) =>
@@ -266,14 +337,96 @@ if barstate.isfirst
                             array.push(ptL, array.size(q) > 2 ? array.get(q, 2) : "")
                 array.push(scEnd, array.size(ptP))
             else if k == "TF"
-                tfCode := v
-            else if str.endswith(v, ">") or str.endswith(v, "<")
+                tp = str.split(v, "@")
+                tfCode := array.get(tp, 0)
+                planMs := array.size(tp) > 1 ? str.tonumber(array.get(tp, 1)) * 1000 : 0.0
+            else if not str.contains(v, "|") and (str.endswith(v, ">") or str.endswith(v, "<"))
                 array.push(rName, k)
                 array.push(rPx, str.tonumber(str.replace_all(str.replace_all(v, ">", ""), "<", "")))
                 array.push(rUp, str.endswith(v, ">"))
             else if str.contains(v, "-")
-                [lo, hi, t0, t1] = parseZone(v)
+                parts = str.split(v, "|")
+                [lo, hi, t0, t1] = parseZone(array.get(parts, 0))
                 if not na(hi)
+                    float ee = na
+                    float ex = na
+                    float et = na
+                    float ed = na
+                    bool em = false
+                    string eg = ""
+                    string ea = "zqhsc"
+                    float pp = na
+                    bool pu = false
+                    int pn = 1
+                    float pv = na
+                    float bp = na
+                    bool bu = false
+                    float kp = na
+                    bool ku = false
+                    int kn = 1
+                    if array.size(parts) > 1
+                        for j = 1 to array.size(parts) - 1
+                            c = array.get(parts, j)
+                            f = str.substring(c, 0, 1)
+                            w = str.substring(c, 1)
+                            if f == "e"
+                                ee := str.tonumber(w)
+                            else if f == "x"
+                                ex := str.tonumber(w)
+                            else if f == "t"
+                                et := str.tonumber(w)
+                            else if f == "d"
+                                ed := str.tonumber(w)
+                            else if f == "m"
+                                em := true
+                            else if f == "g"
+                                eg := w
+                            else if f == "A"
+                                ea := w
+                            else if f == "p" or f == "b" or f == "k"
+                                [q1, q2, q3, q4] = parseClose(w)
+                                if f == "p"
+                                    pp := q1
+                                    pu := q2
+                                    pn := q3
+                                    pv := q4
+                                else if f == "b"
+                                    bp := q1
+                                    bu := q2
+                                else
+                                    kp := q1
+                                    ku := q2
+                                    kn := q3
+                    array.push(eId, array.get(str.split(k, " "), 0))
+                    array.push(eSh, not str.contains(k, " long"))
+                    array.push(eE, ee)
+                    array.push(eX, ex)
+                    array.push(eT, et)
+                    array.push(eM, em)
+                    array.push(eD, ed)
+                    array.push(eG, eg)
+                    array.push(eA, ea)
+                    array.push(ePp, pp)
+                    array.push(ePu, pu)
+                    array.push(ePn, pn)
+                    array.push(ePv, pv)
+                    array.push(eBp, bp)
+                    array.push(eBu, bu)
+                    array.push(eKp, kp)
+                    array.push(eKu, ku)
+                    array.push(eKn, kn)
+                    array.push(sPre, na(pp))
+                    array.push(sPn, 0)
+                    array.push(sTch, false)
+                    array.push(sBck, na(bp))
+                    array.push(sKn, 0)
+                    array.push(sOff, 0)
+                    for j = 0 to 1
+                        array.push(xExt, na)
+                        array.push(xRef, na)
+                        array.push(xMss, false)
+                        array.push(xTim, na)
+                        array.push(xDon, false)
                     array.push(zName, k)
                     array.push(zLo, lo)
                     array.push(zHi, hi)
@@ -334,6 +487,212 @@ if barstate.islast and showLq and array.size(lqLo) > 0
         array.push(lqBox, box.new(int(array.get(lqT0, i)), array.get(lqHi, i), int(rt), array.get(lqLo, i), xloc = xloc.bar_time, extend = na(e) ? extend.right : extend.none, border_color = color(na), border_width = 0, bgcolor = color.new(#d69e00, 80)))
         if i < lqN
             array.push(lqLab, label.new(int(array.get(lqT0, i)), array.get(lqTop, i), array.get(lqName, i) + "\n ", xloc = xloc.bar_time, style = label.style_label_left, color = color(na), textcolor = color.new(#966900, 5), size = size.tiny))
+
+// ---- Suivi des entrées et MSS en 15m / 1h (26/12-a) ----
+// Une entrée passe par : condition préalable (p) → prix dans la zone → MSS en 15m ou 1h (m), réintégration (b) →
+// « entrée possible ». MSS = après l'extrême atteint depuis la zone, clôture au-delà du dernier pivot (2 bougies de
+// chaque côté) formé AVANT cet extrême ; un nouvel extrême remet le MSS à zéro. Même règle que
+// `confluence.mss_after_sweep`, sauf un pivot situé au-delà de l'extrême (rebond en V), écarté ici. Bougies 15m / 1h closes seulement.
+tf15 = timeframe.in_seconds() >= 900 ? "15" : timeframe.period          // graphe sous 15m / 1h : la bougie du graphe
+tf60 = timeframe.in_seconds() >= 3600 ? "60" : timeframe.period
+lb15 = timeframe.in_seconds() >= 900 ? "15m" : timeframe.period
+lb60 = timeframe.in_seconds() >= 3600 ? "1h" : timeframe.period
+[h15, l15, c15, t15] = request.security_lower_tf(syminfo.tickerid, tf15, [high, low, close, time_close])
+[h60, l60, c60, t60] = request.security_lower_tf(syminfo.tickerid, tf60, [high, low, close, time_close])
+varip float[] w15h = array.new_float()
+varip float[] w15l = array.new_float()
+varip float[] w60h = array.new_float()
+varip float[] w60l = array.new_float()
+varip float[] seenT = array.new_float(3, 0.0)        // dernière bougie traitée : 15m, 1h, unité d'analyse
+varip float[] piv  = array.new_float(4, na)           // creux 15m, sommet 15m, creux 1h, sommet 1h
+
+entOn(int i) =>
+    d = array.get(eId, i)
+    d == "S1" or d == "S1a" ? oS1 : d == "S1b" ? oS1b : d == "S1c" ? oS1c : d == "S2" or d == "S2a" ? oS2 : d == "S2b" ? oS2b : d == "S2c" ? oS2c : d == "L1" or d == "L1a" ? oL1 : d == "L1b" ? oL1b : d == "L1c" ? oL1c : d == "L2" or d == "L2a" ? oL2 : d == "L2b" ? oL2b : d == "L2c" ? oL2c : oXx
+wants(int i, string f) => str.contains(array.get(eA, i), f)
+tfWanted(int i, int j) => j == 0 ? wants(i, "q") and mTf != "1h" : wants(i, "h") and mTf != "15m"
+
+// une bougie close de l'unité j (0 = 15m, 1 = 1h)
+stepTf(int j, float[] wh, float[] wl, float h, float l, float c, float tc) =>
+    n = array.size(zLo)
+    if n > 0 and tc > planMs
+        for i = 0 to n - 1
+            if not na(array.get(eE, i)) and array.get(sPre, i) and array.get(sOff, i) == 0
+                sh = array.get(eSh, i)
+                float hh = sh ? h : -l
+                float ll = sh ? l : -h
+                float cc = sh ? c : -c
+                float near = sh ? array.get(zLo, i) : -array.get(zHi, i)
+                float stp = sh ? array.get(eX, i) : -array.get(eX, i)
+                float tgt = sh ? array.get(eT, i) : -array.get(eT, i)
+                ix = 2 * i + j
+                x = array.get(xExt, ix)
+                rf = array.get(xRef, ix)
+                if (na(x) and hh >= near) or (not na(x) and hh > x)
+                    array.set(xExt, ix, hh)
+                    float pr = sh ? array.get(piv, 2 * j) : -array.get(piv, 2 * j + 1)
+                    array.set(xRef, ix, pr < hh ? pr : na)
+                    array.set(xMss, ix, false)
+                    if array.get(eM, i)
+                        array.set(xDon, ix, false)
+                    if array.get(eM, i) or na(array.get(xTim, ix))
+                        array.set(xTim, ix, tc)
+                    if not na(array.get(eBp, i))
+                        array.set(sBck, i, false)
+                    array.set(sTch, i, true)
+                else if not na(x) and not array.get(xMss, ix) and not na(rf) and cc < rf
+                    array.set(xMss, ix, true)
+                    if array.get(eM, i)
+                        array.set(xTim, ix, tc)
+                if hh >= stp
+                    array.set(sOff, i, 1)
+                else if array.get(sTch, i) and ll <= tgt
+                    array.set(sOff, i, 2)
+    // pivots : confirmés par deux bougies de chaque côté, connus à partir de la bougie suivante
+    array.push(wh, h)
+    array.push(wl, l)
+    if array.size(wh) > 5
+        array.shift(wh)
+        array.shift(wl)
+    if array.size(wh) == 5
+        if array.get(wl, 2) == array.min(wl)
+            array.set(piv, 2 * j, array.get(wl, 2))
+        if array.get(wh, 2) == array.max(wh)
+            array.set(piv, 2 * j + 1, array.get(wh, 2))
+    // aucun pivot en deçà de l'extrême (rebond en V) : le premier formé ensuite sert de niveau
+    if n > 0 and tc > planMs
+        for i = 0 to n - 1
+            ix = 2 * i + j
+            if not na(array.get(xExt, ix)) and na(array.get(xRef, ix))
+                float pr = array.get(eSh, i) ? array.get(piv, 2 * j) : -array.get(piv, 2 * j + 1)
+                if pr < array.get(xExt, ix)
+                    array.set(xRef, ix, pr)
+    true
+
+ltfFrom = planMs - 10 * 86400000                     // pivots : 10 jours avant le plan suffisent
+if array.size(eE) > 0 and time > ltfFrom
+    if array.size(t60) > 0
+        for a = 0 to array.size(t60) - 1
+            if array.get(t60, a) > array.get(seenT, 1) and (array.get(t60, a) <= timenow or barstate.isconfirmed)
+                array.set(seenT, 1, array.get(t60, a))
+                stepTf(1, w60h, w60l, array.get(h60, a), array.get(l60, a), array.get(c60, a), array.get(t60, a))
+    if array.size(t15) > 0
+        for a = 0 to array.size(t15) - 1
+            if array.get(t15, a) > array.get(seenT, 0) and (array.get(t15, a) <= timenow or barstate.isconfirmed)
+                array.set(seenT, 0, array.get(t15, a))
+                stepTf(0, w15h, w15l, array.get(h15, a), array.get(l15, a), array.get(c15, a), array.get(t15, a))
+
+fp(float v) => str.tostring(v, "#")
+closeTxt(float px, bool up, int n) => (n > 1 ? str.tostring(n) + " clôtures " : "clôture ") + (up ? "au-dessus de " : "sous ") + fp(px)
+preTxt(int i) => closeTxt(array.get(ePp, i), array.get(ePu, i), array.get(ePn, i)) + (na(array.get(ePv, i)) ? "" : " à volume ≥ ×" + str.tostring(array.get(ePv, i)))
+zoneTxt(int i) => fp(array.get(zLo, i)) + "–" + fp(array.get(zHi, i))
+tfTxt(int i) => tfWanted(i, 0) and tfWanted(i, 1) ? lb15 + " ou " + lb60 : tfWanted(i, 0) ? lb15 : tfWanted(i, 1) ? lb60 : "(aucune unité cochée)"
+// niveau que la prochaine clôture doit franchir pour faire le MSS (na si pas encore de pivot)
+mssLv(int i, int j) => array.get(eSh, i) ? array.get(xRef, 2 * i + j) : -array.get(xRef, 2 * i + j)
+// où en est l'entrée, en clair
+stateTxt(int i) =>
+    o = array.get(sOff, i)
+    d0 = array.get(xDon, 2 * i)
+    d1 = array.get(xDon, 2 * i + 1)
+    m = array.get(xMss, 2 * i) or array.get(xMss, 2 * i + 1)
+    o == 1 ? "stop dépassé, terminée" : o == 2 ? "cible atteinte, terminée" : o == 3 ? "annulée" : not array.get(sPre, i) ? "attend " + preTxt(i) : not array.get(sTch, i) ? "attend le prix dans " + zoneTxt(i) : d0 or d1 ? "conditions réunies, entrée possible" : array.get(eM, i) and not m ? "zone touchée, attend un MSS " + tfTxt(i) : not array.get(sBck, i) ? "attend " + closeTxt(array.get(eBp, i), array.get(eBu, i), 1) : "zone touchée"
+
+// envoi unique : une clé déjà envoyée ne l'est plus (le script est relu à chaque variation du cours)
+varip string[] sent = array.new_string()
+notify(string key, string msg) =>
+    if barstate.isrealtime and not array.includes(sent, key)
+        array.push(sent, key)
+        alert(msg, alert.freq_all)
+    true
+rTxt(float v) => na(v) ? "?" : str.tostring(v, "0.0") + " R"
+
+neA = array.size(eE)
+newBar = barstate.isconfirmed and time > array.get(seenT, 2)
+if newBar
+    array.set(seenT, 2, time)
+if neA > 0
+    for i = 0 to neA - 1
+        if not na(array.get(eE, i))
+            chk = entOn(i)
+            sh = array.get(eSh, i)
+            tag = syminfo.ticker + " – " + array.get(eId, i) + (sh ? " SHORT" : " LONG")
+            bk = str.tostring(time)
+            // clôtures de l'unité d'analyse : condition préalable, réintégration, annulation
+            if newBar and time_close > planMs and array.get(sOff, i) == 0
+                if not array.get(sPre, i)
+                    pu = array.get(ePu, i)
+                    pp = array.get(ePp, i)
+                    array.set(sPn, i, (pu ? close > pp : close < pp) ? array.get(sPn, i) + 1 : 0)
+                    if array.get(sPn, i) >= array.get(ePn, i) and (na(array.get(ePv, i)) or vr >= array.get(ePv, i))
+                        array.set(sPre, i, true)
+                        if chk and aSt and (array.get(eM, i) or wants(i, "s"))
+                            notify(array.get(eId, i) + "|p", tag + " : condition préalable remplie (" + preTxt(i) + ", volume ×" + str.tostring(vr, "#.##") + "). Attendre maintenant le prix dans " + zoneTxt(i) + ".")
+                else if array.get(sTch, i)
+                    if not na(array.get(eBp, i)) and (array.get(eBu, i) ? close > array.get(eBp, i) : close < array.get(eBp, i))
+                        array.set(sBck, i, true)
+                    kp = array.get(eKp, i)
+                    if not na(kp)
+                        array.set(sKn, i, (array.get(eKu, i) ? close > kp : close < kp) ? array.get(sKn, i) + 1 : 0)
+                        if array.get(sKn, i) >= array.get(eKn, i)
+                            array.set(sOff, i, 3)
+            if array.get(sOff, i) == 1 or array.get(sOff, i) == 3
+                if chk and aKo and wants(i, "c")
+                    notify(array.get(eId, i) + "|k", tag + (array.get(sOff, i) == 1 ? " : stop " + fp(array.get(eX, i)) + " dépassé" : " : " + closeTxt(array.get(eKp, i), array.get(eKu, i), array.get(eKn, i))) + ". Entrée annulée ; position ouverte : couper.")
+            // entrée sans MSS : contact vu en direct, sans attendre la clôture 15m
+            if barstate.isrealtime and not array.get(eM, i) and array.get(sPre, i) and array.get(sOff, i) == 0 and not array.get(sTch, i)
+                if sh ? close >= array.get(zLo, i) : close <= array.get(zHi, i)
+                    array.set(sTch, i, true)
+                    array.set(xExt, 2 * i, sh ? close : -close)
+                    array.set(xTim, 2 * i, timenow)
+            // toutes les conditions réunies ?
+            if array.get(sOff, i) == 0 and array.get(sTch, i) and array.get(sBck, i)
+                for j = 0 to 1
+                    ix = 2 * i + j
+                    em = array.get(eM, i)
+                    if not array.get(xDon, ix) and not na(array.get(xExt, ix)) and (em ? array.get(xMss, ix) and tfWanted(i, j) : j == 0 and wants(i, "s"))
+                        array.set(xDon, ix, true)
+                        if chk and aSt
+                            e = array.get(eE, i)
+                            x = array.get(eX, i)
+                            t = array.get(eT, i)
+                            lb = j == 0 ? lb15 : lb60
+                            hm = str.format_time(int(array.get(xTim, ix)), "HH:mm", "Europe/Paris")
+                            // volume sec : bougie d'analyse en cours ramenée à sa durée écoulée ; trop jeune (< 25 %) : la précédente
+                            string vt = ""
+                            bool vok = true
+                            if not na(array.get(eD, i))
+                                el = barstate.isconfirmed ? 1.0 : math.min(1.0, math.max(0.0, 1.0 * (timenow - time) / (time_close - time)))
+                                vu = el < 0.25 ? vr[1] : vr / el
+                                vok := vu <= array.get(eD, i)
+                                vt := " Volume " + (el < 0.25 ? "de la bougie précédente" : "au rythme actuel") + " ×" + str.tostring(vu, "#.##") + (vok ? ", sec : oui." : ", PAS sec (≤ ×" + str.tostring(array.get(eD, i)) + " voulu).")
+                            hd = em ? "MSS " + lb + (sh ? " baissier" : " haussier") + " à " + hm + " (clôture " + (sh ? "sous " : "au-dessus de ") + fp(mssLv(i, j)) + ", après un " + (sh ? "sommet à " : "creux à ") + fp(sh ? array.get(xExt, ix) : -array.get(xExt, ix)) + ")" : preTxt(i) + " fait, prix de retour dans " + zoneTxt(i)
+                            hd2 = na(array.get(eBp, i)) ? "" : ", puis " + closeTxt(array.get(eBp, i), array.get(eBu, i), 1)
+                            float rp = math.abs(t - e) / math.abs(x - e)
+                            float rm = (sh ? close < x : close > x) ? (sh ? close - t : t - close) / math.abs(x - close) : na
+                            better = sh ? close >= e : close <= e
+                            m1 = tag + (vok ? " : ENTRÉE POSSIBLE. " : " : à confirmer. ") + hd + hd2 + "." + vt
+                            m2 = " Ordre " + fp(e) + " (" + rTxt(rp) + "), stop " + fp(x) + ", cible " + fp(t) + ". Cours " + fp(close) + " : " + rTxt(rm) + (better ? ", au prix de l'ordre ou mieux." : rm >= 2 ? ", entrer au cours ou attendre un retour vers l'ordre." : ", trop peu au cours : attendre un retour vers l'ordre.")
+                            m3 = (na(array.get(eKp, i)) ? "" : " Couper : " + closeTxt(array.get(eKp, i), array.get(eKu, i), array.get(eKn, i)) + ".") + (array.get(eG, i) == "" ? "" : " Garde-fou : " + array.get(eG, i) + ".")
+                            notify(array.get(eId, i) + "|" + str.tostring(j) + "|" + str.tostring(array.get(xTim, ix)), m1 + m2 + m3)
+
+// tracé en direct : niveau dont la clôture fera le MSS (pointillé), puis le MSS une fois fait
+var line[]  msLn = array.new_line()
+var label[] msLb = array.new_label()
+if barstate.islast and showZn and neA > 0
+    while array.size(msLn) > 0
+        line.delete(array.pop(msLn))
+    while array.size(msLb) > 0
+        label.delete(array.pop(msLb))
+    for i = 0 to neA - 1
+        if not na(array.get(eE, i)) and entOn(i) and array.get(eM, i) and array.get(sTch, i) and array.get(sOff, i) == 0
+            for j = 0 to 1
+                lvm = mssLv(i, j)
+                if tfWanted(i, j) and not na(lvm)
+                    dn = array.get(xMss, 2 * i + j)
+                    mc = array.get(eSh, i) ? color.red : color.green
+                    x1 = dn ? int(array.get(xTim, 2 * i + j)) : int(time + 6 * timeframe.in_seconds() * 1000)
+                    array.push(msLn, line.new(int(x1 - 8 * timeframe.in_seconds() * 1000), lvm, x1, lvm, xloc = xloc.bar_time, color = mc, width = 1, style = dn ? line.style_solid : line.style_dotted))
+                    array.push(msLb, label.new(x1, lvm, array.get(eId, i) + (dn ? " MSS " + (j == 0 ? lb15 : lb60) : " : MSS si clôture " + (j == 0 ? lb15 : lb60) + (array.get(eSh, i) ? " sous " : " au-dessus de ") + fp(lvm)), xloc = xloc.bar_time, style = label.style_label_left, color = color(na), textcolor = mc, size = size.tiny))
 
 // ---- Empilage des textes (17/12) ----
 // chaque cadre dessiné est enregistré (prix et temps, en ms) ; un cadre qui chevauche n cadres déjà
@@ -407,7 +766,7 @@ isEntryZone(float lo, float hi) =>
     n = array.size(zLo)
     if n > 0
         for k = 0 to n - 1
-            if sameZone(lo, hi, array.get(zLo, k), array.get(zHi, k))
+            if entOn(k) and sameZone(lo, hi, array.get(zLo, k), array.get(zHi, k))
                 f := true
     f
 
@@ -445,7 +804,19 @@ if barstate.islast and not drawn
     nZones = array.size(zLo)
     if nZones > 0 and showZn
         for i = 0 to nZones - 1
-            nmZ = array.get(zName, i)
+            if not entOn(i)
+                continue
+            // (26/12-a) entrées de même zone : un seul cadre, noms réunis (« S2 short / L2 long »)
+            string nmZ = array.get(str.split(array.get(zName, i), " si "), 0)
+            bool dupZ = false
+            for q = 0 to nZones - 1
+                if q != i and entOn(q) and sameZone(array.get(zLo, i), array.get(zHi, i), array.get(zLo, q), array.get(zHi, q))
+                    if q < i
+                        dupZ := true
+                    else
+                        nmZ += " / " + array.get(str.split(array.get(zName, q), " si "), 0)
+            if dupZ
+                continue
             sh = str.contains(nmZ, " short")
             lg = str.contains(nmZ, " long")
             zc = sh and not lg ? color.red : lg and not sh ? color.green : color.orange
@@ -457,7 +828,7 @@ if barstate.islast and not drawn
             va = stackSlot(sLo, sHi, sT0, sT1, array.get(zLo, i), array.get(zHi, i), na(t0) ? time - 30 * barMs : t0, na(t0) ? time + 10 * barMs : t1)
             // (20/12-e) nom de l'entrée seul, sans condition (« S2b short si clôture sous… » → « S2b short ») ;
             // la condition reste dans le message de l'alerte
-            zTxt = array.get(str.split(array.get(zName, i), " si "), 0)
+            zTxt = nmZ
             if na(t0)
                 box.new(bar_index - 30, array.get(zHi, i), bar_index + 10, array.get(zLo, i), border_color = zb, border_width = 1, border_style = zs, bgcolor = color.new(zc, 86), text = zTxt, text_size = size.tiny, text_color = zt, text_valign = va)
             else
@@ -509,12 +880,21 @@ if barstate.islast and not drawn
 // ---- Alertes ----
 // contrôle : une notification à la première mise à jour en temps réel (création / sauvegarde
 // de l'alerte) qui liste ce que l'alerte surveille → vérifie le code et la réception.
-var bool armed = false
+varip bool armed = false
 if barstate.isrealtime and not armed
     armed := true
     msg = syminfo.ticker + " – Alertes actives (" + timeframe.period + ", script " + scriptVer + ")"
     msg += array.size(lvName) > 0 ? " · niveaux : " + array.join(lvName, ", ") : " · aucun niveau"
-    msg += array.size(zName) > 0 ? " · zones : " + array.join(zName, ", ") : " · aucune zone"
+    // (26/12-a) entrées cochées, avec l'étape où chacune en est
+    string zs1 = ""
+    string zs0 = ""
+    if array.size(zName) > 0
+        for i = 0 to array.size(zName) - 1
+            if entOn(i)
+                zs1 += (zs1 == "" ? "" : " ; ") + (na(array.get(eE, i)) ? array.get(zName, i) : array.get(eId, i) + " (" + stateTxt(i) + ")")
+            else
+                zs0 += (zs0 == "" ? "" : ", ") + array.get(eId, i)
+    msg += (zs1 != "" ? " · entrées : " + zs1 : " · aucune entrée") + (zs0 != "" ? " · décochées : " + zs0 : "")
     if array.size(rName) > 0
         msg += " · règles : " + array.join(rName, ", ")
     if array.size(sgName) > 0
@@ -548,8 +928,14 @@ if nzA > 0
         hi = array.get(zHi, i)
         inNow  = high >= lo and low <= hi
         inPrev = prevHigh >= lo and prevLow <= hi
-        if inNow and not inPrev
-            alert(syminfo.ticker + " – " + array.get(zName, i) + " : prix dans la zone " + str.tostring(lo, "#") + "–" + str.tostring(hi, "#"), alert.freq_once_per_bar)
+        full = not na(array.get(eE, i))
+        // bougie du plan : son plus haut / plus bas d'avant le plan ne compte pas, il faut un contact depuis
+        fresh = not full or time > planMs or array.get(sTch, i) or (array.get(eSh, i) ? close >= lo : close <= hi)
+        // (26/12-a) entrée complète : muette tant que sa condition préalable n'est pas remplie, ou une fois terminée
+        live = entOn(i) and aZn and wants(i, "z") and (not full or (array.get(eM, i) and array.get(sPre, i) and array.get(sOff, i) == 0))
+        if inNow and not inPrev and live and fresh
+            nxt = not full ? "" : ". Ne pas entrer encore : attendre le MSS " + tfTxt(i) + (na(array.get(eBp, i)) ? "" : " et " + closeTxt(array.get(eBp, i), array.get(eBu, i), 1))
+            notify("z|" + array.get(zName, i) + "|" + str.tostring(time), syminfo.ticker + " – " + array.get(zName, i) + " : prix dans la zone " + str.tostring(lo, "#") + "–" + str.tostring(hi, "#") + nxt)
 
 // (20/12-g) bande clé : alerte dès que le cours la touche, sans attendre la clôture (une fois par
 // bougie, au premier contact : la bougie d'avant ne la touchait pas), qu'elle soit affichée ou non
