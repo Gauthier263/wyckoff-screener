@@ -160,6 +160,14 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   avec la zone du schéma posée sur sa fenêtre, `entries.bands`). Page : chaque cœur dit son scénario, sa zone du
   schéma (prix, fenêtre, raison), son ordre et les confluences ignorées ; en vue Scénarios, zone en tirets et cœur
   sur la fenêtre de temps, masqués avec leur scénario. `zones()` reste pour l'étude du 17/12.
+  **FVG retracé en partie** (Gauthier, 25/12) : seule sa **partie intacte** compte (haussier : du bas du gap au plus
+  bas atteint depuis ; baissier : miroir), le milieu (CE) est retiré dès qu'il a été touché, et le libellé dit
+  « retracé jusqu'à 46 133 » ; sur le graphe, la bande s'arrête à la bougie qui l'a retracée puis continue avec la
+  partie intacte. **Erreur à ne plus refaire** : cœur de A1 du 23/12 noté 3 avec un FVG déjà retracé jusqu'à 46 133,
+  dont il ne restait rien dans la zone. **Une source = une ligne** (`one_per_source`) : les ratios et la bande d'une
+  même jambe de Fibonacci sont une seule confluence, un FVG et son milieu aussi. **Score = familles distinctes
+  superposées au même prix** (plus la somme des familles présentes dans le cœur) ; à égalité, la plage la plus proche
+  du milieu de la zone. L'étude du 17/12 garde l'ancienne règle des FVG (`partial=False`).
 - `screener/journal.py` — **journal des trades (A7)** : CSV `journal/trades.csv` (heures de
   Paris), `add` / `close` / `attempts_today` (→ point « tentatives » du garde-fou) /
   `weekly_summary`. CLI `python -m screener.journal add|close|list|week`. **Versionné** dans le
@@ -321,6 +329,26 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
     phases — Phase 1 covering (prix +4,1 % / OI −3,4 %, ambigu) puis Phase 2 new longs (prix
     +5,8 % / OI +6,8 %, piégés au test) → redistribution gagnée à la cassure du 24/06. Toujours
     annoter ces phases sur le panneau OI quand un rebond porte la décision accu-vs-distrib.
+- **Ordre de travail OBLIGATOIRE : les faits avant la thèse** (Gauthier, 25/12 ; toute analyse, mise à niveau et
+  suivi). Chaque étape est **écrite dans les notes** avant de passer à la suivante ; l'ordre de travail n'est pas l'ordre
+  des chapitres de la page :
+  (1) **cadre** (ch. 1) : tendance, plage, position, unité de structure (A8) — une hypothèse, que les événements peuvent
+  contredire ;
+  (2) **mouvements** (`zones` M…) : ce que font prix, volume, OI coin, deltas spot et perp, liquidations, et qui agit,
+  sans étiquette Wyckoff ;
+  (3) **événements** (`events`) : nom, critères face aux seuils et verdict, **dans les deux grammaires** (`alt`,
+  `alt_verdict`, `alt_theory`), jusqu'à la dernière bougie close ; bougie en cours = « provisoire » ;
+  (4) **tierces** : CVD / absorption, puis positionnement ;
+  (5) **synthèse** : balayage `scan_local`, maillons (`chains`) comptés, puis biais ;
+  (6) **scénarios et probabilités** : trajets, puis `prob`, justifiés par les maillons ;
+  (7) **lectures externes** : CrypNuevo, Eliz, RLinda **récupérés et ouverts seulement ici**, jamais au chargement des
+  données ; déplacement CrypNuevo de 5 points au plus, écrit ;
+  (8) **cœurs, entrées et garde-fou, alertes**, puis texte final et page.
+  **Aucune probabilité ni aucun trajet tant que les verdicts des événements et les maillons ne sont pas terminés.** Un
+  verdict changé après coup se justifie par une donnée, jamais par un scénario, et oblige à revoir les probabilités.
+  Suivi du plan figé : mêmes étapes, sans toucher aux trajets ni aux entrées ; question d'état rapide : (1) à (4) en bref.
+  **Erreur à ne plus refaire** : mise à niveau du 25/12 7h, trajets et probabilités fixés avant les verdicts de T18, T19
+  et les maillons, et posts récupérés avant les probabilités.
 - **Ordre d'analyse imposé (hiérarchie VSA) : volume → OI → métriques tierces.** Toute lecture
   de suivi se fait *dans cet ordre* : (1) le **volume/spread** d'abord (la force primaire :
   effort vs résultat, vol×, clôture/CLV) ; (2) puis l'**OI** (le volume ouvre-t-il ou ferme-t-il
@@ -509,6 +537,10 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   champs `color`, `fill`, `dash`, `tcolor`), bouton « RLinda ». Compte X surtout sur l'or : compléter avec son canal Telegram public, où sont ses graphes BTC récents
   (`python -m screener.xposts --user RLindaTrade --telegram RLindaTrade --match BTC`) ; bandeau publicitaire du
   canal retiré du texte ; écarter les posts sur d'autres actifs qui citent #btc et les graphes de résultat de trade ;
+  (4 septies bis) **bouton rouge = nouveau tracé** (Gauthier, 25/12) : le nom du bouton « CrypNuevo », « Eliz » ou « RLinda »
+  passe en rouge quand son tracé vient d'un post plus récent que celui de l'analyse archivée précédente ; posé tout seul par
+  la page (`mark_new_paths`, comparaison des étiquettes datées `text`), il redevient normal à l'analyse suivante. Un relevé
+  corrigé du même post, ou un post sans nouveau tracé, ne le déclenche pas ; le dire aussi dans le fil ;
   (4 octies) **ancienneté** : chaque post affiche « il y a 2 j 3 h », calculé à l'ouverture depuis son heure `when` ;
   (5) il ne crée ni n'invalide un scénario, une entrée ou un verdict du garde-fou ; un désaccord se dit ;
   (6) source HS ou vidéo non lue : le dire, ne rien supposer. Prévision datée avec cible → l'ajouter à
@@ -605,6 +637,7 @@ H8 depuis 02/06 »). Les 3 paramètres utiles :
   dernier plan **ne bougent pas** ; seules les **probabilités** sont réévaluées. Même page, **même lien** (republier
   l'Artifact du plan) : notes du plan + `plan` = {`at` (bougie du plan, heure de Paris), `price` (cours au moment du
   plan), `made` (« 17/12 18h20 »), `probs` (probabilités du plan, pour garder le code d'alertes identique),
+  `matrices` ({ID d'entrée: `scenarios` au plan} : une entrée dépassée, mise à « na », sort de la page mais reste dans le code d'alertes),
   `history` (une entrée {at, probs} par suivi), `status` facultatif ({ID: [« invalidé », raison]})} ; les trajets
   restent ancrés sur la bougie du plan (`plan_frame`) et les nouvelles bougies se dessinent par-dessus ; section
   **« Suivi du plan »** en tête du texte (`[[suivi]]`, `suivi_html`) : par scénario, probabilités depuis le plan
@@ -696,7 +729,7 @@ le livrable **par défaut** dès qu'une analyse de séquence est demandée (« a
 « fais analyse BTC 2h … »), même sans le mot « interactif ». Format statique (PNG + markdown dans
 le fil) **uniquement** si Gauthier le demande. Suivi rapide (question d'état) : réponse courte + **page de suivi** (§1 bis du mémo),
 sans mémo théorie. Procédure :
-1. Faire l'analyse normalement (données, lecture volume → OI → tierces), puis écrire un
+1. Faire l'analyse dans l'**ordre de travail obligatoire** (Conventions : cadre → mouvements → événements → tierces → synthèse → scénarios → lectures externes → entrées), en remplissant au fur et à mesure un
    `notes.json` sur le modèle **`examples/notes_btc_15m_reference.json`** (référence actuelle) :
    - `title` (en-tête canonique `ACTIF TF — séquence et dates`), `page_title` (nom court de
      l'onglet, 2-4 mots), `subtitle` **vide** (Gauthier, 23/12 : plus de paragraphe unité de structure / sources en tête de page ; la ligne A8, l'heure des données et la bougie provisoire se disent dans le fil), `bias` (cadre pour la théorie auto),

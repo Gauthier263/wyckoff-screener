@@ -562,6 +562,28 @@ def test_suivi_plan_fige():
     assert [sc["prob"] for sc in pn["forecast"]["scenarios"]] == ["50 %", "50 %"]
 
 
+def test_suivi_garde_le_code_du_plan_quand_une_entree_disparait():
+    """Suivi (25/12) : une entrée dépassée sort de la page, mais reste dans le code d'alertes du plan
+    grâce à `plan.matrices`."""
+    import re
+    from screener import clock
+    df = _df()
+    def notes(mat, probs, plan):
+        fc = {"scenarios": [{"id": "D1", "prob": f"{probs[0]} %", "label": "Rejet", "points": [[1, 99, ""], [5, 95, ""]]},
+                            {"id": "B", "prob": f"{probs[1]} %", "label": "Phase B", "points": [[1, 101, ""], [5, 105, ""]]}]}
+        setups = [{"id": i, "side": "short", "entry": e, "stop": e + 2, "target": e - 5, "zone": [e, e + 1],
+                   "name": i, "scenarios": m} for i, e, m in (("S1", 110, {"B": "ok"}), ("S2", 120, mat))]
+        return {"plan": plan, "forecast": fc, "entries": {"atr": 2.0, "setups": setups}, "alerts": {"levels": []},
+                "text": "### 6. Entrées\n[[entries]]\n[[alerts]]"}
+    base = {"at": clock.fmt(df.index[-4]), "price": 100.0, "made": "p", "probs": {"D1": 50, "B": 50}}
+    code = lambda n: re.search(r"WY1;[^<]*", build_model("X/USDT", "1h", df, notes=n)["text_html"]).group(0)
+    ref = code(notes({"D1": "ok"}, (50, 50), base))
+    n = notes({"D1": "na"}, (0, 100), {**base, "matrices": {"S2": {"D1": "ok"}}})
+    assert "S2 short" in ref and code(n) == ref
+    kept = [s["id"] for s in build_model("X/USDT", "1h", df, notes=n)["proj"]["entries"]["boxes"]]
+    assert kept == ["S1"]
+
+
 def test_level_rank_defaults_to_minor():
     """Hiérarchie des niveaux (18/12) : rang lu dans les notes, « minor » par défaut ou si inconnu."""
     df = _df()
@@ -829,3 +851,24 @@ def test_scenario_core_chapter_and_windowed_bands():
     assert "D1 · Cœur" in h
     bands = m["proj"]["forecast"]["bands"]
     assert bands[0]["t0"] > m["candles"][-1]["time"] and bands[0]["t1"] > bands[0]["t0"]
+
+
+def test_new_third_party_path_turns_its_button_red(tmp_path):
+    """25/12 : tracé tiré d'un post plus récent que celui de l'analyse précédente → bouton en rouge."""
+    from screener.interactive import ext_path_model, mark_new_paths, previous_notes
+    pts = [["22/12 09:00", 1], ["22/12 17:00", 2]]
+    prev = {"title": "A", "view": {"to": "23/12 21:00"}, "crypnuevo_path": {"text": "CrypNuevo, 22/12 20h01", "points": pts},
+            "eliz_path": {"text": "Eliz, 21/12 10h44", "points": pts}}
+    cur = {"title": "B", "view": {"to": "25/12 05:00"}, "crypnuevo_path": {"text": "CrypNuevo, 25/12 09h00", "points": pts},
+           "eliz_path": {"text": "Eliz, 21/12 10h44", "points": [["22/12 09:00", 3], ["22/12 17:00", 2]]},   # relevé corrigé
+           "rlinda_path": {"text": "RLinda, 25/12 08h00", "points": pts}}                                    # premier tracé
+    m = mark_new_paths(cur, prev)
+    assert [m[k]["new"] for k in ("crypnuevo_path", "eliz_path", "rlinda_path")] == [True, False, True]
+    assert "new" not in cur["crypnuevo_path"] and mark_new_paths(cur, None) == cur
+    idx = pd.date_range("2026-12-21 00:00", "2026-12-22 16:00", freq="4h", tz="UTC")
+    assert ext_path_model(m, idx)["new"] and not ext_path_model(m, idx, "eliz_path")["new"]
+    # l'analyse elle-même, déjà archivée, ne se compare pas à elle-même
+    for name, n in (("2026-12-23_2100.json", prev), ("2026-12-25_0700.json", cur)):
+        (tmp_path / name).write_text(json.dumps(n), encoding="utf-8")
+    assert previous_notes(cur, str(tmp_path))["title"] == "A"
+    assert "classList.add('fresh')" in _TEMPLATE and "header button.fresh" in _TEMPLATE

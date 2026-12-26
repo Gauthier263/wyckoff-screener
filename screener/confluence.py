@@ -113,32 +113,49 @@ def _band(a: float, b: float) -> tuple[float, float]:
 # --------------------------------------------------------------------------- #
 # Détecteurs (purs, index quelconque)
 # --------------------------------------------------------------------------- #
-def fair_value_gaps(df: pd.DataFrame, lookback: int | None = None, tf: str = "") -> list[Level]:
+def fair_value_gaps(df: pd.DataFrame, lookback: int | None = None, tf: str = "",
+                    partial: bool = True) -> list[Level]:
     """FVG à 3 bougies non comblés à la dernière barre. Haussier : low(3) > high(1) ; baissier :
-    high(3) < low(1). Comblé = une barre ultérieure traverse tout le gap. Renvoie le gap entier
-    et, en plus, son milieu (consequent encroachment) comme niveau fin."""
+    high(3) < low(1). Comblé = une barre ultérieure traverse tout le gap.
+
+    ``partial`` (Gauthier, 25/12) : un gap **retracé en partie** ne garde que sa partie intacte (haussier :
+    du bas du gap au plus bas atteint depuis ; baissier : miroir). ``meta["gap"]`` = bornes d'origine,
+    ``meta["cut"]`` / ``meta["t_cut"]`` = prix et barre du comblement partiel. ``partial=False`` : le gap
+    garde ses bornes d'origine tant qu'il n'est pas traversé (règle de l'étude du 17/12).
+
+    Renvoie aussi le milieu d'origine (consequent encroachment) comme niveau fin, tant que le prix ne
+    l'a pas touché."""
     d = df if lookback is None else df.iloc[-lookback:]
     out: list[Level] = []
     for i in range(2, len(d)):
         h1, l1 = d["high"].iloc[i - 2], d["low"].iloc[i - 2]
         h3, l3 = d["high"].iloc[i], d["low"].iloc[i]
         after = d.iloc[i + 1:]
-        if l3 > h1:
+        up = l3 > h1
+        if up:
             lo, hi, kind = h1, l3, "haussier"
-            filled = len(after) and after["low"].min() <= lo
         elif h3 < l1:
             lo, hi, kind = h3, l1, "baissier"
-            filled = len(after) and after["high"].max() >= hi
         else:
             continue
-        if filled:
+        # prix le plus profond atteint dans le gap depuis sa formation
+        reach = None
+        if len(after):
+            reach = float(after["low"].min() if up else after["high"].max())
+        if reach is not None and (reach <= lo if up else reach >= hi):
             continue
         when = d.index[i - 1]
         tag = f"FVG {kind} {tf} {when:%d/%m %Hh}".replace("  ", " ")
-        meta = {"t": d.index[i - 1], "t0": d.index[i - 2], "t1": d.index[i], "tf": tf}
-        out.append(Level("fvg", float(lo), float(hi), tag, meta))
+        meta = {"t": d.index[i - 1], "t0": d.index[i - 2], "t1": d.index[i], "tf": tf,
+                "gap": (float(lo), float(hi))}
         ce = (lo + hi) / 2
-        out.append(Level("fvg", ce, ce, f"{tag}, milieu (CE)", dict(meta, band=(float(lo), float(hi)))))
+        a, b = float(lo), float(hi)
+        if partial and reach is not None and (reach < hi if up else reach > lo):
+            a, b = (a, reach) if up else (reach, b)
+            meta.update(cut=reach, t_cut=after["low"].idxmin() if up else after["high"].idxmax())
+        out.append(Level("fvg", a, b, tag, meta))
+        if a < ce < b:                                  # milieu déjà touché : il ne sert plus de repère
+            out.append(Level("fvg", ce, ce, f"{tag}, milieu (CE)", dict(meta, band=(float(lo), float(hi)))))
     return out
 
 
@@ -447,8 +464,8 @@ def path_window(points, start: float, lo: float, hi: float, pad: int = 1) -> tup
 @dataclass
 class SchemaCore:
     """Cœur d'un scénario : la zone du schéma, la plage resserrée par les confluences qui tombent
-    dedans (`lo`–`hi`), leurs familles (score), le prix de l'ordre, et les confluences voisines
-    ignorées parce qu'hors de la zone."""
+    dedans (`lo`–`hi`), leurs familles (score : toutes présentes au même prix), le prix de l'ordre, et
+    les confluences voisines ignorées parce qu'hors de la zone."""
     zone: SchemaZone
     lo: float
     hi: float
@@ -477,8 +494,10 @@ def schema_core(zone: SchemaZone, levels: list[Level], atr: float,
     la plage recoupe la zone ; chacune est coupée aux bornes de la zone. Une ligne (Fibonacci, POC)
     prend une épaisseur de ``tol`` ATR ; une plage (order block, FVG, pool) n'est pas élargie,
     pour qu'une confluence voisine ne compte pas sans toucher la zone. Le cœur est la plage
-    contiguë où le plus de familles se superposent (à égalité : celle qui porte le plus de
-    niveaux, puis la plus proche du milieu de la zone) ; l'ordre se place en son milieu. Sans
+    contiguë où le plus de familles **distinctes** se superposent **au même prix** (25/12 : la plage
+    s'arrête où l'ensemble des familles change ; à égalité, la plus proche du milieu de la zone — le
+    nombre de lignes ne départage plus : une jambe de Fibonacci en donne deux ou trois, un FVG deux) ;
+    ``levels`` = une ligne par source (:func:`one_per_source`) ; l'ordre se place en son milieu. Sans
     aucune confluence dans la zone, le cœur est la zone entière. ``ignored`` : les confluences des
     mêmes familles à moins de ``near`` ATR hors de la zone, écartées quel que soit leur score."""
     fams = set(families)
@@ -492,28 +511,42 @@ def schema_core(zone: SchemaZone, levels: list[Level], atr: float,
     clip = lambda l: (max(l.lo - (t if is_point(l) else 0), zone.lo), min(l.hi + (t if is_point(l) else 0), zone.hi))
     if not inside or zone.hi <= zone.lo:
         return SchemaCore(zone, zone.lo, zone.hi, inside, ignored)
-    grid = np.arange(zone.lo, zone.hi + step * atr / 2, step * atr)
-    cover = {f: np.zeros(len(grid), bool) for f in fams}
-    for l in inside:
-        a, b = clip(l)
-        cover[l.family] |= (grid >= a) & (grid <= b)
-    score = np.sum([cover[f] for f in sorted(fams)], axis=0)
-    best = int(score.max())
-    runs, i = [], 0
-    while i < len(grid):
-        if score[i] == best:
-            j = i
-            while j + 1 < len(grid) and score[j + 1] == best:
-                j += 1
-            runs.append((float(grid[i]), float(grid[j])))
-            i = j + 1
+    # recouvrements exacts : entre deux bornes consécutives, l'ensemble des familles ne change pas
+    cuts = sorted({zone.lo, zone.hi, *(v for l in inside for v in clip(l))})
+    runs: list[tuple] = []
+    for a, b in zip(cuts, cuts[1:]):
+        fam = frozenset(l.family for l in inside if clip(l)[0] <= a and clip(l)[1] >= b)
+        if runs and runs[-1][2] == fam:
+            runs[-1] = (runs[-1][0], b, fam)
         else:
-            i += 1
+            runs.append((a, b, fam))
+    best = max(len(r[2]) for r in runs)
+    if best == 0:                       # une confluence touche seulement le bord de la zone
+        return SchemaCore(zone, zone.lo, zone.hi, [], ignored)
+    lo, hi, fam = min((r for r in runs if len(r[2]) == best), key=lambda r: abs((r[0] + r[1]) / 2 - zone.mid))
+    kept = one_per_source([l for l in inside if l.family in fam and clip(l)[1] > lo and clip(l)[0] < hi])
+    src = {_source(l) for l in kept}
+    return SchemaCore(zone, float(lo), float(hi), kept, [l for l in ignored if _source(l) not in src])
 
-    def members(r):
-        return [l for l in inside if clip(l)[1] >= r[0] and clip(l)[0] <= r[1]]
-    lo, hi = max(runs, key=lambda r: (len(members(r)), -abs((r[0] + r[1]) / 2 - zone.mid)))
-    return SchemaCore(zone, lo, hi, members((lo, hi)), ignored)
+
+def _source(l: Level):
+    if l.family == "fib" and l.meta.get("leg"):
+        return ("fib", l.meta["leg"])
+    if l.family == "fvg" and l.meta.get("t") is not None:
+        return ("fvg", l.meta.get("tf"), l.meta["t"])
+    return (l.family, l.label, l.lo, l.hi)
+
+
+def one_per_source(levels: list[Level]) -> list[Level]:
+    """Une ligne par source (Gauthier, 25/12 : « tu comptes deux fois Fibonacci ? ») : les ratios et la
+    bande d'une même jambe de Fibonacci sont la même confluence (la bande reste) ; le milieu d'un FVG
+    aussi (le FVG reste)."""
+    best: dict = {}
+    for l in levels:
+        k = _source(l)
+        if k not in best or l.hi - l.lo > best[k].hi - best[k].lo:
+            best[k] = l
+    return list(best.values())
 
 
 def stop_beyond(zone: Zone, side: str, atr: float, margin: float = STOP_MARGIN_ATR,

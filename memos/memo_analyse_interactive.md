@@ -128,6 +128,10 @@ Fond : `CLAUDE.md`, « Zoom d'entrée ». Forme :
 
 ## 3. Données à charger pour la page (même TF que l'analyse, heure de Paris)
 
+**Ordre de travail obligatoire** (25/12, détail dans `CLAUDE.md`, Conventions) : cadre → mouvements → événements
+(verdicts dans les deux grammaires) → tierces → balayage et maillons → scénarios et probabilités → posts CrypNuevo /
+Eliz / RLinda → cœurs, entrées, alertes. Les posts ne se chargent **pas** avec les autres données.
+
 | Donnée | Fonction | Remarques |
 |---|---|---|
 | Bougies prix | `get_exchange('binance').fetch_ohlcv('BTC/USDT', tf, limit=300)` | Spot Binance (miroir vision). `add_features` → vol_ratio, spread_atr, clv, atr, vol_ma |
@@ -138,7 +142,7 @@ Fond : `CLAUDE.md`, « Zoom d'entrée ». Forme :
 | Ratio L/S comptes | `fetch_long_short_ratio(sym, tf, limit)` → ratio, pct_long | Compte des **comptes**, pas des montants |
 | Liquidations | `fetch_liquidations(sym, tf, limit)` → long_liq, short_liq | En BTC |
 | Contexte (macro, phase) | `fetch_ohlcv` en 3D / 1D / 4h | Pour les deux schémas de la section 1 |
-| CrypNuevo (BTC 4h) | `python -m screener.crypnuevo --images …` (posts depuis le dernier répertorié) | Lu après les probabilités, 5 points au plus (`CLAUDE.md`, « CrypNuevo ») ; posts et images en premier chapitre replié (`[[tweets]]`), amas et murs d'OI Hyblock dans `hyblock` (boutons « Liquidations » / « Murs OI »), fiches `[[hyblock]]` ; dernier tracé de CrypNuevo dans `crypnuevo_path` (bouton « CrypNuevo », sans probabilité) ; modèle `analyses/btc_4h/2026-12-22_1800.json` |
+| CrypNuevo (BTC 4h) | `python -m screener.crypnuevo --images …` (posts depuis le dernier répertorié), **à lancer une fois les probabilités écrites** | Lu après les probabilités, 5 points au plus (`CLAUDE.md`, « CrypNuevo ») ; posts et images en premier chapitre replié (`[[tweets]]`), amas et murs d'OI Hyblock dans `hyblock` (boutons « Liquidations » / « Murs OI »), fiches `[[hyblock]]` ; dernier tracé de CrypNuevo dans `crypnuevo_path` (bouton « CrypNuevo », sans probabilité) ; bouton CrypNuevo / Eliz / RLinda **en rouge** quand son tracé est nouveau depuis l'analyse archivée précédente (automatique, comparaison de `text` : garder l'étiquette datée du post) ; modèle `analyses/btc_4h/2026-12-22_1800.json` |
 
 - **Fuseau** : heure de Paris (CET l'hiver, CEST l'été) via `screener/clock.py` ; le générateur
   convertit tout seul, les heures des notes s'écrivent en heure de Paris. L'ancien « +2h CEST toute
@@ -204,6 +208,8 @@ Fond : `CLAUDE.md`, « Zoom d'entrée ». Forme :
 ---
 
 ## 5. Plan du texte (sections `###`, dans cet ordre)
+
+C'est l'ordre d'**affichage**, pas l'ordre de travail (§3).
 
 Le contenu de chaque section suit le format canonique de `CLAUDE.md` ; ce plan fixe la mise en
 page (titres, emplacement des schémas et des tableaux, navigation).
@@ -277,6 +283,7 @@ python -m screener.theory_table $SP/memo_theorie.html
 - **Bandes clés** (20/12) : `alerts.bands` tracées en bleu clair sur toute la largeur du graphe, nom justifié au bord droit ; titres des cœurs sur le graphe « Cœur 46,7k, 4 », en 9 px, en rouge légèrement transparent.
 - Order blocks : toujours **« bearish order block » / « bullish order block »** (19/12), dans les notes comme dans le texte, avec la raison entre parenthèses (« cassure du sommet 46 493 » / « déplacement 2,0 ATR ») ; bullish tracé en vert, bearish en rouge.
 - Clic sur une confluence (chapitre des cœurs, 19/12) : le texte ne bouge pas ; le graphe ne garde que les bougies, la bande du cœur et le tracé de la confluence ; tout le reste revient avec « Masquer le tracé » ou un second clic.
+- **FVG retracé en partie, score** (25/12) : seule la partie intacte d'un FVG compte ; une ligne par source (Fibonacci, FVG) ; le score = familles distinctes au même prix. Pendant le tracé, les étiquettes ne se chevauchent plus (posées une à une, titre du cœur sous sa bande).
 - **Pas de verticales**, même à la sélection (18/12) : l'événement cliqué / survolé n'a que son rond agrandi.
 - **Niveaux hiérarchisés** (18/12, style du 19/12) : majeurs en pointillé discret, secondaires en pointillé espacé plus pâle, masqués derrière « Tous les niveaux » ; étiquettes d'axe toutes gardées, en plus petit (10 px).
 - **Boîtes d'entrée** (18/12) : ni nom ni verdict / R sur le graphe (ils sont dans le texte) ; restent la règle du stop et le niveau visé.

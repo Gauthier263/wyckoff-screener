@@ -39,6 +39,7 @@ import argparse
 import html
 import json
 import math
+import os
 import re
 import sys
 from datetime import datetime
@@ -66,7 +67,7 @@ OB_BULL_COLOR = "#26a69a"   # couleur des bougies haussières
 FAMILY_STYLE = {
     "wyckoff": ("#3b82f6", "Wyckoff", "niveau de la structure Wyckoff (borne, zone cassée, test) : là où l'offre ou la demande s'est déjà montrée."),
     "ob": ("#e0473e", "Order block", "bearish order block (rouge) : dernière bougie haussière avant une baisse d'au moins 2 ATR en 3 bougies, ou d'au moins 1 ATR qui casse le dernier creux de pivot (règle ICT, 19/12) ; bullish order block (vert) : miroir, dernière bougie baissière avant une hausse qui casse le dernier sommet ; jamais clôturé au-delà depuis : ceux qui y ont ouvert défendent souvent la zone au retour."),
-    "fvg": ("#f08c1a", "FVG", "trou entre la mèche de la bougie 1 et celle de la bougie 3 : le prix y est passé sans échanger ; il revient souvent le combler, et son milieu (CE) sert de repère."),
+    "fvg": ("#f08c1a", "FVG", "trou entre la mèche de la bougie 1 et celle de la bougie 3 : le prix y est passé sans échanger ; il revient souvent le combler, et son milieu (CE) sert de repère tant qu'il n'est pas touché ; retracé en partie, seule sa partie intacte compte."),
     "fib": ("#9b5de5", "Fibonacci", "retracement d'une jambe : 0,75 et 0,786 (retracement profond) par défaut, là où un retour profond se place ; 0,5 et 0,618 (retracement faible) seulement sur l'hypothèse d'un signal fort, après un SOS ou un SOW franc."),
     "ema": ("#0ea5a4", "EMA", "EMA 50 en 4h, 1D et 1W seulement : support ou résistance dynamique suivi par beaucoup de traders."),
     "liq": ("#c8961a", "Liquidité", "sommets ou creux égaux : des stops reposent juste au-delà ; le prix va souvent les chercher avant de repartir."),
@@ -408,8 +409,15 @@ def plan_frame(df: pd.DataFrame, plan: dict | None) -> pd.DataFrame:
 
 
 def plan_notes(notes: dict) -> dict:
-    """Notes avec les probabilités du plan (`plan.probs`) : le code d'alertes reste celui du plan."""
+    """Notes avec les probabilités du plan (`plan.probs`) et, si elles sont données, les matrices
+    des entrées au moment du plan (`plan.matrices` : {ID: scenarios}) : le code d'alertes reste
+    celui du plan, même quand une entrée dépassée disparaît de la page."""
     probs = (notes.get("plan") or {}).get("probs")
+    mats = (notes.get("plan") or {}).get("matrices")
+    if mats and notes.get("entries"):
+        notes = {**notes, "entries": {**notes["entries"], "setups": [
+            {**st, "scenarios": mats.get(str(st.get("id")), st.get("scenarios"))}
+            for st in notes["entries"].get("setups", [])]}}
     fc = notes.get("forecast")
     if not probs or not fc:
         return notes
@@ -509,8 +517,13 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
     # matrices « auto » : issue de chaque entrée lue sur le trajet de chaque scénario (16/12)
     t_wall = _sec(df_plan.index[-1], tz_hours)
     step0 = int(pd.Series(df.index).diff().median().total_seconds()) if len(df) > 1 else 60
-    notes = resolve_auto(notes, float(df_plan["close"].iloc[-1]),
-                         lambda k: clock_fmt_wall(t_wall + int(k) * step0))
+    _auto = lambda n: resolve_auto(n, float(df_plan["close"].iloc[-1]),
+                                   lambda k: clock_fmt_wall(t_wall + int(k) * step0))
+    alert_notes = None
+    if (notes.get("plan") or {}).get("matrices"):        # suivi : le code d'alertes garde les entrées du plan
+        alert_notes = _auto(plan_notes(notes))
+        alert_notes = {**alert_notes, "entries": {**alert_notes["entries"], "setups": split_setups(alert_notes)[0]}}
+    notes = _auto(notes)
     kept, removed = split_setups(notes)                 # entrées sous 5 % de déclenchement : retirées (15/12)
     if removed:
         notes = {**notes, "entries": {**notes["entries"], "setups": kept,
@@ -720,7 +733,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
             '<div class="slot" data-slot="hyblock"></div>', hyblock_html(notes)).replace(
             '<div class="slot" data-slot="alerts"></div>',
             # code d'alertes du plan : mêmes fenêtres, mêmes probabilités → rien à recoller en suivi
-            alerts_html(plan_notes(notes), {lv["id"]: lv for lv in lv_out}, timeframe,
+            alerts_html(alert_notes or plan_notes(notes), {lv["id"]: lv for lv in lv_out}, timeframe,
                         dict(t_last=int(df_plan.index[-1].timestamp()), step=step,
                              last=float(df_plan["close"].iloc[-1]), liq=hb["liq"]))),
     )
@@ -883,7 +896,7 @@ def cores_model(notes: dict | None, T=None) -> list[dict]:
             if it["family"] == "ob" and "bullish" in it.get("label", ""):
                 col = OB_BULL_COLOR                    # bullish order block en vert (19/12)
             dr = dict(it.get("draw") or {"kind": "line"})
-            for k in ("t", "t1"):
+            for k in ("t", "t1", "t_cut"):
                 if dr.get(k) is not None:
                     dr[k] = conv(dr[k])
             if dr.get("leg"):
@@ -999,6 +1012,34 @@ EXT_PATHS = (("crypnuevo_path", "CN", "CrypNuevo", "#8a3ffc", "end"),
              ("rlinda_path", "RL", "RLinda", "#00838f", "top"))
 
 
+def mark_new_paths(notes: dict, prev: dict | None) -> dict:
+    """Bouton rouge d'un analyste tiers (Gauthier, 25/12) : `new` = son tracé vient d'un post plus récent que
+    celui de l'analyse précédente (``prev``). Seule l'étiquette datée compte (« Eliz, 21/12 10h44 ») : un relevé
+    corrigé du même post n'est pas un nouveau tracé. Sans analyse précédente, rien n'est marqué."""
+    if prev is None:
+        return notes
+    out = dict(notes)
+    for key, *_ in EXT_PATHS:
+        cp = notes.get(key)
+        if cp:
+            out[key] = dict(cp, new=cp.get("text") != (prev.get(key) or {}).get("text"))
+    return out
+
+
+def previous_notes(notes: dict, folder: str) -> dict | None:
+    """Analyse archivée la plus récente du dossier, hors celle-ci (même titre et même fin de vue : la page
+    republiée après une correction se compare toujours à l'analyse d'avant, pas à elle-même)."""
+    sig = lambda n: (n.get("title"), (n.get("view") or {}).get("to"))
+    names = sorted(f for f in (os.listdir(folder) if os.path.isdir(folder) else [])
+                   if re.match(r"\d{4}-\d\d-\d\d_\d{4}\.json$", f))
+    for f in reversed(names):
+        with open(os.path.join(folder, f), encoding="utf-8") as h:
+            n = json.load(h)
+        if sig(n) != sig(notes):
+            return n
+    return None
+
+
 def ext_path_model(notes: dict, index: pd.DatetimeIndex, key: str = "crypnuevo_path",
                    close: pd.Series | None = None) -> dict | None:
     """Dernier tracé prospectif d'un analyste tiers (CrypNuevo 23/12, Eliz 23/12) : `points` =
@@ -1041,6 +1082,7 @@ def ext_path_model(notes: dict, index: pd.DatetimeIndex, key: str = "crypnuevo_p
         else:
             ctx.append(dict(base, pts=[[at(t), float(p)] for t, p in c["points"]]))
     return dict(id=cp.get("id", pid), text=cp.get("text", name), color=cp.get("color") or color, label=label, ctx=ctx,
+                new=bool(cp.get("new")),
                 pts=[[at(t), float(p)] for t, p in cp["points"]])
 
 
@@ -1184,7 +1226,7 @@ def cores_html(cores: list[dict]) -> str:
             price = _sp(it["lo"]) if abs(it["hi"] - it["lo"]) < 1 else f'{_sp(it["lo"])}–{_sp(it["hi"])}'
             rows.append(f'<li><button class="ref tx conf" data-conf="{c["id"]}:{k}" '
                         f'style="text-decoration-color:{it["color"]}"><b style="color:{it["color"]}">'
-                        + (f'{html.escape(it["label"])}</b>' if "order block" in it["label"]
+                        + (f'{html.escape(it["label"])}</b>' if "order block" in it["label"] or it["family"] == "fvg"
                            else f'{html.escape(it["fam_name"])}</b> · {html.escape(it["label"])}')
                         + f'</button> · {price}</li>')
         note = f'<p>{html.escape(c["note"])}</p>' if c.get("note") else ""
@@ -1198,7 +1240,7 @@ def cores_html(cores: list[dict]) -> str:
                    if c.get("_t0") is not None else "")
             sch = (f'<p><b>Zone du schéma</b> ({html.escape(z.get("kind", ""))}) : {_sp(z["lo"])}–{_sp(z["hi"])}{win}{why}.</p>'
                    + (f'<p><b>Ordre</b> : {_sp(c["order"])} (milieu du cœur, resserré par {c["score"]} famille'
-                      f'{"s" if c["score"] > 1 else ""} dans la zone).</p>' if c.get("score") and c.get("order") is not None
+                      f'{"s superposées" if c["score"] > 1 else " de confluence"}).</p>' if c.get("score") and c.get("order") is not None
                       else '<p><b>Ordre</b> : aucune confluence dans la zone ; le cœur est la zone du schéma entière.</p>')
                    + (f'<p class="muted"><b>Ignorées hors zone</b> : {html.escape("; ".join(c["ignored"]))}.</p>'
                       if c.get("ignored") else ""))
@@ -2126,6 +2168,7 @@ header .meta{color:var(--muted);font-size:12px}
 header .tools{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 header button{background:var(--panel);color:var(--text);border:1px solid var(--border);
   border-radius:6px;padding:3px 9px;font-size:12px;cursor:pointer}
+header button.fresh{color:#d32f2f;border-color:#d32f2f;font-weight:600}
 header button:focus-visible,#nav button:focus-visible,.ref:focus-visible{outline:2px solid var(--muted);outline-offset:1px}
 #chartwrap{position:relative;flex:1;min-height:420px}
 #chart{position:absolute;inset:0}
@@ -2612,6 +2655,7 @@ function drawEmaNames() {
     if (x == null || y == null) continue; ctx.fillStyle = m.color; ctx.fillText(m.text + ' · ' + fmt(v, 0), x + 8, y); }
   ctx.restore();
 }
+let confBoxes = [];                          // étiquettes déjà posées pendant le tracé d'une confluence (25/12)
 let mode = null;                             // 'forecast' | 'entries' : trajets affichés en grand
 function drawOverlay() {
   const dpr = window.devicePixelRatio || 1, w = el.clientWidth, h = el.clientHeight;
@@ -2728,7 +2772,8 @@ function drawOverlay() {
     const c = confCore, ya = c && candles.priceToCoordinate(c.hi), yb = c && candles.priceToCoordinate(c.lo);
     if (ya != null && yb != null) { ctx.fillStyle = css('--text') + '14'; ctx.fillRect(0, ya, plotW, Math.max(yb - ya, 2));
       ctx.strokeStyle = css('--muted'); ctx.lineWidth = 1; ctx.setLineDash([4, 3]); ctx.strokeRect(0, ya, plotW, Math.max(yb - ya, 2)); ctx.setLineDash([]);
-      ctx.fillStyle = css('--muted'); ctx.font = '600 11px sans-serif'; ctx.textAlign = 'right'; ctx.fillText(c.title, plotW - 6, ya - 4); ctx.textAlign = 'left'; }
+      ctx.fillStyle = css('--muted'); ctx.font = '600 11px sans-serif'; const w = ctx.measureText(c.title).width, yt = yb + 13;     // titre sous la bande : les tracés s'écrivent au-dessus
+      ctx.fillText(c.title, plotW - 6 - w, yt); confBoxes = [[plotW - 6 - w, yt - 10, plotW - 6, yt + 2]]; }
     drawConf(confSel, plotW, bw);
   }
   // niveau focalisé : bandeau
@@ -2998,6 +3043,9 @@ hbBtn('#evbtn', D.events.length, () => showEv, () => { showEv = !showEv; syncLev
 hbBtn('#bandbtn', (D.key_bands || []).length, () => showBands, () => { showBands = !showBands; });
 hbBtn('#liqbtn', HB.liq.length, () => showLiq, () => { showLiq = !showLiq; });
 hbBtn('#wallbtn', HB.oi.length, () => showWall, () => { showWall = !showWall; });
+// (25/12) nouveau tracé depuis l'analyse précédente : nom du bouton en rouge
+for (const [id, sel] of [['CN', '#cnbtn'], ['EL', '#elbtn'], ['RL', '#rlbtn']]) { const p = EXT.find(q => q.id === id && q.new);
+  if (p) { $(sel).classList.add('fresh'); $(sel).title = 'Nouveau tracé depuis la dernière analyse : ' + p.text; } }
 for (const [id, sel] of [['CN', '#cnbtn'], ['EL', '#elbtn'], ['RL', '#rlbtn']]) hbBtn(sel, EXT.some(p => p.id === id) ? 1 : 0, () => showExt[id], () => {
   showExt[id] = !showExt[id]; const r = chart.timeScale().getVisibleLogicalRange();
   if (showExt[id] && r && r.to < N - 1 + cnEnd()) chart.timeScale().setVisibleLogicalRange({from: r.from, to: N - 1 + cnEnd()}); });
@@ -3120,18 +3168,28 @@ chart.subscribeClick(p => {
 const fmtP = v => Math.round(v).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ');
 function drawConf(it, plotW, bw) {
   const d = it.draw, ts = chart.timeScale(), Y = v => candles.priceToCoordinate(v), X = t => ts.timeToCoordinate(t);
-  const col = it.color, txt = it.label.includes('order block') ? it.label.replace(/ \(.*\)$/, '') : it.fam_name + ' · ' + it.label;
+  const col = it.color, txt = it.label.includes('order block') ? it.label.replace(/ \(.*\)$/, '')
+    : it.family === 'fvg' ? it.label.split(',')[0] : it.fam_name + ' · ' + it.label;
   ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1.5; ctx.font = '11px sans-serif'; ctx.textAlign = 'left';
+  // (25/12) étiquettes sans chevauchement : ramenées dans le graphe, puis montées tant qu'elles en couvrent une autre
+  const label = (t, x, y) => { const w = ctx.measureText(t).width; x = Math.max(4, Math.min(x, plotW - w - 6));
+    for (let k = 0; k < 8 && confBoxes.some(b => x < b[2] + 4 && x + w > b[0] - 4 && y - 10 < b[3] && y + 2 > b[1]); k++) y -= 13;
+    confBoxes.push([x, y - 10, x + w, y + 2]); ctx.save(); ctx.setLineDash([]); ctx.strokeStyle = css('--bg'); ctx.lineWidth = 3; ctx.lineJoin = 'round';
+    ctx.strokeText(t, x, y); ctx.restore(); ctx.fillStyle = col; ctx.fillText(t, x, y); };
   const hline = (v, x0, lab, w) => { const y = Y(v); if (y == null) return; ctx.lineWidth = w || 1.5; ctx.beginPath();
-    ctx.moveTo(x0, y); ctx.lineTo(plotW, y); ctx.stroke(); if (lab) { ctx.fillStyle = col; ctx.fillText(lab, Math.max(x0, 4) + 4, y - 4); } };
-  const band = (lo, hi, x0, a) => { const y0 = Y(hi), y1 = Y(lo); if (y0 == null || y1 == null) return;
-    ctx.fillStyle = col + (a || '30'); ctx.fillRect(x0, y0, plotW - x0, Math.max(y1 - y0, 2)); ctx.fillStyle = col; };
+    ctx.moveTo(x0, y); ctx.lineTo(plotW, y); ctx.stroke(); if (lab) label(lab, Math.max(x0, 4) + 4, y - 4); };
+  const band = (lo, hi, x0, a, xe) => { const y0 = Y(hi), y1 = Y(lo); if (y0 == null || y1 == null) return;
+    ctx.fillStyle = col + (a || '30'); ctx.fillRect(x0, y0, (xe ?? plotW) - x0, Math.max(y1 - y0, 2)); ctx.fillStyle = col; };
   if (d.kind === 'box') {                                   // order block / FVG : la bougie, puis la zone projetée
     const x0 = X(d.t), x1 = d.t1 != null ? X(d.t1) : x0, lo = d.lo ?? it.lo, hi = d.hi ?? it.hi;
     if (x0 != null) { const y0 = Y(hi), y1 = Y(lo);
-      if (y0 != null && y1 != null) { band(lo, hi, x0 - bw / 2, '26'); ctx.lineWidth = 2;
+      const xc = d.t_cut != null ? X(d.t_cut) : null;        // FVG retracé en partie (25/12) : après cette bougie, la partie intacte
+      if (y0 != null && y1 != null) {
+        if (xc != null) { band(lo, hi, x0 - bw / 2, '26', xc + bw / 2); band(it.lo, it.hi, xc + bw / 2, '26'); }
+        else band(lo, hi, x0 - bw / 2, '26');
+        ctx.lineWidth = 2;
         ctx.strokeRect(x0 - bw / 2 - 2, y0 - 2, (x1 ?? x0) - x0 + bw + 4, y1 - y0 + 4);
-        ctx.fillText(txt, x0 + bw, y0 - 6); }
+        label(txt, x0 + bw, y0 - 6); }
       if (d.line != null) hline(d.line, x0, 'milieu (CE) · ' + fmtP(d.line), 1); }
   } else if (d.kind === 'fib' && d.leg) {                    // la jambe et ses retracements
     const [ta, pa, tb, pb] = d.leg, xa = X(ta), xb = X(tb);
@@ -3142,14 +3200,14 @@ function drawConf(it, plotW, bw) {
       if (d.ratio == null) band(pb + (pa - pb) * bd[0], pb + (pa - pb) * bd[1], xb, '22');
       for (const r of [0, ...(d.ratios || [0.5, 0.618, 0.705, 0.786]), 1]) { const v = pb + (pa - pb) * r, on = d.ratio === r;
         ctx.setLineDash(on || r === 0 || r === 1 ? [] : [3, 3]);
-        hline(v, xb, String(r).replace('.', ',') + ' · ' + fmtP(v), on ? 2.5 : 1); ctx.setLineDash([]); }
-      ctx.fillText(it.label, Math.min(xa, xb) + 4, Math.min(Y(pa) ?? 20, Y(pb) ?? 20) - 18); }
+        hline(v, xb, null, on ? 2.5 : 1); ctx.setLineDash([]); if (Y(v) != null) label(String(r).replace('.', ',') + ' · ' + fmtP(v), plotW, Y(v) - 4); }
+      label(it.label, Math.min(xa, xb) + 4, Math.min(Y(pa) ?? 20, Y(pb) ?? 20) - 18); }
   } else if (d.kind === 'liq') {                             // les sommets / creux égaux
     const xs = (d.ts || []).map(X).filter(x => x != null); hline(it.lo, xs.length ? Math.min(...xs) : 0, txt);
     for (const x of xs) { const y = Y(it.lo); if (y != null) { ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.stroke(); } }
   } else if (d.kind === 'vp') {                              // POC (bande), VAH, VAL depuis le SC
     const x0 = Math.max(X(d.t) ?? 0, 0); band(d.poc[0], d.poc[1], x0, '40');
-    const yp = Y(d.poc[1]); if (yp != null) ctx.fillText('POC · ' + fmtP(d.poc[0]) + '–' + fmtP(d.poc[1]), x0 + 4, yp - 4);
+    const yp = Y(d.poc[1]); if (yp != null) label('POC · ' + fmtP(d.poc[0]) + '–' + fmtP(d.poc[1]), x0 + 4, yp - 4);
     hline(d.vah, x0, 'VAH · ' + fmtP(d.vah), 1); hline(d.val, x0, 'VAL · ' + fmtP(d.val), 1);
   } else if (d.kind === 'curve') {                           // la courbe est une série ; étiquette au bout
     const p = d.pts[d.pts.length - 1], x = X(p[0]), y = Y(p[1]); if (x != null && y != null) ctx.fillText(txt + ' · ' + fmtP(p[1]), Math.min(x + 8, plotW - 200), y - 6);
@@ -3360,6 +3418,9 @@ def main(argv: list[str] | None = None) -> None:
     oi_ohlc = saved_oi if saved_oi is not None else data_mod.fetch_open_interest_ohlc(
         a.symbol, a.timeframe, a.limit, source=a.oi_source, start=df.index[0], end=df.index[-1])
     notes = json.loads(Path(a.notes).read_text(encoding="utf-8")) if a.notes else None
+    if notes:
+        folder = Path(__file__).parent.parent / "analyses" / f"{a.symbol.split('/')[0].lower()}_{a.timeframe}"
+        notes = mark_new_paths(notes, previous_notes(notes, str(folder)))
     out = a.out or f"chart_{a.symbol.replace('/', '').lower()}_{a.timeframe}.html"
     emas = {}
     for tf, text, _ in EMA_SHOWN:               # historique long : la moyenne doit être établie
