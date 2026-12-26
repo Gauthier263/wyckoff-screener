@@ -733,7 +733,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
     for sc in (notes.get("forecast") or {}).get("scenarios", []):      # points clés par scénario (26/12)
         model["text_html"] = model["text_html"].replace(
             f'<div class="slot" data-slot="keys-{sc.get("id", "")}"></div>',
-            keys_html(sc, df_plan, float(df_plan["close"].iloc[-1]), T(df_plan.index[-1]), step))
+            keys_html(sc, df_plan, float(df_plan["close"].iloc[-1])))
     return model
 
 
@@ -1507,26 +1507,45 @@ def scenario_keys(sc: dict, df: pd.DataFrame, start: float) -> list[dict]:
             if k not in names:
                 raise ValueError(f'{sc.get("id")} : aucun point du trajet à la bougie {k}')
             out.append(dict(kind="point", k=k, price=names[k][1], text=text or names[k][0], why=why))
+    # endroit que la flèche désigne au clic sur l'étape (26/12) : [bougie, prix, vers le haut ?]
+    seq, val = [(0, float(start))] + [(int(round(a)), b) for a, b in pts], dict(path)
+
+    def low(k):                                     # même règle que les noms : sommet → au-dessus
+        i = next((i for i, x in enumerate(seq) if x[0] == k), None)
+        return i is None or not (seq[i][1] >= seq[max(i - 1, 0)][1] and seq[i][1] >= seq[min(i + 1, len(seq) - 1)][1])
+
+    for q in out:
+        if q["kind"] == "point":
+            q["tip"] = [q["k"], q["price"], low(q["k"])]
+        elif q["kind"] == "break":
+            q["tip"] = [q["k"], q["price"], q["up"] != q["right"]]
+        elif q["kind"] == "zone":                   # le repère nommé du trajet, sinon son extrême dans la fenêtre
+            ins = [k for k in range(q["k"], q["k1"] + 1) if k in val]
+            named = [k for k in ins if names.get(k, ("",))[0] and q["lo"] <= names[k][1] <= q["hi"]]
+            if named:
+                q["tip"] = [named[0], val[named[0]], low(named[0])]
+            elif ins:
+                k = (min if q["below"] else max)(ins, key=val.get)
+                q["tip"] = [k, val[k], q["below"]]
+            else:
+                q["tip"] = [q["k"], q["lo"] if q["below"] else q["hi"], q["below"]]
     return sorted(out, key=lambda q: q["k"])
 
 
-def keys_html(sc: dict, df: pd.DataFrame, start: float, last_t: int, step: int) -> str:
-    """Tableau « points clés » d'un scénario (ligne `[[keys: D1]]`) : étape, prix et heure, raison."""
+def keys_html(sc: dict, df: pd.DataFrame, start: float) -> str:
+    """Tableau « points clés » d'un scénario (ligne `[[keys: D1]]`) : étape et raison ; un clic sur
+    l'étape la désigne sur le graphe, avec son prix et sa date (Gauthier, 26/12 : pas de colonne)."""
     rows = []
-    for q in scenario_keys(sc, df, start):
+    for i, q in enumerate(scenario_keys(sc, df, start)):
         if q["kind"] == "leg" or not q["why"]:
             continue
-        price = f'{_sp(q["lo"])}–{_sp(q["hi"])}' if q["kind"] == "zone" else _sp(q["price"])
-        when = clock_fmt_wall(int(last_t + q["k"] * step))
-        if q["kind"] == "zone" and q["k1"] != q["k"]:
-            when += " → " + clock_fmt_wall(int(last_t + q["k1"] * step))
-        rows.append(f'<tr><td><b>{html.escape(q["text"])}</b></td>'
-                    f'<td class="num">{price}<div class="why">{when}</div></td>'
+        rows.append(f'<tr data-key="{html.escape(str(sc.get("id", "")))}:{i}">'
+                    f'<td><button title="Montrer sur le graphe">{html.escape(q["text"])}</button></td>'
                     # espace insécable dans les prix
                     f'<td>{html.escape(re.sub(r"(?<=[0-9]) (?=[0-9]{3})", chr(160), q["why"]))}</td></tr>')
     if not rows:
         return ""
-    return ('<table class="suivi keys"><thead><tr><th>Étape</th><th>Prix, date</th><th>Pourquoi là</th></tr></thead>'
+    return ('<table class="suivi keys"><thead><tr><th>Étape</th><th>Pourquoi là</th></tr></thead>'
             f'<tbody>{"".join(rows)}</tbody></table>')
 
 
@@ -1568,7 +1587,8 @@ def _projections(notes: dict, df: pd.DataFrame, last_t: int, step: int,
                               muted=sc.get("style") == "long", data=series(pts, last),
                               labels=sorted(labels, key=lambda l: l["time"]),
                               # repères de structure (26/12) : MSS, cassures, zones, jambes
-                              keys=[q for q in scenario_keys(sc, df, last) if q["kind"] != "point"]))
+                              keys=[dict(q, when=clock_fmt_wall(tt(q["tip"][0])) if "tip" in q else "")
+                                    for q in scenario_keys(sc, df, last)]))
             horizon = max([horizon] + [int(round(float(p[0]))) for p in pts])
         out["forecast"] = dict(paths=paths, families=_families(fc),
                                back=int(fc.get("bars", 60)), fut=max(horizon, int(fc.get("fut", 0))),
@@ -2283,7 +2303,7 @@ summary{cursor:pointer}
 .text li,.text p,.text .anc{scroll-margin-top:var(--navh,110px)}
 .text .anc{display:inline-block;width:0;height:1em;vertical-align:top}
 .slot{margin:6px 0 10px;overflow-x:auto}
-table.suivi{border-collapse:collapse;font-size:12.5px;margin:4px 0 8px}table.suivi td,table.suivi th{padding:3px 8px;border-bottom:1px solid var(--border);text-align:left}table.suivi tr.sfam td{background:var(--panel)}table.keys td{vertical-align:top}table.keys td.num{white-space:nowrap}
+table.suivi{border-collapse:collapse;font-size:12.5px;margin:4px 0 8px}table.suivi td,table.suivi th{padding:3px 8px;border-bottom:1px solid var(--border);text-align:left}table.suivi tr.sfam td{background:var(--panel)}table.keys td{vertical-align:top}table.keys tr[data-key]{cursor:pointer}table.keys tr[data-key]:hover,table.keys tr.on{background:var(--hl)}table.keys tr.on td:first-child{box-shadow:inset 3px 0 #f57c00}table.keys button{border:0;background:none;padding:0;font:inherit;font-weight:650;color:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .macrofig{margin:8px 0 12px;padding:8px 8px 6px;border:1px solid var(--border);border-radius:10px;background:var(--bg)}
 .macrofig figcaption{font-size:11.5px;color:var(--muted);margin-top:2px}
 svg.macro{width:100%;height:auto;display:block}
@@ -2695,6 +2715,39 @@ function drawKeys(keys, plotW) {
   }
   ctx.restore();
 }
+// étape cliquée dans le tableau « points clés » (26/12) : cercle, flèche et nom · prix · date
+let keySel = null;                           // « D1:2 »
+function drawKeyTip(q, plotW) {
+  const ts = chart.timeScale(), xn = ts.logicalToCoordinate(D.candles.length - 1), [k, v, below] = q.tip, h0 = chart.panes()[0].getHeight();
+  const x = xn + k * ts.options().barSpacing, y = candles.priceToCoordinate(v); if (xn == null || y == null) return;
+  // la flèche part au-delà du nom déjà écrit sur le trajet ; retournée si le panneau manque de place
+  let s = below ? 1 : -1; if (y + s * 72 < 0 || y + s * 72 > h0) s = -s;
+  const y1 = y + s * 26, y0 = y + s * 52, col = '#f57c00';
+  ctx.save(); ctx.strokeStyle = ctx.fillStyle = col; ctx.setLineDash([]);
+  ctx.globalAlpha = .18; ctx.beginPath(); ctx.arc(x, y, 9, 0, 2 * Math.PI); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 9, 0, 2 * Math.PI); ctx.stroke();
+  ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1 + s * 6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x - 6, y1 + s * 9); ctx.lineTo(x + 6, y1 + s * 9); ctx.closePath(); ctx.fill();
+  const t = q.text + ' · ' + (q.kind === 'zone' ? fmt(q.lo, 0) + '–' + fmt(q.hi, 0) : fmt(q.price, 0)) + ' · ' + q.when;
+  ctx.font = '600 11px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  const w = ctx.measureText(t).width + 12, bx = Math.max(2, Math.min(x - w / 2, plotW - w - 2)), by = y0 + s * 9;
+  ctx.fillRect(bx, by - 9, w, 18); ctx.fillStyle = '#fff'; ctx.fillText(t, bx + 6, by);
+  ctx.restore();
+}
+function markKey() { document.querySelectorAll('tr[data-key]').forEach(r => r.classList.toggle('on', r.dataset.key === keySel)); }
+document.addEventListener('click', ev => {
+  const r = ev.target.closest('tr[data-key]'); if (!r || !D.proj || !D.proj.forecast) return;
+  const key = r.dataset.key, [sid, i] = key.split(':'), p = D.proj.forecast.paths.find(z => z.id === sid); if (!p) return;
+  if (confSel) hideConf();
+  const same = keySel === key && mode === 'forecast' && solo === sid;      // second clic : la flèche s'efface
+  if (mode !== 'forecast') { solo = null; hiddenIds.clear(); setMode('forecast'); }
+  fcShow([sid], sid); keySel = same ? null : key; markKey();
+  // étape hors de l'écran : on élargit la vue, une fois la plage de la vue Scénarios appliquée ; les dernières
+  // bougies restent visibles (sans elles, l'échelle des prix ne se lit plus)
+  setTimeout(() => { const vr = chart.timeScale().getVisibleLogicalRange(), L = N - 1 + p.keys[+i].tip[0];
+    if (vr && (L < vr.from + 2 || L > vr.to - 2 || vr.from > N - 5)) chart.timeScale().setVisibleLogicalRange({from: Math.min(vr.from, N - 30), to: Math.max(L + 10, vr.to)});
+    requestAnimationFrame(drawOverlay); }, 60);
+});
 function drawExtPath(E, plotW) {
   if (!showExt[E.id] || confSel) return;
   const ts = chart.timeScale(), n = D.candles.length - 1;
@@ -2831,7 +2884,8 @@ function drawOverlay() {
         ctx.fillText((bd.label || '').replace(/, score (\d+)/, ', $1'), xa + 4, ya - 3); ctx.font = '11px sans-serif'; }
     }
     if (mode === 'forecast') { const seen = P.paths.filter(p => !hiddenIds.has(p.id));
-      if (seen.length === 1) drawKeys(seen[0].keys || [], plotW); }        // un seul scénario affiché : ses repères (26/12)
+      if (seen.length === 1) { drawKeys(seen[0].keys || [], plotW);
+        const [sid, i] = (keySel || '').split(':'), k = sid === seen[0].id && seen[0].keys[+i]; if (k) drawKeyTip(k, plotW); } }        // un seul scénario affiché : ses repères (26/12)
     for (const b of (P.boxes || [])) {
       if (hiddenIds.has(b.id)) continue;
       const on = mode === 'entries' && entryScen && b.scen && b.scen[entryScen];
@@ -3011,7 +3065,7 @@ function goSection(fig) {          // titre de la section qui contient la figure
   if (n) { openFolds(n); scrollToEl(n); }
 }
 function fcShow(ids, sel) {        // scénarios : n'affiche que `ids` ; `sel` = bouton sélectionné
-  solo = sel; hiddenIds.clear();
+  solo = sel; hiddenIds.clear(); keySel = null; markKey();
   const fam = String(sel || ids[0] || '').replace(/^fam:/, '')[0];          // famille du choix → grammaire des étiquettes
   labelFam = D.events.some(e => e.alt && e.alt[fam]) ? fam : (D.label_family || null);
   (D.proj.forecast.paths || []).forEach(p => { if (!ids.includes(p.id)) hiddenIds.add(p.id); });

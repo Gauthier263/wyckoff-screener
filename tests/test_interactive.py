@@ -893,14 +893,18 @@ def test_scenario_keys_graph_and_table():
     notes["forecast"]["scenarios"][0]["points"] = [[2, last + 1.5, "LPSY"], [8, last - 6, "SOW"]]
     m = build_model("X/USDT", "1h", df, notes=notes)
     p = m["proj"]["forecast"]["paths"][0]
-    assert [q["kind"] for q in p["keys"]] == ["leg", "zone", "break"]      # point : déjà sur le trajet
+    assert [q["kind"] for q in p["keys"]] == ["leg", "zone", "break", "point"]
     brk = p["keys"][2]
     val = {d["time"]: d["value"] for d in p["data"]}
     step = p["data"][1]["time"] - p["data"][0]["time"]
     t = p["data"][0]["time"] + brk["k"] * step
     assert brk["k0"] == -5 and not brk["up"] and val[t] < last - 2 <= val[t - step]
     h = m["text_html"]
-    assert h.count("<tr><td><b>") == 3 and "SOW" in h and "&lt;b&gt;" in h and "data-slot=\"keys-" not in h
+    # clic sur une étape → flèche sur le graphe : sommet nommé de la zone (au-dessus), creux (au-dessous)
+    assert p["keys"][1]["tip"][0] == 2 and p["keys"][1]["tip"][2] is False
+    assert p["keys"][3]["tip"] == [8, last - 6, True] and p["keys"][3]["when"]
+    assert [f'data-key="D1:{i}"' in h for i in range(4)] == [False, True, True, True]
+    assert "Prix, date" not in h and "SOW" in h and "&lt;b&gt;" in h and "data-slot=\"keys-" not in h
     assert "12\u00a0345" in h
 
 
@@ -913,3 +917,13 @@ def test_scenario_keys_refuse_level_not_crossed():
         notes["forecast"]["scenarios"][0]["points"] = [[8, last + 6, "SOS"]]
         with pytest.raises(ValueError):
             build_model("X/USDT", "1h", df, notes=notes)
+
+
+def test_scenario_key_zone_points_inside_its_prices():
+    """La flèche d'une zone désigne un repère du trajet situé dans ses prix ; à défaut, l'extrême du trajet."""
+    df = _df()
+    last = float(df["close"].iloc[-1])
+    notes = _keys_notes([{"zone": [last + 4, last + 8], "at": [1, 10], "text": "offre", "why": "x"}])
+    notes["forecast"]["scenarios"][0]["points"] = [[3, last - 4, "test"], [8, last + 5], [12, last]]
+    tip = build_model("X/USDT", "1h", df, notes=notes)["proj"]["forecast"]["paths"][0]["keys"][0]["tip"]
+    assert tip[0] == 8 and tip[1] == last + 5 and not tip[2]
