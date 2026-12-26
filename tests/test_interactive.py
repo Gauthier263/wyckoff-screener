@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from screener.features import add_features
 from screener.interactive import _TEMPLATE, build_interactive_html, build_model, render_text
@@ -731,11 +732,11 @@ def test_post_age_from_paris_time():
     assert 'class="twage" data-ts="' in h and 'id="anc-RL"' in h
 
 
-def test_layers_all_off_at_opening():
-    """À l'ouverture, toutes les couches sont éteintes et aucun choix n'est relu (23/12)."""
+def test_layers_off_at_opening_except_bands():
+    """À l'ouverture, seules les bandes sont affichées (26/12), les autres couches éteintes, et aucun choix n'est relu (23/12)."""
     assert "getItem('wy-theme')" in _TEMPLATE and _TEMPLATE.count("localStorage.getItem") == 1
     assert "let showLiq = false, showWall = false" in _TEMPLATE and "let showAllLv = false, showEv = false" in _TEMPLATE
-    assert "showBands = false" in _TEMPLATE and ">Bandes</button>" in _TEMPLATE and "lineVisible: showEv || showAllLv" in _TEMPLATE
+    assert "showBands = true" in _TEMPLATE and "showCores = false" in _TEMPLATE and ">Bandes</button>" in _TEMPLATE and "lineVisible: showEv || showAllLv" in _TEMPLATE
     assert "showExt[p.id] = false" in _TEMPLATE
     assert ">CrypNuevo</button>" in _TEMPLATE and ">Eliz</button>" in _TEMPLATE and ">Événements</button>" in _TEMPLATE
 
@@ -872,3 +873,43 @@ def test_new_third_party_path_turns_its_button_red(tmp_path):
         (tmp_path / name).write_text(json.dumps(n), encoding="utf-8")
     assert previous_notes(cur, str(tmp_path))["title"] == "A"
     assert "classList.add('fresh')" in _TEMPLATE and "header button.fresh" in _TEMPLATE
+
+
+def _keys_notes(keys):
+    return {"forecast": {"scenarios": [{"id": "D1", "prob": "50 %", "keys": keys, "points": []}]},
+            "text": "### 4. Scénarios\n- {#D1}**D1** : trajet.\n[[keys: D1]]"}
+
+
+def test_scenario_keys_graph_and_table():
+    """26/12 : repères de structure d'un trajet (MSS, zone, jambe) et tableau « points clés », tirés
+    de la même liste ; la bougie de cassure est lue sur le trajet."""
+    df = _df()
+    last = float(df["close"].iloc[-1])
+    notes = _keys_notes([
+        {"zone": [last + 1, last + 2], "at": [1, 3], "text": "LPSY", "why": "retracement de 12 345 points"},
+        {"break": last - 2, "from": -5, "text": "MSS baissier", "why": "dernier creux <b>"},
+        {"leg": [[-6, last + 3], [-1, last - 1]]},
+        {"point": 8, "why": "vide"}])
+    notes["forecast"]["scenarios"][0]["points"] = [[2, last + 1.5, "LPSY"], [8, last - 6, "SOW"]]
+    m = build_model("X/USDT", "1h", df, notes=notes)
+    p = m["proj"]["forecast"]["paths"][0]
+    assert [q["kind"] for q in p["keys"]] == ["leg", "zone", "break"]      # point : déjà sur le trajet
+    brk = p["keys"][2]
+    val = {d["time"]: d["value"] for d in p["data"]}
+    step = p["data"][1]["time"] - p["data"][0]["time"]
+    t = p["data"][0]["time"] + brk["k"] * step
+    assert brk["k0"] == -5 and not brk["up"] and val[t] < last - 2 <= val[t - step]
+    h = m["text_html"]
+    assert h.count("<tr><td><b>") == 3 and "SOW" in h and "&lt;b&gt;" in h and "data-slot=\"keys-" not in h
+    assert "12\u00a0345" in h
+
+
+def test_scenario_keys_refuse_level_not_crossed():
+    """Un repère que le trajet ne franchit pas, ou un point absent, est une erreur de notes."""
+    df = _df()
+    last = float(df["close"].iloc[-1])
+    for bad in ({"break": last - 50, "from": -5, "text": "MSS"}, {"point": 3, "why": "x"}):
+        notes = _keys_notes([bad])
+        notes["forecast"]["scenarios"][0]["points"] = [[8, last + 6, "SOS"]]
+        with pytest.raises(ValueError):
+            build_model("X/USDT", "1h", df, notes=notes)

@@ -272,6 +272,9 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
         elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast|alerts|suivi|cores|double|maillons|local|bands|tweets|eliz|rlinda|hyblock)\]\]", line):
             flush()
             out.append(f'<div class="slot" data-slot="{line[2:-2]}"></div>')
+        elif m := re.fullmatch(r"\[\[keys:\s*([A-Za-z0-9_-]+)\]\]", line):
+            flush()                                        # points clés d'un scénario, dans sa cellule (26/12)
+            out.append(f'<div class="slot" data-slot="keys-{m.group(1)}"></div>')
         elif line == "[[space]]":
             # espace vertical d'une ligne (autour des blocs d'entrée et des alertes : 13/12)
             flush()
@@ -682,7 +685,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
     text = notes.get("text") or _auto_text(bias, lv_out, ev_list)
     last = float(df["close"].iloc[-1])
     hb = hyblock_model(notes, df)
-    return dict(
+    model = dict(
         symbol=symbol, timeframe=timeframe, tz=tz_label, bias=bias, seq=seq,
         title=notes.get("title") or f"{symbol} {timeframe} — {bias}",
         last=last, last_txt=_fmt_price(last),
@@ -727,6 +730,11 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
                         dict(t_last=int(df_plan.index[-1].timestamp()), step=step,
                              last=float(df_plan["close"].iloc[-1]), liq=hb["liq"]))),
     )
+    for sc in (notes.get("forecast") or {}).get("scenarios", []):      # points clés par scénario (26/12)
+        model["text_html"] = model["text_html"].replace(
+            f'<div class="slot" data-slot="keys-{sc.get("id", "")}"></div>',
+            keys_html(sc, df_plan, float(df_plan["close"].iloc[-1]), T(df_plan.index[-1]), step))
+    return model
 
 
 def _note_oi(e: dict, oi_pct: "pd.Series | None", ts: pd.Timestamp) -> "float | None":
@@ -1452,6 +1460,76 @@ def clock_fmt_wall(sec: int) -> str:
     return f"{t:%d/%m} {t.hour}h"
 
 
+def scenario_keys(sc: dict, df: pd.DataFrame, start: float) -> list[dict]:
+    """Points clés d'un trajet (`keys` du scénario, Gauthier 26/12), dans l'ordre du temps : ce que
+    le graphe trace et ce que le texte explique viennent de la même liste. Quatre genres :
+
+    - ``{"point": 4, "why": …}`` : un repère du trajet (LPSY, SOW…) ; nom et prix lus sur `points` ;
+    - ``{"break": 48201, "from": "24/12 21:00", "text": "MSS baissier", "why": …}`` : trait du pivot
+      d'origine jusqu'à la bougie où **le trajet** le franchit (sens et date calculés, à partir du
+      décalage ``after``) ; un niveau que le trajet ne franchit pas est une erreur ;
+    - ``{"zone": [lo, hi], "at": [t0, t1], "text": …, "why": …}`` : rectangle posé sur sa fenêtre ;
+    - ``{"leg": [["25/12 09:00", 50705], ["26/12 09:00", 48688]]}`` : la jambe qui donne un
+      retracement, tracée sans ligne dans le tableau.
+
+    Temps en décalages de bougies depuis la dernière (négatifs dans le passé)."""
+    keys = sc.get("keys") or []
+    if not keys:
+        return []
+    pts = [(float(p[0]), float(p[1])) for p in sc.get("points", [])]
+    names = {int(round(float(p[0]))): (str(p[2]) if len(p) > 2 else "", float(p[1])) for p in sc.get("points", [])}
+    path = _densify([(0.0, float(start))] + pts)
+    year, n = int(df.index[-1].year), len(df) - 1
+
+    def off(v):                                     # heure de Paris ou décalage → décalage
+        return _bar_at(df, clock.parse(v, year)) - n if isinstance(v, str) else int(v)
+
+    out = []
+    for q in keys:
+        why, text = q.get("why", ""), q.get("text", "")
+        if "leg" in q:
+            out.append(dict(kind="leg", k=off(q["leg"][1][0]), pts=[[off(t), float(v)] for t, v in q["leg"]]))
+        elif "break" in q:
+            lv, k0 = float(q["break"]), int(q.get("after", 0))
+            v0 = dict(path).get(k0, float(start))
+            hit = next((k for k, v in path if k > k0 and (v > lv if v0 <= lv else v < lv)), None)
+            if hit is None:
+                raise ValueError(f'{sc.get("id")} : le trajet ne franchit pas {lv:.0f} après la bougie {k0}')
+            out.append(dict(kind="break", k=hit, k0=off(q.get("from", 0)), price=lv, up=v0 <= lv, text=text, why=why,
+                            right=bool(q.get("right"))))
+        elif "zone" in q:
+            lo, hi = sorted(float(v) for v in q["zone"])
+            t0, t1 = (off(v) for v in q["at"])
+            out.append(dict(kind="zone", k=t0, k1=t1, lo=lo, hi=hi, text=text, why=why,
+                            below=bool(q.get("below"))))
+        else:
+            k = int(q["point"])
+            if k not in names:
+                raise ValueError(f'{sc.get("id")} : aucun point du trajet à la bougie {k}')
+            out.append(dict(kind="point", k=k, price=names[k][1], text=text or names[k][0], why=why))
+    return sorted(out, key=lambda q: q["k"])
+
+
+def keys_html(sc: dict, df: pd.DataFrame, start: float, last_t: int, step: int) -> str:
+    """Tableau « points clés » d'un scénario (ligne `[[keys: D1]]`) : étape, prix et heure, raison."""
+    rows = []
+    for q in scenario_keys(sc, df, start):
+        if q["kind"] == "leg" or not q["why"]:
+            continue
+        price = f'{_sp(q["lo"])}–{_sp(q["hi"])}' if q["kind"] == "zone" else _sp(q["price"])
+        when = clock_fmt_wall(int(last_t + q["k"] * step))
+        if q["kind"] == "zone" and q["k1"] != q["k"]:
+            when += " → " + clock_fmt_wall(int(last_t + q["k1"] * step))
+        rows.append(f'<tr><td><b>{html.escape(q["text"])}</b></td>'
+                    f'<td class="num">{price}<div class="why">{when}</div></td>'
+                    # espace insécable dans les prix
+                    f'<td>{html.escape(re.sub(r"(?<=[0-9]) (?=[0-9]{3})", chr(160), q["why"]))}</td></tr>')
+    if not rows:
+        return ""
+    return ('<table class="suivi keys"><thead><tr><th>Étape</th><th>Prix, date</th><th>Pourquoi là</th></tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table>')
+
+
 def _projections(notes: dict, df: pd.DataFrame, last_t: int, step: int,
                  levels: dict[str, dict]) -> dict | None:
     """Trajets des sections « Entrées possibles » et « Prospective » convertis en séries du
@@ -1488,7 +1566,9 @@ def _projections(notes: dict, df: pd.DataFrame, last_t: int, step: int,
                               # légende courte si `legend` (13/12, ex. « D2 45 % · 2/3 haut »)
                               name=scenario_button_label(sc, fc) if sc.get("legend") else " · ".join(x for x in (tag, sc.get("label", "")) if x),
                               muted=sc.get("style") == "long", data=series(pts, last),
-                              labels=sorted(labels, key=lambda l: l["time"])))
+                              labels=sorted(labels, key=lambda l: l["time"]),
+                              # repères de structure (26/12) : MSS, cassures, zones, jambes
+                              keys=[q for q in scenario_keys(sc, df, last) if q["kind"] != "point"]))
             horizon = max([horizon] + [int(round(float(p[0]))) for p in pts])
         out["forecast"] = dict(paths=paths, families=_families(fc),
                                back=int(fc.get("bars", 60)), fut=max(horizon, int(fc.get("fut", 0))),
@@ -2203,7 +2283,7 @@ summary{cursor:pointer}
 .text li,.text p,.text .anc{scroll-margin-top:var(--navh,110px)}
 .text .anc{display:inline-block;width:0;height:1em;vertical-align:top}
 .slot{margin:6px 0 10px;overflow-x:auto}
-table.suivi{border-collapse:collapse;font-size:12.5px;margin:4px 0 8px}table.suivi td,table.suivi th{padding:3px 8px;border-bottom:1px solid var(--border);text-align:left}table.suivi tr.sfam td{background:var(--panel)}
+table.suivi{border-collapse:collapse;font-size:12.5px;margin:4px 0 8px}table.suivi td,table.suivi th{padding:3px 8px;border-bottom:1px solid var(--border);text-align:left}table.suivi tr.sfam td{background:var(--panel)}table.keys td{vertical-align:top}table.keys td.num{white-space:nowrap}
 .macrofig{margin:8px 0 12px;padding:8px 8px 6px;border:1px solid var(--border);border-radius:10px;background:var(--bg)}
 .macrofig figcaption{font-size:11.5px;color:var(--muted);margin-top:2px}
 svg.macro{width:100%;height:auto;display:block}
@@ -2519,7 +2599,8 @@ function applyTheme() {
 
 // ---------------- Overlay : zones + traits d'événements + surbrillance ----------------
 const cv = $('#overlay'), ctx = cv.getContext('2d');
-let showCores = false, coreHits = [], bandHits = [], showBands = false;                       // cœurs de confluence masqués par défaut (Gauthier, 20/12)
+let showCores = false, coreHits = [], bandHits = [], showBands = true;   // bandes affichées à l'ouverture (Gauthier, 26/12)
+                      // cœurs de confluence masqués par défaut (Gauthier, 20/12)
 let showZones = false;                       // zones M masquées par principe (Gauthier, 11/12)
 // carte Hyblock (22/12) : amas de liquidations et murs d'OI, un bouton chacun ; toutes les couches sont éteintes à l'ouverture (23/12)
 const HB = D.hyblock || {liq: [], oi: []};
@@ -2588,6 +2669,32 @@ function drawExtCtx(E, X, plotW) {
   }
   ctx.restore();
 }
+// repères de structure du scénario affiché (26/12) : MSS et cassures (du pivot à la bougie qui le franchit),
+// zones (LPSY, LPS, excès) sur leur fenêtre, jambe d'un retracement
+function clipPrice(plotW) { ctx.beginPath(); ctx.rect(0, 0, plotW, chart.panes()[0].getHeight()); ctx.clip(); }   // panneau du cours seul
+function drawKeys(keys, plotW) {
+  const ts = chart.timeScale(), xn = ts.logicalToCoordinate(D.candles.length - 1); if (xn == null) return;
+  const X = k => xn + k * ts.options().barSpacing, Y = v => candles.priceToCoordinate(v), mu = css('--muted');
+  ctx.save(); clipPrice(plotW); ctx.font = '9px sans-serif'; ctx.textBaseline = 'alphabetic'; ctx.lineWidth = 1;
+  for (const q of keys) {
+    if (q.kind === 'leg') { const [a, b] = q.pts.map(([k, v]) => [X(k), Y(v)]); if (a[1] == null || b[1] == null) continue;
+      ctx.strokeStyle = mu; ctx.setLineDash([1, 3]); ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); }
+    if (q.kind === 'zone') { const x0 = X(q.k - .5), x1 = X(q.k1 + .5), ya = Y(q.hi), yb = Y(q.lo); if (ya == null || yb == null) continue;
+      ctx.fillStyle = 'rgba(126,87,194,.14)'; ctx.fillRect(x0, ya, x1 - x0, yb - ya);
+      ctx.strokeStyle = 'rgba(126,87,194,.8)'; ctx.setLineDash([3, 2]); ctx.strokeRect(x0, ya, x1 - x0, yb - ya);
+      // la plage de prix seule, à droite de la zone : le nom (LPSY, LPS…) est déjà sur le trajet
+      ctx.fillStyle = '#7e57c2'; ctx.textAlign = 'left'; ctx.fillText(fmt(q.lo, 0) + '–' + fmt(q.hi, 0), x1 + 4, q.below ? yb + 1 : ya + 6); }
+    if (q.kind === 'break') { const x0 = X(q.k0), x1 = X(q.k), y = Y(q.price); if (y == null) continue;
+      ctx.strokeStyle = ctx.fillStyle = css(q.up ? '--up' : '--down'); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x1 - 3, y - 3); ctx.lineTo(x1 + 3, y + 3); ctx.moveTo(x1 - 3, y + 3); ctx.lineTo(x1 + 3, y - 3); ctx.stroke();
+      // nom avant la cassure, du côté opposé à celui d'où vient le trajet
+      // (`right` : après la cassure, quand un repère du trajet occupe déjà la place)
+      ctx.textAlign = q.right ? 'left' : 'right';
+      ctx.fillText(q.text + ' ' + fmt(q.price, 0), x1 + (q.right ? 6 : -6), q.up !== q.right ? y - 4 : y + 10); }
+  }
+  ctx.restore();
+}
 function drawExtPath(E, plotW) {
   if (!showExt[E.id] || confSel) return;
   const ts = chart.timeScale(), n = D.candles.length - 1;
@@ -2647,17 +2754,17 @@ function drawOverlay() {
   const bw = Math.max(ts.options().barSpacing, 2);
   // bandes clés de structure haute (20/12) : bleu clair sur toute la largeur, nom calé à droite
   bandHits = [];
-  if (showBands && !confSel) { ctx.font = '9px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  if (showBands && !confSel) { ctx.save(); clipPrice(plotW); ctx.font = '9px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
     for (const kb of (D.key_bands || [])) {
       const ya = candles.priceToCoordinate(kb.hi), yb = candles.priceToCoordinate(kb.lo);
-      if (ya == null || yb == null) continue;
+      if (ya == null || yb == null || ya > chart.panes()[0].getHeight() || yb < 0) continue;   // hors du panneau du cours
       // (21/12) bande secondaire (`rank: "minor"`) : plus pâle, nom plus transparent
       ctx.fillStyle = kb.minor ? 'rgba(90,169,255,.07)' : 'rgba(90,169,255,.16)'; ctx.fillRect(0, ya, plotW, yb - ya);
       ctx.fillStyle = kb.minor ? 'rgba(31,111,209,.45)' : '#1f6fd1'; ctx.fillText(kb.text, plotW - 6, (ya + yb) / 2);
       // (21/12) le nom de la bande est cliquable : le texte va à son passage du chapitre « Bandes »
       const tw = ctx.measureText(kb.text).width, ym = (ya + yb) / 2;
       bandHits.push({id: kb.id, x0: plotW - 10 - tw, x1: plotW, y0: ym - 8, y1: ym + 8}); }
-    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
+    ctx.restore(); }
   drawHyblock(plotW);
   // cœurs de confluence (20/12, bouton « Cœurs ») : bandes de la dernière bougie au bord droit, titre au-dessus ;
   // un clic sur une bande de cœur amène le texte au passage du cœur (coreHits, lu par le clic du graphe)
@@ -2723,6 +2830,8 @@ function drawOverlay() {
         ctx.fillStyle = bd.core ? 'rgba(239,83,80,.75)' : mu; ctx.font = bd.core ? '9px sans-serif' : '11px sans-serif';
         ctx.fillText((bd.label || '').replace(/, score (\d+)/, ', $1'), xa + 4, ya - 3); ctx.font = '11px sans-serif'; }
     }
+    if (mode === 'forecast') { const seen = P.paths.filter(p => !hiddenIds.has(p.id));
+      if (seen.length === 1) drawKeys(seen[0].keys || [], plotW); }        // un seul scénario affiché : ses repères (26/12)
     for (const b of (P.boxes || [])) {
       if (hiddenIds.has(b.id)) continue;
       const on = mode === 'entries' && entryScen && b.scen && b.scen[entryScen];
