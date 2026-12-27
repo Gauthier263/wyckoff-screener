@@ -2335,7 +2335,7 @@ summary{cursor:pointer}
   padding:2px 8px;font-size:12px;cursor:pointer}
 #nav button.on{border-color:var(--muted);background:var(--hl)}
 #sub{color:var(--muted);font-size:12.5px;margin:10px 0 0}
-.text h3{scroll-margin-top:48px}
+.text h3{scroll-margin-top:var(--navh,110px)}
 .text li,.text p,.text .anc{scroll-margin-top:var(--navh,110px)}
 .text .anc{display:inline-block;width:0;height:1em;vertical-align:top}
 .slot{margin:6px 0 10px;overflow-x:auto}
@@ -3601,9 +3601,10 @@ function setNavH() { document.documentElement.style.setProperty('--navh', ($('#n
 setNavH(); window.addEventListener('resize', setNavH);
 $('#nav').addEventListener('click', ev => { const b = ev.target.closest('button[data-sec]'); if (!b) return;
   const h = document.getElementById('sec' + b.dataset.sec); openFolds(h);
-  h.scrollIntoView({behavior: 'smooth', block: 'start'}); });
+  scrollToEl(h); });                               // titre visible sous le graphe collé (téléphone) ou le sommaire
 const aside = document.querySelector('aside');
-function navSpy() { let cur = 0; const top = aside.getBoundingClientRect().top + 56;
+function navSpy() { let cur = 0; const top = window.matchMedia('(max-width: 900px)').matches ? document.querySelector('.chartcol').offsetHeight + 24
+    : aside.getBoundingClientRect().top + $('#nav').offsetHeight + 28;
   heads.forEach((h, i) => { if (h.getBoundingClientRect().top <= top) cur = i; });
   document.querySelectorAll('#nav button').forEach((b, i) => b.classList.toggle('on', i === cur)); }
 aside.addEventListener('scroll', () => requestAnimationFrame(navSpy));
