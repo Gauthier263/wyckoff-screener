@@ -688,8 +688,10 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
     # contexte du code d'alertes ; `alerts.from` (heure de Paris) = heure du plan : le contact d'une zone
     # avant elle ne compte pas (26/12)
     t_from = ((alert_notes or notes).get("alerts") or {}).get("from")
+    t_loc = (((alert_notes or notes).get("alerts") or {}).get("local") or {}).get("from")   # plage locale déjà née (27/12)
     tv_ctx = dict(t_last=int(df_plan.index[-1].timestamp()), step=step, last=float(df_plan["close"].iloc[-1]),
-                  **({"t_plan": int(clock.parse(t_from, int(df_plan.index[-1].year)).timestamp())} if t_from else {}))
+                  **({"t_plan": int(clock.parse(t_from, int(df_plan.index[-1].year)).timestamp())} if t_from else {}),
+                  **({"t_local": int(clock.parse(t_loc, int(df_plan.index[-1].year)).timestamp())} if t_loc else {}))
     model = dict(
         symbol=symbol, timeframe=timeframe, tz=tz_label, bias=bias, seq=seq,
         title=notes.get("title") or f"{symbol} {timeframe} — {bias}",
@@ -1703,16 +1705,18 @@ def tv_panel(entries: list[dict]) -> str:
     chip = lambda i, f, t: (f'<label class="tvchip"><input type="checkbox" data-tvf="{html.escape(i)}:{f}" checked>'
                             f'{t}</label>')
     nb = lambda t: re.sub(r"(?<=\d) (?=\d{3})", "\u00a0", html.escape(t))      # prix jamais coupé en fin de ligne
-    names = {"z": "Zone", "q": "MSS 15m", "h": "MSS 1h", "s": "Entrée possible", "c": "Annulation"}
+    names = {"z": "Zone", "q": "MSS 15m", "h": "MSS 1h", "s": "Entrée possible", "c": "Annulation",
+             "b": "BC et plage", "u": "UTAD", "l": "LPSY", "n": "Sans UTAD"}
     out = ['<div class="tvpanel"><p class="tvsel"><b>Alertes d\'entrée</b> '
            '<button class="tvall" type="button">Tout cocher</button></p>']
     for e in entries:
         v = str(e["verdict"]).lower()
         cls = {"vert": "v-ok", "orange": "v-amb", "rouge": "v-no"}.get(v, "v-pend")
         steps = "".join(f'<li data-step="{k}">{nb(t)}</li>' for k, t in e["steps"])
+        head = (html.escape(e["name"]) if e.get("local") else f'{html.escape(e["side"])} {_sp(e["entry"])} '
+                f'<span class="{cls}">{html.escape(str(e["verdict"]).lower())} {html.escape(str(e["score"]))}</span>')
         out.append(f'<div class="tvent" data-tvent="{html.escape(e["id"])}"><label class="tvmain"><input type="checkbox" '
-                   f'data-tve="{html.escape(e["id"])}"><b>{html.escape(e["id"])}</b> {html.escape(e["side"])} '
-                   f'{_sp(e["entry"])} <span class="{cls}">{html.escape(str(e["verdict"]).lower())} {html.escape(str(e["score"]))}</span></label>'
+                   f'data-tve="{html.escape(e["id"])}"><b>{html.escape(e["id"])}</b> {head}</label>'
                    f'<div class="tvmore" hidden><div class="tvchips">{"".join(chip(e["id"], f, names[f]) for f in e["flags"])}</div>'
                    f'<ol>{steps}</ol></div></div>')
     return "".join(out) + '<p class="tvnote" aria-live="polite"></p></div>'
@@ -2781,6 +2785,27 @@ function tvBell(x, y, n, on) {
   ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.arc(x - 4.5, y + 4.4, 1.3, 0, 2 * Math.PI); ctx.fill();
   ctx.font = '600 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(n, x + 6, y + .5); ctx.restore();
 }
+// distribution locale (27/12) : BC, AR, UTAD puis LPSY dans la zone (trait plein), ou AR cassé sans UTAD (tirets).
+// Schéma : prix et durées indicatifs, seuls la zone, l'écart du stop et la cible sont réels.
+function drawTvLocal(e, fl, x0, W, Y) {
+  const ink = css('--text'), dn = css('--down'), up = css('--up'), mu = css('--muted'), H = e.hi - e.lo, bc = e.lo + H * .55, ut = bc + e.stop_add * .35;
+  const ar = Math.max(e.lo - e.stop_add, e.target + (e.lo - e.target) * .35), lp = e.lo + H * .15, X = a => x0 + a * W;
+  const poly = (P, dash, col) => { ctx.strokeStyle = col; ctx.setLineDash(dash); ctx.lineWidth = 1.5; ctx.lineJoin = 'round'; ctx.beginPath();
+    P.forEach(([a, v], i) => i ? ctx.lineTo(X(a), Y(v)) : ctx.moveTo(X(a), Y(v))); ctx.stroke(); ctx.setLineDash([]); };
+  const seg = (v, a, b, col, dash) => { ctx.strokeStyle = col; ctx.setLineDash(dash); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(a), Y(v)); ctx.lineTo(X(b), Y(v)); ctx.stroke(); ctx.setLineDash([]); };
+  seg(bc, .1, .95, '#5aa9ff', [3, 2]); seg(ar, .24, .95, '#5aa9ff', [3, 2]);
+  poly([[-.06, ar], [.1, bc], [.24, ar], [.34, ar + (bc - ar) * .6], [.42, ar + (bc - ar) * .3], [.54, ut], [.68, ar + (bc - ar) * .15], [.8, lp], [1, ar - (ar - e.target) * .45]], [], ink);
+  if (fl.has('n')) poly([[.42, ar + (bc - ar) * .3], [.54, ar - (ar - e.target) * .5], [.68, ar + (bc - ar) * .2], [.86, ar - (ar - e.target) * .7]], [4, 3], mu);
+  seg(ut + e.stop_add, .5, 1, dn, [4, 3]); seg(e.target, .5, 1, up, [4, 3]);
+  const labs = [[bc, 'Haut (BC)', '#1f6fd1'], [ar, 'AR', '#1f6fd1'], [ut + e.stop_add, 'Stop : sommet + ' + fmt(e.stop_add, 0), dn], [e.target, 'Cible ' + fmt(e.target, 0), up]].map(([v, t, col]) => ({y: Y(v), t, col}));
+  if (e.cut) { seg(e.cut.price, .7, 1, fl.has('c') ? '#f57c00' : mu, [2, 2]); labs.push({y: Y(e.cut.price), t: 'Annulation ' + fmt(e.cut.price, 0), col: fl.has('c') ? '#c75f00' : mu, bell: [5, fl.has('c')]}); }
+  labs.sort((a, b) => a.y - b.y); labs.forEach((l, i) => { l.p = i ? Math.max(l.y, labs[i - 1].p + 16) : l.y; });
+  ctx.font = '10px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  for (const l of labs) { const bx = x0 + W + 5, w = ctx.measureText(l.t).width; ctx.globalAlpha = .88; ctx.fillStyle = css('--panel'); ctx.fillRect(bx - 1, l.p - 7, w + 4 + (l.bell ? 29 : 0), 14); ctx.globalAlpha = 1;
+    ctx.fillStyle = l.col; ctx.fillText(l.t, bx + 1, l.p); if (l.bell) tvBell(bx + w + 18, l.p, ...l.bell); }
+  tvBell(X(.1), Y(bc) - 12, 1, fl.has('b')); tvBell(X(.54), Y(ut) - 12, 2, fl.has('u')); tvBell(X(.86), Y(lp) - 12, 3, fl.has('l')); tvBell(X(.62), Y(ar - (ar - e.target) * .5) + 12, 4, fl.has('n'));
+  ctx.font = '600 11px sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = 'rgb(239,83,80)'; ctx.fillText(e.id, x0 - 8, Y(e.hi) - 6);
+}
 function drawTv(plotW) {
   if (!tvSel.size || !D.alerts) return;
   const ts = chart.timeScale(), last = D.candles.length - 1, xn = ts.logicalToCoordinate(last); if (xn == null) return;
@@ -2797,6 +2822,7 @@ function drawTv(plotW) {
     ctx.fillStyle = `rgba(${rgb},${main ? .24 : .12})`; ctx.fillRect(x0, yt, main ? W : W * .7, h);
     ctx.font = '600 10px sans-serif'; ctx.textBaseline = 'middle';
     if (!main) { ctx.fillStyle = `rgba(${rgb},.9)`; ctx.textAlign = 'right'; ctx.fillText(e.id, x0 - 3, (yt + yb) / 2); continue; }
+    if (e.local) { drawTvLocal(e, fl, x0, W, Y); continue; }
     const s = sh ? 1 : -1, yn = sh ? yt + h : yt, ye = Y(e.entry), num = k => e.steps.findIndex(q => q[0] === k) + 1;
     const line = (v, a, b, col, dash, w = 1) => { const y = Y(v); if (y == null) return; ctx.strokeStyle = col; ctx.setLineDash(dash); ctx.lineWidth = w;
       ctx.beginPath(); ctx.moveTo(a, y); ctx.lineTo(b, y); ctx.stroke(); ctx.setLineDash([]); };
@@ -3283,17 +3309,17 @@ document.addEventListener('click', ev => { const b = ev.target.closest('.tvcopy'
 // Panneau des alertes d'entrée (26/12) : le code ne garde que les entrées et les alertes cochées
 function tvCode() {
   return D.alerts.parts.filter(p => !p.e || tvSel.has(p.e)).map(p => {
-    if (!p.e) return p.t; const f = tvSel.get(p.e); return p.t.replace(/\|A[a-z]*$/, '|A' + [...'zqhsc'].filter(k => f.has(k)).join('')); }).join(';');
+    if (!p.e) return p.t; const f = tvSel.get(p.e); return p.t.replace(/\|A[a-z]*$/, '|A' + [...'zqhsbulnc'].filter(k => f.has(k)).join('')); }).join(';');
 }
 function tvSync(view) {
   const code = tvCode(), n = tvSel.size, mute = [...tvSel].filter(([, f]) => !f.size).map(([i]) => i);
   const src = $('#tv-code'), shown = document.querySelector('.tvcode'); if (src) src.value = code; if (shown) shown.textContent = code;
   const btn = document.querySelector('.tvcopy[data-copy="tv-code"]');
-  if (btn) btn.textContent = "Copier le code d'alertes (" + (n ? n + (n > 1 ? ' entrées' : ' entrée') : 'sans entrée') + ')';
+  if (btn) btn.textContent = "Copier le code d'alertes (" + (n ? n + (n > 1 ? ' alertes' : ' alerte') : 'sans entrée') + ')';
   const note = document.querySelector('.tvnote');
   if (note) note.textContent = !n ? "Aucune entrée cochée : le code garde niveaux, bandes, signaux et trajets, sans alerte d'entrée."
     : mute.length ? mute.join(', ') + ' : aucune alerte cochée, zone seulement tracée.'
-    : 'Les cloches portent le numéro de l\u2019alerte. Le tracé du MSS est un schéma, pas une prévision.';
+    : 'Les cloches portent le numéro de l\u2019alerte. ' + ((D.alerts.entries.find(q => q.id === tvMain) || {}).local ? 'La plage locale' : 'Le tracé du MSS') + ' est un schéma, pas une prévision.';
   document.querySelectorAll('.tvent').forEach(d => { const id = d.dataset.tvent, f = tvSel.get(id);
     d.classList.toggle('on', id === tvMain); d.querySelector('[data-tve]').checked = !!f; d.querySelector('.tvmore').hidden = !f;
     if (f) d.querySelectorAll('[data-step]').forEach(li => { const k = li.dataset.step, e = D.alerts.entries.find(q => q.id === id);
@@ -3302,7 +3328,7 @@ function tvSync(view) {
   if (view) {                                  // sortir des vues Scénarios / Entrées, faire tenir les niveaux à l'écran
     if (mode) setMode(mode);
     const e = D.alerts.entries.find(q => q.id === tvMain);
-    if (e) { const ps = [e.lo, e.hi, e.stop, e.target, e.entry].concat(['before', 'back', 'cut'].filter(k => e[k]).map(k => e[k].price));
+    if (e) { const ps = (e.local ? [e.lo, e.hi + e.stop_add * 1.6, e.target] : [e.lo, e.hi, e.stop, e.target, e.entry]).concat(['before', 'back', 'cut'].filter(k => e[k]).map(k => e[k].price));
       candles.applyOptions({autoscaleInfoProvider: orig => { const r = orig(); if (!r) return r;
         return {priceRange: {minValue: Math.min(r.priceRange.minValue, ...ps), maxValue: Math.max(r.priceRange.maxValue, ...ps)}, margins: r.margins}; }});
       const sm = window.matchMedia('(max-width: 900px)').matches; chart.timeScale().setVisibleLogicalRange({from: N - 1 - (sm ? 20 : 50), to: N - 1 + (sm ? 40 : 34)}); }

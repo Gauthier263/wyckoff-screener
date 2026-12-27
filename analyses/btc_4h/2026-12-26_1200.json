@@ -3794,7 +3794,25 @@
     "why": "Plancher de la grande plage : la cible de D une fois la structure locale cassée ; une acceptance dessous relancerait le markdown."
    }
   ],
-  "from": "26/12 12:00"
+  "from": "26/12 12:00",
+  "local": {
+   "id": "DL",
+   "text": "Zone UT",
+   "name": "distribution locale, zone UT",
+   "lo": 50642,
+   "hi": 51100,
+   "stop_add": 767,
+   "target": 48767,
+   "target2": 46133,
+   "cut": {
+    "price": 51100,
+    "dir": "above",
+    "closes": 2
+   },
+   "from": "25/12 08:00",
+   "state": "une plage est déjà ouverte depuis le contact du 25/12 : 48 688–50 705",
+   "why": "plafond de la grande plage (50 642–51 100) ; stop = sommet local + 0,5 ATR 8h (767) ; cibles : 48 767 (AR du 07/12), puis 46 133 (creux du 23/12)"
+  }
  },
  "cores": [
   {

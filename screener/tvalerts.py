@@ -225,6 +225,24 @@ def entry_token(st: dict, window, ctx: dict | None) -> str:
     return "|".join(out + ["A" + entry_flags(st)])
 
 
+LOCAL_FLAGS = "bulnc"      # b BC et plage formée, u UTAD, l LPSY après UTAD, n LPSY sans UTAD, c annulation
+
+
+def local_token(lc: dict, t_from: float | None = None) -> str:
+    """Distribution locale sous une résistance (27/12, `alerts.local` des notes) : « &DL Zone UT=50642-51100|
+    s767|t48767|T46133|k51100>2|Abulnc ». s = points du stop au-dessus du sommet, t / T = cibles.
+    `t_from` (« f… ») : lue depuis cette heure (`from` des notes), pour une plage née avant le plan."""
+    out = [f'&{_name(lc["id"] + " " + lc.get("text", "")).replace("|", " ")}={_px(lc["lo"])}-{_px(lc["hi"])}',
+           f's{_px(lc["stop_add"])}', f't{_px(lc["target"])}']
+    if lc.get("target2") is not None:
+        out.append(f'T{_px(lc["target2"])}')
+    if t_from is not None:
+        out.append(f"f{int(t_from)}")
+    if lc.get("cut"):
+        out.append("k" + _close_cond(lc["cut"]))
+    return "|".join(out + ["A" + LOCAL_FLAGS])
+
+
 def _complete(st: dict) -> bool:
     return bool(st.get("trigger") and st.get("zone") and all(k in st for k in ("entry", "stop", "target")))
 
@@ -249,7 +267,7 @@ def alert_parts(notes: dict, levels: dict[str, dict], timeframe: str, ctx: dict 
     full = [st for st in entries.get("setups", []) if _complete(st)] if spec.get("zones") is None else []
     if tf:
         # heure du plan (`alerts.from`, sinon la dernière bougie) : ce qui s'est passé avant ne compte pas pour les entrées suivies (26/12)
-        parts.append(f"TF={tf}" + (f"@{int(ctx.get('t_plan') or ctx['t_last'])}" if full and ctx and "t_last" in ctx else ""))
+        parts.append(f"TF={tf}" + (f"@{int(ctx.get('t_plan') or ctx['t_last'])}" if (full or spec.get("local")) and ctx and "t_last" in ctx else ""))
     # (20/12) code allégé : un niveau déjà tracé par un signal (même prix) n'est pas repris
     sig_px = {round(float(sg["price"])) for sg in spec.get("signals", []) if "price" in sg}
     for i in spec.get("levels") or entries.get("levels", []):
@@ -275,6 +293,9 @@ def alert_parts(notes: dict, levels: dict[str, dict], timeframe: str, ctx: dict 
     for z in merge_zones(zones):
         parts.append(f"{_name(z['id'])}={_px(z['lo'])}-{_px(z['hi'])}{_when(z.get('window'), ctx)}"
                      + (f"^{z['info']}" if z.get("info") else ""))
+    if spec.get("local"):
+        own[len(parts)] = str(spec["local"]["id"])
+        parts.append(local_token(spec["local"], (ctx or {}).get("t_local")))
     for r in spec.get("rules", []):
         parts.append(f"{_name(r['name'])}={_px(r['price'])}{'>' if r.get('dir') == 'above' else '<'}")
     # (20/12) un signal de zone qui recouvre une zone d'entrée prend ses bornes : il s'écrit dans
@@ -346,6 +367,20 @@ def alert_entries(notes: dict, timeframe: str) -> list[dict]:
                         score=st.get("score", ""), name=st.get("name", ""), lo=lo, hi=hi, entry=e, stop=x, target=t,
                         r=round(abs(t - e) / abs(x - e), 1), mss=bool(tr.get("mss")), flags=entry_flags(st), steps=steps,
                         **{k: tr[k] for k in ("before", "back", "cut") if tr.get(k)}))
+    lc = (notes.get("alerts") or {}).get("local")
+    if lc:
+        tg = _sp(lc["target"]) + (f', puis {_sp(lc["target2"])}' if lc.get("target2") is not None else "")
+        order = f'stop {_sp(lc["stop_add"])} points au-dessus du sommet, cible {tg}'
+        steps = [["b", f'après un contact de {_sp(lc["lo"])}–{_sp(lc["hi"])} : BC possible, puis plage formée (BC et AR)'
+                       + (f' ; {lc["state"]}' if lc.get("state") else "")],
+                 ["u", f"UTAD local : excès au-dessus du BC, clôture 15m revenue dessous : {order}"],
+                 ["l", "LPSY local après l'UTAD : premier rebond plus bas, rejeté en clôture 15m, mêmes stop et cible"],
+                 ["n", "sans UTAD : AR cassé, puis LPSY sur le premier rebond (prudence : pas mieux que le hasard dans la mesure)"]]
+        if lc.get("cut"):
+            steps.append(["c", _cond_text(lc["cut"], timeframe)])
+        out.append(dict(id=str(lc["id"]), side="short", local=True, verdict="", score="", name=lc.get("name", ""),
+                        lo=float(lc["lo"]), hi=float(lc["hi"]), target=float(lc["target"]), stop_add=float(lc["stop_add"]),
+                        flags=LOCAL_FLAGS, steps=steps, **({"cut": lc["cut"]} if lc.get("cut") else {})))
     return out
 
 

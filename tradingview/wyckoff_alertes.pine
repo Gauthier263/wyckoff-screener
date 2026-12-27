@@ -1,4 +1,4 @@
-// Script Wyckoff – alertes de l'analyse · version v27/12-a (la même que dans « Alertes actives »)
+// Script Wyckoff – alertes de l'analyse · version v27/12-b (la même que dans « Alertes actives »)
 //@version=5
 // Wyckoff – alertes de l'analyse (script FIXE du dépôt wyckoff-screener).
 //
@@ -22,6 +22,9 @@
 //                   clôture après le passage dans la zone, k = annulation (n clôtures), g = garde-fou,
 //                   A… = alertes voulues : z zone, q MSS 15m, h MSS 1h, s entrée sans MSS, c annulation (cochées sur la page).
 //                   Alerte « entrée possible » quand toutes les conditions sont réunies, avec ordre, stop, cible, R.
+//   &DL texte=bas-haut|s767|t48767|T46133|k51100>2|Abulnc   (27/12-b) distribution locale sous une résistance :
+//                   après un contact de la zone, BC et plage (b), UTAD (u), LPSY après l'UTAD (l), LPSY sans UTAD (n),
+//                   annulation (c). f = lu depuis cette heure (s UTC, sinon l'heure du plan). s = points du stop au-dessus du sommet, t / T = cibles, k = annulation (n clôtures).
 //   TF=240@sec      heure du plan : ce qui s'est passé avant ne compte pas pour les entrées
 //   NOM=prix>       règle : alerte à la 2e clôture consécutive au-dessus (< : en dessous)
 //   !NOM=prix<|v1.3|s1.3|c0.3|oi+   signal (16/12) : à la clôture qui franchit le prix (< sous,
@@ -87,9 +90,16 @@ aZn  = input.bool(true, "Prix dans la zone", group = grpA)
 aSt  = input.bool(true, "Entrée possible (MSS et conditions réunies)", group = grpA)
 aKo  = input.bool(true, "Entrée annulée", group = grpA)
 mTf  = input.string("15m et 1h", "MSS surveillé en", options = ["15m et 1h", "15m", "1h"], group = grpA)
+grpD = "Distribution locale dans la zone (après un contact)"
+oDl  = input.bool(true, "Surveiller la distribution locale", group = grpD)
+aBc  = input.bool(true, "BC et plage formée (information)", group = grpD)
+aUt  = input.bool(true, "UTAD local (1er ordre possible)", group = grpD)
+aLp  = input.bool(true, "LPSY local après l'UTAD (2e ordre possible)", group = grpD)
+aLn  = input.bool(true, "LPSY local sans UTAD", group = grpD)
+aDk  = input.bool(true, "Annulation", group = grpD)
 // version du script, rappelée dans la notification « Alertes actives » : si elle manque ou
 // diffère de celle de la page, recopier le script
-scriptVer = "v27/12-a"
+scriptVer = "v27/12-b"
 
 var string[] lvName = array.new_string()
 var float[]  lvPx   = array.new_float()
@@ -172,6 +182,42 @@ varip bool[]   xMss = array.new_bool()
 varip float[]  xTim = array.new_float()
 varip bool[]   xDon = array.new_bool()
 
+// ---- Distribution locale (27/12-b) : même machine que `screener/local_dist.py`, modifier les deux ensemble ----
+var string dId = ""
+var float  dLo = na
+var float  dHi = na
+var float  dSa = na                                   // points du stop au-dessus du sommet
+var float  dT1 = na
+var float  dT2 = na
+var float  dKp = na
+var float  dFr = na                                   // début de la lecture (ms), avant le plan si la plage est déjà née
+var bool   dKu = true
+var int    dKn = 2
+var string dA  = ""
+varip int   dSt = 0                                   // 0 attente du contact, 1 haut en formation, 2 plage, 3 UTAD, 4 AR cassé, 5 LPSY donné, 9 annulée
+varip float dTop = 0.0
+varip int   dN  = 0
+varip int   dNt = 0
+varip int   dN0 = 0
+varip float dAr = 0.0
+varip float dExt = 0.0
+varip int   dOut = 0
+varip float dLow = 0.0
+varip float dReb = 0.0
+varip float dRlo = 0.0
+varip float dRvr = 0.0
+varip float dBcv = 0.0
+varip bool  dBcs = false
+varip bool  dUt = false
+varip int   dKc = 0
+varip float dA60 = na                                 // ATR(14) 1h de la dernière bougie 1h close
+varip float dS60 = 0.0                                // heure de la dernière bougie 1h lue
+varip float dC60 = na                                 // clôtures précédentes, 1h et 15m
+varip float dC15 = na
+varip float[] dR60 = array.new_float()                // fenêtres : amplitudes vraies 1h (14), 15m (14), volumes 15m (20)
+varip float[] dR15 = array.new_float()
+varip float[] dV15 = array.new_float()
+
 // « 48201<1,1.3 » → [prix, au-dessus ?, nombre de clôtures, volume mini]
 parseClose(string z) =>
     up = str.contains(z, ">")
@@ -226,7 +272,33 @@ if barstate.isfirst
         if array.size(kv) == 2
             k = array.get(kv, 0)
             v = array.get(kv, 1)
-            if str.startswith(k, "!")
+            if str.startswith(k, "&")
+                parts = str.split(v, "|")
+                [lo, hi, t0, t1] = parseZone(array.get(parts, 0))
+                dId := str.substring(k, 1)
+                dLo := lo
+                dHi := hi
+                if array.size(parts) > 1
+                    for j = 1 to array.size(parts) - 1
+                        c = array.get(parts, j)
+                        f = str.substring(c, 0, 1)
+                        w = str.substring(c, 1)
+                        if f == "s"
+                            dSa := str.tonumber(w)
+                        else if f == "t"
+                            dT1 := str.tonumber(w)
+                        else if f == "f"
+                            dFr := str.tonumber(w) * 1000
+                        else if f == "T"
+                            dT2 := str.tonumber(w)
+                        else if f == "A"
+                            dA := w
+                        else if f == "k"
+                            [q1, q2, q3, q4] = parseClose(w)
+                            dKp := q1
+                            dKu := q2
+                            dKn := q3
+            else if str.startswith(k, "!")
                 parts = str.split(v, "|")
                 head = array.get(parts, 0)
                 array.push(sgName, str.substring(k, 1))
@@ -422,13 +494,15 @@ tf15 = timeframe.in_seconds() >= 900 ? "15" : timeframe.period          // graph
 tf60 = timeframe.in_seconds() >= 3600 ? "60" : timeframe.period
 lb15 = timeframe.in_seconds() >= 900 ? "15m" : timeframe.period
 lb60 = timeframe.in_seconds() >= 3600 ? "1h" : timeframe.period
-[h15, l15, c15, t15] = request.security_lower_tf(syminfo.tickerid, tf15, [high, low, close, time_close])
+// valeurs brutes seulement : moyennes de volume et ATR de ces unités sont calculés plus bas, bougie par bougie
+[h15, l15, c15, t15, v15] = request.security_lower_tf(syminfo.tickerid, tf15, [high, low, close, time_close, volume])
 [h60, l60, c60, t60] = request.security_lower_tf(syminfo.tickerid, tf60, [high, low, close, time_close])
 varip float[] w15h = array.new_float()
 varip float[] w15l = array.new_float()
 varip float[] w60h = array.new_float()
 varip float[] w60l = array.new_float()
 varip float[] seenT = array.new_float(3, 0.0)        // dernière bougie traitée : 15m, 1h, unité d'analyse
+varip float seenD = 0.0                              // dernière bougie 15m lue par la distribution locale
 varip float[] piv  = array.new_float(4, na)           // creux 15m, sommet 15m, creux 1h, sommet 1h
 
 entOn(int i) =>
@@ -495,7 +569,7 @@ stepTf(int j, float[] wh, float[] wl, float h, float l, float c, float tc) =>
     true
 
 ltfFrom = planMs - 10 * 86400000                     // pivots : 10 jours avant le plan suffisent
-if array.size(eE) > 0 and time > ltfFrom
+if (array.size(eE) > 0 or not na(dLo)) and time > ltfFrom
     if array.size(t60) > 0
         for a = 0 to array.size(t60) - 1
             if array.get(t60, a) > array.get(seenT, 1) and (array.get(t60, a) <= timenow or barstate.isconfirmed)
@@ -531,10 +605,145 @@ notify(string key, string msg) =>
     true
 rTxt(float v) => na(v) ? "?" : str.tostring(v, "0.0") + " R"
 
+// ---- Distribution locale : une bougie 15m close à la fois ; la hauteur de la plage se mesure en ATR 1h ----
+dCanUse = timeframe.in_seconds() >= 900 and not na(dLo)       // graphe sous 15m : les bougies 15m manquent
+dOn(string f) => oDl and str.contains(dA, f) and (f == "b" ? aBc : f == "u" ? aUt : f == "l" ? aLp : f == "n" ? aLn : aDk)
+dCib(float t, float c, float x) => fp(t) + " (" + rTxt((c - t) / (x - c)) + ")"
+// ordre au cours de la clôture c, sommet m : stop, cibles et R
+dOrd(float c, float m) =>
+    x = m + dSa
+    string cb = c > dT1 ? "cible " + dCib(dT1, c, x) + (na(dT2) ? "" : ", puis " + dCib(dT2, c, x)) : na(dT2) ? "cible " + fp(dT1) + " déjà dépassée" : "cible " + dCib(dT2, c, x)
+    " Ordre " + fp(c) + ", stop " + fp(x) + " (sommet + " + fp(dSa) + "), " + cb + "." + ((c - (c > dT1 or na(dT2) ? dT1 : dT2)) / (x - c) >= 2 ? "" : " Moins de 2 R à la première cible, garde-fou rouge au cours : attendre un rebond pour mieux placer l'ordre.")
+dTxt() =>
+    dSt == 0 ? "attend un contact de " + fp(dLo) + "–" + fp(dHi) : dSt == 1 ? "haut en formation à " + fp(dTop) : dSt == 2 ? "plage " + fp(dAr) + "–" + fp(dTop) + ", attend un UTAD" : dSt == 3 ? "UTAD fait à " + fp(dExt) + ", attend le LPSY" : dSt == 4 ? "AR cassé sans UTAD, attend le rebond" : dSt == 5 ? "LPSY déjà donné" : "annulée"
+winPush(float[] w, float x, int n) =>
+    array.push(w, x)
+    if array.size(w) > n
+        array.shift(w)
+    true
+winAvg(float[] w, int n) => array.size(w) < n ? na : array.avg(w)
+trueR(float h, float l, float pc) => na(pc) ? h - l : math.max(h, pc) - math.min(l, pc)
+if dCanUse and time > ltfFrom and array.size(t15) > 0
+    for a = 0 to array.size(t15) - 1
+        tc = array.get(t15, a)
+        if tc > seenD and (tc <= timenow or barstate.isconfirmed)
+            seenD := tc
+            if array.size(t60) > 0
+                for b = 0 to array.size(t60) - 1
+                    if array.get(t60, b) <= tc and array.get(t60, b) > dS60
+                        dS60 := array.get(t60, b)
+                        winPush(dR60, trueR(array.get(h60, b), array.get(l60, b), dC60), 14)
+                        dC60 := array.get(c60, b)
+                        dA60 := winAvg(dR60, 14)
+            h = array.get(h15, a)
+            l = array.get(l15, a)
+            c = array.get(c15, a)
+            v = array.get(v15, a) / winAvg(dV15, 20)      // volume et ATR comparés aux bougies d'avant
+            atrB = winAvg(dR15, 14)
+            winPush(dV15, array.get(v15, a), 20)
+            winPush(dR15, trueR(h, l, dC15), 14)
+            dC15 := c
+            tg = syminfo.ticker + " – distribution locale"
+            ky = "&" + str.tostring(tc)
+            hr = " (15m, " + str.format_time(int(tc), "HH:mm", "Europe/Paris") + ")"
+            bool redo = false
+            bool leg = false
+            if tc > nz(dFr, planMs) and dSt != 9
+                dN += 1
+                if dSt > 0 and dN - dN0 > 480
+                    dSt := 0
+                if dSt == 0 and h >= dLo
+                    redo := true
+                    dExt := 0.0
+                    dN0 := dN
+                else if dSt == 2
+                    if h > dTop or dExt > 0
+                        dExt := math.max(dExt, h)
+                        if c < dTop
+                            if dN - dNt >= 8
+                                dSt := 3
+                                dUt := true
+                                dOut := 0
+                                leg := true
+                                if dOn("u")
+                                    notify(ky, tg + " SHORT : UTAD LOCAL, 1er ordre possible" + hr + ". Excès à " + fp(dExt) + " au-dessus du haut " + fp(dTop) + ", clôture revenue dessous." + dOrd(c, dExt) + " Second ordre possible sur le LPSY.")
+                            else
+                                dTop := dExt
+                                dNt := dN
+                                dExt := 0.0
+                                dOut := 0
+                        else
+                            dOut += 1
+                            if dOut >= 8
+                                redo := true
+                    else if c < dAr - 0.5 * dA60
+                        dSt := 4
+                        dExt := dTop
+                        leg := true
+                        if dOn("n")
+                            notify(ky, tg + " : AR " + fp(dAr) + " cassé sans UTAD" + hr + ". Pas d'ordre ici : attendre le premier rebond (LPSY).")
+                    else
+                        dAr := math.min(dAr, l)
+                else if dSt == 3 or dSt == 4
+                    if h > dExt
+                        if c > dExt
+                            redo := true
+                        else
+                            dExt := h
+                            leg := true
+                    else if dReb > 0 and c < dRlo and dReb >= dLow + 0.382 * (dExt - dLow)
+                        dSt := 5
+                        if dOn(dUt ? "l" : "n")
+                            dry = dRvr <= 0.85
+                            notify(ky, tg + " SHORT : LPSY LOCAL " + (dUt ? "après l'UTAD, 2e ordre possible" : "SANS UTAD, ordre à prendre avec prudence (pas mieux que le hasard dans la mesure)") + hr + ". Sommet plus bas à " + fp(dReb) + " sous " + fp(dExt) + ", rejeté. Volume du sommet ×" + str.tostring(dRvr, "#.##") + (dry ? ", sec : oui." : ", PAS sec.") + dOrd(c, dReb))
+                    else if l < dLow
+                        leg := true
+                    else if h > dReb
+                        dReb := h
+                        dRlo := l
+                        dRvr := v
+                if redo
+                    dSt := 1
+                    dTop := math.max(h, dExt)
+                    dNt := dN
+                    dExt := 0.0
+                    dOut := 0
+                    dUt := false
+                    dBcv := 0.0
+                    dBcs := false
+                if leg
+                    dLow := l
+                    dReb := 0.0
+                    dRlo := 0.0
+                    dRvr := 0.0
+                if dSt == 1 and (not redo or dNt == dN0)
+                    if h >= dTop
+                        dTop := h
+                        dNt := dN
+                    bool said = false
+                    if h >= dTop and v >= 2.0 and h - l >= 1.3 * atrB
+                        dBcv := v
+                        if not dBcs
+                            dBcs := true
+                            said := true
+                            if dOn("b")
+                                notify(ky, tg + " : BC possible à " + fp(h) + hr + ", volume ×" + str.tostring(v, "#.##") + ". Pas d'ordre : la plage se crée si le cours se replie (AR).")
+                    if not said and dN > dNt and dTop - l >= 2.5 * dA60
+                        dSt := 2
+                        dAr := l
+                        if dOn("b")
+                            notify(ky, tg + " : PLAGE FORMÉE" + hr + ". Haut " + fp(dTop) + (dBcv > 0 ? " (BC ×" + str.tostring(dBcv, "#.##") + ")" : " (haut sans climax de volume)") + ", AR vers " + fp(l) + ". Pas d'ordre : attendre un excès au-dessus de " + fp(dTop) + " repris en clôture (UTAD), ou la cassure de l'AR.")
+
 neA = array.size(eE)
 newBar = barstate.isconfirmed and time > array.get(seenT, 2)
 if newBar
     array.set(seenT, 2, time)
+    if not na(dKp) and dSt > 0 and dSt < 9 and time_close > nz(dFr, planMs)
+        dKc := (dKu ? close > dKp : close < dKp) ? dKc + 1 : 0
+        if dKc >= dKn
+            dSt := 9
+            if dOn("c") and dCanUse
+                notify("&k", syminfo.ticker + " – distribution locale : " + closeTxt(dKp, dKu, dKn) + ". Scénario annulé ; position ouverte : couper.")
 if neA > 0
     for i = 0 to neA - 1
         if not na(array.get(eE, i))
@@ -821,6 +1030,8 @@ if barstate.isrealtime and not armed
             else
                 zs0 += (zs0 == "" ? "" : ", ") + array.get(eId, i)
     msg += (zs1 != "" ? " · entrées : " + zs1 : " · aucune entrée") + (zs0 != "" ? " · décochées : " + zs0 : "")
+    if not na(dLo)
+        msg += " · distribution locale : " + (not oDl ? "décochée" : not dCanUse ? "MUETTE sous 15m, prendre un graphe de 15m ou plus" : dTxt())
     if array.size(rName) > 0
         msg += " · règles : " + array.join(rName, ", ")
     if array.size(sgName) > 0
