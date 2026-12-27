@@ -26,4 +26,5 @@ même bougie, sans frais. Équilibre : 33 % ; témoin au hasard : 31 à 33 %.
 **Limites.** Petits effectifs (33 LPSY après UTAD), cinq réglages essayés sur les mêmes données, donc un biais de sélection ;
 aucun frais. Le stop des alertes est à 0,5 ATR **8h** (unité de structure), pas 4h : moyennes +0,35 R (UTAD), +0,64 R
 (LPSY après UTAD), −0,14 R (sans UTAD). La cible des alertes est un niveau (AR, 48 767), pas 2 R : le R dépend du prix du jour.
+Le message de l'UTAD donne la taille de l'excès, son volume et l'OI (v27/12-c) ; leur lien avec le résultat n'a pas été mesuré.
 Un climax de volume au sommet manque parfois (25/12/2026) : la plage est annoncée quand même, « haut sans climax ».

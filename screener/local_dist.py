@@ -48,6 +48,9 @@ class LocalDistribution:
     bc_vr: float = 0.0
     bc_said: bool = False
     utad: bool = False
+    ext_vr: float = 0.0            # qualité de l'excès : volume le plus fort, OI d'avant, dernier OI
+    oi0: float | None = None
+    oi: float | None = None
     events: list = field(default_factory=list)
 
     def _emit(self, name, **k):
@@ -62,10 +65,12 @@ class LocalDistribution:
     def _leg(self, l):
         self.low, self.reb, self.reb_low, self.reb_vr = l, 0.0, 0.0, 0.0
 
-    def update(self, h, l, c, vr, spread, atr, atr_rng=None) -> dict | None:
+    def update(self, h, l, c, vr, spread, atr, atr_rng=None, oi=None) -> dict | None:
         """Une bougie close (`spread` = haut − bas, `atr` = ATR(14) de la bougie d'avant, `atr_rng` =
-        ATR qui mesure la hauteur de la plage, si elle se lit dans une unité plus haute)."""
+        ATR qui mesure la hauteur de la plage, si elle se lit dans une unité plus haute ; `oi` = OI en coin à la clôture).
+        L'UTAD porte la qualité de l'excès (`over` en ATR de la plage, `vr` le plus fort, `oi_chg` en %) : information, sans filtre."""
         atr_rng = atr_rng or atr
+        oi_prev, self.oi = self.oi, (oi if oi is not None else self.oi)
         self.n += 1
         if self.state and self.n - self.n0 > self.max_bars:
             self.state = 0
@@ -90,12 +95,16 @@ class LocalDistribution:
             return None
         if self.state == 2:
             if h > self.top or self.ext:
+                self.ext_vr = max(self.ext_vr, vr) if self.ext else vr
+                if not self.ext:
+                    self.oi0 = oi_prev
                 self.ext = max(self.ext, h)
                 if c < self.top:
                     if self.n - self.n_top >= self.min_bars:
                         self.state, self.utad, self.out = 3, True, 0
                         self._leg(l)
-                        return self._emit("UTAD", top=self.top, ext=self.ext, ar=self.ar)
+                        return self._emit("UTAD", top=self.top, ext=self.ext, ar=self.ar, over=(self.ext - self.top) / atr_rng,
+                                          vr=self.ext_vr, oi_chg=(self.oi - self.oi0) / self.oi0 * 100 if self.oi0 and oi is not None else None)
                     self.top, self.n_top, self.ext, self.out = self.ext, self.n, 0.0, 0
                 else:
                     self.out += 1

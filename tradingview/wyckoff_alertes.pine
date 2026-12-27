@@ -1,4 +1,4 @@
-// Script Wyckoff – alertes de l'analyse · version v27/12-b (la même que dans « Alertes actives »)
+// Script Wyckoff – alertes de l'analyse · version v27/12-c (la même que dans « Alertes actives »)
 //@version=5
 // Wyckoff – alertes de l'analyse (script FIXE du dépôt wyckoff-screener).
 //
@@ -99,7 +99,7 @@ aLn  = input.bool(true, "LPSY local sans UTAD", group = grpD)
 aDk  = input.bool(true, "Annulation", group = grpD)
 // version du script, rappelée dans la notification « Alertes actives » : si elle manque ou
 // diffère de celle de la page, recopier le script
-scriptVer = "v27/12-b"
+scriptVer = "v27/12-c"
 
 var string[] lvName = array.new_string()
 var float[]  lvPx   = array.new_float()
@@ -210,6 +210,11 @@ varip float dBcv = 0.0
 varip bool  dBcs = false
 varip bool  dUt = false
 varip int   dKc = 0
+varip float dVx = na                                  // (27/12-c) qualité de l'excès : volume le plus fort, OI d'avant, dernier OI 15m lu
+varip float dOi0 = na
+varip float dOiL = na
+varip float dOiT = 0.0
+varip float dOiS = 0.0                                // heure de la bougie d'avant l'excès
 varip float dA60 = na                                 // ATR(14) 1h de la dernière bougie 1h close
 varip float dS60 = 0.0                                // heure de la dernière bougie 1h lue
 varip float dC60 = na                                 // clôtures précédentes, 1h et 15m
@@ -496,6 +501,8 @@ lb15 = timeframe.in_seconds() >= 900 ? "15m" : timeframe.period
 lb60 = timeframe.in_seconds() >= 3600 ? "1h" : timeframe.period
 // valeurs brutes seulement : moyennes de volume et ATR de ces unités sont calculés plus bas, bougie par bougie
 [h15, l15, c15, t15, v15] = request.security_lower_tf(syminfo.tickerid, tf15, [high, low, close, time_close, volume])
+// OI du perp en 15m (symbole « _OI », graphe .P) : lu seulement si oiC existe, vide ailleurs
+[o15, u15] = request.security_lower_tf(syminfo.tickerid + "_OI", tf15, [close, time_close], ignore_invalid_symbol = true)
 [h60, l60, c60, t60] = request.security_lower_tf(syminfo.tickerid, tf60, [high, low, close, time_close])
 varip float[] w15h = array.new_float()
 varip float[] w15l = array.new_float()
@@ -614,6 +621,11 @@ dOrd(float c, float m) =>
     x = m + dSa
     string cb = c > dT1 ? "cible " + dCib(dT1, c, x) + (na(dT2) ? "" : ", puis " + dCib(dT2, c, x)) : na(dT2) ? "cible " + fp(dT1) + " déjà dépassée" : "cible " + dCib(dT2, c, x)
     " Ordre " + fp(c) + ", stop " + fp(x) + " (sommet + " + fp(dSa) + "), " + cb + "." + ((c - (c > dT1 or na(dT2) ? dT1 : dT2)) / (x - c) >= 2 ? "" : " Moins de 2 R à la première cible, garde-fou rouge au cours : attendre un rebond pour mieux placer l'ordre.")
+// qualité de l'excès, pour juger l'UTAD (information, ne filtre rien)
+dQua() =>
+    pts = dExt - dTop
+    oiP = na(dOi0) or na(dOiL) or dOi0 == 0 or dOiT <= dOiS ? na : (dOiL - dOi0) / dOi0 * 100
+    " Qualité : dépassement " + fp(pts) + " points (" + str.tostring(pts / dA60, "0.00") + " ATR 1h), volume le plus fort ×" + str.tostring(dVx, "0.00") + ", OI " + (na(oiP) ? "non lu (graphe .P requis)." : (oiP > 0 ? "+" : "") + str.tostring(oiP, "0.00") + " %" + (oiP > 0 ? " : des positions s'ouvrent pendant l'excès." : oiP < 0 ? " : des positions se ferment pendant l'excès." : "."))
 dTxt() =>
     dSt == 0 ? "attend un contact de " + fp(dLo) + "–" + fp(dHi) : dSt == 1 ? "haut en formation à " + fp(dTop) : dSt == 2 ? "plage " + fp(dAr) + "–" + fp(dTop) + ", attend un UTAD" : dSt == 3 ? "UTAD fait à " + fp(dExt) + ", attend le LPSY" : dSt == 4 ? "AR cassé sans UTAD, attend le rebond" : dSt == 5 ? "LPSY déjà donné" : "annulée"
 winPush(float[] w, float x, int n) =>
@@ -638,6 +650,14 @@ if dCanUse and time > ltfFrom and array.size(t15) > 0
             h = array.get(h15, a)
             l = array.get(l15, a)
             c = array.get(c15, a)
+            oiB = dOiL                                    // OI à la clôture d'avant
+            oiS = dOiT
+            if not na(oiC)
+                if array.size(u15) > 0
+                    for b = 0 to array.size(u15) - 1
+                        if array.get(u15, b) <= tc and array.get(u15, b) > dOiT and not na(array.get(o15, b))
+                            dOiT := array.get(u15, b)
+                            dOiL := array.get(o15, b)
             v = array.get(v15, a) / winAvg(dV15, 20)      // volume et ATR comparés aux bougies d'avant
             atrB = winAvg(dR15, 14)
             winPush(dV15, array.get(v15, a), 20)
@@ -658,6 +678,12 @@ if dCanUse and time > ltfFrom and array.size(t15) > 0
                     dN0 := dN
                 else if dSt == 2
                     if h > dTop or dExt > 0
+                        if dExt == 0
+                            dVx := v
+                            dOi0 := oiB
+                            dOiS := oiS
+                        else
+                            dVx := math.max(dVx, v)
                         dExt := math.max(dExt, h)
                         if c < dTop
                             if dN - dNt >= 8
@@ -666,7 +692,7 @@ if dCanUse and time > ltfFrom and array.size(t15) > 0
                                 dOut := 0
                                 leg := true
                                 if dOn("u")
-                                    notify(ky, tg + " SHORT : UTAD LOCAL, 1er ordre possible" + hr + ". Excès à " + fp(dExt) + " au-dessus du haut " + fp(dTop) + ", clôture revenue dessous." + dOrd(c, dExt) + " Second ordre possible sur le LPSY.")
+                                    notify(ky, tg + " SHORT : UTAD LOCAL, 1er ordre possible" + hr + ". Excès à " + fp(dExt) + " au-dessus du haut " + fp(dTop) + ", clôture revenue dessous." + dQua() + dOrd(c, dExt) + " Second ordre possible sur le LPSY.")
                             else
                                 dTop := dExt
                                 dNt := dN

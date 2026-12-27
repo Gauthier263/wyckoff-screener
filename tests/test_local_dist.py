@@ -21,6 +21,17 @@ UP = [97, 98, 99, 100, 101]                              # contact au rang 3, ha
 RANGE = [100, 99, 98.5, 99, 99.5, 100, 100, 100, 100.5]  # repli de 2,9 puis retour
 
 
+def test_utad_tells_the_quality_of_the_excess():
+    """Excès de deux bougies : taille en ATR, volume le plus fort, OI depuis la clôture d'avant ; aucun filtre."""
+    m, ev = LocalDistribution(100.0, 105.0), []
+    seq = UP + RANGE + [101.5, 101.6, 100.5]
+    for i, c in enumerate(seq):
+        p = seq[max(i - 1, 0)]
+        ev.append(m.update(max(p, c) + .2, min(p, c) - .2, c, {15: 1.7}.get(i, 1.0), .5, 1.0, oi=1000.0 if i < 14 else 1010.0))
+    ut = [e for e in ev if e][-1]
+    assert ut["name"] == "UTAD" and round(ut["over"], 2) == 0.6 and ut["vr"] == 1.7 and round(ut["oi_chg"], 2) == 1.0
+
+
 def names(ev):
     return [e["name"] for e in ev]
 

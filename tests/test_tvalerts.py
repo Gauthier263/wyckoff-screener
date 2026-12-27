@@ -200,7 +200,7 @@ def test_pine_follows_entries():
     assert 'f == "p" or f == "b" or f == "k"' in pine
     for i in ("S1", "S1b", "S1c", "S2", "S2b", "S2c", "L1", "L1b", "L1c", "L2", "L2b", "L2c", "Autres entrées"):
         assert f'input.bool(true, "{i}"' in pine
-    assert pine.count("request.security_lower_tf(syminfo.tickerid") == 2 and "ENTRÉE POSSIBLE" in pine
+    assert pine.count("request.security_lower_tf(syminfo.tickerid,") == 2 and "ENTRÉE POSSIBLE" in pine
     # chaque bougie traitée une seule fois : état gardé entre deux variations du cours
     assert "varip float[] seenT" in pine and "varip bool[]   xMss" in pine
     # une règle ne doit pas avaler une entrée dont le texte finit par < ou >

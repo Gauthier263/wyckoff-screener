@@ -373,7 +373,7 @@ def alert_entries(notes: dict, timeframe: str) -> list[dict]:
         order = f'stop {_sp(lc["stop_add"])} points au-dessus du sommet, cible {tg}'
         steps = [["b", f'après un contact de {_sp(lc["lo"])}–{_sp(lc["hi"])} : BC possible, puis plage formée (BC et AR)'
                        + (f' ; {lc["state"]}' if lc.get("state") else "")],
-                 ["u", f"UTAD local : excès au-dessus du BC, clôture 15m revenue dessous : {order}"],
+                 ["u", f"UTAD local : excès au-dessus du BC, clôture 15m revenue dessous : {order}. Le message donne la taille de l'excès, son volume et l'OI"],
                  ["l", "LPSY local après l'UTAD : premier rebond plus bas, rejeté en clôture 15m, mêmes stop et cible"],
                  ["n", "sans UTAD : AR cassé, puis LPSY sur le premier rebond (prudence : pas mieux que le hasard dans la mesure)"]]
         if lc.get("cut"):
