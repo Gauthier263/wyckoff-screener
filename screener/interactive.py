@@ -2534,7 +2534,6 @@ td.why details.evd>summary{color:var(--muted)}
         <button id="zonesbtn" title="Afficher / masquer les rectangles des mouvements M1, M2…" aria-pressed="false">Zones M</button>
         <button id="confhide" hidden title="Effacer le tracé de la confluence">Masquer le tracé</button>
         <button id="lvbtn" hidden title="Afficher aussi les niveaux caducs ou internes" aria-pressed="false">Niveaux</button>
-        <button id="fit" title="Revenir à la vue initiale">Vue initiale</button>
         <button id="all" hidden title="Tout l'historique chargé">Tout</button>
         <button id="theme" hidden title="Thème clair / sombre">◐</button>
       </div>
@@ -3073,8 +3072,6 @@ document.addEventListener('click', ev => {
 document.addEventListener('mouseover', ev => {
   const n = ev.target.closest('[data-ref]'); if (n && focusId !== n.dataset.ref) { focusId = n.dataset.ref; drawMarkers(); requestAnimationFrame(drawOverlay); }
 });
-$('#fit').onclick = () => { candles.applyOptions({autoscaleInfoProvider: undefined}); setFocus(null, false);
-  if (mode) setMode(mode); else initialView(); };
 // ---------------- Trajets en grand (entrées / prospective) sur le graphe principal ----------------
 const projSeries = []; let futAxis = null; const hiddenIds = new Set(); let pathSeries = {};
 function clearProj() { projSeries.forEach(x => chart.removeSeries(x)); projSeries.length = 0;

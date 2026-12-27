@@ -246,7 +246,7 @@ python -m screener.theory_table $SP/memo_theorie.html
 **Page**
 - **Thème clair (fond blanc) par défaut**, même si l'appareil est en sombre ; sombre via ◐.
 - **Pas de titre** : l'en-tête ne garde que « dernier prix @ heure (CET ou CEST) » et les boutons
-  (« Masquer / Afficher zones M », « Vue initiale », « Tout », ◐).
+  (« Masquer / Afficher zones M », « Tout », ◐ ; « Vue initiale » retiré le 27/12).
 - Panneau de droite : barre de navigation par section, sous-titre, texte, pied mémo théorie.
 - Références et tableaux sans pastille de couleur (la couleur vit sur le graphe).
 
@@ -260,7 +260,7 @@ python -m screener.theory_table $SP/memo_theorie.html
   toute la largeur.
 - Marqueurs d'événement = **nom seul** (le ×vol est dans le tableau) ; ronds petits dessinés par l'overlay (rayon 2 px, 3,5 à la sélection, transparents ; 20/12) ; prix seul sur l'échelle (plus de nom de niveau) ; cœurs masqués par défaut, bouton « Cœurs » : bandes après la dernière bougie, titre au-dessus (rectangles refusés), clic → passage du cœur ; boutons « Cœurs », « Zones M », « Niveaux » (état = bouton enfoncé), plus de « Tout » ni de clair / sombre.
 - **Cœurs par scénario** (21/12) : `schema` sur chaque sous-scénario (`retest` / `retracement` / `zone`), `cores_cfg` (`legs`, `vp_from`), puis `python -m screener.scenario_cores --notes … --until "JJ/MM HH:MM" --write` avant de générer la page ; le chapitre 5 dit, par cœur, le scénario, la zone du schéma, sa fenêtre, l'ordre et les confluences ignorées.
-- **Chapitre « Bandes »** (21/12) : `###+ 7. Bandes` + `[[bands]]` avant les Niveaux (8) et les Mouvements (9) ; chaque bande de `alerts.bands` porte `id` (K1…), `scale`, `parts`, `why` ; clic sur son nom sur le graphe → sa fiche.
+- **Chapitre « Bandes »** (21/12) : `### 7. Alertes` (`[[alerts]]`, 27/12), puis `###+ 8. Bandes` + `[[bands]]` avant les Niveaux (9) et les Mouvements (10) ; chaque bande de `alerts.bands` porte `id` (K1…), `scale`, `parts`, `why` ; clic sur son nom sur le graphe → sa fiche.
 - **Points clés d'un scénario** (26/12) : `keys` dans chaque scénario de `forecast` + ligne `[[keys: ID]]` sous sa puce. `{"break": prix, "from": "JJ/MM HH:MM", "after": n, "text", "why", "right": true pour écrire le nom après la cassure}` (cassure lue sur le trajet, après la bougie `n` ; erreur si le trajet ne franchit pas le niveau), `{"zone": [bas, haut], "at": [début, fin], "text", "why", "below": true pour un creux}`, `{"leg": [[heure, prix], [heure, prix]]}`, `{"point": décalage, "why"}`. Tracés en vue Scénarios, un seul scénario affiché (pas en vue famille) ; clic sur une étape du tableau → cercle et flèche orange sur le graphe (nom, prix, date), second clic → effacés. Exemple : `analyses/btc_4h/2026-12-26_1200.json`.
 - **Bandes allumées à l'ouverture** (26/12), les autres couches éteintes.
 - **Bandes clés** (20/12) : `alerts.bands` tracées en bleu clair sur toute la largeur du graphe, nom justifié au bord droit ; titres des cœurs sur le graphe « Cœur 46,7k, 4 », en 9 px, en rouge légèrement transparent.
