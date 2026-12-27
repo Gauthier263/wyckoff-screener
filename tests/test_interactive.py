@@ -771,7 +771,7 @@ def test_ext_paths_offsets_and_absence():
 
 def test_liquidation_bands_stop_where_price_passed():
     """Bandes jaunes (23/12) : interrompues à la bougie qui les traverse, coupées à la hauteur atteinte,
-    prolongées si jamais touchées ; départ au dernier passage avant la carte ; même donnée dans le code."""
+    prolongées si jamais touchées ; départ au dernier passage avant la carte (page seulement depuis le 27/12)."""
     from screener.interactive import hyblock_model, liq_pieces
     assert liq_pieces(100, 200, [(1, 90, 80), (2, 150, 90), (3, 180, 140)]) == [
         (100, 150, 2), (150, 180, 3), (180, 200, None)]
@@ -783,9 +783,6 @@ def test_liquidation_bands_stop_where_price_passed():
     q = hyblock_model({"hyblock": hb}, df)["liq"]
     assert q[0]["i0"] == 0 and q[0]["rows"] == [[110, 120, 1.0, 4]]
     assert q[1]["i0"] is None and q[1]["rows"] == [[80, 90, 1.0, None]]
-    from screener.tvalerts import alert_code
-    c = alert_code({"alerts": {"levels": []}}, {}, "4h", {"liq": q})
-    assert f"%haut=110-120@{int(idx[0].timestamp())}-{q[0]['tmap']}|j" in c
 
 
 def test_xposts_keeps_own_photo_tweets():
@@ -927,3 +924,10 @@ def test_scenario_key_zone_points_inside_its_prices():
     notes["forecast"]["scenarios"][0]["points"] = [[3, last - 4, "test"], [8, last + 5], [12, last]]
     tip = build_model("X/USDT", "1h", df, notes=notes)["proj"]["forecast"]["paths"][0]["keys"][0]["tip"]
     assert tip[0] == 8 and tip[1] == last + 5 and not tip[2]
+
+
+def test_one_line_style_per_sub_scenario():
+    """27/12 : « dotted » et « dashed » tombaient tous les deux en tirets."""
+    from screener.interactive import _scenario_style as st
+    assert [st({"id": "D1", "style": k}) for k in ("solid", "dotted", "dashed", "dot")] == ["solid", "dot", "dash", "dot"]
+    assert [st({"id": k}) for k in ("D1", "D2", "D3", "D4", "B")] == ["solid", "dot", "dash", "long", "solid"]

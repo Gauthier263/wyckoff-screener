@@ -214,3 +214,18 @@ def test_page_alert_panel():
     h = tv_panel(alert_entries({"entries": {"setups": _setups()}}, "4h"))
     assert h.count("data-tve=") == 3 and h.count('data-tvf="S2:') == 4 and h.count('data-tvf="S1b:') == 2
     assert "49\u00a0974" in h and 'data-tve="S2" checked' not in h and tv_panel([]) == ""
+
+
+def test_no_liquidations_in_code_and_script():
+    """27/12 : amas de liquidations absents du code ; le script ignore ceux d'un ancien code."""
+    notes = {"alerts": {"bands": [{"text": "Zone", "lo": 1, "hi": 2}]}}
+    ctx = {"t_last": 0, "step": 14400, "liq": [{"text": "Liq", "lo": 3, "hi": 4, "t0": 1, "tmap": 2}]}
+    code = alert_code(notes, {}, "4h", ctx)
+    assert "%Zone=1-2" in code and "Liq" not in code and "|j" not in code
+    pine = PINE_PATH.read_text(encoding="utf-8")
+    assert 'if not na(hi) and not str.contains(v, "|j")' in pine and "lqBox" not in pine
+
+
+def test_pine_band_name_is_right_aligned_box_text():
+    pine = PINE_PATH.read_text(encoding="utf-8")
+    assert "text = array.get(bdText, i)" in pine and "text_halign = text.align_right" in pine

@@ -689,7 +689,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
     # avant elle ne compte pas (26/12)
     t_from = ((alert_notes or notes).get("alerts") or {}).get("from")
     tv_ctx = dict(t_last=int(df_plan.index[-1].timestamp()), step=step, last=float(df_plan["close"].iloc[-1]),
-                  liq=hb["liq"], **({"t_plan": int(clock.parse(t_from, int(df_plan.index[-1].year)).timestamp())} if t_from else {}))
+                  **({"t_plan": int(clock.parse(t_from, int(df_plan.index[-1].year)).timestamp())} if t_from else {}))
     model = dict(
         symbol=symbol, timeframe=timeframe, tz=tz_label, bias=bias, seq=seq,
         title=notes.get("title") or f"{symbol} {timeframe} — {bias}",
@@ -996,8 +996,7 @@ def hyblock_model(notes: dict, df: "pd.DataFrame | None" = None) -> dict:
             before = [i for i in range(im) if H[i] >= lo and L[i] <= hi]
             pcs = liq_pieces(lo, hi, [(i, H[i], L[i]) for i in range(im, len(df))])
             out.update(i0=before[-1] if before else None, rows=[
-                [max(x, p), min(y, q), v, i] for x, y, v in rows for p, q, i in pcs if min(y, q) > max(x, p)],
-                t0=int(idx[before[-1] if before else 0].timestamp()), tmap=int(at.timestamp()))
+                [max(x, p), min(y, q), v, i] for x, y, v in rows for p, q, i in pcs if min(y, q) > max(x, p)])
         liq.append(out)
     vmax = max((r[2] for a in liq for r in a["rows"]), default=1.0) or 1.0
     for a in liq:
@@ -1458,6 +1457,17 @@ def _densify(pts: list[tuple[float, float]]) -> list[tuple[int, float]]:
 
 
 _LINE_STYLE = {"solid": 0, "dot": 1, "dash": 2, "long": 3}
+_STYLE_NAMES = {"dotted": "dot", "dashed": "dash"}
+
+
+def _scenario_style(sc: dict) -> str:
+    """Trait d'un scénario, comme sur TradingView (27/12) : 1 et B trait plein, 2 pointillés, 3 tirets,
+    4 traits longs ; `style` des notes prioritaire (« dotted » / « dashed » admis : ils tombaient avant
+    tous les deux en tirets)."""
+    st = _STYLE_NAMES.get(sc.get("style"), sc.get("style"))
+    if st in _LINE_STYLE:
+        return st
+    return {"2": "dot", "3": "dash", "4": "long"}.get(str(sc.get("id", ""))[1:2], "solid")
 
 
 def clock_fmt_wall(sec: int) -> str:
@@ -1587,7 +1597,7 @@ def _projections(notes: dict, df: pd.DataFrame, last_t: int, step: int,
             tag = " ".join(x for x in (sc.get("id", ""), sc.get("prob", "")) if x)
             if pts:
                 labels.append(dict(time=tt(round(float(pts[-1][0]))), text=tag, pos="aboveBar"))
-            paths.append(dict(id=sc.get("id", ""), style=_LINE_STYLE.get(sc.get("style", "dash"), 2),
+            paths.append(dict(id=sc.get("id", ""), style=_LINE_STYLE[_scenario_style(sc)],
                               # légende courte si `legend` (13/12, ex. « D2 45 % · 2/3 haut »)
                               name=scenario_button_label(sc, fc) if sc.get("legend") else " · ".join(x for x in (tag, sc.get("label", "")) if x),
                               muted=sc.get("style") == "long", data=series(pts, last),
@@ -2155,7 +2165,7 @@ def forecast_svg(fc: dict | None, df: pd.DataFrame, levels: dict[str, dict]) -> 
     for i, s in enumerate(sc):
         pts = [(X(nb - 1), Y(last))] + [(X(nb - 1 + float(p[0])), Y(float(p[1]))) for p in s["points"]]
         o.append(f'<g class="fsc{"" if shown[i] else " off"}" data-id="{html.escape(s.get("id", ""))}">'
-                 f'<path d="{_smooth_path(pts)}" class="fpath f-{html.escape(s.get("style", "dash"))}" '
+                 f'<path d="{_smooth_path(pts)}" class="fpath f-{_scenario_style(s)}" '
                  f'marker-end="url(#arr-forecast)"/>')
         for k, ((x, y), p) in enumerate(zip(pts[1:], s["points"]), start=1):
             if len(p) > 2 and p[2]:
