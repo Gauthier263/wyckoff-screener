@@ -1,0 +1,52 @@
+// Essoufflement volume + OI · version v28/12-a
+//@version=6
+// Repère 3 bougies consécutives où le volume retombe pendant que l'OI monte de moins en moins vite.
+// Calé sur BTCUSDT.P en 2h (épisodes du 21/12 15h et du 27/12 13h, heure de Paris).
+// Même règle que screener/fading.py : modifier les deux ensemble.
+//
+// Pine ne colore que deux endroits : le graphe des prix et le panneau de l'indicateur. Pour un autre panneau
+// (volume, OI…) : ajouter l'indicateur une 2e fois, décocher « Courbes » et « Colorer le graphe des prix »,
+// puis le déplacer dans ce panneau.
+indicator("Essoufflement volume + OI", shorttitle = "Essoufflement", overlay = false, precision = 2)
+
+filtre  = input.string("Normal", "Filtre", options = ["Strict", "Normal", "Large"], tooltip = "Strict : baisse régulière du volume et du ΔOI. Normal : petites entorses admises. Large : plus de rectangles, plus de bruit.")
+couleur = input.color(color.new(#ffeb3b, 75), "Couleur des rectangles")
+surPrix = input.bool(true, "Colorer le graphe des prix")
+courbes = input.bool(true, "Courbes (RVOL et ΔOI)")
+lenVol  = input.int(20, "Moyenne du volume (RVOL)", minval = 2)
+
+// Seuils : Strict / Normal / Large
+seuil(float s, float n, float l) => filtre == "Strict" ? s : filtre == "Normal" ? n : l
+rvolDeb = seuil(1.2,  1.0,  0.8)    // RVOL minimal de la 1re bougie
+rvolFin = seuil(1.1,  1.2,  1.2)    // RVOL maximal de la 3e
+tolVol  = seuil(0.0,  0.2,  0.25)   // hausse de volume tolérée d'une bougie à la suivante (0,2 = 20 %)
+tolOi   = seuil(0.05, 0.2,  0.3)    // hausse du ΔOI tolérée d'une bougie à la suivante (points de %)
+oiMin   = seuil(-0.2, -0.5, -1.0)   // ΔOI minimal de la 3e bougie (%) : en dessous, l'OI se vide
+
+oi   = request.security(syminfo.tickerid + "_OI", timeframe.period, close, ignore_invalid_symbol = true)
+dOi  = 100 * (oi / oi[1] - 1)
+rvol = volume / ta.sma(volume, lenVol)
+
+volOk = rvol[2] >= rvolDeb and rvol <= rvolFin and volume[1] <= volume[2] * (1 + tolVol) and volume <= volume[1] * (1 + tolVol) and volume < volume[2]
+oiOk  = dOi[2] > 0 and dOi[1] <= dOi[2] + tolOi and dOi <= dOi[1] + tolOi and dOi < dOi[2] and dOi + dOi[1] + dOi[2] > 0 and dOi >= oiMin
+sig   = barstate.isconfirmed and volOk and oiOk   // connu à la clôture de la 3e bougie
+
+// Rectangle = les 3 bougies ; deux signaux qui se chevauchent font un seul rectangle, sans double teinte.
+b0 = sig
+b1 = sig and not sig[1]
+b2 = sig and not sig[1] and not sig[2]
+bgcolor(b0 ? couleur : na, title = "Bougie 3")
+bgcolor(b1 ? couleur : na, offset = -1, title = "Bougie 2")
+bgcolor(b2 ? couleur : na, offset = -2, title = "Bougie 1")
+bgcolor(b0 and surPrix ? couleur : na, title = "Bougie 3 (prix)", force_overlay = true)
+bgcolor(b1 and surPrix ? couleur : na, offset = -1, title = "Bougie 2 (prix)", force_overlay = true)
+bgcolor(b2 and surPrix ? couleur : na, offset = -2, title = "Bougie 1 (prix)", force_overlay = true)
+
+plot(courbes ? dOi : na, "ΔOI %", dOi >= 0 ? color.new(color.teal, 30) : color.new(color.red, 30), style = plot.style_columns)
+plot(courbes ? rvol : na, "RVOL", color.blue)
+plot(courbes ? 1.0 : na, "RVOL = 1", color.new(color.gray, 50))
+plot(sig ? 1 : 0, "Signal", display = display.data_window)
+
+if barstate.islast and na(oi)
+    var table msg = table.new(position.middle_center, 1, 1)
+    table.cell(msg, 0, 0, "Pas d'OI pour ce symbole : ouvrir le perp (BTCUSDT.P)", text_color = color.red)

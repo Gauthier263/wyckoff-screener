@@ -178,6 +178,10 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   TradingView. BC et plage = information, jamais un ordre. **Qualité de l'UTAD** (v27/12-c) : le message donne la taille de l'excès
   (points et ATR 1h), son volume le plus fort et la variation de l'OI pendant l'excès, **sans filtrer**. Mesure : `research/local_distribution.md` (LPSY après UTAD
   +0,64 R sur 33 cas ; **sans UTAD ≈ hasard, le dire dans l'alerte**).
+- `screener/fading.py` + `tradingview/essoufflement_vol_oi.pine` — **essoufflement volume + OI** (Gauthier, 28/12) : 3 bougies 2h
+  où le volume retombe (RVOL) pendant que l'OI coin monte de moins en moins vite ; filtres strict / normal / large
+  (4 / 9 / 13 signaux du 28/11 au 28/12), rectangles jaunes sur toute la hauteur du graphe des prix et du panneau de l'indicateur.
+  **Même règle des deux côtés : modifier les deux ensemble.** Repère, sans sens ni avantage mesuré.
 - `screener/journal.py` — **journal des trades (A7)** : CSV `journal/trades.csv` (heures de
   Paris), `add` / `close` / `attempts_today` (→ point « tentatives » du garde-fou) /
   `weekly_summary`. CLI `python -m screener.journal add|close|list|week`. **Versionné** dans le
