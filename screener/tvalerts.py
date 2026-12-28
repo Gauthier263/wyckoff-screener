@@ -228,16 +228,27 @@ def entry_token(st: dict, window, ctx: dict | None) -> str:
 LOCAL_FLAGS = "bulnc"      # b BC et plage formée, u UTAD, l LPSY après UTAD, n LPSY sans UTAD, c annulation
 
 
+def local_specs(notes: dict) -> list[dict]:
+    """`alerts.local` des notes : une zone, ou une liste de zones (28/12)."""
+    lc = (notes.get("alerts") or {}).get("local")
+    return [lc] if isinstance(lc, dict) else list(lc or [])
+
+
 def local_token(lc: dict, t_from: float | None = None) -> str:
     """Distribution locale sous une résistance (27/12, `alerts.local` des notes) : « &DL Zone UT=50642-51100|
     s767|t48767|T46133|k51100>2|Abulnc ». s = points du stop au-dessus du sommet, t / T = cibles.
-    `t_from` (« f… ») : lue depuis cette heure (`from` des notes), pour une plage née avant le plan."""
+    `t_from` (« f… ») : lue depuis cette heure (`from` des notes), pour une plage née avant le plan. (28/12) `unit`: "15m" → « u15 » (plage mesurée en
+    ATR 15m, sinon 1h) ; `stop_min` → « x… » (stop jamais plus bas que ce prix)."""
     out = [f'&{_name(lc["id"] + " " + lc.get("text", "")).replace("|", " ")}={_px(lc["lo"])}-{_px(lc["hi"])}',
            f's{_px(lc["stop_add"])}', f't{_px(lc["target"])}']
     if lc.get("target2") is not None:
         out.append(f'T{_px(lc["target2"])}')
     if t_from is not None:
         out.append(f"f{int(t_from)}")
+    if lc.get("unit") == "15m":
+        out.append("u15")
+    if lc.get("stop_min") is not None:
+        out.append(f'x{_px(lc["stop_min"])}')
     if lc.get("cut"):
         out.append("k" + _close_cond(lc["cut"]))
     return "|".join(out + ["A" + LOCAL_FLAGS])
@@ -293,9 +304,9 @@ def alert_parts(notes: dict, levels: dict[str, dict], timeframe: str, ctx: dict 
     for z in merge_zones(zones):
         parts.append(f"{_name(z['id'])}={_px(z['lo'])}-{_px(z['hi'])}{_when(z.get('window'), ctx)}"
                      + (f"^{z['info']}" if z.get("info") else ""))
-    if spec.get("local"):
-        own[len(parts)] = str(spec["local"]["id"])
-        parts.append(local_token(spec["local"], (ctx or {}).get("t_local")))
+    for lc in local_specs(notes):
+        own[len(parts)] = str(lc["id"])
+        parts.append(local_token(lc, ((ctx or {}).get("t_local") or {}).get(lc["id"])))
     for r in spec.get("rules", []):
         parts.append(f"{_name(r['name'])}={_px(r['price'])}{'>' if r.get('dir') == 'above' else '<'}")
     # (20/12) un signal de zone qui recouvre une zone d'entrée prend ses bornes : il s'écrit dans
@@ -367,19 +378,22 @@ def alert_entries(notes: dict, timeframe: str) -> list[dict]:
                         score=st.get("score", ""), name=st.get("name", ""), lo=lo, hi=hi, entry=e, stop=x, target=t,
                         r=round(abs(t - e) / abs(x - e), 1), mss=bool(tr.get("mss")), flags=entry_flags(st), steps=steps,
                         **{k: tr[k] for k in ("before", "back", "cut") if tr.get(k)}))
-    lc = (notes.get("alerts") or {}).get("local")
-    if lc:
+    for lc in local_specs(notes):
         tg = _sp(lc["target"]) + (f', puis {_sp(lc["target2"])}' if lc.get("target2") is not None else "")
-        order = f'stop {_sp(lc["stop_add"])} points au-dessus du sommet, cible {tg}'
-        steps = [["b", f'après un contact de {_sp(lc["lo"])}–{_sp(lc["hi"])} : BC possible, puis plage formée (BC et AR)'
+        order = (f'stop {_sp(lc["stop_add"])} points au-dessus du sommet'
+                 + (f', au moins {_sp(lc["stop_min"])}' if lc.get("stop_min") is not None else "") + f', cible {tg}')
+        low = lc.get("unit") == "15m"
+        steps = [["b", f'après un contact de {_sp(lc["lo"])}–{_sp(lc["hi"])} : BC possible, puis plage formée (BC et AR{", hauteur mesurée en 15m" if low else ""})'
                        + (f' ; {lc["state"]}' if lc.get("state") else "")],
                  ["u", f"UTAD local : excès au-dessus du BC, clôture 15m revenue dessous : {order}. Le message donne la taille de l'excès, son volume et l'OI"],
-                 ["l", "LPSY local après l'UTAD : premier rebond plus bas, rejeté en clôture 15m, mêmes stop et cible"],
+                 ["l", "LPSY local après l'UTAD : premier rebond plus bas, rejeté en clôture 15m, mêmes stop et cible"
+                       + (" (sert à caler l'entrée du plan : pas d'avantage mesuré sur un support cassé)" if low else "")],
                  ["n", "sans UTAD : AR cassé, puis LPSY sur le premier rebond (prudence : pas mieux que le hasard dans la mesure)"]]
         if lc.get("cut"):
             steps.append(["c", _cond_text(lc["cut"], timeframe)])
         out.append(dict(id=str(lc["id"]), side="short", local=True, verdict="", score="", name=lc.get("name", ""),
                         lo=float(lc["lo"]), hi=float(lc["hi"]), target=float(lc["target"]), stop_add=float(lc["stop_add"]),
+                        **({"stop_min": float(lc["stop_min"])} if lc.get("stop_min") is not None else {}),
                         flags=LOCAL_FLAGS, steps=steps, **({"cut": lc["cut"]} if lc.get("cut") else {})))
     return out
 

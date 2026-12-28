@@ -49,6 +49,7 @@ import numpy as np
 import pandas as pd
 
 from . import clock
+from .tvalerts import local_specs
 from .window import LocalScan, WindowStructure, event_price, scan_local
 
 _VENDOR = Path(__file__).with_name("vendor") / "lightweight-charts-5.0.8.js"
@@ -688,10 +689,12 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
     # contexte du code d'alertes ; `alerts.from` (heure de Paris) = heure du plan : le contact d'une zone
     # avant elle ne compte pas (26/12)
     t_from = ((alert_notes or notes).get("alerts") or {}).get("from")
-    t_loc = (((alert_notes or notes).get("alerts") or {}).get("local") or {}).get("from")   # plage locale déjà née (27/12)
+    yr = int(df_plan.index[-1].year)
+    t_loc = {lc["id"]: int(clock.parse(lc["from"], yr).timestamp())                      # plage locale déjà née (27/12)
+             for lc in local_specs(alert_notes or notes) if lc.get("from")}
     tv_ctx = dict(t_last=int(df_plan.index[-1].timestamp()), step=step, last=float(df_plan["close"].iloc[-1]),
                   **({"t_plan": int(clock.parse(t_from, int(df_plan.index[-1].year)).timestamp())} if t_from else {}),
-                  **({"t_local": int(clock.parse(t_loc, int(df_plan.index[-1].year)).timestamp())} if t_loc else {}))
+                  t_local=t_loc)
     model = dict(
         symbol=symbol, timeframe=timeframe, tz=tz_label, bias=bias, seq=seq,
         title=notes.get("title") or f"{symbol} {timeframe} — {bias}",
@@ -2788,7 +2791,7 @@ function tvBell(x, y, n, on) {
 // distribution locale (27/12) : BC, AR, UTAD puis LPSY dans la zone (trait plein), ou AR cassé sans UTAD (tirets).
 // Schéma : prix et durées indicatifs, seuls la zone, l'écart du stop et la cible sont réels.
 function drawTvLocal(e, fl, x0, W, Y) {
-  const ink = css('--text'), dn = css('--down'), up = css('--up'), mu = css('--muted'), H = e.hi - e.lo, bc = e.lo + H * .55, ut = bc + e.stop_add * .35;
+  const ink = css('--text'), dn = css('--down'), up = css('--up'), mu = css('--muted'), H = e.hi - e.lo, sp = u => Math.max(u + e.stop_add, e.stop_min || 0), bc = e.lo + H * .55, ut = bc + Math.min(e.stop_add * .35, H * .6);
   const ar = Math.max(e.lo - e.stop_add, e.target + (e.lo - e.target) * .35), lp = e.lo + H * .15, X = a => x0 + a * W;
   const poly = (P, dash, col) => { ctx.strokeStyle = col; ctx.setLineDash(dash); ctx.lineWidth = 1.5; ctx.lineJoin = 'round'; ctx.beginPath();
     P.forEach(([a, v], i) => i ? ctx.lineTo(X(a), Y(v)) : ctx.moveTo(X(a), Y(v))); ctx.stroke(); ctx.setLineDash([]); };
@@ -2796,8 +2799,8 @@ function drawTvLocal(e, fl, x0, W, Y) {
   seg(bc, .1, .95, '#5aa9ff', [3, 2]); seg(ar, .24, .95, '#5aa9ff', [3, 2]);
   poly([[-.06, ar], [.1, bc], [.24, ar], [.34, ar + (bc - ar) * .6], [.42, ar + (bc - ar) * .3], [.54, ut], [.68, ar + (bc - ar) * .15], [.8, lp], [1, ar - (ar - e.target) * .45]], [], ink);
   if (fl.has('n')) poly([[.42, ar + (bc - ar) * .3], [.54, ar - (ar - e.target) * .5], [.68, ar + (bc - ar) * .2], [.86, ar - (ar - e.target) * .7]], [4, 3], mu);
-  seg(ut + e.stop_add, .5, 1, dn, [4, 3]); seg(e.target, .5, 1, up, [4, 3]);
-  const labs = [[bc, 'Haut (BC)', '#1f6fd1'], [ar, 'AR', '#1f6fd1'], [ut + e.stop_add, 'Stop : sommet + ' + fmt(e.stop_add, 0), dn], [e.target, 'Cible ' + fmt(e.target, 0), up]].map(([v, t, col]) => ({y: Y(v), t, col}));
+  seg(sp(ut), .5, 1, dn, [4, 3]); seg(e.target, .5, 1, up, [4, 3]);
+  const labs = [[bc, 'Haut (BC)', '#1f6fd1'], [ar, 'AR', '#1f6fd1'], [sp(ut), sp(ut) > ut + e.stop_add ? 'Stop : au moins ' + fmt(e.stop_min, 0) : 'Stop : sommet + ' + fmt(e.stop_add, 0), dn], [e.target, 'Cible ' + fmt(e.target, 0), up]].map(([v, t, col]) => ({y: Y(v), t, col}));
   if (e.cut) { seg(e.cut.price, .7, 1, fl.has('c') ? '#f57c00' : mu, [2, 2]); labs.push({y: Y(e.cut.price), t: 'Annulation ' + fmt(e.cut.price, 0), col: fl.has('c') ? '#c75f00' : mu, bell: [5, fl.has('c')]}); }
   labs.sort((a, b) => a.y - b.y); labs.forEach((l, i) => { l.p = i ? Math.max(l.y, labs[i - 1].p + 16) : l.y; });
   ctx.font = '10px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
@@ -3328,7 +3331,7 @@ function tvSync(view) {
   if (view) {                                  // sortir des vues Scénarios / Entrées, faire tenir les niveaux à l'écran
     if (mode) setMode(mode);
     const e = D.alerts.entries.find(q => q.id === tvMain);
-    if (e) { const ps = (e.local ? [e.lo, e.hi + e.stop_add * 1.6, e.target] : [e.lo, e.hi, e.stop, e.target, e.entry]).concat(['before', 'back', 'cut'].filter(k => e[k]).map(k => e[k].price));
+    if (e) { const ps = (e.local ? [e.lo, Math.max(e.hi + e.stop_add * 1.6, e.stop_min || 0), e.target] : [e.lo, e.hi, e.stop, e.target, e.entry]).concat(['before', 'back', 'cut'].filter(k => e[k]).map(k => e[k].price));
       candles.applyOptions({autoscaleInfoProvider: orig => { const r = orig(); if (!r) return r;
         return {priceRange: {minValue: Math.min(r.priceRange.minValue, ...ps), maxValue: Math.max(r.priceRange.maxValue, ...ps)}, margins: r.margins}; }});
       const sm = window.matchMedia('(max-width: 900px)').matches; chart.timeScale().setVisibleLogicalRange({from: N - 1 - (sm ? 20 : 50), to: N - 1 + (sm ? 40 : 34)}); }

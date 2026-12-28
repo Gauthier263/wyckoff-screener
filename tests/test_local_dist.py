@@ -82,11 +82,25 @@ def test_code_and_page_entry():
     code = alert_code(notes, {}, "4h", {"t_last": 1000, "t_plan": 1100, "step": 100})
     assert code == "WY1;TF=240@1100;&DL Zone UT=50642-51100|s767|t48767|T46133|k51100>2|Abulnc"
     old = {"alerts": {"local": {**LOCAL, "state": "plage ouverte depuis le 25/12"}}}
-    assert "|f900|k51100>2|" in alert_code(old, {}, "4h", {"t_last": 1000, "t_local": 900, "step": 100})
+    assert "|f900|k51100>2|" in alert_code(old, {}, "4h", {"t_last": 1000, "t_local": {"DL": 900}, "step": 100})
     assert "plage ouverte depuis" in alert_entries(old, "4h")[0]["steps"][0][1]
     assert [p["e"] for p in alert_parts(notes, {}, "4h") if "e" in p] == ["DL"]
     e = alert_entries(notes, "4h")[0]
     assert e["local"] and [k for k, _ in e["steps"]] == list("bulnc") == list(e["flags"])
+
+
+def test_two_zones_at_once():
+    """28/12 : une alerte par zone ; plage 15m et stop minimum pour un retest de support cassé."""
+    low = {**LOCAL, "id": "DL1", "text": "LPSY D1", "lo": 48201, "hi": 48767, "unit": "15m", "stop_min": 49750,
+           "cut": {"price": 48767, "dir": "above", "closes": 1}}
+    notes = {"alerts": {"local": [LOCAL, low]}}
+    parts = [p for p in alert_parts(notes, {}, "4h", {"t_last": 1000, "t_local": {"DL1": 900}, "step": 100}) if "e" in p]
+    assert [p["e"] for p in parts] == ["DL", "DL1"]
+    assert "|f900" not in parts[0]["t"] and "u15" not in parts[0]["t"]
+    assert parts[1]["t"] == "&DL1 LPSY D1=48201-48767|s767|t48767|T46133|f900|u15|x49750|k48767>1|Abulnc"
+    a, b = alert_entries(notes, "4h")
+    assert "stop_min" not in a and b["stop_min"] == 49750 and "au moins" in b["steps"][1][1]
+    assert "pas d'avantage" in b["steps"][2][1] and "pas d'avantage" not in a["steps"][2][1]
 
 
 def test_pine_carries_the_same_machine():
@@ -94,7 +108,7 @@ def test_pine_carries_the_same_machine():
     from screener import local_dist as ld
     pine = (Path(__file__).parents[1] / "tradingview" / "wyckoff_alertes.pine").read_text(encoding="utf-8")
     for x in (f"dN - dNt >= {ld.MIN_BARS}", f"dOut >= {ld.OUT_BARS}", f"dN - dN0 > {ld.MAX_BARS}",
-              f"dTop - l >= {ld.AR_ATR} * dA60", f"dAr - {ld.SOW_K} * dA60", f"{ld.LPSY_RET} * (dExt - dLow)",
+              f"dTop - l >= {ld.AR_ATR} * dAu", f"dAr - {ld.SOW_K} * dAu", f"{ld.LPSY_RET} * (dExt - dLow)",
               f"v >= {ld.CLIMAX_VOL} and", f">= {ld.CLIMAX_SPREAD} * atrB", f"dRvr <= {ld.DRY_VOL}"):
         assert x in pine, x
     assert pine.count("Pas d'ordre : ") == 2 and 'if str.startswith(k, "&")' in pine

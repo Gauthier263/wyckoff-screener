@@ -28,3 +28,25 @@ aucun frais. Le stop des alertes est à 0,5 ATR **8h** (unité de structure), pa
 (LPSY après UTAD), −0,14 R (sans UTAD). La cible des alertes est un niveau (AR, 48 767), pas 2 R : le R dépend du prix du jour.
 Le message de l'UTAD donne la taille de l'excès, son volume et l'OI (v27/12-c) ; leur lien avec le résultat n'a pas été mesuré.
 Un climax de volume au sommet manque parfois (25/12/2026) : la plage est annoncée quand même, « haut sans climax ».
+
+## Retest d'un support cassé (28/12)
+
+Question : la même machine vaut-elle quelque chose quand la zone est un **support 4h perdu**, retesté par le dessous (LPSY de D1,
+48 201–48 767) ?
+
+**Méthode.** Mêmes données. Première clôture 4h sous le dernier creux 4h (pivot 3/3), puis retour sur ce creux dans les deux jours :
+770 retests. Zone : le creux et 0,77 ATR 4h au-dessus. Suivi 5 jours, ou jusqu'à une clôture 4h au-dessus de la zone. Stop = extrême
++ 0,5 ATR 8h, cible 2 R. Un ordre posé au milieu de la zone, sans signal : 28 % à 2 R, −0,16 R.
+
+| Hauteur de la plage mesurée en | 1h | 15m (retenu ici) |
+|---|---|---|
+| Retests avec une plage ; délai médian | 62 % ; 8 h | 86 % ; 2 h |
+| Hauteur médiane (ATR 4h) | 1,32 | 0,67 |
+| UTAD : n, 2 R atteint, moyenne | 185, 35 %, +0,04 R | 258, 29 %, −0,13 R |
+| LPSY après UTAD | 98, 28 %, −0,17 R | 136, 34 %, +0,01 R (IC 95 % −0,23 à +0,26) |
+| LPSY sans UTAD | 212, 30 %, −0,07 R | 333, 30 %, −0,09 R |
+
+Avec des pivots 6/6 (415 retests) : mêmes conclusions.
+
+**Lecture.** Aucun signal n'a d'avantage : l'alerte sert à caler une entrée du plan, pas à la justifier. La plage 15m est retenue
+pour une raison de taille seulement : en 1h, elle dépasse souvent tout le rebond. Le message d'alerte le dit.

@@ -3962,24 +3962,46 @@
    }
   ],
   "from": "28/12 09:00",
-  "local": {
-   "id": "DL",
-   "text": "Zone UT",
-   "name": "distribution locale, zone UT",
-   "lo": 50642,
-   "hi": 51100,
-   "stop_add": 617,
-   "target": 48767,
-   "target2": 46133,
-   "cut": {
-    "price": 51100,
-    "dir": "above",
-    "closes": 2
+  "local": [
+   {
+    "id": "DL1",
+    "text": "LPSY D1",
+    "name": "distribution locale, zone du LPSY de D1",
+    "lo": 48201,
+    "hi": 48767,
+    "unit": "15m",
+    "stop_add": 617,
+    "stop_min": 49750,
+    "target": 46133,
+    "target2": 43818,
+    "cut": {
+     "price": 48767,
+     "dir": "above",
+     "closes": 1
+    },
+    "from": "28/12 09:00",
+    "state": "en cours : contact le 28/12 à 9h30, haut provisoire 48 368 à 9h45, pas encore de plage (lu à 10h15)",
+    "why": "zone de retest de D1 : 48 201 (creux du 24/12) et 48 767 (AR), perdus en clôture le 28/12 ; stop = sommet local + 0,5 ATR 8h (617), au moins 49 750 (stop de S1b, au-dessus de la poche de 49 442) ; cibles : 46 133 (creux du 23/12), puis 43 818 (test du spring) ; plage lue en 15m, car 2,5 ATR 1h dépassent tout le rebond ; aucun avantage mesuré (research/local_distribution.md)"
    },
-   "from": "25/12 08:00",
-   "state": "une plage est déjà ouverte depuis le contact du 25/12 : 47 676–50 705",
-   "why": "plafond de la grande plage (50 642–51 100) ; stop = sommet local + 0,5 ATR 8h (617) ; cibles : 48 767 (AR du 07/12), puis 46 133 (creux du 23/12)"
-  }
+   {
+    "id": "DL",
+    "text": "Zone UT",
+    "name": "distribution locale, zone UT",
+    "lo": 50642,
+    "hi": 51100,
+    "stop_add": 617,
+    "target": 48767,
+    "target2": 46133,
+    "cut": {
+     "price": 51100,
+     "dir": "above",
+     "closes": 2
+    },
+    "from": "25/12 08:00",
+    "state": "une plage est déjà ouverte depuis le contact du 25/12 : 47 676–50 705",
+    "why": "plafond de la grande plage (50 642–51 100) ; stop = sommet local + 0,5 ATR 8h (617) ; cibles : 48 767 (AR du 07/12), puis 46 133 (creux du 23/12)"
+   }
+  ]
  },
  "cores": [
   {
