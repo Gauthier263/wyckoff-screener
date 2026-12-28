@@ -163,7 +163,7 @@ _TEMPLATE = r"""<!DOCTYPE html>
  --bg:#ffffff;--ink:#16181d;--mut:#5d6573;
  --line:#e2e5ea;--soft:#f4f6f8;--grid:#eef0f3;
  --up:#26a69a;--down:#ef5350;--gain:#0a7d36;--loss:#c62828;
- --B:#257de0;--D:#ec4647;--A:#008a17;
+ --B:#257de0;--D:#ec4647;--A:#008a17;--D1:#ec4647;--D2:#c4576b;--D3:#b4533c;--A1:#008a17;--A2:#3f8f4c;--A3:#5f8f3a;
  --l2h:#6a4ce2;--l4h:#f47230;--l1D:#0b8f74;--l1W:#0b8f74;
  --alert:#b07a00}
 :root,:root[data-theme]{color-scheme:light}
@@ -462,7 +462,7 @@ $('#scards').innerHTML = D.scenarios.map(s => `<div class="card" style="--c:${sc
 { const vals = D.outcomes.map(o => o.r), mn = Math.min(0, ...vals), mx = Math.max(...vals), span = mx - mn || 1, z = (0 - mn) / span * 100;
   $('#outcomes').innerHTML = D.outcomes.map(o => { const a = (Math.min(0, o.r) - mn) / span * 100, w = Math.abs(o.r) / span * 100;
     return `<div class="orow"><span>${esc(o.path)}</span><div class="otrack"><span class="z" style="left:${z}%"></span><i style="left:${a}%;width:${Math.max(w, 0.8)}%;background:${o.r < 0 ? 'var(--loss)' : sc(o.scen)}"></i></div><b class="n" style="text-align:right">${fr(o.r)} R</b></div>`; }).join('') +
-    `<p class="mut sm">Couleur = scénario. Calcul avec la répartition 25 / 25 / 50 et les stops suiveurs de l'échelle.</p>`; }
+    `<p class="mut sm">Couleur = scénario. Calcul avec la répartition ${D.tps.filter(t => t.size > 0).map(t => t.size).join(' / ')} et les stops suiveurs de l'échelle.</p>`; }
 $('#signals').innerHTML = '<thead><tr><th>Signal à surveiller</th><th>Fait monter</th><th>Fait baisser</th></tr></thead><tbody>' +
   D.signals.map(x => `<tr><td class="sm">${esc(x.signal)}</td><td><span class="chip" style="background:${sc(x.up)}">${x.up} ↑</span></td><td><span class="chip" style="background:${sc(x.down)}">${x.down} ↓</span></td></tr>`).join('') + '</tbody>';
 function hist() {
@@ -483,7 +483,7 @@ $('#histtab').innerHTML = '<thead><tr><th>Mise à jour</th>' + D.scenarios.map(s
   D.prob_history.map(h => `<tr><td class="n">${esc(h.label)}</td>${D.scenarios.map(s => `<td class="n">${h[s.id] ?? ''} %</td>`).join('')}<td class="sm">${esc(h.note || '')}</td></tr>`).join('') + '</tbody>';
 
 /* ---------- alertes ---------- */
-$('#orders').textContent = D.tps.filter(t => t.size > 0 && !t.cond).map(t => `${t.id} ${fmt(t.price)} (${t.size} %)`).join(' · ') + ' ; les TP du runner seulement après la condition de l\'alerte SOW.';
+$('#orders').textContent = D.tps.filter(t => t.size > 0 && !t.cond).map(t => `${t.id} ${fmt(t.price)} (${t.size} %)`).join(' · ') + ' ; les TP du runner seulement après leur condition (tableau de l\'échelle).';
 $('#steps').innerHTML = D.alerts.map(a => `<div class="step"><div class="k">${a.n}</div><div><b>${esc(a.where)}</b> <span class="chip" style="background:var(--alert)">${esc(a.tf)}</span>
   <p class="sm"><span class="mut">Vérifier :</span> ${esc(a.check)}</p><p class="sm"><span class="mut">Action :</span> ${esc(a.action)}</p></div></div>`).join('');
 $('#codes').innerHTML = Object.entries(D.codes).map(([k, c]) => `<p class="sm"><b>Graphe ${esc(k)}</b></p><div class="code"><code>${esc(c)}</code><button data-copy="1">Copier</button></div>`).join('');

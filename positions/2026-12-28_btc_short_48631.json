@@ -1,0 +1,609 @@
+{
+ "page": "https://claude.ai/artifact/V48jCHvFuy2crJkbY6tkXM",
+ "id": "2026-12-28-btc-short-48631",
+ "journal_id": 2,
+ "symbol": "BTC/USDT",
+ "label": "BTCUSDT.P",
+ "side": "short",
+ "title": "Short BTC 48 631",
+ "entry": 48631,
+ "entry_at": "2026-12-28 19:00",
+ "stop_init": 49750,
+ "stops": [
+  {
+   "at": "2026-12-28 19:00",
+   "price": 49750,
+   "why": "stop du plan S1b, à confirmer : 0,63 ATR 8h au-dessus du sommet du retest (48 957) et au-dessus de la poche de stops de 49 442"
+  }
+ ],
+ "updated": "2026-12-28 19:45",
+ "structure": "Unité de structure : 8h (ATR 1 256 ; plage 40 833–51 460 = 8,5 ATR, 72 bougies). Niveau < 1 256 points = interne, ne pas trader seul.",
+ "context": "Cadre : 8h baissier. Double sommet sous l'UT (50 705 le 25/12, 50 419 le 27/12), 48 201 cassé en clôture le 28/12, retest rejeté sous l'AR (48 767) à la clôture de 17h. Entrée S1b du plan du 28/12 à 9h.",
+ "reading": [
+  "Prix d'entrée annoncé 46 631, lu 48 631 : 46 631 n'a pas été coté le 28/12 (plus bas 47 676). Stop non communiqué : celui du plan, 49 750, est utilisé partout.",
+  "LPSY local à 19h15 : rebond à 48 696 à volume sec (×0,47), puis clôture 15m à 48 556, sous 48 595. C'est le signal qui manquait à l'entrée.",
+  "Depuis 17h, l'OI coin recule de 0,34 %, le perp vend 409 BTC, le comptant achète 87 BTC. Des longs sortent ; pas encore de shorts neufs.",
+  "Le comptant ne vend plus depuis 9h et le MSS 1h (47 676) n'est pas fait : la baisse reste à prouver."
+ ],
+ "tps": [
+  {
+   "id": "TP1",
+   "price": 46400,
+   "size": 50,
+   "level": "+2 R",
+   "why": "juste avant 46 393 (+2 R) et le creux du 23/12 (46 133), dernier creux de structure de la hausse",
+   "then": "stop à 47 500 (au-dessus de 47 478, sommet du jump et sommets égaux) : +1,0 R garanti sur le reste",
+   "p": 37,
+   "p_rw": 33
+  },
+  {
+   "id": "TP2",
+   "price": 45700,
+   "size": 25,
+   "level": "T3",
+   "why": "juste avant 45 649 (T3, bas de la bande CP – T3)",
+   "then": "stop à 46 950 (au-dessus de 46 890, creux du 24/12) : +1,5 R garanti",
+   "p": 28,
+   "p_rw": 27,
+   "cond": "seulement après une clôture 4h sous 46 133"
+  },
+  {
+   "id": "TP3",
+   "price": 43900,
+   "size": 25,
+   "level": "Test spring",
+   "why": "juste avant 43 818 (test du spring, 18/12)",
+   "then": "fin du trade ; viser 42 100 seulement si l'OI monte sur la cassure",
+   "p": 22,
+   "p_rw": 18,
+   "cond": "runner : clôture 4h sous 46 133, OI coin en hausse"
+  }
+ ],
+ "levels": [
+  {
+   "tf": "4h",
+   "tag": "Sommet 25/12",
+   "price": 50705,
+   "reason": "plus-haut du 25/12, UTAD possible sous l'UT"
+  },
+  {
+   "tf": "4h",
+   "tag": "Second sommet",
+   "price": 50419,
+   "reason": "plus-haut du 27/12, sommet plus bas"
+  },
+  {
+   "tf": "4h",
+   "tag": "Poche de stops",
+   "price": 49442,
+   "reason": "sommet du rebond de la nuit du 28/12, bas du FVG baissier 4h"
+  },
+  {
+   "tf": "4h",
+   "tag": "Sommet du retest",
+   "price": 48957,
+   "reason": "plus-haut du 28/12 à 16h45, UTAD local 15m"
+  },
+  {
+   "tf": "1D",
+   "tag": "AR",
+   "price": 48767,
+   "reason": "réaction du 07/12 après le SC ; coupe du trade en clôture 4h"
+  },
+  {
+   "tf": "4h",
+   "tag": "Creux 24/12",
+   "price": 48201,
+   "reason": "support cassé en clôture le 28/12 à 9h"
+  },
+  {
+   "tf": "4h",
+   "tag": "Creux du matin",
+   "price": 47676,
+   "reason": "plus-bas du 28/12 ; MSS 1h dessous"
+  },
+  {
+   "tf": "4h",
+   "tag": "Sommet du jump",
+   "price": 47478,
+   "reason": "sommets égaux du 19 et du 21/12"
+  },
+  {
+   "tf": "4h",
+   "tag": "Creux 23/12",
+   "price": 46133,
+   "reason": "creux d'où part la hausse vers 50 705 ; dessous, A est invalidé"
+  },
+  {
+   "tf": "4h",
+   "tag": "T3",
+   "price": 45649,
+   "reason": "test du 11/12, bas de la bande CP – T3"
+  },
+  {
+   "tf": "4h",
+   "tag": "Test spring",
+   "price": 43818,
+   "reason": "creux plus haut du 18/12"
+  },
+  {
+   "tf": "1D",
+   "tag": "Haut zone SC",
+   "price": 42000,
+   "reason": "plus-bas du 04/12, haut de la zone du SC"
+  }
+ ],
+ "answer": {
+  "verdict": "Tenir jusqu'à 21h. La coupe se fait sur une clôture 4h au-dessus de 48 767, pas sur une mèche.",
+  "items": [
+   {
+    "scen": "D1",
+    "tp": 43900,
+    "r": 4.2,
+    "text": "Le LPSY se confirme : TP1, puis TP2 et runner après une clôture 4h sous 46 133."
+   },
+   {
+    "scen": "B",
+    "tp": 46400,
+    "r": 0,
+    "text": "Plage 47 000–49 800 : le prix descend à +1,4 R et remonte. Le point mort à 47 512 évite la perte."
+   },
+   {
+    "scen": "A1",
+    "tp": 48767,
+    "r": -0.2,
+    "text": "L'AR est repris en clôture à ≥ ×1,3 avec le comptant : sortir tout de suite, ne pas attendre 49 750."
+   }
+  ],
+  "caveat": "Un seul trajet sur six va jusqu'au bout. La coupe et le point mort font la valeur du trade."
+ },
+ "scenarios": [
+  {
+   "id": "D1",
+   "name": "Redistribution, LPSY sous l'AR",
+   "prob": 30,
+   "color": "#ec4647",
+   "dash": 0,
+   "tp_final": 43900,
+   "trigger": "Clôture 4h sous 48 201, puis MSS 1h sous 47 676, OI coin en hausse, comptant vendeur.",
+   "plan": "TP1, TP2, puis runner 43 900.",
+   "path": [
+    [
+     "2026-12-28 20:00",
+     48545
+    ],
+    [
+     "2026-12-29 01:00",
+     48100
+    ],
+    [
+     "2026-12-29 09:00",
+     47450
+    ],
+    [
+     "2026-12-29 17:00",
+     46900
+    ],
+    [
+     "2026-12-30 01:00",
+     46300
+    ],
+    [
+     "2026-12-30 09:00",
+     45900
+    ],
+    [
+     "2026-12-31 01:00",
+     46650
+    ],
+    [
+     "2026-12-31 21:00",
+     46000
+    ],
+    [
+     "2027-01-02 05:00",
+     45000
+    ],
+    [
+     "2027-01-04 17:00",
+     43600
+    ]
+   ],
+   "marks": [
+    [
+     "2026-12-30 09:00",
+     "SOW"
+    ],
+    [
+     "2026-12-31 01:00",
+     "LPSY"
+    ]
+   ]
+  },
+  {
+   "id": "B",
+   "name": "Phase B prolongée",
+   "prob": 26,
+   "color": "#257de0",
+   "dash": 2,
+   "tp_final": 46400,
+   "trigger": "Baisse sèche vers 47 000, OI en baisse, prix racheté.",
+   "plan": "Point mort à 47 512, sortie à 48 631.",
+   "path": [
+    [
+     "2026-12-28 20:00",
+     48545
+    ],
+    [
+     "2026-12-29 05:00",
+     47600
+    ],
+    [
+     "2026-12-29 17:00",
+     47050
+    ],
+    [
+     "2026-12-30 09:00",
+     48000
+    ],
+    [
+     "2026-12-31 05:00",
+     49200
+    ],
+    [
+     "2027-01-01 05:00",
+     49700
+    ],
+    [
+     "2027-01-02 09:00",
+     48600
+    ]
+   ],
+   "marks": [
+    [
+     "2026-12-29 17:00",
+     "test"
+    ]
+   ]
+  },
+  {
+   "id": "D3",
+   "name": "Rebond plus haut, LPSY sous 50 299",
+   "prob": 15,
+   "color": "#b4533c",
+   "dash": 2,
+   "tp_final": 48767,
+   "trigger": "Clôture 4h au-dessus de 48 767 sans volume ni comptant.",
+   "plan": "Couper à la clôture ; S1 (49 637) prend le relais.",
+   "path": [
+    [
+     "2026-12-28 20:00",
+     48545
+    ],
+    [
+     "2026-12-29 01:00",
+     49150
+    ],
+    [
+     "2026-12-29 09:00",
+     49640
+    ],
+    [
+     "2026-12-29 17:00",
+     49200
+    ],
+    [
+     "2026-12-30 05:00",
+     48500
+    ],
+    [
+     "2026-12-30 17:00",
+     47800
+    ],
+    [
+     "2026-12-31 05:00",
+     47000
+    ]
+   ],
+   "marks": [
+    [
+     "2026-12-29 09:00",
+     "LPSY"
+    ],
+    [
+     "2026-12-31 05:00",
+     "SOW"
+    ]
+   ]
+  },
+  {
+   "id": "A1",
+   "name": "Shakeout racheté",
+   "prob": 12,
+   "color": "#008a17",
+   "dash": 1,
+   "tp_final": 48767,
+   "trigger": "Clôture 4h au-dessus de 48 767 à ≥ ×1,3, comptant acheteur.",
+   "plan": "Couper à la clôture, ne pas revendre.",
+   "path": [
+    [
+     "2026-12-28 20:00",
+     48545
+    ],
+    [
+     "2026-12-29 01:00",
+     48600
+    ],
+    [
+     "2026-12-29 13:00",
+     49500
+    ],
+    [
+     "2026-12-30 01:00",
+     50200
+    ],
+    [
+     "2026-12-30 13:00",
+     50550
+    ],
+    [
+     "2026-12-31 01:00",
+     50100
+    ],
+    [
+     "2026-12-31 17:00",
+     51950
+    ]
+   ],
+   "marks": [
+    [
+     "2026-12-29 01:00",
+     "test"
+    ],
+    [
+     "2026-12-31 17:00",
+     "SOS"
+    ]
+   ]
+  },
+  {
+   "id": "A2",
+   "name": "LPS vers 47 280, puis cassure",
+   "prob": 10,
+   "color": "#3a9d4b",
+   "dash": 1,
+   "tp_final": 46400,
+   "trigger": "Creux sec vers 47 280 racheté avec le comptant.",
+   "plan": "Point mort à 47 512, sortie à 48 631.",
+   "path": [
+    [
+     "2026-12-28 20:00",
+     48545
+    ],
+    [
+     "2026-12-29 05:00",
+     47800
+    ],
+    [
+     "2026-12-29 17:00",
+     48600
+    ],
+    [
+     "2026-12-30 05:00",
+     49300
+    ],
+    [
+     "2026-12-30 21:00",
+     48900
+    ],
+    [
+     "2026-12-31 17:00",
+     50300
+    ]
+   ],
+   "marks": []
+  },
+  {
+   "id": "A3",
+   "name": "LPS vers 46 180, puis cassure",
+   "prob": 7,
+   "color": "#6bb577",
+   "dash": 1,
+   "tp_final": 46400,
+   "trigger": "46 133 tient en clôture, volume sec.",
+   "plan": "TP1, puis stop suiveur 47 500.",
+   "path": [
+    [
+     "2026-12-28 20:00",
+     48545
+    ],
+    [
+     "2026-12-29 01:00",
+     47000
+    ],
+    [
+     "2026-12-29 13:00",
+     46180
+    ],
+    [
+     "2026-12-30 01:00",
+     46900
+    ],
+    [
+     "2026-12-30 17:00",
+     47700
+    ],
+    [
+     "2026-12-31 13:00",
+     48400
+    ],
+    [
+     "2027-01-01 13:00",
+     49300
+    ]
+   ],
+   "marks": [
+    [
+     "2026-12-29 13:00",
+     "LPS"
+    ]
+   ]
+  }
+ ],
+ "prob_history": [
+  {
+   "at": "2026-12-28 19:45",
+   "D1": 30,
+   "B": 26,
+   "D3": 15,
+   "A1": 12,
+   "A2": 10,
+   "A3": 7,
+   "note": "à l'entrée : LPSY local fait à 19h15, clôture 4h de 21h à venir"
+  }
+ ],
+ "signals": [
+  {
+   "signal": "Clôture 4h au-dessus de 48 767 à ≥ ×1,3 avec le comptant",
+   "up": "A1",
+   "down": "D1"
+  },
+  {
+   "signal": "Clôture 4h au-dessus de 48 767 sans volume",
+   "up": "D3",
+   "down": "D1"
+  },
+  {
+   "signal": "Clôture 4h sous 48 201",
+   "up": "D1",
+   "down": "A1"
+  },
+  {
+   "signal": "Clôture 1h sous 47 676 avec OI coin en hausse",
+   "up": "D1",
+   "down": "B"
+  },
+  {
+   "signal": "Creux sec vers 47 000–47 300, racheté",
+   "up": "B",
+   "down": "D1"
+  },
+  {
+   "signal": "Clôture 4h sous 46 133",
+   "up": "D1",
+   "down": "A3"
+  }
+ ],
+ "alerts": [
+  {
+   "n": 1,
+   "tf": "4h",
+   "kind": "level",
+   "name": "Coupe S1b AR",
+   "price": 48767,
+   "where": "48 767 (AR) franchi",
+   "check": "La bougie 4h clôture-t-elle au-dessus ?",
+   "action": "Clôture 4h au-dessus : couper. Mèche seule : ne rien faire."
+  },
+  {
+   "n": 2,
+   "tf": "1h",
+   "kind": "level",
+   "name": "MSS 1h",
+   "price": 47676,
+   "where": "47 676 (creux du matin) franchi",
+   "check": "Clôture 1h dessous ? OI coin en hausse ?",
+   "action": "Confirme D1. Garder."
+  },
+  {
+   "n": 3,
+   "tf": "1h",
+   "kind": "level",
+   "name": "Point mort +1 R",
+   "price": 47512,
+   "where": "47 512 (+1 R) touché",
+   "check": "—",
+   "action": "Stop à 48 631."
+  },
+  {
+   "n": 4,
+   "tf": "1h",
+   "kind": "level",
+   "name": "TP1",
+   "price": 46400,
+   "where": "46 400 touché",
+   "check": "TP1 exécuté ?",
+   "action": "Sortir 50 %, stop à 47 500."
+  },
+  {
+   "n": 5,
+   "tf": "4h",
+   "kind": "level",
+   "name": "A invalidé",
+   "price": 46133,
+   "where": "46 133 (creux du 23/12) franchi",
+   "check": "Clôture 4h dessous ? OI coin en hausse ?",
+   "action": "Oui : garder TP2 et le runner. Non : laisser le stop 47 500 faire."
+  }
+ ],
+ "outcomes": [
+  {
+   "path": "Stop plein 49 750",
+   "scen": "A1",
+   "r": -1.0
+  },
+  {
+   "path": "Coupe en clôture 4h vers 48 850",
+   "scen": "A1",
+   "r": -0.2
+  },
+  {
+   "path": "+1 R touché, retour au point mort",
+   "scen": "B",
+   "r": 0.0
+  },
+  {
+   "path": "TP1, puis stop 47 500",
+   "scen": "A3",
+   "r": 1.5
+  },
+  {
+   "path": "TP1 + TP2, puis stop 46 950",
+   "scen": "D1",
+   "r": 2.0
+  },
+  {
+   "path": "TP1 + TP2 + runner 43 900",
+   "scen": "D1",
+   "r": 2.7
+  }
+ ],
+ "events": [
+  {
+   "at": "2026-12-28 16:45",
+   "text": "UTAD local 48 957",
+   "kind": "info"
+  },
+  {
+   "at": "2026-12-28 17:30",
+   "text": "MSS 15m",
+   "kind": "info"
+  },
+  {
+   "at": "2026-12-28 19:00",
+   "text": "Entrée short 48 631",
+   "kind": "entry"
+  },
+  {
+   "at": "2026-12-28 19:15",
+   "text": "LPSY local",
+   "kind": "info"
+  }
+ ],
+ "risk_notes": [
+  "Garde-fou à l'entrée : ORANGE (8/9), en défaut la position, à 73 % de la plage 8h (quart haut voulu). 2,23 R jusqu'à 46 133.",
+  "Coupe : clôture 4h au-dessus de 48 767. Le stop à 49 750 n'est que le filet.",
+  "Pas de renfort avant le MSS 1h : il doublerait le risque sur un rejet encore non prouvé.",
+  "Vendre le retest d'un support cassé n'a pas montré d'avantage dans l'étude (+0,01 R sur 136 cas) : la gestion compte plus que l'entrée."
+ ]
+}
