@@ -128,6 +128,10 @@ FORECASTS = [
     {"asof": "2026-12-21T01:05Z", "dir": 1, "cible": 49500, "inval": 42000, "h": 11,
      "bornes": (42098, 51142, (40000, 44000), (51142, 52000)),
      "texte": "piège vers 44k (42,3k au plus), puis amas 47,5-49,5k et haut du range à 51k"},
+    {"asof": "2026-12-27T20:16Z", "dir": 1, "cible": 51400, "inval": 42098, "h": 4,
+     "bornes": (42098, 51142, (40000, 42098), (51142, 52000)),
+     "texte": "déviation au-dessus du range vers 51,4k, puis retour à l'EMA 50 4h ; acceptance au-dessus de 52k : 55k "
+              "(invalidation non donnée : bas du range)"},
 ]
 
 
