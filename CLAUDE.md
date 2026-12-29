@@ -181,28 +181,6 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   `alerts.local` peut être une liste, une alerte par zone (« DL » zone UT, « DL1 » zone du LPSY de D1). Sur le **retest d'un support
   cassé** : `unit` « 15m » (2,5 ATR 1h dépassent souvent tout le rebond), `stop_min` = stop de l'entrée du plan, `cut` = une clôture 4h
   au-dessus de la zone. **Aucun avantage mesuré dans ce cas** (+0,01 R sur 136 LPSY) : calage de l'entrée seulement, le message le dit.
-- `screener/journal.py` — **journal des trades (A7)** : CSV `journal/trades.csv` (heures de
-  Paris), `add` / `close` / `attempts_today` (→ point « tentatives » du garde-fou) /
-  `weekly_summary`. CLI `python -m screener.journal add|close|list|week`. **Versionné** dans le
-  dépôt (public : choix de Gauthier, 23/11) → commit + push après chaque `add`/`close`.
-- `screener/position.py` — **page de gestion d'une position** (14/12, demande de Gauthier : « on
-  utilisera cet artifact pour les prochaines positions »). Une position = une **fiche JSON** dans
-  `positions/` (modèle `positions/2026-12-14_btc_short_47600.json`, heures de Paris) → page autonome :
-  graphe 30m / 4h / 1D avec couches à afficher / masquer (position + boîtes risque/gain, TP, niveaux
-  2h / 4h / 1D·1W, alertes, trajets des scénarios, événements), réponse « TP final plus bas ? »,
-  échelle des TP × niveaux multi-TF (diagramme), probabilités des scénarios + **historique à chaque mise
-  à jour** (`prob_history`), signaux qui les font bouger, résultat en R par trajectoire, alertes
-  numérotées (où / vérifier / action) + **un code TradingView par unité de temps**, annexe **journal**
-  (`journal/trades.csv`). Préférences : **visuel d'abord** (graphe et diagrammes plutôt que texte),
-  **TP agressifs** (runner qu'on laisse courir quand la structure le justifie) mais **risque jamais
-  négligé** (stops suiveurs à chaque palier). Mise à jour = éditer la fiche (stop dans `stops`, ligne
-  dans `prob_history`, événements, TP exécutés) → `python -m screener.position --spec … --out …` →
-  republier le **même** artifact (lien dans `page` de la fiche). Nouvelle position = nouvelle fiche,
-  nouvel artifact. Probabilités = appréciation non mesurée (le dire), avec la base d'une marche
-  aléatoire (`p_rw`) en regard pour rester froid.
-  **Journal remis à zéro le 14/12** (choix de Gauthier) : les trades du 22/11 sont dans
-  `journal/archive/trades_2026-11-22.csv` ; le short 47 600 du 14/12 est le n° 1. Le journal est
-  republié dans la page à chaque mise à jour.
 - `screener/tvalerts.py` + `tradingview/wyckoff_alertes.pine` — **alertes TradingView** (12/12) :
   script Pine **fixe**, installé une fois ; à chaque analyse la page donne un **code d'alertes**
   d'une ligne (`alert_code` : niveaux par `tag`, zones de toutes les entrées — rouges marquées —, règles « 2 clôtures »)
@@ -360,7 +338,7 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   (ex. « le tableau penche distribution, MAIS funding négatif + crowd déjà short = carburant
   haussier latent, la thèse est fragilisée »). Ne jamais tordre les tierces pour forcer le
   consensus : une divergence tierce **est** un signal, pas un bruit à gommer.
-- **Actions A1, A7, A8 ACTIVÉES** (Gauthier, 23/11/2026, après le dossier « Erreurs et takeaways
+- **Actions A1, A8 ACTIVÉES** (Gauthier, 23/11/2026, après le dossier « Erreurs et takeaways
   du short du dimanche 22/11 ») :
   - **A8 — unité de structure déclarée** : en tête de **chaque** analyse et **chaque** suivi
     (**dans le fil**, plus en tête de page depuis le 23/12), la ligne `structure_tf(...).header()` : TF qui commande + son ATR + la plage de
@@ -376,12 +354,8 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
     `Garde-fou : VERT/ORANGE/ROUGE (n/9) — en défaut : …` via `guard.check_trade`, puis les points
     en défaut avec leur valeur et leur seuil, et les prix de protection (point mort +1 R, partiel
     +2 R). **Rouge = alerte, pas refus** (aide à la décision ; Gauthier tranche) : le dire en tête,
-    sans adoucir. Tentatives lues dans le journal (`journal.attempts_today`). Taille de position :
+    sans adoucir. Tentatives : celles annoncées par Gauthier dans la journée. Taille de position :
     pas tant que le risque par trade n'est pas fixé par Gauthier.
-  - **A7 — journal** : chaque trade annoncé (entrée, stop, sortie) est **noté dans le journal**
-    (`screener.journal`) avec la raison, le verdict du garde-fou à l'entrée et, à la sortie, la
-    leçon. **Bilan hebdomadaire** (`weekly_summary`) proposé à la première analyse ou au premier suivi
-    de la semaine (lundi).
 - **Heure = heure de PARIS, jamais un décalage fixe** (demande de Gauthier, 20/11/2026). CET (UTC+1)
   de fin octobre à fin mars, CEST (UTC+2) l'été : `screener/clock.py` (`fmt`, `label`, `parse`,
   `wall_index`, `wall_sec`). Les données restent en UTC réel ; on convertit à l'affichage et à la
@@ -652,7 +626,7 @@ sur la dernière bougie », « le niveau X tient ? ») n'est PAS une analyse de 
 courte, sans dérouler les 5 sections ni regénérer le mémo. Le format lourd est réservé aux
 **analyses de séquence**. **Mais tout suivi s'accompagne d'une page de suivi interactive**
 (graphe + niveaux / événements cités, cliquables ; cf. `memos/memo_analyse_interactive.md` §1 bis),
-**une seule page par position**, republiée à chaque actualisation (même lien). Mot **« inline »** →
+**une seule page par plan**, republiée à chaque actualisation (même lien). Mot **« inline »** →
 réponse dans le fil seulement, sans page.
 
 ### Format interactif (DÉFAUT de toute analyse de séquence)
@@ -842,7 +816,7 @@ quoi faire à quel prix**. Modèle : réponses « Analyse BTC 4h » des 09, 10 e
    **Deux boutons visibles sur la page** (Gauthier, 23/12), hors du bloc replié : « Copier le code d'alertes » et
    « Copier le script Pine » (section 7, « Alertes ») ; ligne `[[alerts]]` sans `[[fold.cell]]` autour, le reste est replié.
 8. **Mémo théorie** : une phrase sur ce qu'il permet de vérifier pour CETTE structure.
-9. Le cas échéant : bilan du journal (lundi), bornes HTF à mettre à jour, branche non fusionnée.
+9. Le cas échéant : bornes HTF à mettre à jour, branche non fusionnée.
 
 **Principes d'écriture** :
 - Chaque prix cité porte sa raison entre parenthèses **à sa première mention** (« 48 767 (ancien
@@ -929,7 +903,7 @@ Règles du tableau :
   balayage + MSS seul a une espérance ≈ 0 R. La confluence **place** l'ordre et le stop ; elle ne
   donne **pas** la probabilité, qui vient des scénarios. Dans la fiche d'entrée : « Confluence
   (score n, sans avantage mesuré) » avec ses raisons.
-- **Plage et ATR** = ceux de l'unité de structure (A8) ; tentatives lues au journal du jour.
+- **Plage et ATR** = ceux de l'unité de structure (A8) ; tentatives : celles que Gauthier a annoncées dans la journée.
 - **Quatre lignes en général** : les deux entrées aux **bornes** de la plage (short en haut, long
   en bas), puis les **entrées tentantes au milieu** (sur l'événement du jour, sur le niveau qui
   vient de casser), calculées aussi pour montrer **pourquoi** elles sont rouges. Vertes d'abord.
@@ -1065,7 +1039,6 @@ python -m screener.cli --timeframe 1h --symbols BTC/USDT --window --chart   # s�
 python -m screener.interactive --symbol BTC/USDT --timeframe 2h --no-detect --notes examples/notes_btc_2h_canonique.json --out page.html  # analyse interactive (défaut)
 python -m screener.interactive … --ohlcv <scratchpad>/ohlcv4h_HHMM.parquet  # republier une analyse avec la bougie en cours telle qu'elle était (pas --until : il prend la bougie close)
 #   rejeu : ajouter --oi-ohlc <scratchpad>/oi4h.pkl (sinon l'OI de la bougie en cours est celui de sa clôture, donc du futur)
-python -m screener.position --spec positions/2026-12-14_btc_short_47600.json --out page.html  # gestion de position
 python -m screener.optimize --timeframe 1h --metric robust   # ou --walk 4
 pytest -q
 ```

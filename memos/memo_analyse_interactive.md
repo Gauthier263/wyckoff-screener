@@ -87,8 +87,6 @@ comportements de rendu que la page d'analyse ; seul le contenu est allégé.
   `Garde-fou : …` vient **juste après l'en-tête**, avant la lecture à froid (fil) ; dans la page,
   en tête de `### 2. Position`, points en défaut en bullets (valeur + seuil). Rouge = alerte en
   clair, pas de refus. Les prix « point mort » et « partiel » deviennent des niveaux `N…`.
-- **Journal (A7, 23/11)** : entrée / sortie annoncée → `python -m screener.journal add|close`
-  dans la foulée ; une ligne dans le fil le confirme (« noté au journal, trade n° … »).
 
 ---
 
