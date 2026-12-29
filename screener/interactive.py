@@ -270,7 +270,7 @@ def render_text(text: str, refs: dict[str, dict], thumbs_on: bool = False) -> st
         line = raw.strip()
         if not line:
             flush()
-        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast|alerts|suivi|cores|double|maillons|local|bands|tweets|eliz|rlinda|hyblock)\]\]", line):
+        elif re.fullmatch(r"\[\[(events|levels|zones|macro|phase|entries|forecast|alerts|suivi|cores|double|maillons|local|bands|tweets|eliz|rlinda|hyblock|unites)\]\]", line):
             flush()
             out.append(f'<div class="slot" data-slot="{line[2:-2]}"></div>')
         elif m := re.fullmatch(r"\[\[keys:\s*([A-Za-z0-9_-]+)\]\]", line):
@@ -376,6 +376,32 @@ def _struct_items(struct: WindowStructure | None) -> tuple[list[dict], list[dict
             oi_chg=None if pd.isna(e.oi_chg) else float(e.oi_chg),
             why=e.why, theory=e.theory, auto=True))
     return levels, events
+
+
+def structure_view(df: pd.DataFrame, tf: str, T, step: int) -> tuple[dict, pd.DataFrame] | None:
+    """Vue à l'unité de structure (Gauthier, 29/12) : les bougies de la page (4h) regroupées à ``tf``
+    (12h) et **dessinées larges sur le même axe des temps**. Trajets, entrées, niveaux, bandes et
+    clics restent donc exacts dans les deux vues. Renvoie (données de la page, bougies avec leurs
+    mesures) ou None si ``tf`` n'est pas un multiple de l'unité de la page."""
+    from .features import add_features
+    from .units import resample
+    try:
+        n = pd.Timedelta(tf.replace("D", "d")).total_seconds() / step
+    except ValueError:
+        return None
+    if n <= 1 or n != int(n):
+        return None
+    n = int(n)
+    big = add_features(resample(df[["open", "high", "low", "close", "volume"]], tf))
+    keys = df.index.floor(tf)
+    first = pd.Series(df.index, index=keys).groupby(level=0).first()
+    count = pd.Series(1, index=keys).groupby(level=0).sum()
+    rows = []
+    for ts, b in big.iterrows():
+        rows.append(dict(time=T(first[ts]), n=int(count[ts]), open=float(b["open"]), high=float(b["high"]),
+                         low=float(b["low"]), close=float(b["close"]), vol=float(b["volume"]),
+                         ma=None if pd.isna(b["vol_ma"]) else float(b["vol_ma"])))
+    return dict(tf=tf, n=n, bars=rows), big
 
 
 def _bar_at(df: pd.DataFrame, ts: pd.Timestamp) -> int:
@@ -556,18 +582,32 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
     if oi_ohlc is not None and len(oi_ohlc):
         oi_pct = oi_ohlc["close"].pct_change() * 100           # ΔOI coin % de la barre
     bias_notes = notes.get("bias")                             # "accumulation" | "distribution"
+    # (29/12) unité de structure : seconde vue du graphe, et événements mesurés sur ses bougies
+    s_tf = notes.get("structure_tf")
+    sview, big = (structure_view(df, s_tf, T, step) or (None, None)) if s_tf else (None, None)
+    oi_big = None
+    if big is not None and oi_ohlc is not None and len(oi_ohlc):
+        oi_big = oi_ohlc["close"].groupby(oi_ohlc.index.floor(s_tf)).last().pct_change() * 100
     for e in notes.get("events", []):
         ts = _parse_local(e["time"], year, tz_hours)
         i = _bar_at(df, ts)
         bar = df.iloc[i]
         where = e.get("where", "high")
+        big_ev = big is not None and e.get("tf") == s_tf       # événement lu sur la bougie de structure
+        oi_src, oi_ts = oi_pct, df.index[i]
+        if big_ev:
+            t0b = df.index[i].floor(s_tf)
+            bar, seg = big.loc[t0b], df[df.index.floor(s_tf) == t0b]
+            i = df.index.get_loc(seg["high"].idxmax() if where == "high" else seg["low"].idxmin())
+            oi_src, oi_ts = oi_big, t0b
         ev_by_id[e["id"]] = dict(
+            tf=s_tf if big_ev else "", t_big=T(seg.index[0]) if big_ev else None,
             id=e["id"], name=e.get("name", e["id"]), ts=df.index[i],
             kind=e.get("kind", EVENT_KIND.get(e.get("name", ""), "neutral")), where=where,
             price=float(bar["high"] if where == "high" else bar["low"]),
             vol_ratio=float(bar.get("vol_ratio", np.nan)),
             spread_atr=float(bar.get("spread_atr", np.nan)), clv=float(bar.get("clv", np.nan)),
-            oi_chg=_note_oi(e, oi_pct, df.index[i]), why=e.get("why", ""),
+            oi_chg=_note_oi(e, oi_src, oi_ts), why=e.get("why", ""),
             theory=e.get("theory") or _note_theory(e, bias_notes),
             verdict=e.get("verdict", ""), sense=e.get("sense", ""), full=e.get("full", ""),
             naming=e.get("naming", ""), auto=False, alt=e.get("alt") or {}, alt_why=e.get("alt_why", ""),
@@ -625,7 +665,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
                            **{k: float(r[k]) / scale for k in ("open", "high", "low", "close")}))
 
     def ev_out(e):
-        return dict(id=e["id"], name=e["name"], time=T(e["ts"]),
+        return dict(id=e["id"], name=e["name"], time=T(e["ts"]), tf=e.get("tf", ""), t_big=e.get("t_big"),
                     label=_fmt(e["ts"], tz_hours),
                     kind=e["kind"], color=KIND_COLOR.get(e["kind"], KIND_COLOR["neutral"]),
                     where=e["where"], price=e["price"], price_txt=_fmt_price(e["price"]),
@@ -667,7 +707,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
                            chip=f'{lv["tag"]} {lv["price_txt"]}', tag=lv["tag"]) for lv in lv_out}
     refs.update({z["id"]: dict(type="zone", color=z["color"],
                                chip=f'{z["id"]} {z["label"]}'.strip()) for z in zn_out})
-    refs.update({e["id"]: dict(type="event", color=e["color"], chip=e["id"]) for e in ev_list})
+    refs.update({e["id"]: dict(type="event", color=e["color"], chip=_ev_btn(e)) for e in ev_list})
     cores = cores_model(notes, T)
     for c in cores:                       # fenêtre de temps de la zone du schéma (21/12), heure d'affichage
         z = c.get("zone") or {}
@@ -717,6 +757,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
         alerts=_alerts_model(alert_notes or plan_notes(notes), {lv["id"]: lv for lv in lv_out}, timeframe,
                              tv_ctx),
         proj=_projections(notes, df_plan, T(df_plan.index[-1]), step, {lv["id"]: lv for lv in lv_out}),
+        sview=sview,                           # bougies de l'unité de structure (bouton 12h / 4h, 29/12)
         show_oi=bool(notes.get("oi_pane", False)),          # panneau OI retiré par défaut (12/12)
         text_html=render_text(text, refs, thumbs_on=bool(notes.get("thumbs", False))).replace(
             '<div class="slot" data-slot="macro"></div>', macro_svg(notes.get("macro"))).replace(
@@ -730,6 +771,7 @@ def build_model(symbol: str, timeframe: str, df: pd.DataFrame,
             '<div class="slot" data-slot="maillons"></div>', chains_html(ev_list, notes)).replace(
             '<div class="slot" data-slot="local"></div>', local_html(_local_scan(df_plan, notes, oi_ohlc),
                                                                      tz_hours)).replace(
+            '<div class="slot" data-slot="unites"></div>', units_html(notes)).replace(
             '<div class="slot" data-slot="cores"></div>', cores_html(cores)).replace(
             '<div class="slot" data-slot="bands"></div>', bands_html(_key_bands(notes))).replace(
             '<div class="slot" data-slot="tweets"></div>', tweets_html(notes.get("tweets"), "CN", df.index[-1])).replace(
@@ -793,6 +835,11 @@ def _verdict_in(e: dict, fam: str) -> str:
     return (e.get("alt_verdict") or {}).get(fam) or e.get("verdict", "")
 
 
+def _ev_btn(e: dict) -> str:
+    """Nom d'un événement dans les tableaux de la Synthèse : l'ID, ou « ST 12h » à l'unité de structure."""
+    return f'{e["name"]} {e["tf"]}' if e.get("tf") else e["id"]
+
+
 def double_html(events: list[dict], notes: dict) -> str:
     """Tableau de double lecture (`[[double]]`, 19/12) : chaque événement qui change de nom selon le
     cadre, avec son étiquette dans chaque famille de scénarios (`alt` : {"D": "SOW", "A": "SC"}), son
@@ -810,13 +857,18 @@ def double_html(events: list[dict], notes: dict) -> str:
         vd = f'<div class="{_vcls(v)}">{html.escape(v)}</div>' if v else ""
         return f'<td><b>{html.escape(e["alt"].get(f, e["name"]))}</b>{vd}</td>'
 
-    body = "".join(
-        f'<tr><td><button class="ref dot" data-ref="{html.escape(e["id"])}">{html.escape(e["id"])}</button>'
+    line = lambda e: (
+        f'<tr><td><button class="ref dot" data-ref="{html.escape(e["id"])}">{html.escape(_ev_btn(e))}</button>'
         f'<div class="why">{html.escape(e["label"])}</div></td>'
         + "".join(cell(e, f) for f in fams)
-        + f'<td class="why">{html.escape(e.get("alt_why", ""))}</td></tr>' for e in rows)
-    return (f'<table class="suivi double"><tr><th>Événement</th>{head}<th>Pourquoi l\'autre nom</th></tr>'
-            f'{body}</table>')
+        + f'<td class="why">{html.escape(e.get("alt_why", ""))}</td></tr>')
+    table = lambda rs: (f'<table class="suivi double"><tr><th>Événement</th>{head}<th>Pourquoi l\'autre nom</th></tr>'
+                        + "".join(map(line, rs)) + "</table>")
+    big, loc = [e for e in rows if e.get("tf")], [e for e in rows if not e.get("tf")]
+    if not big:
+        return table(rows)
+    return table(big) + (f'<details class="fold plain"><summary>Double lecture des événements locaux ({len(loc)})</summary>'
+                         f'{table(loc)}</details>' if loc else "")
 
 
 def chains_html(events: list[dict], notes: dict) -> str:
@@ -837,7 +889,7 @@ def chains_html(events: list[dict], notes: dict) -> str:
             e = by_id.get(st.get("ref", ""))
             v = st.get("verdict") or (_verdict_in(e, fam) if e else "à venir")
             n[_vcls(v)] += 1
-            ev = (f'<button class="ref dot" data-ref="{html.escape(e["id"])}">{html.escape(e["id"])}</button>'
+            ev = (f'<button class="ref dot" data-ref="{html.escape(e["id"])}">{html.escape(_ev_btn(e))}</button>'
                   f'<div class="why">{html.escape(e["label"])}</div>') if e else "—"
             rows.append(f'<tr><td>{html.escape(st["step"])}</td><td>{ev}</td>'
                         f'<td class="{_vcls(v)}">{html.escape(v)}</td>'
@@ -882,6 +934,28 @@ def local_html(scan: "LocalScan | None", tz_hours: int | None = None) -> str:
                     f'<td class="why">{html.escape(evs)}</td></tr>')
     return ('<table class="suivi local"><tr><th>Fenêtre</th><th>Lecture</th><th>Événements du détecteur</th></tr>'
             + "".join(rows) + f'</table><p class="why">{html.escape(scan.summary())}</p>')
+
+
+def units_html(notes: dict) -> str:
+    """Contrôle des unités de temps (`[[unites]]`, 29/12) : mesures et lecture du détecteur par
+    unité (``notes["units"]``, écrit par `units.check_units`). Une lecture opposée au cadre est
+    en ambre : c'est un désaccord à expliquer dans la Synthèse."""
+    rows = notes.get("units") or []
+    if not rows:
+        return ""
+    opp = "distribution" if notes.get("bias") == "accumulation" else "accumulation"
+    out = []
+    for r in rows:
+        main = r.get("role") == "structure"
+        sc = r.get("scan") or {}
+        lec = " ; ".join(f'<span class="{"v-amb" if b == opp else ""}">{b} ({", ".join(map(str, w))})</span>'
+                         for b, w in sc.items()) or "rien"
+        b0, b1 = ("<b>", "</b>") if main else ("", "")
+        out.append(f'<tr><td>{b0}{html.escape(r["tf"])}{b1}</td><td>{r["bars"]}</td>'
+                   f'<td>{str(r["height_atr"]).replace(".", ",")}</td><td>{b0}{html.escape(r["role"])}{b1}</td>'
+                   f'<td class="why">{lec}</td></tr>')
+    return ('<table class="suivi unites"><tr><th>Unité</th><th>Bougies</th><th>Hauteur (ATR)</th><th>Rôle</th>'
+            '<th>Détecteur (fenêtres)</th></tr>' + "".join(out) + "</table>")
 
 
 def core_title(lo: float, hi: float, score: int) -> str:
@@ -2356,6 +2430,12 @@ summary{cursor:pointer}
 .text li,.text p,.text .anc{scroll-margin-top:var(--navh,110px)}
 .text .anc{display:inline-block;width:0;height:1em;vertical-align:top}
 .slot{margin:6px 0 10px;overflow-x:auto}
+.tfsw{display:inline-flex}
+.tfsw[hidden]{display:none}
+.tfsw button{border-radius:0;font-weight:600}
+.tfsw button:first-child{border-radius:6px 0 0 6px}
+.tfsw button:last-child{border-radius:0 6px 6px 0;margin-left:-1px}
+#events tr.evgrp td{font-weight:600;color:var(--muted);padding-top:10px}
 table.suivi{border-collapse:collapse;font-size:12.5px;margin:4px 0 8px}table.suivi td,table.suivi th{padding:3px 8px;border-bottom:1px solid var(--border);text-align:left}table.suivi tr.sfam td{background:var(--panel)}table.keys td{vertical-align:top}table.keys tr[data-key]{cursor:pointer}table.keys tr[data-key]:hover,table.keys tr.on{background:var(--hl)}table.keys tr.on td:first-child{box-shadow:inset 3px 0 #f57c00}table.keys button{border:0;background:none;padding:0;font:inherit;font-weight:650;color:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .macrofig{margin:8px 0 12px;padding:8px 8px 6px;border:1px solid var(--border);border-radius:10px;background:var(--bg)}
 .macrofig figcaption{font-size:11.5px;color:var(--muted);margin-top:2px}
@@ -2537,6 +2617,7 @@ td.why details.evd>summary{color:var(--muted)}
     <header>
       <span class="meta" id="meta"></span>
       <div class="tools">
+        <span id="tfsw" class="tfsw" role="group" aria-label="Unité de temps du graphe" hidden></span>
         <button id="fcbtn" hidden title="Afficher les scénarios de la prospective Wyckoff sur le graphe" aria-pressed="false">Scénarios</button>
         <button id="enbtn" hidden title="Afficher les entrées possibles sur le graphe" aria-pressed="false">Entrées</button>
         <button id="corebtn" hidden title="Afficher / masquer les cœurs de confluence" aria-pressed="false">Cœurs</button>
@@ -2611,6 +2692,56 @@ candles.setData(D.candles);
 const vol = chart.addSeries(LW.HistogramSeries, {priceFormat: {type: 'volume'}, priceLineVisible: false, lastValueVisible: false}, 1);
 const volMa = chart.addSeries(LW.LineSeries, {lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false}, 1);
 volMa.setData(D.vol_ma);
+// (29/12) unité de structure : bougies et volumes regroupés, dessinés larges sur l'axe 4h. L'axe des temps
+// ne change pas : trajets, boîtes, bandes et clics restent les mêmes dans les deux vues.
+const SV = D.sview; let bigView = !!SV, bigC = null, bigV = null;
+const spanX = (x, n, bs) => { const g = Math.max(1, bs * n * .12); return [x - bs / 2 + g, x - bs / 2 + bs * n - g]; };
+class WideBars {                             // `kind` : bougies ou volume
+  constructor(kind) { this.kind = kind; }
+  priceValueBuilder(r) { return this.kind === 'vol' ? [0, r.vol] : [r.high, r.low, r.close]; }
+  isWhitespace(r) { return r.close === undefined; }
+  defaultOptions() { return {...LW.customSeriesDefaultOptions, up: '#26a69a', down: '#ef5350'}; }
+  update(d, o) { this.d = d; this.o = o; }
+  renderer() { return {draw: (target, py) => target.useBitmapCoordinateSpace(s => {
+    const d = this.d, o = this.o; if (!d || !d.visibleRange) return;
+    const c = s.context, hr = s.horizontalPixelRatio, vr = s.verticalPixelRatio;
+    for (let i = Math.max(0, d.visibleRange.from - SV.n); i < Math.min(d.bars.length, d.visibleRange.to); i++) {
+      const b = d.bars[i], r = b.originalData; if (r.close === undefined) continue;
+      const [x0, x1] = spanX(b.x, r.n, d.barSpacing), up = r.close >= r.open, X0 = Math.round(x0 * hr), W = Math.max(1, Math.round((x1 - x0) * hr));
+      c.fillStyle = up ? o.up : o.down;
+      if (this.kind === 'vol') { const y0 = py(0), y1 = py(r.vol); if (y0 == null || y1 == null) continue;
+        c.globalAlpha = .6; c.fillRect(X0, Math.round(y1 * vr), W, Math.max(1, Math.round((y0 - y1) * vr))); c.globalAlpha = 1; continue; }
+      const yh = py(r.high), yl = py(r.low), yo = py(r.open), yc = py(r.close); if ([yh, yl, yo, yc].some(v => v == null)) continue;
+      const ww = Math.max(1, Math.round(hr)), xm = Math.round((x0 + x1) / 2 * hr - ww / 2), top = Math.min(yo, yc), bot = Math.max(yo, yc);
+      c.fillRect(xm, Math.round(yh * vr), ww, Math.max(1, Math.round((yl - yh) * vr)));
+      c.fillRect(X0, Math.round(top * vr), W, Math.max(1, Math.round((bot - top) * vr)));
+    } })}; }
+}
+if (SV) {
+  const opt = {priceLineVisible: false, lastValueVisible: false};
+  bigC = chart.addCustomSeries(new WideBars('px'), {...opt, priceFormat}, 0); bigC.setData(SV.bars);
+  bigV = chart.addCustomSeries(new WideBars('vol'), {...opt, priceFormat: {type: 'volume'}}, 1); bigV.setData(SV.bars);
+}
+// x du milieu de la bougie qui porte un événement, dans la vue affichée
+const barX = (t, tb) => { const ts = chart.timeScale(); if (!bigView || !SV) return ts.timeToCoordinate(t);
+  const r = bigAt(tb ?? t), x = r && ts.timeToCoordinate(r.time); if (x == null) return null;
+  const [a, b] = spanX(x, r.n, ts.options().barSpacing); return (a + b) / 2; };
+function bigAt(t) { let hit = null; for (const r of SV.bars) { if (r.time <= t) hit = r; else break; } return hit; }
+// événements affichés : chaque vue montre les siens (en 4h, les deux noms d'une même bougie se superposaient)
+const evShown = e => !SV || (bigView ? e.tf === SV.tf : e.tf !== SV.tf);
+function syncTf() {
+  if (!SV) return;
+  const none = 'rgba(0,0,0,0)', up = css('--up'), dn = css('--down');
+  candles.applyOptions(bigView ? {upColor: none, downColor: none, wickUpColor: none, wickDownColor: none}
+    : {upColor: up, downColor: dn, wickUpColor: up, wickDownColor: dn});
+  bigC.applyOptions({visible: bigView, up, down: dn}); bigV.applyOptions({visible: bigView, up, down: dn});
+  vol.applyOptions({visible: !bigView});
+  volMa.setData(bigView ? SV.bars.filter(r => r.ma != null).map(r => ({time: r.time, value: r.ma})) : D.vol_ma);
+  const box = $('#tfsw'); box.hidden = false;
+  box.innerHTML = [[SV.tf, true], [D.timeframe, false]].map(([t, b]) => `<button data-tf="${b ? 1 : 0}" aria-pressed="${bigView === b}" title="Bougies ${esc(t)}">${esc(t)}</button>`).join('');
+  legend(null); requestAnimationFrame(drawOverlay);
+}
+$('#tfsw').addEventListener('click', ev => { const b = ev.target.closest('button[data-tf]'); if (!b) return; bigView = b.dataset.tf === '1'; syncTf(); });
 let oiSeries = null;
 if (D.oi.length && D.show_oi) {
   oiSeries = chart.addSeries(LW.CandlestickSeries, {borderVisible: false, priceLineVisible: false,
@@ -2674,6 +2805,7 @@ function applyTheme() {
   volMa.applyOptions({color: css('--volma')});
   const up = css('--up') + '99', dn = css('--down') + '99';
   vol.setData(D.volume.map(v => ({time: v.time, value: v.value, color: v.ev || (v.up ? up : dn)})));
+  syncTf();
   if (mode) { const m = mode; mode = null; setMode(m); }      // trajets recolorés au thème
   drawOverlay();
 }
@@ -2998,7 +3130,8 @@ function drawOverlay() {
   // noms des événements en petit (9 px, 19/12), au-dessus / au-dessous du rond
   if (!confSel) { ctx.font = '9px sans-serif'; ctx.textAlign = 'center';
     for (const e of D.events) { if (!showEv && focusId !== e.id) continue;      // bouton « Événements » : ronds et noms (23/12)
-      const x = ts.timeToCoordinate(e.time), c = D.candles[idxOf(e.time)];
+      if (!evShown(e) && focusId !== e.id) continue;        // à l'unité de structure : ses événements seuls (29/12)
+      const x = barX(e.time, e.t_big), c = D.candles[idxOf(e.time)];
       if (x == null || !c) continue; const hi = e.where === 'high';
       const y = candles.priceToCoordinate(hi ? c.high : c.low); if (y == null) continue;
       const yc = hi ? y - 5 : y + 5, r = focusId === e.id ? 3.5 : 2;
@@ -3416,7 +3549,7 @@ function legend(t) {
   const c = t != null ? D.candles[idxOf(t)] : D.candles[N - 1];
   // légende réduite au symbole et à l'unité de temps (13/12) : OHLC, volume et OI se lisent
   // dans le tableau des événements et le texte
-  $('#legend').innerHTML = `<b>${D.symbol} ${D.timeframe}</b>`;
+  $('#legend').innerHTML = `<b>${D.symbol} ${bigView && SV ? SV.tf : D.timeframe}</b>`;
   const e = evByTime[c.time];
   document.querySelectorAll('tr.row[data-ref]').forEach(n => n.classList.toggle('on', !!e && n.dataset.ref === e.id));
 }
@@ -3483,7 +3616,8 @@ chart.subscribeClick(p => {
   const i = idxOf(p.time);
   let best = null;
   for (const e of D.events) {
-    const d = Math.abs(idxOf(e.time) - i); if (d > 1) continue;
+    if (!evShown(e)) continue;
+    const d = bigView && SV ? (bigAt(e.time) === bigAt(D.candles[i].time) ? 0 : 9) : Math.abs(idxOf(e.time) - i); if (d > 1) continue;
     if (p.point && p.paneIndex === 0) {          // en zone de prix : seulement près du marqueur
       const y = candles.priceToCoordinate(e.price);
       if (y != null && Math.abs(y - p.point.y) > 40) continue;
@@ -3613,15 +3747,21 @@ function vdCell(e) {
   if (!Object.keys(av).length) return esc(e.verdict || '');
   return Object.entries(av).map(([f, v]) => `<div class="${vcls(v)}">${esc(f)} ${esc(v)}</div>`).join('');
 }
-$('#events tbody').innerHTML = D.events.map(e => `<tr class="row" data-ref="${esc(e.id)}">
-  <td><button class="ref dot" data-ref="${esc(e.id)}">${esc(e.id)}</button>${e.alt && Object.keys(e.alt).length ? `<div class="why">${Object.entries(e.alt).map(([f, n]) => esc(f + ' : ' + n)).join(' · ')}</div>` : ''}</td>
+// (29/12) événements de l'unité de structure d'abord, puis les locaux
+const evTab = SV && D.events.some(e => e.tf === SV.tf) ? [...D.events.filter(e => e.tf === SV.tf), ...D.events.filter(e => e.tf !== SV.tf)] : D.events;
+const evHead = e => evTab === D.events ? '' : e === evTab[0] ? `<tr class="evgrp"><td colspan="7">Structure ${esc(SV.tf)}</td></tr>`
+  : e === evTab.find(q => q.tf !== SV.tf) ? `<tr class="evgrp"><td colspan="7">Locaux ${esc(D.timeframe)}</td></tr>` : '';
+// nom dans le tableau et le texte : l'ID, ou « ST 12h » pour un événement de l'unité de structure
+const evLab = e => e.tf ? e.name + ' ' + e.tf : e.id;
+$('#events tbody').innerHTML = evTab.map(e => evHead(e) + `<tr class="row" data-ref="${esc(e.id)}">
+  <td><button class="ref dot" data-ref="${esc(e.id)}">${esc(evLab(e))}</button>${e.alt && Object.keys(e.alt).length ? `<div class="why">${Object.entries(e.alt).map(([f, n]) => esc(f + ' : ' + n)).join(' · ')}</div>` : ''}</td>
   <td class="num">${esc(e.price_txt)}</td>
   <td class="num">${e.vol_ratio != null ? '×' + e.vol_ratio.toFixed(2) : '—'}</td>
   <td class="num">${e.spread_atr != null ? e.spread_atr.toFixed(2) + ' ATR' : '—'}</td>
   <td class="num">${e.clv != null ? 'CLV ' + e.clv.toFixed(2) : '—'}</td>
   <td class="num">${e.oi_chg != null ? (e.oi_chg > 0 ? '+' : '') + e.oi_chg.toFixed(2) + ' %' : '—'}</td>
   <td class="vd ${vcls(e.verdict)}">${vdCell(e)}</td></tr>
-  ${(e.full || e.sense || e.why || e.theory || e.naming) ? `<tr data-ref="${esc(e.id)}" class="row"><td colspan="7" class="why">${e.verdict ? `<span class="vd-m">Verdict : ${Object.keys(e.alt_verdict || {}).length ? Object.entries(e.alt_verdict).map(([f, v]) => `${esc(f)} <span class="${vcls(v)}">${esc(v)}</span>`).join(' · ') : `<span class="${vcls(e.verdict)}">${esc(e.verdict)}</span>`}</span>` : ''}<details class="evd"><summary>Détail</summary>${e.full ? `<span class="full">${esc(e.id)} : ${esc(e.full)}</span>` : ''}${esc(e.sense || e.why)}
+  ${(e.full || e.sense || e.why || e.theory || e.naming) ? `<tr data-ref="${esc(e.id)}" class="row"><td colspan="7" class="why">${e.verdict ? `<span class="vd-m">Verdict : ${Object.keys(e.alt_verdict || {}).length ? Object.entries(e.alt_verdict).map(([f, v]) => `${esc(f)} <span class="${vcls(v)}">${esc(v)}</span>`).join(' · ') : `<span class="${vcls(e.verdict)}">${esc(e.verdict)}</span>`}</span>` : ''}<details class="evd"><summary>Détail</summary>${e.full ? `<span class="full">${esc(evLab(e))} : ${esc(e.full)}</span>` : ''}${esc(e.sense || e.why)}
     ${e.naming ? `<details><summary>Pourquoi ce nom</summary>${esc(e.naming)}</details>` : ''}
     ${e.theory ? `<details><summary>Théorie</summary>${esc(e.theory)}</details>` : ''}
     ${Object.entries(e.alt_theory || {}).map(([f, t]) => `<details><summary>Critères en ${esc(f)} (${esc((e.alt || {})[f] || e.name)})</summary>${esc(t)}</details>`).join('')}</details></td></tr>` : ''}`).join('')

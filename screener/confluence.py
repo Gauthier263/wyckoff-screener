@@ -68,7 +68,7 @@ GRID_STEP_ATR = 0.02        # pas de la grille de score
 STOP_MARGIN_ATR = 0.5       # marge du stop au-delà de l'extrême de la confluence
 VALUE_AREA = 0.70           # zone de valeur du volume profile
 SCHEMA_FAMILIES = ("ob", "fvg", "fib", "liq", "vp")   # familles admises dans la zone du schéma (21/12)
-SCHEMA_TFS = ("1h", "4h")   # unités des order blocks, FVG et pools de liquidité dans la zone (21/12)
+SCHEMA_TFS = ("1h", "4h", "8h", "12h")   # order blocks, FVG, liquidité dans la zone : 1h, 4h et l'unité de structure (29/12)
 
 
 @dataclass

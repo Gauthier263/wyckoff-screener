@@ -132,6 +132,11 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   séance, stop ≥ 0,5 ATR au-delà de l'invalidation et pas collé à l'extrême 24 h, gain/risque ≥ 2,
   tentatives ≤ 2, protection du gain (point mort +1 R, partiel +2 R), plan miroir). Rouge = un
   point critique (cadre, niveau, stop, gain/risque, tentatives) en défaut. Seuils en tête du module.
+- `screener/units.py` — **choix et contrôle de l'unité de temps** (Gauthier, 29/12) : `check_units(frames, start)` mesure la
+  plage en 1h, 2h, 4h, 6h, 8h, 12h et 1D (bougies, hauteur en ATR), retient l'unité de structure (règle A8, `structure_tf`)
+  et lance `detect_window_structure` sur chaque unité ; `disagreement(rows, frame)` = unités qui contredisent le cadre ;
+  `local_unit(frames, start)` = unité d'une structure plus petite ; `resample` / `frames_from` = bougies d'une unité à
+  partir du 1h / 4h. Voir la convention « Unité de temps ».
 - `screener/confluence.py` — **zones de confluence** (17/12) pour placer entrée et stop : détecteurs
   purs (`order_blocks`, `fair_value_gaps`, `fib_levels`, `ema_levels`, `liquidity_pools`,
   `volume_profile`, `anchored_vwap`), `zones` (cœurs où ≥ 3 familles se superposent, score = nombre de
@@ -148,7 +153,7 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   léger : `retest` sous la borne cassée, `zone_retest` ; profond : `retracement` 0,618–0,786 de la dernière jambe,
   plafonné sous le dernier sommet / au-dessus du dernier creux, `zone_retracement` ; ou `zone` écrite à la main), et
   son trajet donne la **fenêtre de temps** (`path_window`, l'horloge) ; (2) **la confluence resserre la zone de
-  l'intérieur** (`schema_core`) : order blocks, FVG, Fibonacci, liquidité et POC, **en 1h et en 4h**
+  l'intérieur** (`schema_core`) : order blocks, FVG, Fibonacci, liquidité et POC, **en 1h, en 4h et à l'unité de structure** (8h / 12h, 29/12)
   (`SCHEMA_FAMILIES`, `SCHEMA_TFS`), ne comptent que s'ils tombent dans la zone (coupés à ses bornes ; une ligne
   prend 0,1 ATR d'épaisseur, une plage n'est pas élargie) ; le cœur est la plage où le plus de familles se
   superposent, l'**ordre** en son milieu ; sans confluence, le cœur est la zone entière ; une confluence hors de la
@@ -273,6 +278,21 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   *contexte/biais* sans écraser les étiquettes locales ; (5) **cartographier l'emboîtement**
   (la structure locale exécute une sous-phase de la supérieure) ; la **confluence** local↔macro
   donne le signal le plus fort. Ne pas plaquer les étiquettes macro sur une analyse locale.
+- **Unité de temps : la mesure choisit, le contrôle remet en question** (Gauthier, 29/12 ; choix par QCM) :
+  (1) **choix** : `units.check_units` depuis le climax de la plage ; l'unité retenue = plage ≥ 5 ATR et 20 à 80 bougies, la
+  plus proche de 50 ; à égalité de lecture, ne pas en changer pour une bougie ;
+  (2) **remise en question à chaque mise à niveau** : tableau des unités voisines en Synthèse (`[[unites]]`, clé `units`), et une
+  puce **« ce que les autres unités contredisent »** qui explique le désaccord au lieu de le taire (ex. 29/12 : 8h et 12h long
+  lisent l'accumulation dès que le climax du 05/12 entre dans la fenêtre) ;
+  (3) **rôles** : l'**unité de structure** (12h au 29/12) fixe biais, bornes, scénarios et marge des stops (0,5 ATR de cette
+  unité) ; le **4h déclenche** (événements locaux, clôtures de validation et d'annulation) ; **1h / 15m** = entrée (MSS) ;
+  (4) **unité figée** jusqu'à la mise à niveau suivante : un suivi ne la change pas, même si la mesure a glissé (il le dit) ;
+  (5) une **structure locale a sa propre unité** (`local_unit`) : la suite depuis le 24/12 se lit en 2h–4h ; en 12h elle n'a que
+  11 bougies, elle n'y est qu'un ou deux événements. Ne pas étirer l'unité de structure sur elle ;
+  (6) **page** : clé `structure_tf` des notes (« 12h ») → bouton **« 12h | 4h »**, ouverture sur l'unité de structure ; mêmes
+  niveaux, bandes, trajets et entrées dans les deux vues (la base reste le 4h : code d'alertes, `analyses/btc_4h/`, `prob_track`
+  inchangés) ; événements de structure marqués `"tf": "12h"` (mesurés sur la bougie 12h, nommés « ST 12h »), lus d'abord, les
+  locaux 4h ensuite ; chaque vue ne montre que ses événements ; double lecture : 12h visible, locaux repliés.
 - **AR/ST sont ANCRÉS sur le climax — cohérence de cadre obligatoire.** L'AR part toujours
   dans le sens **opposé** au climax, et l'ST **reteste le climax** :
   - **Accumulation** (climax = **SC**, bas) : **AR** rebondit **vers le HAUT** → fixe la **borne

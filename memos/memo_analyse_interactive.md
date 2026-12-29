@@ -83,6 +83,10 @@ comportements de rendu que la page d'analyse ; seul le contenu est allégé.
 - **En-tête obligatoire (A8, 23/11)** : première ligne du suivi, dans le fil (plus sur la
   page ni dans `subtitle` depuis le 23/12) = `structure_tf(...).header()` ; un niveau
   interne (< 1 ATR de structure) est marqué tel quel dans son `reason`.
+- **Unité de structure et bouton 12h / 4h** (29/12) : `structure_tf` (« 12h »), `units` (lignes de `units.check_units`),
+  `[[unites]]` en tête de la Synthèse, événements de structure avec `"tf": "12h"`. Bornes de 12h : 1h et 13h à Paris l'hiver
+  (`time` = ouverture de la bougie 12h ; la page place le rond sur la bougie 4h de l'extrême). Fenêtre `view` : toute la
+  plage depuis le climax. Noms `alt` courts : ils s'écrivent sur le graphe. Un suivi garde l'unité du plan.
 - **Garde-fou (A1, 23/11)** : si une entrée est annoncée ou proposée, la ligne
   `Garde-fou : …` vient **juste après l'en-tête**, avant la lecture à froid (fil) ; dans la page,
   en tête de `### 2. Position`, points en défaut en bullets (valeur + seuil). Rouge = alerte en

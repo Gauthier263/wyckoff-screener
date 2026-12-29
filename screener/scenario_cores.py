@@ -35,15 +35,17 @@ import pandas as pd
 from screener import clock
 from screener import confluence as C
 
-FVG_LOOKBACK = {"1h": 72, "4h": 120}
-OB_LOOKBACK = {"1h": 120, "4h": 150}
-LIQ_LOOKBACK = {"1h": (168, 3), "4h": (80, 2)}       # (bougies, pivots de chaque côté)
+FVG_LOOKBACK = {"1h": 72, "4h": 120, "8h": 75, "12h": 50}
+OB_LOOKBACK = {"1h": 120, "4h": 150, "8h": 75, "12h": 50}
+LIQ_LOOKBACK = {"1h": (168, 3), "4h": (80, 2), "8h": (75, 2), "12h": (50, 2)}   # (bougies, pivots de chaque côté)
+_EXTRA = {"8h": 4 * 3600, "12h": 8 * 3600}          # bougie de structure dessinée sur ses 2 ou 3 bougies 4h
 
 
 def collect_levels(frames: dict[str, pd.DataFrame], legs=(), vp_from=None,
                    year: int | None = None) -> list[C.Level]:
     """Confluences admises dans les zones du schéma : order blocks, FVG et pools de liquidité en
-    1h et en 4h, Fibonacci des jambes ``legs``, POC de la plage commençant à ``vp_from``."""
+    1h, en 4h et à l'unité de structure (8h ou 12h, si ``frames`` la contient : l'order block 12h du
+    27/12 où s'est arrêté le LPSY, Gauthier, 29/12), Fibonacci des jambes ``legs``, POC de la plage commençant à ``vp_from``."""
     out: list[C.Level] = []
     for tf in C.SCHEMA_TFS:
         df = frames.get(tf)
@@ -88,10 +90,13 @@ def _draw(lv: C.Level, U) -> dict:
     """Tracé d'une confluence sur la page (`draw`), horodatages UTC en secondes."""
     m = lv.meta
     if lv.family == "ob":
-        return {"kind": "box", "t": U(m["t"]), "tf": m.get("tf", "")}
+        d = {"kind": "box", "t": U(m["t"]), "tf": m.get("tf", "")}
+        if d["tf"] in _EXTRA:
+            d["t1"] = d["t"] + _EXTRA[d["tf"]]
+        return d
     if lv.family == "fvg":
         b = m.get("gap", (lv.lo, lv.hi))
-        d = {"kind": "box", "t": U(m["t0"]), "t1": U(m["t1"]), "lo": round(b[0]), "hi": round(b[1]),
+        d = {"kind": "box", "t": U(m["t0"]), "t1": U(m["t1"]) + _EXTRA.get(m.get("tf", ""), 0), "lo": round(b[0]), "hi": round(b[1]),
              "tf": m.get("tf", ""), "line": None}
         if m.get("cut") is not None:                # partie retracée : le tracé s'arrête à cette bougie
             d.update(cut=round(m["cut"]), t_cut=U(m["t_cut"]))
@@ -179,7 +184,7 @@ def apply_cores(notes: dict, cores: list[dict]) -> dict:
     return n
 
 
-def _frames(symbol: str, until_wall: str, year: int) -> tuple[dict[str, pd.DataFrame], float]:
+def _frames(symbol: str, until_wall: str, year: int, structure: str | None = None) -> tuple[dict[str, pd.DataFrame], float]:
     from screener.data import get_exchange
     ex = get_exchange("binance")
     plan = clock.parse(until_wall, year)               # ouverture de la bougie 4h du plan (UTC)
@@ -192,6 +197,9 @@ def _frames(symbol: str, until_wall: str, year: int) -> tuple[dict[str, pd.DataF
         d = d.set_index("ts")
         step = d.index[-1] - d.index[-2]
         frames[tf] = d[d.index + step <= end]
+    if structure and structure not in frames:               # order blocks et FVG de l'unité de structure (29/12)
+        from .units import resample
+        frames[structure] = resample(frames["4h"], structure)
     return frames, float(frames["4h"]["close"].iloc[-1])
 
 
@@ -208,7 +216,7 @@ def main(argv=None) -> int:
     atr = a.atr or float((notes.get("entries") or {}).get("atr") or 0)
     if not atr:
         sys.exit("ATR de structure manquante (--atr ou entries.atr)")
-    frames, start = _frames(a.symbol, a.until, a.year)
+    frames, start = _frames(a.symbol, a.until, a.year, notes.get("structure_tf"))
     cfg = notes.get("cores_cfg") or {}
     levels = collect_levels(frames, cfg.get("legs", ()), cfg.get("vp_from"), a.year)
     cores = build_cores(notes, levels, atr, start)
