@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from screener.htf.lps_hours_study import SESSIONS, best_window, lpsy, mc_test, mirror, race, session, shares, zigzag
+from screener.htf.lps_hours_study import SESSIONS, best_window, lpsy, lpsy_tf, mc_test, mirror, race, resample, same_rate, session, shares, zigzag
 
 
 def _df(path, start="2026-01-01"):
@@ -67,3 +67,22 @@ def test_best_window_corrects_for_the_choice():
     o[[22, 23, 0]] = 25                      # fenêtre qui passe minuit
     w, a, b, pv = best_window(o, p, n=2000)
     assert w == (22, 1) and a > b and pv < .01
+
+
+def _wide(end):
+    """Bougies 1h de la scène, mèches de 0,3 en plus : la plage de 32 bougies passe sous 10 ATR."""
+    return resample(_scene(end), "1h").assign(high=lambda d: d.high + .3, low=lambda d: d.low - .3)
+
+
+def test_lpsy_tf_reads_the_bars_of_its_unit():
+    ev, _ = lpsy_tf(_wide(80), n=32, gap=6)
+    e = ev[(ev.ou == "apres") & ev.ok.eq(True)]
+    assert len(e) == 1 and abs(e.prix.iloc[0] - 98.5) < .01 and 0 < e.p0.iloc[0] < 1
+    bad = lpsy_tf(_wide(108), n=32, gap=6)[0]  # retour dans la plage : aucun LPSY après la cassure
+    assert not bad[bad.ou == "apres"].ok.eq(True).any()
+
+
+def test_same_rate():
+    n = np.array([100, 100, 100])
+    assert same_rate(np.array([20, 20, 20]), n - 20, n=2000) > .9
+    assert same_rate(np.array([50, 10, 10]), n - np.array([50, 10, 10]), n=2000) < .01

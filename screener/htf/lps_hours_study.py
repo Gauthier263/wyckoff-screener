@@ -16,7 +16,7 @@ un critère « volume sec » fabriquerait donc une heure préférée. BTC et ETH
 (2) les rebonds ratés du même contexte, qui disent si l'heure *prédit* quelque chose.
 
 `python -m screener.htf.lps_hours_study --dir <dossier des données>` (télécharge l'archive publique Binance au premier
-appel ; `--detail` : autres réglages, volume sec, délai jusqu'au départ, week-end)
+appel ; `--tf 1h` ou `--tf 4h` : tout est lu sur les bougies de cette unité ; `--detail` : autres réglages, volume sec, délai jusqu'au départ, week-end)
 """
 from __future__ import annotations
 
@@ -137,31 +137,21 @@ def race(h, l, i0: int, top: float, target: float, n: int):
     return None, min(len(h), i0 + n) - 1
 
 
-def lpsy(df: pd.DataFrame, range_h: int = RANGE_H, swing: float = SWING, target: float = TARGET):
-    """Rebonds candidats après / avant la cassure d'une plage, avec leur issue ; et tous les sommets du zigzag."""
-    a = atr_4h(df).to_numpy()
-    h, l = df["high"].to_numpy(), df["low"].to_numpy()
+def _events(df: pd.DataFrame, a: np.ndarray, breaks, look: int, max_n: int, swing: float, target: float):
+    """Coeur commun. `breaks` = cassures (t = première bougie de `df` après la clôture, borne cassée, haut de la plage)."""
+    h, l, c = (df[x].to_numpy() for x in ("high", "low", "close"))
     piv = zigzag(h, l, a, swing)
     ip = np.array([p[0] for p in piv])
-    h1 = resample(df, "1h")
-    lo = h1["low"].rolling(range_h).min().shift(1).to_numpy()
-    hi = h1["high"].rolling(range_h).max().shift(1).to_numpy()
-    age = h1["low"].rolling(range_h).apply(lambda x: range_h - 1 - x.argmin(), raw=True).shift(1).to_numpy()
-    c1, close_at = h1["close"].to_numpy(), df.index.searchsorted(h1.index + pd.Timedelta("1h"))
     rows, busy = [], -1
-    for j in range(range_h + 1, len(h1)):
-        t = close_at[j]                     # première bougie 15m après la clôture 1h
-        if t <= busy or t >= len(df) or not a[t] == a[t]:
+    for t, s, r in breaks:
+        if t <= busy or t >= len(df):
             continue
-        s, r, at = lo[j], hi[j], a[t]
-        if not (c1[j] < s and age[j] >= OLD_H and HMIN * at <= r - s <= HMAX * at):
-            continue
-        end = t + MAX_H * 4
+        end = t + max_n
         n0 = int(np.searchsorted(ip, t))
         # avant la cassure : dernier sommet du zigzag dans la plage, sous son haut
         b = next((p for p in reversed(piv[max(0, n0 - 6):n0]) if p[1] == "H"), None)
-        if b and b[2] < r and b[2] > s and t - b[0] <= range_h * 4:
-            ok, k = race(h, l, t, b[2], s - target * at, MAX_H * 4)
+        if b and s < b[2] < r and t - b[0] <= look:
+            ok, k = race(h, l, t, b[2], s - target * a[t], max_n)
             rows.append(dict(t=df.index[b[0]], i=b[0], ou="avant", ok=ok, prix=b[2], reb=np.nan, t_casse=df.index[t]))
         # après la cassure : rebonds successifs, jusqu'au premier LPSY ou au retour au-dessus de la plage
         stop = end
@@ -172,17 +162,50 @@ def lpsy(df: pd.DataFrame, range_h: int = RANGE_H, swing: float = SWING, target:
                 break
             if typ != "H" or m == 0 or piv[m - 1][2] >= s:
                 continue
-            low, il = piv[m - 1][2], piv[m - 1][0]
-            ok, k = race(h, l, conf, px, low - target * a[conf], MAX_H * 4)
+            low = piv[m - 1][2]
+            goal = low - target * a[conf]
+            ok, k = race(h, l, conf, px, goal, max_n)
             new = next((q for q in range(conf, k + 1) if l[q] < low), None) if ok else None
             rows.append(dict(t=df.index[i], i=i, ou="apres", ok=ok, prix=px, reb=(px - low) / a[conf],
-                             t_casse=df.index[new] if new is not None else pd.NaT))
+                             t_casse=df.index[new] if new is not None else pd.NaT,
+                             # course équitable : depuis la clôture de la confirmation, hasard = distance au sommet ÷ total
+                             ok_c=race(h, l, conf + 1, px, goal, max_n)[0] if l[conf] > goal else None,
+                             p0=(px - c[conf]) / (px - goal)))
             if ok:
                 stop = k
                 break
         busy = stop
-    ev = pd.DataFrame(rows).drop_duplicates(["i", "ou"])
+    ev = pd.DataFrame(rows, columns=["t", "i", "ou", "ok", "prix", "reb", "t_casse", "ok_c", "p0"]).drop_duplicates(["i", "ou"])
     return ev, df.index[[p[0] for p in piv if p[1] == "H"]]
+
+
+def _range(d: pd.DataFrame, n: int, gap: int = 0):
+    """Bas, haut et âge du bas de la plage des `n` bougies d'avant, sans les `gap` dernières : une mèche qui perce la
+    borne juste avant la clôture de cassure ne la remplace pas."""
+    age = d["low"].rolling(n).apply(lambda x: n - 1 - x.argmin(), raw=True).shift(1 + gap)
+    return (d["low"].rolling(n).min().shift(1 + gap).to_numpy(), d["high"].rolling(n).max().shift(1 + gap).to_numpy(),
+            age.to_numpy() + gap)
+
+
+def lpsy(df: pd.DataFrame, range_h: int = RANGE_H, swing: float = SWING, target: float = TARGET):
+    """Structure 4h datée à 15 min près : rebonds candidats après / avant la cassure, et tous les sommets du zigzag."""
+    a = atr_4h(df).to_numpy()
+    h1 = resample(df, "1h")
+    (lo, hi, age), c = _range(h1, range_h), h1["close"].to_numpy()
+    at = df.index.searchsorted(h1.index + pd.Timedelta("1h"))
+    br = [(t, lo[j], hi[j]) for j, t in enumerate(at) if t < len(df) and c[j] < lo[j] and age[j] >= OLD_H
+          and HMIN * a[t] <= hi[j] - lo[j] <= HMAX * a[t]]
+    return _events(df, a, br, range_h * 4, MAX_H * 4, swing, target)
+
+
+def lpsy_tf(d: pd.DataFrame, n: int = 30, swing: float = SWING, target: float = TARGET, gap: int = 3):
+    """Tout se lit sur les bougies `d` de l'unité étudiée (1h ou 4h) : plage de `n` bougies dont la borne a au moins
+    n/5 bougies, mesurée sans les `gap` dernières (comme `buffer` du screener), cassure en clôture, pivots et objectif en ATR(14) de cette unité (bougie d'avant), issue en 2n bougies."""
+    a = _atr(d).shift(1).to_numpy()
+    (lo, hi, age), c = _range(d, n, gap), d["close"].to_numpy()
+    br = [(j + 1, lo[j], hi[j]) for j in range(n + gap, len(d) - 1) if c[j] < lo[j] and age[j] >= n // 5
+          and HMIN * a[j] <= hi[j] - lo[j] <= HMAX * a[j]]
+    return _events(d, a, br, n, 2 * n, swing, target)
 
 
 def shares(ts) -> np.ndarray:
@@ -240,6 +263,62 @@ def report(df: pd.DataFrame, label: str, **kw) -> dict:
                       f"horloge {len(SESSIONS[nm]) / 24:4.0%} | taux de réussite {o[k] / max(1, o[k] + b[k]):4.0%} "
                       f"[{r[0]:.0%}-{r[1]:.0%}] (moyenne {rate_all:.0%})")
     return res
+
+
+def same_rate(ok: np.ndarray, bad: np.ndarray, n: int = 20000, seed: int = 0) -> float:
+    """p-valeur : le taux de réussite est-il le même dans toutes les tranches ? (réussites redistribuées au hasard)"""
+    tot = ok + bad
+    keep = tot > 0
+    ok, tot = ok[keep], tot[keep]
+    e = tot * ok.sum() / tot.sum()
+    sim = np.random.default_rng(seed).multivariate_hypergeometric(tot, int(ok.sum()), size=n)
+    return float(((((sim - e) ** 2 / e).sum(1) >= ((ok - e) ** 2 / e).sum() - 1e-9).sum() + 1) / (n + 1))
+
+
+SLOTS = [f"{h + 1}h" for h in range(0, 24, 4)]        # bougies 4h : heure d'ouverture CET (une heure de plus l'été)
+
+
+def slots(ts) -> np.ndarray:
+    return np.bincount(pd.DatetimeIndex(ts).hour // 4, minlength=6)
+
+
+def report_tf(df: pd.DataFrame, tf: str, label: str, since: str | None = None, **kw) -> dict:
+    """Étude lue sur les bougies `tf` (1h : par séance ; 4h : par bougie)."""
+    d = resample(df, tf)
+    count, names = (shares, list(SESSIONS)) if tf == "1h" else (slots, SLOTS)
+    r20, same = d["volume"] / d["volume"].rolling(20).mean(), session_rvol(d)
+    tot_o, tot_e, out = np.zeros(24, int), np.zeros(24), {}
+    print(f"\n===== {label} {tf} {kw or ''} {'depuis ' + since if since else ''}")
+    for kind, dd in (("LPSY", d), ("LPS", mirror(d))):
+        ev, allp = lpsy_tf(dd, **kw)
+        if since:
+            ev, allp = ev[ev.t >= since], allp[allp >= since]
+        ok, bad = ev[ev.ok.eq(True)], ev[ev.ok.eq(False)]
+        ts, ap = pd.DatetimeIndex(ok.t), ev[(ev.ou == "apres") & ev.ok_c.notna()].assign(ok=lambda x: x.ok_c)
+        ctl = allp.difference(ts)
+        o, c = count(ts), count(ctl)
+        win, lose = count(ap[ap.ok.eq(True)].t), count(ap[ap.ok.eq(False)].t)
+        tot_o, tot_e = tot_o + hours(ts), tot_e + len(ts) * hours(ctl) / len(ctl)
+        print(f"-- {kind} : {len(ok)} validés ({int((ok.ou == 'avant').sum())} avant cassure, {int((ok.ou == 'apres').sum())} après), "
+              f"témoin {len(ctl)} ; heure p = {mc_test(o, c / c.sum()):.3f} ; réussite après cassure {win.sum() / (win + lose).sum():.1%} "
+              f"(marche aléatoire {ap.p0.mean():.1%}), par tranche p = {same_rate(win, lose):.3f}")
+        for k, nm in enumerate(names):
+            w, r = wilson(int(o[k]), int(o.sum())), wilson(int(win[k]), int(win[k] + lose[k]))
+            print(f"  {nm:14s} {o[k]:4d} = {o[k] / o.sum():4.0%} [{w[0]:.0%}-{w[1]:.0%}] témoin {c[k] / c.sum():4.0%} | "
+                  f"réussite {win[k] / max(1, win[k] + lose[k]):4.0%} [{r[0]:.0%}-{r[1]:.0%}] n={win[k] + lose[k]}")
+        for nm, v in (("Rvol(20)", r20), ("même heure", same)):
+            x = v.reindex(pd.DatetimeIndex(ap.t)).to_numpy()
+            m, y = x <= .85, ap.ok.astype(bool).to_numpy()
+            q = ap.p0.to_numpy()
+            f = lambda k: "{:.0%} [{:.0%}-{:.0%}], hasard {:.0%}, n={}".format(
+                y[k].mean(), *wilson(int(y[k].sum()), int(k.sum())), q[k].mean(), k.sum())
+            print(f"  sec au {nm:10s} : {m.mean():.0%} des rebonds ; réussite sec {f(m)} ; pas sec {f(~m)}")
+        out[kind] = (ev, ctl)
+    if tf == "1h":
+        w, a, b, pv = best_window(tot_o, tot_e / tot_e.sum())
+        print(f"  LPS + LPSY : meilleure fenêtre {w[0]}h-{w[1]}h = {a:.0%}, témoin {b:.0%}, p corrigé {pv:.3f} ; "
+              f"13h-19h = {tot_o[13:19].sum() / tot_o.sum():.0%}, témoin {tot_e[13:19].sum() / tot_e.sum():.0%} (n={tot_o.sum()})")
+    return out
 
 
 def dry_by_session(df: pd.DataFrame, dry: float = 0.85) -> pd.DataFrame:
@@ -305,9 +384,16 @@ def main():
     ap.add_argument("--dir", required=True, help="dossier des données (parquet, hors dépôt)")
     ap.add_argument("--split", default="2024-01-01", help="date qui sépare les deux périodes (ETF spot)")
     ap.add_argument("--detail", action="store_true")
+    ap.add_argument("--tf", choices=("1h", "4h"), help="étude lue sur les bougies de cette unité")
     a = ap.parse_args()
     for s in a.symbols:
         df = load_15m(s, a.dir)
+        if a.tf:
+            report_tf(df, a.tf, s)
+            report_tf(df, a.tf, s, since=a.split)
+            for kw in ((dict(gap=0), dict(n=20), dict(n=50), dict(swing=1.5), dict(swing=2.), dict(target=3.)) if a.detail else ()):
+                report_tf(df, a.tf, s, **kw)
+            continue
         report(df, s)
         report(df[df.index < a.split], s + ", 1re période")
         report(df[df.index >= a.split], s + ", 2e période")

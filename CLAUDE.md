@@ -231,7 +231,7 @@ Aide à la décision discrétionnaire — **jamais** d'exécution d'ordres autom
   + `calibrate.py` (carte positions/liquidations, leviers calibrés), `sources.py` (Hyperliquid,
   SmartMoney, Deribit, macro, Yahoo, F&G), `wick_study.py` / `taps_study.py` / `rules_study.py`
   (études rejouables), `forecasts.py` (rejeu sur les prévisions datées de CrypNuevo),
-  `lps_hours_study.py` (heure des LPS / LPSY, 30/12 : suivent la volatilité, l'heure ne prédit pas la réussite ; `research/lps_lpsy_heures.md`),
+  `lps_hours_study.py` (heure des LPS / LPSY, 30/12, `--tf 1h|4h` : suivent la volatilité, léger surplus de 11h à 17h, pic à 15h, sans avantage exploitable ; extrême à volume sec pas meilleur, plutôt moins bon ; `research/lps_lpsy_heures.md`),
   `health.py` (diagnostic des sources), `alerts.py` (alertes sur **changement d'état** à chaque
   clôture 4h : déviation, acceptance acquise/perdue, cassure, mèche de liquidation, biais ;
   bornes analyste dans `config/htf_bounds.json`). Résultats et limites : `research/*.md`.
