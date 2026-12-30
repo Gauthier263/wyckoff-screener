@@ -26,8 +26,8 @@ retrouvé sur ETH. **La répartition est celle de n'importe quel pivot** : les
 extrêmes se forment quand le cours bouge. Heure par heure, maximum LPSY à 16h (23 cas sur 201), LPS à 15h (21 sur 223).
 
 **Depuis 2024** (72 LPSY, 77 LPS), l'après-midi pèse plus : **13h–19h = 50 % des cas**, pour 37 % des pivots témoins et 25 % de la
-journée. Fenêtre choisie après coup : p corrigé de ce choix = 0,044, et ETH ne le confirme pas (meilleure fenêtre 13h–17h,
-33 % contre 24 %, p corrigé 0,35). Indice, pas règle.
+journée. Fenêtre choisie après coup : p corrigé de ce choix = 0,046, et ETH ne le confirme pas (meilleure fenêtre 13h–17h,
+33 % contre 24 %, p corrigé 0,36). Indice, pas règle.
 
 ## L'heure prédit-elle la réussite ?
 
