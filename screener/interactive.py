@@ -2705,9 +2705,11 @@ class WideBars {                             // `kind` : bougies ou volume
   renderer() { return {draw: (target, py) => target.useBitmapCoordinateSpace(s => {
     const d = this.d, o = this.o; if (!d || !d.visibleRange) return;
     const c = s.context, hr = s.horizontalPixelRatio, vr = s.verticalPixelRatio;
-    for (let i = Math.max(0, d.visibleRange.from - SV.n); i < Math.min(d.bars.length, d.visibleRange.to); i++) {
+    // (31/12) la bibliothèque ne met `x` à jour que pour les barres visibles : celle qui déborde à gauche se place depuis la première
+    const v = d.bars[d.visibleRange.from]; if (!v) return;
+    for (let i = Math.max(0, d.visibleRange.from - 1); i < Math.min(d.bars.length, d.visibleRange.to); i++) {
       const b = d.bars[i], r = b.originalData; if (r.close === undefined) continue;
-      const [x0, x1] = spanX(b.x, r.n, d.barSpacing), up = r.close >= r.open, X0 = Math.round(x0 * hr), W = Math.max(1, Math.round((x1 - x0) * hr));
+      const [x0, x1] = spanX(v.x + (b.time - v.time) * d.barSpacing, r.n, d.barSpacing), up = r.close >= r.open, X0 = Math.round(x0 * hr), W = Math.max(1, Math.round((x1 - x0) * hr));
       c.fillStyle = up ? o.up : o.down;
       if (this.kind === 'vol') { const y0 = py(0), y1 = py(r.vol); if (y0 == null || y1 == null) continue;
         c.globalAlpha = .6; c.fillRect(X0, Math.round(y1 * vr), W, Math.max(1, Math.round((y0 - y1) * vr))); c.globalAlpha = 1; continue; }

@@ -91,3 +91,12 @@ def test_double_reading_splits_structure_and_local():
     h = double_html(ev, {})
     assert "ST 12h" in h and "événements locaux (1)" in h and h.index("ST 12h") < h.index("T9")
     assert "événements locaux" not in double_html(ev[1:], {})      # sans unité de structure : un seul tableau
+
+
+def test_wide_bars_never_use_a_stale_position():
+    """31/12 : les bougies 12h hors du cadre gardaient leur ancienne abscisse et s'affichaient à droite du cours."""
+    import inspect
+    from screener import interactive
+    src = inspect.getsource(interactive)
+    body = src[src.index("class WideBars"):src.index("bigC = chart.addCustomSeries")]
+    assert "spanX(b.x" not in body and "v.x + (b.time - v.time) * d.barSpacing" in body
